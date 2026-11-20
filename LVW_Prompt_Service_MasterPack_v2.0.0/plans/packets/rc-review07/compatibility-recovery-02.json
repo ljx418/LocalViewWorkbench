@@ -1,0 +1,44 @@
+{
+  "kind": "ONE_PROCESS_COMPATIBILITY_RECOVERY_PLAN",
+  "authority": "reports/authorization-orca-claude-recovery-01.approval.json",
+  "task_id": "task_8a1f96ceb8f3",
+  "run_id": "run_f2cd2a2d7fcd",
+  "retry_of": "ctx_2a109afc61cb",
+  "new_evidence": {
+    "recorded_request_features": [
+      "interleaved-thinking-2025-05-14",
+      "thinking-token-count-2026-05-13",
+      "thinking-display-updates-2026-08-18",
+      "context-management-2025-06-27"
+    ],
+    "thinking": {
+      "type": "adaptive",
+      "display": "updates"
+    },
+    "CLI_version": "2.1.300",
+    "installed_CLI_recognizes_process_flags": true
+  },
+  "hypothesis": "First-party experimental/adaptive features may be incompatible with configured provider stream; cause not proven",
+  "process_env_only": {
+    "CLAUDE_CODE_DISABLE_EXPERIMENTAL_BETAS": "1",
+    "CLAUDE_CODE_DISABLE_ADAPTIVE_THINKING": "1"
+  },
+  "same_cli": "/home/administrator/.npm-global/bin/claude",
+  "provider_model_route_unchanged": true,
+  "permanent_config_changed": false,
+  "attempts": 1,
+  "entry": "capacity allowed, predecessor stopped and released, clean existing workspace",
+  "execution_scope": "Original RC-FINAL source-only; no product imports/tests/build/services/model/GPU until candidate ACK",
+  "observation": "Compare request feature metadata and actual tool parse success; settings identity alone insufficient",
+  "stop": "same malformed protocol or first429; no unchanged restart loop, no wrapping tool calls to bypass approval",
+  "failure_counters_and_product_budgets_reset": false,
+  "dispatch": {
+    "id": "ctx_1d49106afb4d",
+    "terminal": "term_108e2371-271d-4e77-a8d4-65c188dd706b",
+    "visible_surface": true,
+    "initial_tui_idle_confirmed": true,
+    "orca_state": "ready",
+    "control_message": "msg_fc542a984be8",
+    "protocol_health": "NOT_YET_PROVEN"
+  }
+}
