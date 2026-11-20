@@ -1,0 +1,31 @@
+{
+  "kind": "ROOT_COMPONENT_FEEDBACK_NOT_INDEPENDENT_REVIEW",
+  "candidate_sha": "04deb9818e64bacdaa9822132c305df4b39bf365",
+  "counts": {
+    "PASS": 202,
+    "FAIL": 3,
+    "SKIPPED": 0,
+    "NOT_RUN": 0
+  },
+  "candidate_55_and_existing_146_all_pass": true,
+  "controller": {
+    "exit_code": 1,
+    "reaped": true,
+    "seconds": 17.14800061099959
+  },
+  "children": {
+    "count": 168,
+    "all_reaped": true,
+    "forced": 0
+  },
+  "model_actions": 0,
+  "decision": "CHANGES_REQUIRED",
+  "live_admitted": false,
+  "corrective_packet": "plans/packets/rc-review07/source-correction-03.md",
+  "failures": [
+    "lvw/tests/test_root_protocol_admission.py::test_bad_managed_protocol_never_reports_model_ready[root_ready_only]",
+    "lvw/tests/test_root_protocol_admission.py::test_bad_managed_protocol_never_reports_model_ready[job_started_only]",
+    "lvw/tests/test_root_protocol_admission.py::test_bad_managed_protocol_never_reports_model_ready[unreconciled_terminal]"
+  ],
+  "warning": "asyncio subprocess transport finalized after event loop closed; must close within owning scenario"
+}

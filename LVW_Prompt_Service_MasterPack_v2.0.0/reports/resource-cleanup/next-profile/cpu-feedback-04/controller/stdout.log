@@ -1,0 +1,198 @@
+........................................................................ [ 35%]
+........................................................................ [ 70%]
+..........................................................FFF            [100%]
+=================================== FAILURES ===================================
+_____ test_bad_managed_protocol_never_reports_model_ready[root_ready_only] _____
+
+tmp_path = PosixPath('/tmp/lvw-rc07-cpu04-hfx_leof/pytest/test_bad_managed_protocol_neve1')
+fault = 'root_ready_only'
+
+    @pytest.mark.parametrize('fault', [
+        'foreign_nonce', 'root_ready_only', 'job_started_only', 'unreconciled_terminal',
+    ])
+    def test_bad_managed_protocol_never_reports_model_ready(tmp_path, fault):
+        class Provider:
+            model = 'gemma4:26b'
+            _lease = None
+            async def readiness(self):
+                return dict(ready=True, model=self.model, reason=None, loaded=True)
+    
+        provider = Provider()
+        runtime = OllamaRuntime(provider, None, tmp_path)
+        state = ProtocolState('a' * 32)
+        state.feed_line(encode_frame('ROOT_READY', state.nonce))
+        stages = [] if fault == 'root_ready_only' else ['JOB_STARTED']
+        if fault in ('foreign_nonce', 'unreconciled_terminal'):
+            stages.append('LISTENING')
+        for stage in stages:
+            state.feed_line(encode_frame(stage, state.nonce, pid=12345, birth_ticks=999))
+        assert not state.errors, 'fault fixture must first establish valid protocol frames'
+        owner = tmp_path/'owner.json'
+        owner.write_text(json.dumps(dict(nonce=state.nonce, state='listening', pid=12345,
+            birth_ticks=999, listener_owned=True, job_owned=True, job_empty=False)))
+        runtime._native = dict(nonce=state.nonce, owner=owner, pipe_state=state,
+                               pipe=True, job_required=True)
+        runtime.process = SimpleNamespace(pid=45678, returncode=None)
+        if fault == 'foreign_nonce':
+            state.feed_line(encode_frame('LISTENING', 'b' * 32, pid=12345, birth_ticks=999))
+            assert state.errors, 'production protocol parser must observe the injected bad nonce'
+        elif fault == 'unreconciled_terminal':
+            state.feed_line(encode_frame('JOB_EXITED', state.nonce,
+                pid=12345, birth_ticks=999, job_empty=True))
+            runtime.process.returncode = 0
+            owner.write_text(json.dumps(dict(nonce=state.nonce, state='exited', pid=12345,
+                birth_ticks=888, listener_owned=False, job_owned=True, job_empty=True)))
+            assert state.terminal() is not None, 'pipe alone claims terminal; disk identity disagrees'
+        app = create_app(Settings(data_root=tmp_path), provider=provider, runtime=runtime)
+        sentinel = object()
+        app.state.analysis.runs['manual-sentinel'] = sentinel
+        client = TestClient(app, base_url='http://127.0.0.1:18899')
+        try:
+            readiness = client.get('/api/v1/readiness')
+            status = client.get('/api/v1/runtime/status')
+            assert readiness.status_code == status.status_code == 200
+>           assert readiness.json()['data']['ready'] is False, (
+                'PROTOCOL_ADMISSION_GAP: public readiness admits ' + fault)
+E               AssertionError: PROTOCOL_ADMISSION_GAP: public readiness admits root_ready_only
+E               assert True is False
+
+lvw/tests/test_root_protocol_admission.py:64: AssertionError
+____ test_bad_managed_protocol_never_reports_model_ready[job_started_only] _____
+
+tmp_path = PosixPath('/tmp/lvw-rc07-cpu04-hfx_leof/pytest/test_bad_managed_protocol_neve2')
+fault = 'job_started_only'
+
+    @pytest.mark.parametrize('fault', [
+        'foreign_nonce', 'root_ready_only', 'job_started_only', 'unreconciled_terminal',
+    ])
+    def test_bad_managed_protocol_never_reports_model_ready(tmp_path, fault):
+        class Provider:
+            model = 'gemma4:26b'
+            _lease = None
+            async def readiness(self):
+                return dict(ready=True, model=self.model, reason=None, loaded=True)
+    
+        provider = Provider()
+        runtime = OllamaRuntime(provider, None, tmp_path)
+        state = ProtocolState('a' * 32)
+        state.feed_line(encode_frame('ROOT_READY', state.nonce))
+        stages = [] if fault == 'root_ready_only' else ['JOB_STARTED']
+        if fault in ('foreign_nonce', 'unreconciled_terminal'):
+            stages.append('LISTENING')
+        for stage in stages:
+            state.feed_line(encode_frame(stage, state.nonce, pid=12345, birth_ticks=999))
+        assert not state.errors, 'fault fixture must first establish valid protocol frames'
+        owner = tmp_path/'owner.json'
+        owner.write_text(json.dumps(dict(nonce=state.nonce, state='listening', pid=12345,
+            birth_ticks=999, listener_owned=True, job_owned=True, job_empty=False)))
+        runtime._native = dict(nonce=state.nonce, owner=owner, pipe_state=state,
+                               pipe=True, job_required=True)
+        runtime.process = SimpleNamespace(pid=45678, returncode=None)
+        if fault == 'foreign_nonce':
+            state.feed_line(encode_frame('LISTENING', 'b' * 32, pid=12345, birth_ticks=999))
+            assert state.errors, 'production protocol parser must observe the injected bad nonce'
+        elif fault == 'unreconciled_terminal':
+            state.feed_line(encode_frame('JOB_EXITED', state.nonce,
+                pid=12345, birth_ticks=999, job_empty=True))
+            runtime.process.returncode = 0
+            owner.write_text(json.dumps(dict(nonce=state.nonce, state='exited', pid=12345,
+                birth_ticks=888, listener_owned=False, job_owned=True, job_empty=True)))
+            assert state.terminal() is not None, 'pipe alone claims terminal; disk identity disagrees'
+        app = create_app(Settings(data_root=tmp_path), provider=provider, runtime=runtime)
+        sentinel = object()
+        app.state.analysis.runs['manual-sentinel'] = sentinel
+        client = TestClient(app, base_url='http://127.0.0.1:18899')
+        try:
+            readiness = client.get('/api/v1/readiness')
+            status = client.get('/api/v1/runtime/status')
+            assert readiness.status_code == status.status_code == 200
+>           assert readiness.json()['data']['ready'] is False, (
+                'PROTOCOL_ADMISSION_GAP: public readiness admits ' + fault)
+E               AssertionError: PROTOCOL_ADMISSION_GAP: public readiness admits job_started_only
+E               assert True is False
+
+lvw/tests/test_root_protocol_admission.py:64: AssertionError
+__ test_bad_managed_protocol_never_reports_model_ready[unreconciled_terminal] __
+
+tmp_path = PosixPath('/tmp/lvw-rc07-cpu04-hfx_leof/pytest/test_bad_managed_protocol_neve3')
+fault = 'unreconciled_terminal'
+
+    @pytest.mark.parametrize('fault', [
+        'foreign_nonce', 'root_ready_only', 'job_started_only', 'unreconciled_terminal',
+    ])
+    def test_bad_managed_protocol_never_reports_model_ready(tmp_path, fault):
+        class Provider:
+            model = 'gemma4:26b'
+            _lease = None
+            async def readiness(self):
+                return dict(ready=True, model=self.model, reason=None, loaded=True)
+    
+        provider = Provider()
+        runtime = OllamaRuntime(provider, None, tmp_path)
+        state = ProtocolState('a' * 32)
+        state.feed_line(encode_frame('ROOT_READY', state.nonce))
+        stages = [] if fault == 'root_ready_only' else ['JOB_STARTED']
+        if fault in ('foreign_nonce', 'unreconciled_terminal'):
+            stages.append('LISTENING')
+        for stage in stages:
+            state.feed_line(encode_frame(stage, state.nonce, pid=12345, birth_ticks=999))
+        assert not state.errors, 'fault fixture must first establish valid protocol frames'
+        owner = tmp_path/'owner.json'
+        owner.write_text(json.dumps(dict(nonce=state.nonce, state='listening', pid=12345,
+            birth_ticks=999, listener_owned=True, job_owned=True, job_empty=False)))
+        runtime._native = dict(nonce=state.nonce, owner=owner, pipe_state=state,
+                               pipe=True, job_required=True)
+        runtime.process = SimpleNamespace(pid=45678, returncode=None)
+        if fault == 'foreign_nonce':
+            state.feed_line(encode_frame('LISTENING', 'b' * 32, pid=12345, birth_ticks=999))
+            assert state.errors, 'production protocol parser must observe the injected bad nonce'
+        elif fault == 'unreconciled_terminal':
+            state.feed_line(encode_frame('JOB_EXITED', state.nonce,
+                pid=12345, birth_ticks=999, job_empty=True))
+            runtime.process.returncode = 0
+            owner.write_text(json.dumps(dict(nonce=state.nonce, state='exited', pid=12345,
+                birth_ticks=888, listener_owned=False, job_owned=True, job_empty=True)))
+            assert state.terminal() is not None, 'pipe alone claims terminal; disk identity disagrees'
+        app = create_app(Settings(data_root=tmp_path), provider=provider, runtime=runtime)
+        sentinel = object()
+        app.state.analysis.runs['manual-sentinel'] = sentinel
+        client = TestClient(app, base_url='http://127.0.0.1:18899')
+        try:
+            readiness = client.get('/api/v1/readiness')
+            status = client.get('/api/v1/runtime/status')
+            assert readiness.status_code == status.status_code == 200
+>           assert readiness.json()['data']['ready'] is False, (
+                'PROTOCOL_ADMISSION_GAP: public readiness admits ' + fault)
+E               AssertionError: PROTOCOL_ADMISSION_GAP: public readiness admits unreconciled_terminal
+E               assert True is False
+
+lvw/tests/test_root_protocol_admission.py:64: AssertionError
+=============================== warnings summary ===============================
+lvw/tests/test_cleanup_review07.py::test_07_2_public_readiness_and_status_deny_a_bad_managed_protocol
+  /home/administrator/.local/lib/python3.12/site-packages/_pytest/unraisableexception.py:67: PytestUnraisableExceptionWarning: Exception ignored in: <function BaseSubprocessTransport.__del__ at 0x77b6d4e293a0>
+  
+  Traceback (most recent call last):
+    File "/usr/lib/python3.12/asyncio/base_subprocess.py", line 126, in __del__
+      self.close()
+    File "/usr/lib/python3.12/asyncio/base_subprocess.py", line 104, in close
+      proto.pipe.close()
+    File "/usr/lib/python3.12/asyncio/unix_events.py", line 767, in close
+      self.write_eof()
+    File "/usr/lib/python3.12/asyncio/unix_events.py", line 753, in write_eof
+      self._loop.call_soon(self._call_connection_lost, None)
+    File "/usr/lib/python3.12/asyncio/base_events.py", line 795, in call_soon
+      self._check_closed()
+    File "/usr/lib/python3.12/asyncio/base_events.py", line 541, in _check_closed
+      raise RuntimeError('Event loop is closed')
+  RuntimeError: Event loop is closed
+  
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+    warnings.warn(pytest.PytestUnraisableExceptionWarning(msg))
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED lvw/tests/test_root_protocol_admission.py::test_bad_managed_protocol_never_reports_model_ready[root_ready_only]
+FAILED lvw/tests/test_root_protocol_admission.py::test_bad_managed_protocol_never_reports_model_ready[job_started_only]
+FAILED lvw/tests/test_root_protocol_admission.py::test_bad_managed_protocol_never_reports_model_ready[unreconciled_terminal]
+3 failed, 202 passed, 1 warning in 16.56s
