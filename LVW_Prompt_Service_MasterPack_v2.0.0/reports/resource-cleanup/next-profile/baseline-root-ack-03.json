@@ -1,0 +1,49 @@
+{
+  "kind": "ROOT_ACK_KNOWN_BAD_BASELINE_REPRODUCTION",
+  "root_ack": true,
+  "authority": "AUTH-PROGRAM-V1-COMPLETE-03 / AGENTS20 offline verification; not a Stage checkpoint",
+  "baseline_candidate": "1f55a4687a392c002538e135863ad71ec87b3376",
+  "probe_commit": "e0ea73c5aef20f187489bbe6cb7fc7ce1f90d16a",
+  "script_sha256": "ac4cbb55f3be35e12e296afd4c4b179ec6f864ed8cb5da8e65d2f91bee16da59",
+  "controller_sha256": "e3b18a954084c5c89ff1cf7f35e719d4669c8e6df21e652b4d6d54014ff48ba1",
+  "tool_hashes": {
+    "/usr/bin/python3": "e50d468e8b0adfb05733f5b87b3cff34829c4a8c1aea50c865aa8bdfe4bb150f",
+    "/usr/bin/git": "eb54b535467e0975c1284d4c4d08eea779aeb248a5d34b02e2ee171382e22201"
+  },
+  "request_sha256": "de1919811662e1fe9e8a39f2cc2416a2a87903674a104db88b31097acc6dbc67",
+  "request": {
+    "kind": "LVW_BOUNDED_CHILD/1",
+    "argv": [
+      "/usr/bin/python3",
+      "-B",
+      "/mnt/c/workspace/videoworkline/localviewworkbench/LVW_Prompt_Service_MasterPack_v2.0.0/reports/resource-cleanup/next-profile/baseline-probe-01.py",
+      "/mnt/c/workspace/videoworkline/localviewworkbench",
+      "/tmp/lvw-rc07-baseline03-ar3tuhk3/source"
+    ],
+    "cwd": "/mnt/c/workspace/videoworkline/localviewworkbench",
+    "environment": {
+      "PATH": "/usr/bin:/bin",
+      "HOME": "/home/administrator",
+      "LANG": "C.UTF-8",
+      "PYTHONDONTWRITEBYTECODE": "1",
+      "LVW_DATA_ROOT": "/tmp/lvw-rc07-baseline03-ar3tuhk3/data",
+      "TMPDIR": "/tmp/lvw-rc07-baseline03-ar3tuhk3",
+      "OPENBLAS_NUM_THREADS": "1"
+    },
+    "output_dir": "/mnt/c/workspace/videoworkline/localviewworkbench/LVW_Prompt_Service_MasterPack_v2.0.0/reports/resource-cleanup/next-profile/baseline-check-03",
+    "wall_seconds": 90,
+    "term_grace_seconds": 0.5,
+    "kill_grace_seconds": 1
+  },
+  "guard": "Inline audit refuses network and non-read-only-Git children before baseline production imports; source bytes fetched only from named Git commit; single cooperative bounded child, not OS sandbox",
+  "expected": "07-1/2/3 obligation FAIL and defect_reproduced=true; exit0 only means reproduction, never acceptance",
+  "budget": {
+    "model_actions": 0,
+    "native_starts": 0,
+    "browser_starts": 0,
+    "full_checkpoints": 0,
+    "max_wall_seconds": 90
+  },
+  "cleanup": "finish and join dispatched CPU query thread; controller reaps owned child; private source/evidence retained, no real user data or model processes touched",
+  "correction": "check02 reached old sealer paths assignment but isolated namespace lacked original __file__. Bind exact original sealer pathname; no baseline source edits. checks01/02 preserved and reaped/nonzero."
+}

@@ -1,0 +1,23 @@
+Traceback (most recent call last):
+  File "/mnt/c/workspace/videoworkline/localviewworkbench/LVW_Prompt_Service_MasterPack_v2.0.0/reports/resource-cleanup/next-profile/baseline-probe-01.py", line 190, in <module>
+    raise SystemExit(main())
+                     ^^^^^^
+  File "/mnt/c/workspace/videoworkline/localviewworkbench/LVW_Prompt_Service_MasterPack_v2.0.0/reports/resource-cleanup/next-profile/baseline-probe-01.py", line 163, in main
+    rows=asyncio.run(reproduce(pack,profile))
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.12/asyncio/runners.py", line 194, in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.12/asyncio/runners.py", line 118, in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.12/asyncio/base_events.py", line 687, in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+  File "/mnt/c/workspace/videoworkline/localviewworkbench/LVW_Prompt_Service_MasterPack_v2.0.0/reports/resource-cleanup/next-profile/baseline-probe-01.py", line 44, in reproduce
+    from app import resources
+  File "/tmp/lvw-rc07-baseline-4hhyywmx/source/LVW_Prompt_Service_MasterPack_v2.0.0/lvw/backend/app/__init__.py", line 3, in <module>
+    from .main import create_app
+  File "/tmp/lvw-rc07-baseline-4hhyywmx/source/LVW_Prompt_Service_MasterPack_v2.0.0/lvw/backend/app/main.py", line 6, in <module>
+    from fastapi import BackgroundTasks, FastAPI, Header, Request, UploadFile
+ModuleNotFoundError: No module named 'fastapi'

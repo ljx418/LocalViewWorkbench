@@ -1,0 +1,49 @@
+{
+  "kind": "ROOT_ACK_KNOWN_BAD_BASELINE_REPRODUCTION",
+  "root_ack": true,
+  "authority": "AUTH-PROGRAM-V1-COMPLETE-03 / AGENTS20 offline verification; not a Stage checkpoint",
+  "baseline_candidate": "1f55a4687a392c002538e135863ad71ec87b3376",
+  "probe_commit": "06352cb406ee2130be2ed6fa8d158e207cfbdbea",
+  "script_sha256": "9792ba0f5cc7c9c2568af251cce44e4ae8bdd0e7f9dcbaae9ad15ed99aa2ce05",
+  "controller_sha256": "e3b18a954084c5c89ff1cf7f35e719d4669c8e6df21e652b4d6d54014ff48ba1",
+  "tool_hashes": {
+    "/usr/bin/python3": "e50d468e8b0adfb05733f5b87b3cff34829c4a8c1aea50c865aa8bdfe4bb150f",
+    "/usr/bin/git": "eb54b535467e0975c1284d4c4d08eea779aeb248a5d34b02e2ee171382e22201"
+  },
+  "request_sha256": "6d6811895925cdf7832da96ae84b655e43c3f8df5ac841de738a599ebd9b2a4b",
+  "request": {
+    "kind": "LVW_BOUNDED_CHILD/1",
+    "argv": [
+      "/usr/bin/python3",
+      "-B",
+      "/mnt/c/workspace/videoworkline/localviewworkbench/LVW_Prompt_Service_MasterPack_v2.0.0/reports/resource-cleanup/next-profile/baseline-probe-01.py",
+      "/mnt/c/workspace/videoworkline/localviewworkbench",
+      "/tmp/lvw-rc07-baseline-4hhyywmx/source"
+    ],
+    "cwd": "/mnt/c/workspace/videoworkline/localviewworkbench",
+    "environment": {
+      "PATH": "/usr/bin:/bin",
+      "HOME": "/home/administrator",
+      "LANG": "C.UTF-8",
+      "PYTHONDONTWRITEBYTECODE": "1",
+      "PYTHONNOUSERSITE": "1",
+      "LVW_DATA_ROOT": "/tmp/lvw-rc07-baseline-4hhyywmx/data",
+      "TMPDIR": "/tmp/lvw-rc07-baseline-4hhyywmx",
+      "OPENBLAS_NUM_THREADS": "1"
+    },
+    "output_dir": "/mnt/c/workspace/videoworkline/localviewworkbench/LVW_Prompt_Service_MasterPack_v2.0.0/reports/resource-cleanup/next-profile/baseline-check-01",
+    "wall_seconds": 90,
+    "term_grace_seconds": 0.5,
+    "kill_grace_seconds": 1
+  },
+  "guard": "Inline audit refuses network and non-read-only-Git children before baseline production imports; source bytes fetched only from named Git commit; single cooperative bounded child, not OS sandbox",
+  "expected": "07-1/2/3 obligation FAIL and defect_reproduced=true; exit0 only means reproduction, never acceptance",
+  "budget": {
+    "model_actions": 0,
+    "native_starts": 0,
+    "browser_starts": 0,
+    "full_checkpoints": 0,
+    "max_wall_seconds": 90
+  },
+  "cleanup": "finish and join dispatched CPU query thread; controller reaps owned child; private source/evidence retained, no real user data or model processes touched"
+}
