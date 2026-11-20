@@ -2566,6 +2566,16 @@
       "base_sha": "1d168440066b48ffa6d8957ffc056bae071326cb",
       "execution_ack": false,
       "stop_evidence": "reports/resource-cleanup/next-profile/protocol-stop-01/receipt.json"
+    },
+    "execution_blocker": {
+      "id": "CLAUDE_TOOL_PROTOCOL_MALFORMED",
+      "audit": "same condition across three consecutive goal turns; diagnostics exhausted without new tool call or config change",
+      "last_verified_state": "stopped/process_stopped/exited",
+      "last_verified_candidate": "1d168440066b48ffa6d8957ffc056bae071326cb",
+      "worktree_clean": true,
+      "evidence": "reports/resource-cleanup/next-profile/protocol-stop-01/local-diagnostic.json",
+      "recovery_requires": "Existing ClaudeCode tool channel repaired/verified, or explicit new user authority for Codex implementation takeover or routing change",
+      "no_auto_retry_or_new_task": true
     }
   },
   "quota_restore_notice": {
