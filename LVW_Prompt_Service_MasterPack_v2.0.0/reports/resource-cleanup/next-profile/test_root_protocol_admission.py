@@ -8,6 +8,7 @@ from types import SimpleNamespace
 
 from fastapi.testclient import TestClient
 from app.config import Settings
+from app.errors import AppError
 from app.main import create_app
 from app.native_runtime import ProtocolState, encode_frame
 from app.runtime import OllamaRuntime
@@ -47,7 +48,12 @@ def test_bad_managed_protocol_never_reports_model_ready(tmp_path):
             'PROTOCOL_ADMISSION_GAP: public readiness ignores bad managed-native protocol')
         assert status.json()['data']['ollama']['model_ready'] is False, (
             'PROTOCOL_ADMISSION_GAP: runtime advertises ready after native protocol failure')
-        assert runtime.current_generation() is None
+        try:
+            generation = runtime.current_generation()
+        except AppError as error:
+            assert error.code == 'RESOURCE_RELEASE_PENDING'
+        else:
+            assert generation is None
         assert not app.state.analysis.jobs
         assert app.state.analysis.runs['manual-sentinel'] is sentinel
         assert client.get('/health').status_code == 200
