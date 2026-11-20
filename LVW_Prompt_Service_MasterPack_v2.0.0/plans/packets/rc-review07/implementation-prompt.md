@@ -1,5 +1,7 @@
 # Orca ClaudeCode · RC-FINAL源码集中实现
 
+当前交接增量优先读 source-correction-02.md：f8109d6a的197节点反馈192/5，五项集中修复，先读架构复盘及service.py最小内部准入接线范围。source-correction-01.md的C1–C5仍有效。保留候选再合并最新main，不从旧基线重做。当前所有执行仍NOT_AUTHORIZED，无pytest/build/live ACK。
+
 你是唯一实现owner，向当前Orca coordinator汇报。先读包内AGENTS、docs37/38、plans/execution-control.json，再读本目录contract.json及interface-and-fault-plan.md；它们是冻结协议。此任务仅源码实现与测试源码准备，禁止导入候选/执行pytest/build/模型/GPU/浏览器/服务/预算动作，直到coordinator另发精确候选执行ACK。
 
 从派发时最新main开始，不checkout旧资源基线。比较`1f55a4687a392c002538e135863ad71ec87b3376`明确哪些是资源改动；不得接触保存的23bd8da持久化工作区，也不修改execution-control、历史报告或门限。

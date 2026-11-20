@@ -1,0 +1,259 @@
+.........................F....FF......F................................. [ 36%]
+........................................................................ [ 73%]
+....................................................F                    [100%]
+=================================== FAILURES ===================================
+__________ test_07_2_protocol_error_never_makes_the_generation_usable __________
+
+tmp_path = PosixPath('/tmp/lvw-rc07-cpu03-b_n6bzou/pytest/test_07_2_protocol_error_never0')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7600e6d43680>
+
+    def test_07_2_protocol_error_never_makes_the_generation_usable(tmp_path, monkeypatch):
+        """A protocol error is neither a ready fact nor a terminal fact."""
+        runtime, provider, generations = _runtime(tmp_path, monkeypatch, peer_mode="identity_mismatch")
+    
+        async def scenario():
+            with pytest.raises(AppError) as raised:
+                await runtime.start()
+            return raised.value
+    
+        error = asyncio.run(scenario())
+        assert error.code == "RESOURCE_RELEASE_PENDING"
+        # The generation stays in custody and none of its facts is usable.
+        assert runtime._native is not None
+        assert runtime.current_generation() is None
+>       assert runtime.status()["ollama"]["state"] == "error"
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: 'coroutine' object is not subscriptable
+
+lvw/tests/test_cleanup_review07.py:848: TypeError
+___________ test_07_3_sealer_refuses_before_claim_reserve_and_start ____________
+
+tmp_path = PosixPath('/tmp/lvw-rc07-cpu03-b_n6bzou/pytest/test_07_3_sealer_refuses_befor0')
+
+    def test_07_3_sealer_refuses_before_claim_reserve_and_start(tmp_path):
+        """The sealer proves the membership before it creates anything."""
+        membership = _membership_owner()
+        sealer = _sealer_owner()
+        root, sha = _candidate_repo(tmp_path)
+        (root / PREFIX / "lvw/frontend/dist/assets/index-ABC.css").unlink()
+        out = tmp_path / "run"
+        authority = RecordingAuthority()
+        with pytest.raises(membership.MembershipError):
+>           sealer.seal_candidate(root, sha, out=out, authority=authority,
+                                  budget={"model_calls": 0}, run_id="review07",
+                                  extras=EXTRAS, working_root=root / "pack")
+
+lvw/tests/test_cleanup_review07.py:1047: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+reports/resource-cleanup/next-profile/seal_next01.py:109: in seal_candidate
+    manifest, report = prove_membership(root, candidate_sha, prefix=prefix, extras=extras,
+reports/resource-cleanup/next-profile/seal_next01.py:94: in prove_membership
+    manifest = candidate_membership.manifest_from_tree(root, candidate_sha, prefix, extras=extras)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tools/execution/candidate_membership.py:192: in manifest_from_tree
+    paths = required_paths(entries, extras=extras, sample=sample)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+entries = {}, extras = ('tools/execution/monitor_drain.py',)
+sample = 'reports/unified-media/dev-image.png'
+
+    def required_paths(entries: dict, extras=(), sample: str = SAMPLE) -> list:
+        """The complete expected membership of one candidate."""
+        required = []
+        for name, root, suffixes in RULES:
+            selected = sorted(path for path in entries
+                              if path.startswith(root + "/")
+                              and (not suffixes or path.endswith(suffixes)))
+            if not selected:
+>               raise MembershipError("REQUIRED_ROOT_EMPTY:" + root)
+E               lvw_next_sealer_verified_membership.MembershipError: REQUIRED_ROOT_EMPTY:lvw/backend/app
+
+tools/execution/candidate_membership.py:119: MembershipError
+______________ test_07_3_profile_refuses_before_reserve_and_start ______________
+
+tmp_path = PosixPath('/tmp/lvw-rc07-cpu03-b_n6bzou/pytest/test_07_3_profile_refuses_befo0')
+
+    def test_07_3_profile_refuses_before_reserve_and_start(tmp_path):
+        """The profile proves the membership again before the claim."""
+        membership = _membership_owner()
+        profile, reason = _next_profile()
+        assert profile is not None, (
+            "07-3 DEFECT: no next cleanup profile entry point to re-prove the "
+            "candidate membership. (" + str(reason) + ")")
+        root, sha = _candidate_repo(tmp_path)
+        (root / PREFIX / "templates/index.txt").unlink()
+        manifest = membership.manifest_from_tree(root, sha, PREFIX, extras=EXTRAS)
+        with pytest.raises(membership.MembershipError):
+>           profile.verify_membership(root, sha, manifest, extras=EXTRAS, prefix=PREFIX,
+                                      working_root=root / "pack")
+
+lvw/tests/test_cleanup_review07.py:1065: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+reports/resource-cleanup/next-profile/live_harness_next.py:291: in verify_membership
+    return candidate_membership.verify_candidate_membership(
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+root = PosixPath('/tmp/lvw-rc07-cpu03-b_n6bzou/pytest/test_07_3_profile_refuses_befo0/repo')
+candidate_sha = 'c5295a45fe2bd06294b8f235ff48ef8c2308fb6f', prefix = 'pack/'
+manifest_entries = [{'path': 'LVW_V0_RuntimePatch/custom_nodes/lvw_v0_bridge/core.py', 'sha256': '9e4d643cd3e7c04895ff0b398c79a6ba197faa2...ports/unified-media/dev-image.png', 'sha256': '4c4b6a3be1314ab86138bef4314dde022e600960d8689a2c8f8631802d20dab6'}, ...]
+
+    def verify_candidate_membership(root, candidate_sha, prefix, manifest_entries, *,
+                                    extras=(), sample: str = SAMPLE, working_root=None) -> dict:
+        """Prove the complete candidate membership and its bytes.
+    
+        ``root`` is any directory of the candidate repository. ``prefix`` is the
+        package prefix relative to the repository root. The manifest paths are
+        relative to that package. ``working_root`` is the directory that holds
+        the package, and its bytes are compared with the named blobs.
+    
+        Nothing outside this function writes, claims, reserves or starts. The
+        caller must call it before any of those.
+        """
+        root = Path(root)
+        commit_type(root, candidate_sha)
+        entries = tree_entries(root, candidate_sha, prefix)
+        expected = required_paths(entries, extras=extras, sample=sample)
+        if not isinstance(manifest_entries, (list, tuple)) or not manifest_entries:
+            raise MembershipError("MANIFEST_EMPTY")
+        paths = []
+        digests = {}
+        for item in manifest_entries:
+            if not isinstance(item, dict):
+                raise MembershipError("MANIFEST_ENTRY_MALFORMED")
+            path = item.get("path")
+            digest = item.get("sha256")
+            if (not isinstance(path, str) or not path or Path(path).is_absolute()
+                    or ".." in Path(path).parts or "\n" in path):
+                raise MembershipError("MANIFEST_PATH_OUT_OF_BOUNDS")
+            if not isinstance(digest, str) or not re.fullmatch(r"[0-9a-f]{64}", digest):
+                raise MembershipError("MANIFEST_DIGEST_MALFORMED")
+            paths.append(path)
+            digests[path] = digest
+        compare_membership(expected, paths)
+        for path in expected:
+            _check_regular(entries, path)
+        tree_digests = _blob_digests(root, candidate_sha, prefix, expected)
+        for path in expected:
+            if tree_digests[path] != digests[path]:
+                raise MembershipError("CANDIDATE_BLOB_DIGEST_MISMATCH:" + path)
+        if working_root is not None:
+            # The working root holds the package. The manifest paths are relative
+            # to the package, not to the repository root.
+            working_root = Path(working_root)
+            for path in expected:
+                target = working_root / path
+                try:
+                    if target.is_symlink() or not target.is_file():
+>                       raise MembershipError("CANDIDATE_WORKTREE_MISSING:" + path)
+E                       lvw_next_verified_candidate_membership.MembershipError: CANDIDATE_WORKTREE_MISSING:templates/index.txt
+
+tools/execution/candidate_membership.py:244: MembershipError
+_____________________ test_07_3_candidate_must_be_a_commit _____________________
+
+tmp_path = PosixPath('/tmp/lvw-rc07-cpu03-b_n6bzou/pytest/test_07_3_candidate_must_be_a_0')
+
+    def test_07_3_candidate_must_be_a_commit(tmp_path):
+        """A tree object is not a candidate."""
+        membership = _membership_owner()
+        root, sha = _candidate_repo(tmp_path)
+        tree = _git(root, "rev-parse", sha + "^{tree}").decode().strip()
+        with pytest.raises(membership.MembershipError):
+>           membership.verify_candidate_membership(root, sha, tree, PREFIX, [],
+                                                   extras=EXTRAS, working_root=root / "pack")
+E           TypeError: verify_candidate_membership() takes 4 positional arguments but 5 positional arguments (and 2 keyword-only arguments) were given
+
+lvw/tests/test_cleanup_review07.py:1151: TypeError
+_____________ test_bad_managed_protocol_never_reports_model_ready ______________
+
+tmp_path = PosixPath('/tmp/lvw-rc07-cpu03-b_n6bzou/pytest/test_bad_managed_protocol_neve0')
+
+    def test_bad_managed_protocol_never_reports_model_ready(tmp_path):
+        class Provider:
+            model = 'gemma4:26b'
+            _lease = None
+            async def readiness(self):
+                return dict(ready=True, model=self.model, reason=None, loaded=True)
+    
+        provider = Provider()
+        runtime = OllamaRuntime(provider, None, tmp_path)
+        state = ProtocolState('a' * 32)
+        state.feed_line(encode_frame('ROOT_READY', state.nonce))
+        for stage in ['JOB_STARTED', 'LISTENING']:
+            state.feed_line(encode_frame(stage, state.nonce, pid=12345, birth_ticks=999))
+        assert not state.errors, 'fault fixture must first establish valid protocol frames'
+        owner = tmp_path/'owner.json'
+        owner.write_text(json.dumps(dict(nonce=state.nonce, state='listening', pid=12345,
+            birth_ticks=999, listener_owned=True, job_owned=True, job_empty=False)))
+        runtime._native = dict(nonce=state.nonce, owner=owner, pipe_state=state,
+                               pipe=True, job_required=True)
+        runtime.process = SimpleNamespace(pid=45678, returncode=None)
+        state.feed_line(encode_frame('LISTENING', 'b' * 32, pid=12345, birth_ticks=999))
+        assert state.errors, 'production protocol parser must observe the injected bad nonce'
+        app = create_app(Settings(data_root=tmp_path), provider=provider, runtime=runtime)
+        sentinel = object()
+        app.state.analysis.runs['manual-sentinel'] = sentinel
+        client = TestClient(app, base_url='http://127.0.0.1:18899')
+        try:
+            readiness = client.get('/api/v1/readiness')
+            status = client.get('/api/v1/runtime/status')
+            assert readiness.status_code == status.status_code == 200
+>           assert readiness.json()['data']['ready'] is False, (
+                'PROTOCOL_ADMISSION_GAP: public readiness ignores bad managed-native protocol')
+E               AssertionError: PROTOCOL_ADMISSION_GAP: public readiness ignores bad managed-native protocol
+E               assert True is False
+
+lvw/tests/test_root_protocol_admission.py:49: AssertionError
+=============================== warnings summary ===============================
+lvw/tests/test_cleanup_review07.py::test_07_2_protocol_error_never_makes_the_generation_usable
+  /tmp/lvw-rc07-cpu03-b_n6bzou/source/LVW_Prompt_Service_MasterPack_v2.0.0/lvw/tests/test_cleanup_review07.py:848: RuntimeWarning: coroutine 'OllamaRuntime.status' was never awaited
+    assert runtime.status()["ollama"]["state"] == "error"
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+lvw/tests/test_cleanup_review07.py::test_07_3_tree_derived_membership_rejects_the_deleted_working_bytes
+  /home/administrator/.local/lib/python3.12/site-packages/_pytest/unraisableexception.py:67: PytestUnraisableExceptionWarning: Exception ignored in: <function BaseSubprocessTransport.__del__ at 0x7600e60c8a40>
+  
+  Traceback (most recent call last):
+    File "/usr/lib/python3.12/pathlib.py", line 441, in __str__
+      return self._str
+             ^^^^^^^^^
+  AttributeError: 'PosixPath' object has no attribute '_str'
+  
+  During handling of the above exception, another exception occurred:
+  
+  Traceback (most recent call last):
+    File "/usr/lib/python3.12/pathlib.py", line 555, in drive
+      return self._drv
+             ^^^^^^^^^
+  AttributeError: 'PosixPath' object has no attribute '_drv'
+  
+  During handling of the above exception, another exception occurred:
+  
+  Traceback (most recent call last):
+    File "/usr/lib/python3.12/asyncio/base_subprocess.py", line 126, in __del__
+      self.close()
+    File "/usr/lib/python3.12/asyncio/base_subprocess.py", line 104, in close
+      proto.pipe.close()
+    File "/usr/lib/python3.12/asyncio/unix_events.py", line 767, in close
+      self.write_eof()
+    File "/usr/lib/python3.12/asyncio/unix_events.py", line 753, in write_eof
+      self._loop.call_soon(self._call_connection_lost, None)
+    File "/usr/lib/python3.12/asyncio/base_events.py", line 795, in call_soon
+      self._check_closed()
+    File "/usr/lib/python3.12/asyncio/base_events.py", line 541, in _check_closed
+      raise RuntimeError('Event loop is closed')
+  RuntimeError: Event loop is closed
+  
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+    warnings.warn(pytest.PytestUnraisableExceptionWarning(msg))
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED lvw/tests/test_cleanup_review07.py::test_07_2_protocol_error_never_makes_the_generation_usable
+FAILED lvw/tests/test_cleanup_review07.py::test_07_3_sealer_refuses_before_claim_reserve_and_start
+FAILED lvw/tests/test_cleanup_review07.py::test_07_3_profile_refuses_before_reserve_and_start
+FAILED lvw/tests/test_cleanup_review07.py::test_07_3_candidate_must_be_a_commit
+FAILED lvw/tests/test_root_protocol_admission.py::test_bad_managed_protocol_never_reports_model_ready
+5 failed, 192 passed, 2 warnings in 16.16s

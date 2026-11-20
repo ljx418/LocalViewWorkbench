@@ -1,0 +1,33 @@
+{
+  "kind": "ROOT_COMPONENT_FEEDBACK_NOT_INDEPENDENT_REVIEW",
+  "candidate_sha": "f8109d6a38d4f2c46efbaedb797bea121c875ff5",
+  "counts": {
+    "PASS": 192,
+    "FAIL": 5,
+    "SKIPPED": 0,
+    "NOT_RUN": 0
+  },
+  "existing_146_all_pass": true,
+  "controller": {
+    "exit_code": 1,
+    "reaped": true,
+    "seconds": 16.590987374998804
+  },
+  "fixture_children": {
+    "count": 160,
+    "all_reaped": true,
+    "forced": 0
+  },
+  "model_actions": 0,
+  "live_admitted": false,
+  "decision": "CHANGES_REQUIRED",
+  "corrective_packet": "plans/packets/rc-review07/source-correction-02.md",
+  "failures": [
+    "lvw/tests/test_cleanup_review07.py::test_07_2_protocol_error_never_makes_the_generation_usable",
+    "lvw/tests/test_cleanup_review07.py::test_07_3_sealer_refuses_before_claim_reserve_and_start",
+    "lvw/tests/test_cleanup_review07.py::test_07_3_profile_refuses_before_reserve_and_start",
+    "lvw/tests/test_cleanup_review07.py::test_07_3_candidate_must_be_a_commit",
+    "lvw/tests/test_root_protocol_admission.py::test_bad_managed_protocol_never_reports_model_ready"
+  ],
+  "limits": "Public readiness failure observed; downstream status/analyze assertions not reached. CPU protocol injection is not Windows primitive validation."
+}
