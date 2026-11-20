@@ -8,6 +8,7 @@ import hashlib
 import json
 import os
 import subprocess
+import shutil
 import sys
 import time
 
@@ -35,7 +36,8 @@ class OwnedFixtureProcess(original_popen):
     def __init__(self, args, *positional, **kwargs):
         if kwargs.get('shell') or not isinstance(args, (list, tuple)) or not args:
             raise RuntimeError('CPU_CHILD_REFUSED')
-        executable = Path(kwargs.get('executable') or args[0]).resolve()
+        selected = kwargs.get('executable') or args[0]
+        executable = Path(shutil.which(str(selected)) or str(selected)).resolve()
         if executable == Path('/usr/bin/git').resolve():
             if any(v in args for v in ('fetch','push','pull','clone','submodule','remote')):
                 raise RuntimeError('CPU_NETWORK_GIT_REFUSED')
