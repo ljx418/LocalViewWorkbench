@@ -1,5 +1,7 @@
 # Orca ClaudeCode · RC-FINAL源码集中实现
 
+当前唯一交接是source-correction-04.md（独审08的7 Major集中包）。基线b3b7a67f，保留64节点/既有146，追加provider.py最小acquire重核，已有main接线不用重造。旧07三具体缺陷离线关闭但不能出门。SOURCE_ONLY，不执行候选/pytest/build/native/model/GPU/预算；root另发新ACK。
+
 最新准入交接为source-correction-03.md：04deb981总205节点202/3，55+146全部通过；只修统一准入完整状态表及异步peer收尾，保留全部已有节点。源码ONLY，无执行ACK。
 
 当前交接增量优先读 source-correction-02.md：f8109d6a的197节点反馈192/5，五项集中修复，先读架构复盘及service.py最小内部准入接线范围。source-correction-01.md的C1–C5仍有效。保留候选再合并最新main，不从旧基线重做。当前所有执行仍NOT_AUTHORIZED，无pytest/build/live ACK。

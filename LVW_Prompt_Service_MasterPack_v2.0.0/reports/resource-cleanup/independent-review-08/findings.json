@@ -1,0 +1,134 @@
+{
+  "verdict": "CHANGES_REQUIRED",
+  "candidate": "b3b7a67fbcf0dc951ecdb5457dc18f5bea813ad9",
+  "counts": {
+    "Fatal": 0,
+    "Major": 7,
+    "Minor": 0
+  },
+  "findings": [
+    {
+      "id": "08-1",
+      "severity": "Major",
+      "kind": "产品",
+      "obligation": "C2 / correction03 停止开始、通道丢失或清理中立即关闭准入",
+      "source": "lvw/backend/app/runtime.py:123,145,166,263–279,330–348,403–415；resource_cleanup.py:138",
+      "trigger": "原代际已监听。原 owner 已发出 stop、wrapper 尚未回 ACK；或 stdout 在 LISTENING 后提前 EOF，但 wrapper 仍存活。",
+      "expected": "停止开始或失去协议观察时应拒绝 ready/generation，保留原有清理通道。",
+      "actual": "_send_stop 在首次 await 前未记本地 stopping。_read_protocol 遇 EOF 直接返回；被取消也不记错误。native_admission 只看既有帧、drain==UNKNOWN、wrapper 是否活着，仍可 admitted；current_generation 还不检查 _cleanup_pending。公共 runtime_control 的 busy 能挡住其操作期间的新 submit，却不能纠正 readiness/generation，且提前 EOF 不需要 controller busy。",
+      "recompute": "静态沿 LISTENING→本地发 nonce→第一次 await（或 EOF→return）→native_admission→main.py:95–99；与预先注入 STOP_REQUESTED 的 test_cleanup_review07.py:1388 比较。",
+      "evidence": [
+        "候选 b3b7a67f 的上述源码及所列测试行",
+        "offline/fixture-children.json"
+      ],
+      "proof": "源码控制流复算；未为本条追加运行"
+    },
+    {
+      "id": "08-2",
+      "severity": "Major",
+      "kind": "产品",
+      "obligation": "C2 / correction03 不准入时不得获取新租约",
+      "source": "lvw/backend/app/provider.py:341–360；main.py:37–39；service.py:140–146",
+      "trigger": "acquire 入口通过后，在等待 inventory/snapshot 期间，原代际出现协议错误、未协调退出或停止帧。",
+      "expected": "发布租约前应重新校验同一可用代际；合法外部服务另按现有规则处理。",
+      "actual": "最终 getter 按新状态返回 None，随后仍写 _lease 并记录 lease_acquired。该 None 与合法外部服务无区分。",
+      "recompute": "按两处 await 前后分别求值；现有 API 负例在事务开始前装入坏状态，不覆盖 await 中途变化。",
+      "evidence": [
+        "候选 b3b7a67f 的上述源码及所列测试行",
+        "offline/fixture-children.json"
+      ],
+      "proof": "源码控制流复算；未为本条追加运行"
+    },
+    {
+      "id": "08-3",
+      "severity": "Major",
+      "kind": "产品",
+      "obligation": "I2/C2 严格协议身份、次序及未知排空",
+      "source": "lvw/backend/app/native_runtime.py:68–90,103–129,219–240；runtime.py:371–375",
+      "trigger": "省略 ROOT_READY 后先收 JOB_STARTED，或重复相同的 LISTENING，或终态帧缺两项身份；reader 记录缺失。",
+      "expected": "非法/重复帧应留下协议错误，不能以缺 reader 证明 EOF。",
+      "actual": "只拒逆序及内容不同的重复。JOB_STARTED 不要求已有根帧；相同 LISTENING 可重复仍准入。JOB_EXITED 两项身份都缺时显式接受，disk 仍须匹配；reader 缺失直接 DRAINED。缺 ROOT 的序列最终仍被 ready 拦截，不能把所有这些路径都写成已发生误放行。",
+      "recompute": "逐行跟踪 feed_line、terminal、ready、_drain_protocol。原生 run03 展示正常序列，未注入这些故障。",
+      "evidence": [
+        "候选 b3b7a67f 的上述源码及所列测试行",
+        "offline/fixture-children.json"
+      ],
+      "proof": "源码控制流复算；未为本条追加运行"
+    },
+    {
+      "id": "08-4",
+      "severity": "Major",
+      "kind": "验收执行器",
+      "obligation": "C4 / review06-1,3,6 完整清理是 settle 前提；持久化 listener、双序列及私有根证据",
+      "source": "reports/resource-cleanup/next-profile/live_harness_next.py:296–299,509–510,715–751；tools/execution/cleanup_terminal.py:96–113",
+      "trigger": "两次 debit 且操作成功，关闭调用返回，最终三样本及监听检查通过，但 provider 仍持 lease 或 cleanup_pending 未清；或复核者只读已持久化的 prepared/terminal。",
+      "expected": "settle 必须以最后时刻的 runtime/provider 无残留为条件，prepared 应包含可重算终态的证据。",
+      "actual": "reconciled_runtime 有定义无调用。cleanup_known 丢失该谓词。final_listener 只加在局部 result，传入 finalize 的 evidence 不含它，写完后才 result.update(outcome)。provider.jsonl 落私有 data，未在 prepared 绑定或归档；缺逐代根身份和两套来源标识的峰值。最终 may settle 的是较弱谓词。",
+      "recompute": "比较 V7:523–529 与新 run:733–750。真实失败原件 real-preflight-01/received/receipt.json 已有三样本但无 final_listener；此失败未结算。",
+      "evidence": [
+        "候选 b3b7a67f 的上述源码及所列测试行",
+        "offline/fixture-children.json",
+        "../next-profile/real-preflight-01/root-ack.json",
+        "../next-profile/real-preflight-01/received/authorization.json",
+        "../next-profile/real-preflight-01/received/receipt.json"
+      ],
+      "proof": "源码控制流复算；未为本条追加运行"
+    },
+    {
+      "id": "08-5",
+      "severity": "Major",
+      "kind": "封存器",
+      "obligation": "第7项 / C5 原累计 ledger、实际工具与 ACK 在 reserve 前同源",
+      "source": "reports/resource-cleanup/next-profile/seal_next01.py:143–147,152–195；tools/local_program_authority.py:17,92–101；tools/execution/candidate_membership.py:48–51",
+      "trigger": "相同 archive 被放在不同祖父目录，或 actual PATH Git 与 ACK 绑定工具不同。",
+      "expected": "sealer 在输出/reserve 前验证真实根、已有原 ledger，以及实际将执行的工具身份。",
+      "actual": "main 未消费 root_ack 布尔值、source_root、git_dir 或 ledger_expected。工具循环只散列给定路径，不验证全集与实际选择；成员 helper 使用 PATH 中 git。ledger 从 __file__ 位置推导，reserve 可初始化另一数据库。随后 profile 的 ledger 比较是同一派生值，实际工具比对也晚于 reserve。",
+      "recompute": "静态代入不同 archive 父路径，不运行 sealer。实际 rc07-live01 的根位置、GIT_DIR、7 工具和预算路径核对一致，没有观察到新建 ledger。",
+      "evidence": [
+        "候选 b3b7a67f 的上述源码及所列测试行",
+        "offline/fixture-children.json",
+        "../next-profile/real-preflight-01/root-ack.json",
+        "../next-profile/real-preflight-01/received/authorization.json",
+        "../next-profile/real-preflight-01/received/receipt.json"
+      ],
+      "proof": "源码控制流复算；未为本条追加运行"
+    },
+    {
+      "id": "08-6",
+      "severity": "Major",
+      "kind": "成员验证",
+      "obligation": "I3 非法额外成员、越界/别名拒绝",
+      "source": "tools/execution/candidate_membership.py:229–249；lvw/tests/test_cleanup_review07.py:1736–1746",
+      "trigger": "完整 manifest 不变，选择根内另有未跟踪 Python/静态资源，或已跟踪文件的父级目录为外部路径别名而末级是相同字节普通文件。",
+      "expected": "拒绝实际输入目录中的额外受选文件及越界成员，保留从 Git 派生期望集合。",
+      "actual": "只枚举 expected 读取工作树，忽略未列入 manifest 的额外文件；只对末级 is_symlink，不验证父级路径归属。现有 extra 测试先手工将额外文件 append 到 manifest。",
+      "recompute": "对照 sealer 从树构造 manifest 的路径与 verify 两个 for 循环；本次真实 archive 的 58 个命名成员正确。",
+      "evidence": [
+        "候选 b3b7a67f 的上述源码及所列测试行",
+        "offline/fixture-children.json"
+      ],
+      "proof": "源码控制流复算；未为本条追加运行"
+    },
+    {
+      "id": "08-7",
+      "severity": "Major",
+      "kind": "覆盖",
+      "obligation": "C1/C3/C4/C5 生产调用点负例",
+      "source": "lvw/tests/test_cleanup_review07.py:634–685,1705–1721,1857–1950,2022–2058",
+      "trigger": "生产 run 漏接 monitor、遗漏终态前置、provider 不再使用受验实例，或 create_claim 写/关闭失败。",
+      "expected": "关键故障应走生产调用方并观察副作用、收据和 reservation。",
+      "actual": "若干节点确实驱动共享 owner，但监测取消作用于自造 sleeping task，删除成员测 profile.verify_membership，预算故障驱动 TerminalProtocol，authority 测同名 import，无实际 provider debit，claim 故障旧测试针对 V7。故 215 全过仍不能发现 08-4。",
+      "recompute": "核对上述测试调用目标与 run:454,459,525,738、provider:550；补充 API 节点则真实经过 ASGI 路由。",
+      "evidence": [
+        "候选 b3b7a67f 的上述源码及所列测试行",
+        "offline/fixture-children.json"
+      ],
+      "proof": "源码控制流复算；未为本条追加运行"
+    }
+  ],
+  "boundaries": [
+    "真实加载+UI组合与最终出门仍待",
+    "创建后ACL竞争未验证",
+    "两个Windows CPU代际仅验证原生控制"
+  ]
+}

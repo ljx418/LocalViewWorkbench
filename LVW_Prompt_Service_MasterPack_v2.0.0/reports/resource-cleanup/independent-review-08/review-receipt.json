@@ -1,0 +1,286 @@
+{
+  "verdict": "CHANGES_REQUIRED",
+  "candidate": "b3b7a67fbcf0dc951ecdb5457dc18f5bea813ad9",
+  "baseline": "1f55a4687a392c002538e135863ad71ec87b3376",
+  "spec_and_guard_sha256": {
+    "AGENTS.md": "6049ea58c57d00b2ea919ed67756bda97308803586a18f64cc9f2515a6370081",
+    "docs/37_DELIVERY_EFFICIENCY_SPEC.md": "b1573a028292ba45ce1332ebb6f5b40f0522a5708a57c67f2df35ffe51b8a00a",
+    "docs/37_R1_PERSISTENCE_SLICE.md": "55e2253f1b700d0a628e8b2eaf18dc39b54412d9af51b29b9351b5799c659839",
+    "docs/38_EXECUTION_PLAN_REFRESH.md": "9c7f7ed07ef65e3669adaa307bc87d2b3fa688728b7ecd659bf693d4fc10d2ac",
+    "plans/execution-control.json": "812b66a27e00173600331996347c13098b3afcf3cdf52ea43e0ffa4ebcd2d18b",
+    "plans/packets/rc-review07/contract.json": "469d2ddbfdb943a706d72856af7dc2fc5d2ad0e8a9650e07322eb4a171afbb0e",
+    "plans/packets/rc-review07/interface-and-fault-plan.md": "ba0f11ae837c173d04d85818113e82e0f2137c8afc5dfdbf7440b2b8b6e44636",
+    "plans/packets/rc-review07/fixture-adaptation-01.json": "2bc4b3a75aa9da0904793c052b3d8a818e3a9f280c67aef8eda0c6296355426d",
+    "plans/packets/rc-review07/source-correction-01.md": "08167b3d56e37a4288987eb9cb83094a2daddfcb0a5535b37bc3673d7dd84b49",
+    "plans/packets/rc-review07/source-correction-02.md": "2b4482dda3a3f9ba8cd37ad50367e5ca5704a4380d85540c06e4a1ce6507be4a",
+    "plans/packets/rc-review07/source-correction-03.md": "b71099d80bb44550640dc68373c3bd5c3f70a3d04da09cac591bcac9d9f47203",
+    "plans/packets/rc-review07/native-probe-plan.md": "564c89eedafb787ced360460d771d1bf9dd79cee3dba9459ae56f2f2b60829e6",
+    "reports/resource-cleanup/independent-review-08/offline/root-ack.json": "00670ff4e20853b80f114645a9c828145b1197fb149b9a8bd504aab2db180f45",
+    "reports/resource-cleanup/independent-review-08/offline/request.json": "eff292adf6329484b7690b745f0c0f048141f31d8d85105d3db4d93d25ad5fa8",
+    "reports/resource-cleanup/next-profile/cpu-admission-01.py": "213398cee835b12cbb52fd5878790752eb87d4f5207f395b12cbb58f5d819500",
+    "reports/workflow-rebaseline-2026-11-15/opt-b-14-trusted-stop-cancel/bounded_exec.py": "e3b18a954084c5c89ff1cf7f35e719d4669c8e6df21e652b4d6d54014ff48ba1"
+  },
+  "tools": {
+    "/usr/bin/python3": "e50d468e8b0adfb05733f5b87b3cff34829c4a8c1aea50c865aa8bdfe4bb150f",
+    "/usr/bin/git": "eb54b535467e0975c1284d4c4d08eea779aeb248a5d34b02e2ee171382e22201"
+  },
+  "runner": "213398cee835b12cbb52fd5878790752eb87d4f5207f395b12cbb58f5d819500",
+  "peer": "0feb6ad4f0396c7bbd1a366bc27047f01f3eb5a18f92e01e07583df430db2238",
+  "pack_root": "/tmp/lvw-rc07-independent08-ejypfrsb/LVW_Prompt_Service_MasterPack_v2.0.0",
+  "candidate_files": 984,
+  "git_eol_checkout_exception": "tools/open_lvw_browser.cmd eol=crlf; other 983 raw blobs match",
+  "supplemental": {
+    "lvw/tests/test_root_protocol_admission.py": "6bafc8fd035349ea67e0f62adf70c40907930f6966dd82baa6d1a509f54130b1"
+  },
+  "supplemental_commit": "04ffe5b76e60095d4c060cbfa9bf5e39f889c0f0",
+  "command": "/usr/bin/python3 -B /mnt/c/workspace/videoworkline/localviewworkbench/LVW_Prompt_Service_MasterPack_v2.0.0/reports/workflow-rebaseline-2026-11-15/opt-b-14-trusted-stop-cancel/bounded_exec.py /mnt/c/workspace/videoworkline/localviewworkbench/LVW_Prompt_Service_MasterPack_v2.0.0/reports/resource-cleanup/independent-review-08/offline/request.json",
+  "executions": 1,
+  "exit_code": 0,
+  "cpu": {
+    "offline": {
+      "node_set_sha256": "6ccfff575ed4aa6d374082b21459843e1d930790be5096cfee90d34dad7983d4",
+      "by_file": {
+        "lvw/tests/test_cleanup_review07.py": 64,
+        "lvw/tests/test_resource_cleanup.py": 60,
+        "lvw/tests/test_cleanup_validation_harness.py": 36,
+        "lvw/tests/test_cleanup_loaded_harness.py": 24,
+        "lvw/tests/test_cleanup_review06.py": 21,
+        "lvw/tests/test_runtime.py": 5,
+        "lvw/tests/test_root_protocol_admission.py": 5
+      },
+      "count": 215,
+      "children": 170,
+      "forced": 0,
+      "exit": 0,
+      "elapsed": 17.36545095099973,
+      "pid": 533702,
+      "raw": "0c3cf7d953410aa183fa66e18106c1931d2202ea9d3e000ecae3b35c41175041"
+    },
+    "cpu-feedback-05": {
+      "node_set_sha256": "6ccfff575ed4aa6d374082b21459843e1d930790be5096cfee90d34dad7983d4",
+      "by_file": {
+        "lvw/tests/test_cleanup_review07.py": 64,
+        "lvw/tests/test_resource_cleanup.py": 60,
+        "lvw/tests/test_cleanup_validation_harness.py": 36,
+        "lvw/tests/test_cleanup_loaded_harness.py": 24,
+        "lvw/tests/test_cleanup_review06.py": 21,
+        "lvw/tests/test_runtime.py": 5,
+        "lvw/tests/test_root_protocol_admission.py": 5
+      },
+      "count": 215,
+      "children": 170,
+      "forced": 0,
+      "exit": 0,
+      "elapsed": 17.45266834100039,
+      "pid": 497675,
+      "raw": "1da4bdbd45a75d7ad65a3c1646055a6e5b81f9290586943aad5faa0185fdbea1"
+    },
+    "cpu-composition-01": {
+      "node_set_sha256": "8fb02dba29a6075065b9f55d806661e2efb7ebfa63c84fbe66e739928341a07c",
+      "by_file": {
+        "lvw/tests/test_cleanup_review07.py": 64,
+        "lvw/tests/test_resource_cleanup.py": 60,
+        "lvw/tests/test_cleanup_validation_harness.py": 36,
+        "lvw/tests/test_cleanup_loaded_harness.py": 24,
+        "lvw/tests/test_cleanup_review06.py": 21,
+        "lvw/tests/test_runtime.py": 5,
+        "lvw/tests/test_root_protocol_admission.py": 5,
+        "lvw/tests/test_api.py": 14,
+        "lvw/tests/test_provider.py": 29,
+        "lvw/tests/test_config.py": 4,
+        "lvw/tests/test_media_limits.py": 3,
+        "lvw/tests/test_video_appearance.py": 27,
+        "lvw/tests/test_video_temporal.py": 5,
+        "lvw/tests/test_contract.py": 2
+      },
+      "count": 299,
+      "children": 170,
+      "forced": 0,
+      "exit": 0,
+      "elapsed": 18.81787402700138,
+      "pid": 516804,
+      "raw": "4a1a687aa0448f1e07400c23b409ea102e203f531cc428909b5a7b2cf16c9eae"
+    }
+  },
+  "node_groups": {
+    "candidate_new": {
+      "count": 64,
+      "sha256_sorted_lf": "2bb818e07755b5c0ee8641af0c8a5ca59a017af897c5bc3f9848fdc2f9d684cf"
+    },
+    "previous": {
+      "count": 146,
+      "sha256_sorted_lf": "abb5a6a74bf4e21c0fb8a4ad4279efeb1f67e16b8f08c81077f9feaa6ada07bd"
+    },
+    "supplemental": {
+      "count": 5,
+      "sha256_sorted_lf": "b8fdf85834f1ec8b7c64392bc693dbbf23a118a9951bd3897f52f6c862158366"
+    },
+    "composition_extra": {
+      "count": 84,
+      "sha256_sorted_lf": "ec76e1e50b288b702bb32578cdc354a133cf1365f0a1d9a6a36831dd319e613f"
+    }
+  },
+  "baseline_raw": [
+    {
+      "id": "07-1",
+      "obligation_result": "FAIL",
+      "defect_reproduced": true,
+      "thread_dispatched": true,
+      "thread_finished": true,
+      "retained_samples": 0,
+      "retained_errors": 0,
+      "drive": "exact V7 monitor body and exact V7 finally monitor-stop block"
+    },
+    {
+      "id": "07-2",
+      "obligation_result": "FAIL",
+      "defect_reproduced": true,
+      "control_file_written": true,
+      "error_code": "RESOURCE_RELEASE_PENDING",
+      "sentinel_unchanged": true,
+      "drive": "actual baseline OllamaRuntime._stop_owned on rejected generation; no native process"
+    },
+    {
+      "id": "07-3",
+      "obligation_result": "FAIL",
+      "defect_reproduced": true,
+      "deleted_tracked_member": "lvw/frontend/dist/assets/index-CwySFDTd.css",
+      "surviving_manifest_accepted": true,
+      "drive": "exact sealer paths/frozen assignments and V7 Git verifier"
+    }
+  ],
+  "native": {
+    "checks": {
+      "existing": [
+        "PRELAUNCH_REFUSED"
+      ],
+      "wide_acl": [
+        "PRELAUNCH_REFUSED"
+      ],
+      "junction": [
+        "PRELAUNCH_REFUSED"
+      ],
+      "nonce-job-stop": [
+        "ROOT_READY",
+        "JOB_STARTED",
+        "STOP_REQUESTED",
+        "JOB_EXITED"
+      ],
+      "eof-job-stop": [
+        "ROOT_READY",
+        "JOB_STARTED",
+        "JOB_EXITED"
+      ]
+    },
+    "identities": [
+      {
+        "nonce": "7bfe861b6bd4401aa77e4851e62decd7",
+        "pid": 20644,
+        "birth_ticks": 639307500770002906
+      },
+      {
+        "nonce": "141a109cb97c4a87b1304f6b84d44af3",
+        "pid": 35684,
+        "birth_ticks": 639307500778534772
+      }
+    ],
+    "cleanup": {
+      "name": "owned-private-root-cleaned",
+      "result": "PASS",
+      "facts": {
+        "path": "/mnt/c/Users/Administrator/AppData/Local/Temp/lvw-native-probe-ccab055e7dca439ab13e46cfa8492ff8"
+      }
+    },
+    "controller": "7850f09efd1a12b756a256ec41ffb2420530895de50d9ef3fd0f89a65410b622",
+    "raw": "90325dab5467b43bffa60389599a847925282d6a69d0d21533a3a14bca130ba2",
+    "children": 20,
+    "model_actions": 0
+  },
+  "real": {
+    "source_root": "/mnt/c/workspace/videoworkline/.lvw-rc07-live-fy3xl6mo/LVW_Prompt_Service_MasterPack_v2.0.0",
+    "archive_ACK_sources": 324,
+    "git_dir": "/mnt/c/workspace/videoworkline/localviewworkbench/.git",
+    "budget_ledger": "/mnt/c/workspace/videoworkline/.lvw-runtime/lvw-prompt-service/program02.sqlite",
+    "manifest_members": [
+      "LVW_V0_RuntimePatch/custom_nodes/lvw_v0_bridge/__init__.py",
+      "LVW_V0_RuntimePatch/custom_nodes/lvw_v0_bridge/_native_av_probe.py",
+      "LVW_V0_RuntimePatch/custom_nodes/lvw_v0_bridge/benchmark.py",
+      "LVW_V0_RuntimePatch/custom_nodes/lvw_v0_bridge/core.py",
+      "LVW_V0_RuntimePatch/custom_nodes/lvw_v0_bridge/image_input.py",
+      "LVW_V0_RuntimePatch/custom_nodes/lvw_v0_bridge/manual.py",
+      "LVW_V0_RuntimePatch/custom_nodes/lvw_v0_bridge/native_probe.py",
+      "LVW_V0_RuntimePatch/custom_nodes/lvw_v0_bridge/nodes.py",
+      "LVW_V0_RuntimePatch/custom_nodes/lvw_v0_bridge/program_budget.py",
+      "LVW_V0_RuntimePatch/custom_nodes/lvw_v0_bridge/resource_policy.py",
+      "LVW_V0_RuntimePatch/custom_nodes/lvw_v0_bridge/state.py",
+      "LVW_V0_RuntimePatch/custom_nodes/lvw_v0_bridge/video_api.py",
+      "LVW_V0_RuntimePatch/custom_nodes/lvw_v0_bridge/video_decoder.py",
+      "LVW_V0_RuntimePatch/custom_nodes/lvw_v0_bridge/video_evidence.py",
+      "LVW_V0_RuntimePatch/custom_nodes/lvw_v0_bridge/video_files.py",
+      "LVW_V0_RuntimePatch/custom_nodes/lvw_v0_bridge/video_input.py",
+      "LVW_V0_RuntimePatch/custom_nodes/lvw_v0_bridge/video_node.py",
+      "LVW_V0_RuntimePatch/custom_nodes/lvw_v0_bridge/video_process.py",
+      "LVW_V0_RuntimePatch/custom_nodes/lvw_v0_bridge/video_request.py",
+      "LVW_V0_RuntimePatch/custom_nodes/lvw_v0_bridge/video_resources.py",
+      "LVW_V0_RuntimePatch/custom_nodes/lvw_v0_bridge/video_transport.py",
+      "LVW_V0_RuntimePatch/custom_nodes/lvw_v0_bridge/video_upload.py",
+      "LVW_V0_RuntimePatch/custom_nodes/lvw_v0_bridge/video_workbench.py",
+      "lvw/backend/app/__init__.py",
+      "lvw/backend/app/body_limit.py",
+      "lvw/backend/app/build_info.py",
+      "lvw/backend/app/config.py",
+      "lvw/backend/app/errors.py",
+      "lvw/backend/app/main.py",
+      "lvw/backend/app/media.py",
+      "lvw/backend/app/models.py",
+      "lvw/backend/app/native_job.py",
+      "lvw/backend/app/native_private.py",
+      "lvw/backend/app/native_runtime.py",
+      "lvw/backend/app/provider.py",
+      "lvw/backend/app/resource_cleanup.py",
+      "lvw/backend/app/resources.py",
+      "lvw/backend/app/runtime.py",
+      "lvw/backend/app/service.py",
+      "lvw/backend/app/video_appearance.py",
+      "lvw/backend/app/video_kernel.py",
+      "lvw/backend/app/video_temporal.py",
+      "lvw/frontend/dist/assets/index-CwySFDTd.css",
+      "lvw/frontend/dist/assets/index-DDp9AhhT.js",
+      "lvw/frontend/dist/index.html",
+      "reports/resource-cleanup/next-profile/live_harness_next.py",
+      "reports/resource-cleanup/next-profile/profile.md",
+      "reports/resource-cleanup/next-profile/seal_next01.py",
+      "reports/unified-media/dev-image.png",
+      "reports/workflow-rebaseline-2026-11-15/opt-b-14-trusted-stop-cancel/bounded_exec.py",
+      "templates/analysis_system_zh.txt",
+      "templates/analysis_video_appearance_zh.txt",
+      "templates/analysis_video_system_zh.txt",
+      "tools/execution/__init__.py",
+      "tools/execution/candidate_membership.py",
+      "tools/execution/cleanup_terminal.py",
+      "tools/execution/monitor_drain.py",
+      "tools/local_program_authority.py"
+    ],
+    "receipt_hash": "aed2584f3df6267eeb7800b5583313c946ba808d7153f8c7af80f8c50cbf8537",
+    "received_files_verified": 13,
+    "admission": {
+      "gpu_used_mib": 5532,
+      "gpu_free_mib": 18607,
+      "gpu_total_mib": 24564,
+      "available_ram_mib": 11432
+    },
+    "actions": 0,
+    "generations": 0,
+    "reservation": "RESERVATION_RETAINED",
+    "controller_exit": 1,
+    "controller_reaped": true
+  },
+  "review_model_actions": 0,
+  "stage_pass": false,
+  "human_signed": false,
+  "findings_counts": {
+    "Fatal": 0,
+    "Major": 7,
+    "Minor": 0
+  }
+}
