@@ -1,0 +1,12 @@
+{
+  "kind": "ROOT_SUPPLEMENTAL_ORACLE_CORRECTION",
+  "affected_file": "reports/resource-cleanup/next-profile/test_root_protocol_admission.py",
+  "discovered_during": "source correction02; implementer static contract inspection",
+  "issue": "POST analyze supplemental payload omitted required config_profile; after the previously observed readiness failure is fixed it would receive 422 before reaching the admission oracle",
+  "correction": "Use the existing local-default profile in a contract-valid AnalyzeRequest; keep denial/no-job/no-provider/manual-preservation obligations",
+  "contract_evidence": "lvw/backend/app/models.py AnalyzeRequest.config_profile required; existing lvw/tests/test_api.py uses local-default",
+  "historical_evidence": "cpu-feedback-03 remains unchanged: its readiness assertion actually failed before POST analyze; no claim that downstream assertions executed",
+  "execution": "NOT_RUN; exact changed supplemental bytes require a fresh root ACK before next candidate validation",
+  "public_contract_or_threshold_change": false,
+  "worker_notice": "msg_c8975b5a7004"
+}

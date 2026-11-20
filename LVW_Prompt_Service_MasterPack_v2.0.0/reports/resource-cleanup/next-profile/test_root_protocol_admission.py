@@ -64,7 +64,8 @@ def test_bad_managed_protocol_never_reports_model_ready(tmp_path):
         assert uploaded.status_code == 201
         denied = client.post('/api/v1/jobs/analyze',
             headers={'Idempotency-Key':'root-protocol-analysis'},
-            json={'media_ref_id':uploaded.json()['data']['id'], 'mode':'documentary'})
+            json={'media_ref_id':uploaded.json()['data']['id'], 'mode':'documentary',
+                  'config_profile':'local-default'})
         assert denied.status_code in (409, 503)
         assert denied.json()['error']['code'] in ('RESOURCE_RELEASE_PENDING','MODEL_UNAVAILABLE')
         assert not app.state.analysis.jobs
