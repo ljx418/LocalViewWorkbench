@@ -34,8 +34,8 @@
     "PRODUCTION_RELEASED",
     "TARGET_HARDWARE_TESTED"
   ],
-  "next_owner": "Codex native/live execution preflight; isolated reviewer after fresh evidence",
-  "next_action": "Prepare sealed zero-model Windows probe, followed by bounded loaded path and isolated review",
+  "next_owner": "Isolated Orca Codex offline reviewer; coordinator resource-safe real validation preflight",
+  "next_action": "Isolated offline review while GPU resource admission is unavailable; no automatic ordinary GUI/process termination",
   "required_authorization": "Approved workflow/plan refresh and Git upload active; ordinary local actions remain within original complete03 finite-child budget. Required human experience/release signatures retained; no new budget inferred.",
   "authorization_request": "reports/authorization-program-v1-complete-03.request.json",
   "authorization_record": "reports/authorization-program-v1-complete-03.approval.json",
@@ -2542,14 +2542,14 @@
     "task_id": "task_0fd26a5f32d8",
     "run_id": "run_f2cd2a2d7fcd",
     "workspace": "lvw-resource-cleanup",
-    "next_action": "Prepare sealed zero-model Windows probe, followed by bounded loaded path and isolated review",
+    "next_action": "Isolated offline review while GPU resource admission is unavailable; no automatic ordinary GUI/process termination",
     "implementation_owner": "visible ClaudeCode",
     "takeover_authorization": "reports/resource-cleanup/takeover.json",
     "claude_stopped": true,
     "claude_released": true,
     "candidate_sha": "b3b7a67fbcf0dc951ecdb5457dc18f5bea813ad9",
     "receipt": "reports/resource-cleanup/correction-05/implementation-receipt.json",
-    "machine_acceptance": "CPU215_PASS_0_FAIL_0_SKIP_NATIVE_AND_LIVE_NOT_RUN",
+    "machine_acceptance": "CPU215_AND_AFFECTED299_PASS_NATIVE6_PASS_REAL_RESOURCE_BLOCKED_0_MODELS",
     "independent_review_dispatch": "ctx_a208c2b3c945",
     "independent_review_task": "task_27703ee41ea5",
     "independent_review_state": "CHANGES_REQUIRED_3_MAJOR",
@@ -2611,6 +2611,21 @@
     "previous_machine_acceptance": {
       "candidate_sha": "1f55a4687a392c002538e135863ad71ec87b3376",
       "state": "141_TARGETED_295_BACKEND_NATIVE_ACL_PROBE_LOADED22_PASS"
+    },
+    "native_probe": {
+      "state": "PASS_ZERO_MODEL_NOT_LOADED",
+      "evidence": "reports/resource-cleanup/next-profile/native-probe-01/run03/terminal.json",
+      "cpu_generations": 2,
+      "model_actions": 0
+    },
+    "real_validation": {
+      "state": "BLOCKED_RESOURCE_BEFORE_NATIVE_OR_MODEL_START",
+      "evidence": "reports/resource-cleanup/next-profile/real-preflight-01/summary.json",
+      "run_id": "rc07-live01",
+      "model_actions": 0,
+      "native_generations": 0,
+      "reservation": "RETAINED",
+      "replay": false
     }
   },
   "quota_restore_notice": {

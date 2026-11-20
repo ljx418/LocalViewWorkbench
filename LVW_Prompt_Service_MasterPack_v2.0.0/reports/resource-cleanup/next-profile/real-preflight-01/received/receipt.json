@@ -1,0 +1,78 @@
+{
+  "status": "FAIL_OR_BLOCKED",
+  "known_terminal": false,
+  "drain": {
+    "state": "DRAINED",
+    "reason": null,
+    "dispatched": 0,
+    "completed": 0,
+    "settled": 0,
+    "pending": 0,
+    "observation_still_running": false,
+    "errors": [],
+    "blocking": []
+  },
+  "observations": [],
+  "errors": [
+    {
+      "step": "run",
+      "error": "AssertionError"
+    }
+  ],
+  "blocking": [
+    {
+      "reason": "MONITOR_NOT_STARTED"
+    }
+  ],
+  "final_samples": [
+    {
+      "sample": {
+        "gpu_used_mib": 5500,
+        "gpu_free_mib": 18639,
+        "gpu_total_mib": 24564,
+        "available_ram_mib": 11429
+      },
+      "accepted": true
+    },
+    {
+      "sample": {
+        "gpu_used_mib": 5525,
+        "gpu_free_mib": 18614,
+        "gpu_total_mib": 24564,
+        "available_ram_mib": 11434
+      },
+      "accepted": true
+    },
+    {
+      "sample": {
+        "gpu_used_mib": 5525,
+        "gpu_free_mib": 18614,
+        "gpu_total_mib": 24564,
+        "available_ram_mib": 11405
+      },
+      "accepted": true
+    }
+  ],
+  "candidate_sha": "b3b7a67fbcf0dc951ecdb5457dc18f5bea813ad9",
+  "checks": [
+    {
+      "name": "no external listener before start",
+      "passed": true
+    },
+    {
+      "name": "unchanged GPU and RAM admission",
+      "passed": false
+    }
+  ],
+  "cleanup_errors": [
+    {
+      "step": "run",
+      "error": "AssertionError"
+    }
+  ],
+  "native_generations": 0,
+  "native_reconciled": true,
+  "aborted_by_monitor": false,
+  "model_actions": 0,
+  "authorization_terminal": "RESERVATION_RETAINED"
+}
