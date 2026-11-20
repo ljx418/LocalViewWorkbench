@@ -41,4 +41,6 @@
 
 28. 用户本轮明确批准CHANGE-V1-DELIVERY-EFFICIENCY-02：按docs37、docs38及.agent-governance/workflows/delivery-efficiency.spec.json落实设计/实现/验证分工、集中纠偏、故障矩阵和影响复验。ClaudeCode恢复实现owner，Codex负责架构/合同/门禁；独审、189/29、原预算和首次429停止不变。先RC-FINAL后R1持久化及多镜头，Stage准入/退出不豁免。用户同时授权本轮可逆整理和普通Git上传；历史证据仅无损归档，WIP/未知材料保留，不强推或重写历史。
 
+29. 2026-11-20用户明确长期授权Codex使用Orca恢复ClaudeCode窗口，批准原文见reports/authorization-orca-claude-recovery-01.approval.json。可在原任务范围内检查生命周期、保护WIP、释放已确认退出的自有旧实例、恢复/重派可见ClaudeCode窗口，无需逐次再问恢复窗口许可。保留原Task/Run、候选和累计预算，遵循Orca熔断与容量限制，不通过新任务/重置绕过失败计数；相同错误无新证据不循环。首次429仍立即停止，额度恢复须有新证据；不把长期窗口授权扩大为切换供应商/模型/Harness、永久配置修改、Codex自动接手实现、额外模型/GPU/文件授权或人工签署。未知存活/用户接管实例不擅自关闭。当前用户明确要求恢复已停止的RC-FINAL原ClaudeCode任务，允许一次受控恢复观察。
+
 当前坐标可先运行`python3 -B tools/show_execution_coordinate.py`读取精简视图；该命令直接读取唯一execution-control，不产生第二坐标。CODEX_START与docs37/38为当前接续入口，历史章节快照不是新开工指令。
