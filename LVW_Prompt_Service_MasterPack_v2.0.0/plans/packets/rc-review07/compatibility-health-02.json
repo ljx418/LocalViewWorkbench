@@ -1,0 +1,33 @@
+{
+  "kind": "OBSERVED_TOOL_CHANNEL_RECOVERY_NOT_PRODUCT_ACCEPTANCE",
+  "dispatch_id": "ctx_1d49106afb4d",
+  "session": "ccbc1683-e527-4f88-8fda-13d387fbd455.jsonl",
+  "session_snapshot_sha256": "48b9702b4851b147ec9436336f421586d1086bcdfbf87dd6c1bb418543ad193c",
+  "tool_calls": {
+    "Bash": 34,
+    "Read": 15
+  },
+  "tool_results": 49,
+  "actual_protocol_errors": {},
+  "request_params": {
+    "model": "MiniMax-M3.1-Flash-Preview",
+    "max_tokens": 32000,
+    "betas": [
+      "claude-code-20250219",
+      "context-1m-2025-08-07",
+      "interleaved-thinking-2025-05-14",
+      "effort-2025-11-24"
+    ],
+    "thinking": {
+      "type": "adaptive"
+    },
+    "output_config": {
+      "effort": "high"
+    }
+  },
+  "counting_method": "event roles/types/error flags; exclude historical errors quoted in successful report reads",
+  "causality": "Experimental fields reduced, but adaptive thinking still present. Do not claim full flag application or proven cause; record actual successful tool behavior only.",
+  "candidate_base_now": "41edd2a8; clean fast-forward to latest main recorded by worker",
+  "product_execution_ack": false,
+  "old_failures_preserved": true
+}
