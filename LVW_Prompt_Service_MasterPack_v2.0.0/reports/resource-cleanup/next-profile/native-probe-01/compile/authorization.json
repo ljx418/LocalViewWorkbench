@@ -1,0 +1,23 @@
+{
+  "root_ack": true,
+  "run_id": "rc07-native-probe01-compile",
+  "stage_id": "R1",
+  "candidate_sha": "b3b7a67fbcf0dc951ecdb5457dc18f5bea813ad9",
+  "parent": "AUTH-PROGRAM-V1-COMPLETE-03",
+  "budget": {
+    "model_calls": 0,
+    "provider_calls": 0,
+    "full_checkpoints": 0
+  },
+  "max_seconds": 70,
+  "scope": "Compile only a 30-second bounded sleeping CPU fixture exe; do not start exe or any Ollama/API/browser/network. Temporary private NTFS directory only, production DACL preamble; next execution requires fresh binding of compiled bytes. No permanent configuration.",
+  "private_root": "/mnt/c/Users/Administrator/AppData/Local/Temp/lvw-native-probe-ccab055e7dca439ab13e46cfa8492ff8",
+  "windows_root": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lvw-native-probe-ccab055e7dca439ab13e46cfa8492ff8",
+  "source_hashes": {
+    "native_private.py": "a421a5f124ca8fe734711c994519dae4ad897285dff50f0e6cb3545bbe114100",
+    "native_runtime.py": "7b71737d1eec484d621ec519c1bf318a495f3bcf78d956a9966b3d09fbbabdbe",
+    "native_job.py": "d494ad985258dec24b7cdd6cd8a210a964edea74169b02cda4842372bff699b9"
+  },
+  "cpu_source": "using System; using System.Threading; public static class LvwCpuProbe { public static void Main(string[] args) { Thread.Sleep(30000); } }",
+  "cleanup": "Keep only owned private compile output for subsequent bound native probe; no user or model files; incomplete/failed run retains reservation. Remove only own root after full probe evidence and identity verification."
+}

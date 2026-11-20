@@ -1,0 +1,281 @@
+{
+  "status": "FAIL",
+  "error": "RuntimeError: NATIVE_ORACLE_FAILED:junction",
+  "checks": [
+    {
+      "name": "existing",
+      "result": "PASS",
+      "facts": {
+        "returncode": 3,
+        "frames": {
+          "PRELAUNCH_REFUSED": {
+            "nonce": "b5152d0bd5544d7998f08e163db93953",
+            "stage": "PRELAUNCH_REFUSED",
+            "reason": "PRIVATE_ROOT_EXISTS"
+          }
+        },
+        "before": {
+          "attributes": 16,
+          "reparse": false,
+          "protected": false,
+          "owner": "WIN-IDGU3FG2NTF\\Administrator",
+          "sddl": "O:LAG:S-1-5-21-3423080174-3564750404-757169132-513D:(A;OICIID;FA;;;SY)(A;OICIID;FA;;;LA)",
+          "files": [
+            {
+              "name": "sentinel.txt",
+              "sha256": "FE6BF08E6317F01EFAADC930ECB3A2102512D2D449BBF6E6334B9535C363578D"
+            }
+          ]
+        },
+        "after": {
+          "attributes": 16,
+          "reparse": false,
+          "protected": false,
+          "owner": "WIN-IDGU3FG2NTF\\Administrator",
+          "sddl": "O:LAG:S-1-5-21-3423080174-3564750404-757169132-513D:(A;OICIID;FA;;;SY)(A;OICIID;FA;;;LA)",
+          "files": [
+            {
+              "name": "sentinel.txt",
+              "sha256": "FE6BF08E6317F01EFAADC930ECB3A2102512D2D449BBF6E6334B9535C363578D"
+            }
+          ]
+        },
+        "target_before": null,
+        "target_after": null,
+        "coverage": "existing-leaf rejection, not post-create ACL race"
+      }
+    },
+    {
+      "name": "wide_acl",
+      "result": "PASS",
+      "facts": {
+        "returncode": 3,
+        "frames": {
+          "PRELAUNCH_REFUSED": {
+            "nonce": "5f366776cf734dbfa22df7516b4e5067",
+            "stage": "PRELAUNCH_REFUSED",
+            "reason": "PRIVATE_ROOT_EXISTS"
+          }
+        },
+        "before": {
+          "attributes": 16,
+          "reparse": false,
+          "protected": false,
+          "owner": "WIN-IDGU3FG2NTF\\Administrator",
+          "sddl": "O:LAG:S-1-5-21-3423080174-3564750404-757169132-513D:AI(A;OICI;0x1200a9;;;WD)(A;OICIID;FA;;;SY)(A;OICIID;FA;;;LA)",
+          "files": [
+            {
+              "name": "sentinel.txt",
+              "sha256": "FE6BF08E6317F01EFAADC930ECB3A2102512D2D449BBF6E6334B9535C363578D"
+            }
+          ]
+        },
+        "after": {
+          "attributes": 16,
+          "reparse": false,
+          "protected": false,
+          "owner": "WIN-IDGU3FG2NTF\\Administrator",
+          "sddl": "O:LAG:S-1-5-21-3423080174-3564750404-757169132-513D:AI(A;OICI;0x1200a9;;;WD)(A;OICIID;FA;;;SY)(A;OICIID;FA;;;LA)",
+          "files": [
+            {
+              "name": "sentinel.txt",
+              "sha256": "FE6BF08E6317F01EFAADC930ECB3A2102512D2D449BBF6E6334B9535C363578D"
+            }
+          ]
+        },
+        "target_before": null,
+        "target_after": null,
+        "coverage": "existing-leaf rejection, not post-create ACL race"
+      }
+    },
+    {
+      "name": "junction",
+      "result": "FAIL",
+      "facts": {
+        "returncode": 3,
+        "frames": {
+          "PRELAUNCH_REFUSED": {
+            "nonce": "eea43f4403f74f14bdb802120c598726",
+            "stage": "PRELAUNCH_REFUSED",
+            "reason": "PRIVATE_ROOT_EXISTS"
+          }
+        },
+        "before": {
+          "attributes": 16,
+          "reparse": false,
+          "protected": false,
+          "owner": "WIN-IDGU3FG2NTF\\Administrator",
+          "sddl": "O:LAG:S-1-5-21-3423080174-3564750404-757169132-513D:(A;OICIID;FA;;;SY)(A;OICIID;FA;;;LA)",
+          "files": [
+            {
+              "name": "sentinel.txt",
+              "sha256": "D7EA4BB1EFA9CF08D7FFD47A5173FEB106598F330BBE6C01BEBCEAA3F6551B77"
+            }
+          ]
+        },
+        "after": {
+          "attributes": 16,
+          "reparse": false,
+          "protected": false,
+          "owner": "WIN-IDGU3FG2NTF\\Administrator",
+          "sddl": "O:LAG:S-1-5-21-3423080174-3564750404-757169132-513D:(A;OICIID;FA;;;SY)(A;OICIID;FA;;;LA)",
+          "files": [
+            {
+              "name": "sentinel.txt",
+              "sha256": "D7EA4BB1EFA9CF08D7FFD47A5173FEB106598F330BBE6C01BEBCEAA3F6551B77"
+            }
+          ]
+        },
+        "target_before": {
+          "attributes": 16,
+          "reparse": false,
+          "protected": false,
+          "owner": "WIN-IDGU3FG2NTF\\Administrator",
+          "sddl": "O:LAG:S-1-5-21-3423080174-3564750404-757169132-513D:(A;OICIID;FA;;;SY)(A;OICIID;FA;;;LA)",
+          "files": [
+            {
+              "name": "sentinel.txt",
+              "sha256": "D7EA4BB1EFA9CF08D7FFD47A5173FEB106598F330BBE6C01BEBCEAA3F6551B77"
+            }
+          ]
+        },
+        "target_after": {
+          "attributes": 16,
+          "reparse": false,
+          "protected": false,
+          "owner": "WIN-IDGU3FG2NTF\\Administrator",
+          "sddl": "O:LAG:S-1-5-21-3423080174-3564750404-757169132-513D:(A;OICIID;FA;;;SY)(A;OICIID;FA;;;LA)",
+          "files": [
+            {
+              "name": "sentinel.txt",
+              "sha256": "D7EA4BB1EFA9CF08D7FFD47A5173FEB106598F330BBE6C01BEBCEAA3F6551B77"
+            }
+          ]
+        },
+        "coverage": "existing-leaf rejection, not post-create ACL race"
+      }
+    }
+  ],
+  "children": [
+    {
+      "pid": 506808,
+      "returncode": 0,
+      "reaped": true
+    },
+    {
+      "pid": 506814,
+      "returncode": 3,
+      "reaped": true
+    },
+    {
+      "pid": 506817,
+      "returncode": 0,
+      "reaped": true
+    },
+    {
+      "pid": 506828,
+      "returncode": 0,
+      "reaped": true
+    },
+    {
+      "pid": 506830,
+      "returncode": 0,
+      "reaped": true
+    },
+    {
+      "pid": 506831,
+      "returncode": 3,
+      "reaped": true
+    },
+    {
+      "pid": 506833,
+      "returncode": 0,
+      "reaped": true
+    },
+    {
+      "pid": 506844,
+      "returncode": 0,
+      "reaped": true
+    },
+    {
+      "pid": 506846,
+      "returncode": 0,
+      "reaped": true
+    },
+    {
+      "pid": 506848,
+      "returncode": 0,
+      "reaped": true
+    },
+    {
+      "pid": 506850,
+      "returncode": 3,
+      "reaped": true
+    },
+    {
+      "pid": 506857,
+      "returncode": 0,
+      "reaped": true
+    },
+    {
+      "pid": 506877,
+      "returncode": 0,
+      "reaped": true
+    }
+  ],
+  "process_actions": [
+    "/usr/bin/wslpath",
+    "/usr/bin/wslpath",
+    "/usr/bin/wslpath",
+    "/usr/bin/wslpath",
+    "/usr/bin/wslpath",
+    "/usr/bin/wslpath",
+    "/usr/bin/wslpath",
+    "/usr/bin/wslpath",
+    "/usr/bin/wslpath",
+    "/mnt/c/Windows/System32/WindowsPowerShell/v1.0/powershell.exe",
+    "/mnt/c/Windows/System32/WindowsPowerShell/v1.0/powershell.exe",
+    "/usr/bin/wslpath",
+    "/mnt/c/Windows/System32/WindowsPowerShell/v1.0/powershell.exe",
+    "/usr/bin/wslpath",
+    "/usr/bin/wslpath",
+    "/usr/bin/wslpath",
+    "/usr/bin/wslpath",
+    "/usr/bin/wslpath",
+    "/usr/bin/wslpath",
+    "/usr/bin/wslpath",
+    "/usr/bin/wslpath",
+    "/usr/bin/wslpath",
+    "/mnt/c/Windows/System32/WindowsPowerShell/v1.0/powershell.exe",
+    "/usr/bin/wslpath",
+    "/mnt/c/Windows/System32/WindowsPowerShell/v1.0/powershell.exe",
+    "/mnt/c/Windows/System32/WindowsPowerShell/v1.0/powershell.exe",
+    "/usr/bin/wslpath",
+    "/mnt/c/Windows/System32/WindowsPowerShell/v1.0/powershell.exe",
+    "/usr/bin/wslpath",
+    "/usr/bin/wslpath",
+    "/usr/bin/wslpath",
+    "/usr/bin/wslpath",
+    "/usr/bin/wslpath",
+    "/usr/bin/wslpath",
+    "/usr/bin/wslpath",
+    "/usr/bin/wslpath",
+    "/usr/bin/wslpath",
+    "/usr/bin/wslpath",
+    "/mnt/c/Windows/System32/WindowsPowerShell/v1.0/powershell.exe",
+    "/usr/bin/wslpath",
+    "/mnt/c/Windows/System32/WindowsPowerShell/v1.0/powershell.exe",
+    "/usr/bin/wslpath",
+    "/mnt/c/Windows/System32/WindowsPowerShell/v1.0/powershell.exe",
+    "/mnt/c/Windows/System32/WindowsPowerShell/v1.0/powershell.exe",
+    "/usr/bin/wslpath",
+    "/mnt/c/Windows/System32/WindowsPowerShell/v1.0/powershell.exe",
+    "/usr/bin/wslpath",
+    "/mnt/c/Windows/System32/WindowsPowerShell/v1.0/powershell.exe"
+  ],
+  "model_actions": 0,
+  "ollama_starts": 0,
+  "cpu_job_generations": 0,
+  "job_identities": [],
+  "limitations": "CPU fixture exe validates native control, not Ollama/model/listener; rejected pre-existing leaves do not prove post-create ACL race coverage"
+}

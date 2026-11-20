@@ -1,0 +1,288 @@
+[
+  {
+    "name": "existing",
+    "result": "PASS",
+    "facts": {
+      "returncode": 3,
+      "frames": {
+        "PRELAUNCH_REFUSED": {
+          "nonce": "ea0b211204c246b3bdf63ec4590e997b",
+          "stage": "PRELAUNCH_REFUSED",
+          "reason": "PRIVATE_ROOT_EXISTS"
+        }
+      },
+      "before": {
+        "attributes": 16,
+        "reparse": false,
+        "protected": false,
+        "owner": "WIN-IDGU3FG2NTF\\Administrator",
+        "sddl": "O:LAG:S-1-5-21-3423080174-3564750404-757169132-513D:(A;OICIID;FA;;;SY)(A;OICIID;FA;;;LA)",
+        "files": [
+          {
+            "name": "sentinel.txt",
+            "sha256": "FE6BF08E6317F01EFAADC930ECB3A2102512D2D449BBF6E6334B9535C363578D"
+          }
+        ]
+      },
+      "after": {
+        "attributes": 16,
+        "reparse": false,
+        "protected": false,
+        "owner": "WIN-IDGU3FG2NTF\\Administrator",
+        "sddl": "O:LAG:S-1-5-21-3423080174-3564750404-757169132-513D:(A;OICIID;FA;;;SY)(A;OICIID;FA;;;LA)",
+        "files": [
+          {
+            "name": "sentinel.txt",
+            "sha256": "FE6BF08E6317F01EFAADC930ECB3A2102512D2D449BBF6E6334B9535C363578D"
+          }
+        ]
+      },
+      "target_before": null,
+      "target_after": null,
+      "coverage": "existing-leaf rejection, not post-create ACL race"
+    }
+  },
+  {
+    "name": "wide_acl",
+    "result": "PASS",
+    "facts": {
+      "returncode": 3,
+      "frames": {
+        "PRELAUNCH_REFUSED": {
+          "nonce": "e8ad620c654842579bc487b50b9d3137",
+          "stage": "PRELAUNCH_REFUSED",
+          "reason": "PRIVATE_ROOT_EXISTS"
+        }
+      },
+      "before": {
+        "attributes": 16,
+        "reparse": false,
+        "protected": false,
+        "owner": "WIN-IDGU3FG2NTF\\Administrator",
+        "sddl": "O:LAG:S-1-5-21-3423080174-3564750404-757169132-513D:AI(A;OICI;0x1200a9;;;WD)(A;OICIID;FA;;;SY)(A;OICIID;FA;;;LA)",
+        "files": [
+          {
+            "name": "sentinel.txt",
+            "sha256": "FE6BF08E6317F01EFAADC930ECB3A2102512D2D449BBF6E6334B9535C363578D"
+          }
+        ]
+      },
+      "after": {
+        "attributes": 16,
+        "reparse": false,
+        "protected": false,
+        "owner": "WIN-IDGU3FG2NTF\\Administrator",
+        "sddl": "O:LAG:S-1-5-21-3423080174-3564750404-757169132-513D:AI(A;OICI;0x1200a9;;;WD)(A;OICIID;FA;;;SY)(A;OICIID;FA;;;LA)",
+        "files": [
+          {
+            "name": "sentinel.txt",
+            "sha256": "FE6BF08E6317F01EFAADC930ECB3A2102512D2D449BBF6E6334B9535C363578D"
+          }
+        ]
+      },
+      "target_before": null,
+      "target_after": null,
+      "coverage": "existing-leaf rejection, not post-create ACL race"
+    }
+  },
+  {
+    "name": "junction",
+    "result": "PASS",
+    "facts": {
+      "returncode": 3,
+      "frames": {
+        "PRELAUNCH_REFUSED": {
+          "nonce": "babef89360d04fb8ad40d83f1f72567c",
+          "stage": "PRELAUNCH_REFUSED",
+          "reason": "PRIVATE_ROOT_EXISTS"
+        }
+      },
+      "before": {
+        "attributes": 1040,
+        "reparse": true,
+        "protected": false,
+        "owner": "WIN-IDGU3FG2NTF\\Administrator",
+        "sddl": "O:LAG:S-1-5-21-3423080174-3564750404-757169132-513D:(A;OICIID;FA;;;SY)(A;OICIID;FA;;;LA)",
+        "files": [
+          {
+            "name": "sentinel.txt",
+            "sha256": "D7EA4BB1EFA9CF08D7FFD47A5173FEB106598F330BBE6C01BEBCEAA3F6551B77"
+          }
+        ]
+      },
+      "after": {
+        "attributes": 1040,
+        "reparse": true,
+        "protected": false,
+        "owner": "WIN-IDGU3FG2NTF\\Administrator",
+        "sddl": "O:LAG:S-1-5-21-3423080174-3564750404-757169132-513D:(A;OICIID;FA;;;SY)(A;OICIID;FA;;;LA)",
+        "files": [
+          {
+            "name": "sentinel.txt",
+            "sha256": "D7EA4BB1EFA9CF08D7FFD47A5173FEB106598F330BBE6C01BEBCEAA3F6551B77"
+          }
+        ]
+      },
+      "target_before": {
+        "attributes": 16,
+        "reparse": false,
+        "protected": false,
+        "owner": "WIN-IDGU3FG2NTF\\Administrator",
+        "sddl": "O:LAG:S-1-5-21-3423080174-3564750404-757169132-513D:(A;OICIID;FA;;;SY)(A;OICIID;FA;;;LA)",
+        "files": [
+          {
+            "name": "sentinel.txt",
+            "sha256": "D7EA4BB1EFA9CF08D7FFD47A5173FEB106598F330BBE6C01BEBCEAA3F6551B77"
+          }
+        ]
+      },
+      "target_after": {
+        "attributes": 16,
+        "reparse": false,
+        "protected": false,
+        "owner": "WIN-IDGU3FG2NTF\\Administrator",
+        "sddl": "O:LAG:S-1-5-21-3423080174-3564750404-757169132-513D:(A;OICIID;FA;;;SY)(A;OICIID;FA;;;LA)",
+        "files": [
+          {
+            "name": "sentinel.txt",
+            "sha256": "D7EA4BB1EFA9CF08D7FFD47A5173FEB106598F330BBE6C01BEBCEAA3F6551B77"
+          }
+        ]
+      },
+      "coverage": "existing-leaf rejection, not post-create ACL race"
+    }
+  },
+  {
+    "name": "nonce-job-stop",
+    "result": "PASS",
+    "facts": {
+      "returncode": 0,
+      "frames": {
+        "ROOT_READY": {
+          "nonce": "7bfe861b6bd4401aa77e4851e62decd7",
+          "stage": "ROOT_READY"
+        },
+        "JOB_STARTED": {
+          "nonce": "7bfe861b6bd4401aa77e4851e62decd7",
+          "stage": "JOB_STARTED",
+          "pid": 20644,
+          "birth_ticks": 639307500770002906
+        },
+        "STOP_REQUESTED": {
+          "nonce": "7bfe861b6bd4401aa77e4851e62decd7",
+          "stage": "STOP_REQUESTED"
+        },
+        "JOB_EXITED": {
+          "nonce": "7bfe861b6bd4401aa77e4851e62decd7",
+          "stage": "JOB_EXITED",
+          "job_empty": true,
+          "pid": 20644,
+          "birth_ticks": 639307500770002906
+        }
+      },
+      "original_identity": {
+        "nonce": "7bfe861b6bd4401aa77e4851e62decd7",
+        "pid": 20644,
+        "birth_ticks": 639307500770002906
+      },
+      "disk_terminal": {
+        "nonce": "7bfe861b6bd4401aa77e4851e62decd7",
+        "state": "exited",
+        "pid": 20644,
+        "birth_ticks": 639307500770002906,
+        "listener_owned": false,
+        "job_owned": true,
+        "job_empty": true
+      },
+      "root_snapshot": {
+        "attributes": 16,
+        "reparse": false,
+        "protected": true,
+        "owner": "WIN-IDGU3FG2NTF\\Administrator",
+        "sddl": "O:LAG:S-1-5-21-3423080174-3564750404-757169132-513D:P(A;OICI;FA;;;SY)(A;OICI;FA;;;LA)",
+        "files": [
+          {
+            "name": "7bfe861b6bd4401aa77e4851e62decd7.owner.json",
+            "sha256": "9D7EC6D936E4833F50485D49D9A8FA30CA242243CE2D5F18A08DB00A31451C2A"
+          },
+          {
+            "name": "7bfe861b6bd4401aa77e4851e62decd7.stderr.log",
+            "sha256": "E3B0C44298FC1C149AFBF4C8996FB92427AE41E4649B934CA495991B7852B855"
+          },
+          {
+            "name": "7bfe861b6bd4401aa77e4851e62decd7.stdout.log",
+            "sha256": "E3B0C44298FC1C149AFBF4C8996FB92427AE41E4649B934CA495991B7852B855"
+          }
+        ]
+      }
+    }
+  },
+  {
+    "name": "eof-job-stop",
+    "result": "PASS",
+    "facts": {
+      "returncode": 0,
+      "frames": {
+        "ROOT_READY": {
+          "nonce": "141a109cb97c4a87b1304f6b84d44af3",
+          "stage": "ROOT_READY"
+        },
+        "JOB_STARTED": {
+          "nonce": "141a109cb97c4a87b1304f6b84d44af3",
+          "stage": "JOB_STARTED",
+          "pid": 35684,
+          "birth_ticks": 639307500778534772
+        },
+        "JOB_EXITED": {
+          "nonce": "141a109cb97c4a87b1304f6b84d44af3",
+          "stage": "JOB_EXITED",
+          "job_empty": true,
+          "pid": 35684,
+          "birth_ticks": 639307500778534772
+        }
+      },
+      "original_identity": {
+        "nonce": "141a109cb97c4a87b1304f6b84d44af3",
+        "pid": 35684,
+        "birth_ticks": 639307500778534772
+      },
+      "disk_terminal": {
+        "nonce": "141a109cb97c4a87b1304f6b84d44af3",
+        "state": "exited",
+        "pid": 35684,
+        "birth_ticks": 639307500778534772,
+        "listener_owned": false,
+        "job_owned": true,
+        "job_empty": true
+      },
+      "root_snapshot": {
+        "attributes": 16,
+        "reparse": false,
+        "protected": true,
+        "owner": "WIN-IDGU3FG2NTF\\Administrator",
+        "sddl": "O:LAG:S-1-5-21-3423080174-3564750404-757169132-513D:P(A;OICI;FA;;;SY)(A;OICI;FA;;;LA)",
+        "files": [
+          {
+            "name": "141a109cb97c4a87b1304f6b84d44af3.owner.json",
+            "sha256": "EA6B0CB59292A0E14E889DE899D1F02B3407E66E179E6C0E164C9D788E557623"
+          },
+          {
+            "name": "141a109cb97c4a87b1304f6b84d44af3.stderr.log",
+            "sha256": "E3B0C44298FC1C149AFBF4C8996FB92427AE41E4649B934CA495991B7852B855"
+          },
+          {
+            "name": "141a109cb97c4a87b1304f6b84d44af3.stdout.log",
+            "sha256": "E3B0C44298FC1C149AFBF4C8996FB92427AE41E4649B934CA495991B7852B855"
+          }
+        ]
+      }
+    }
+  },
+  {
+    "name": "owned-private-root-cleaned",
+    "result": "PASS",
+    "facts": {
+      "path": "/mnt/c/Users/Administrator/AppData/Local/Temp/lvw-native-probe-ccab055e7dca439ab13e46cfa8492ff8"
+    }
+  }
+]

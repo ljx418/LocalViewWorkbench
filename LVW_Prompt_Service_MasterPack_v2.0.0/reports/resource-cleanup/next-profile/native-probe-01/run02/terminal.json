@@ -1,0 +1,13 @@
+{
+  "status": "PROBE_ORACLE_PROJECTION_FAILED_NOT_PRODUCT_VERDICT",
+  "budget": "active=2 retained, no replay",
+  "model_actions": 0,
+  "cpu_job_generations": 0,
+  "all_children_reaped": true,
+  "observed_pass": [
+    "existing",
+    "wide_acl"
+  ],
+  "observed_failure": "junction snapshot reparse=false: wslpath canonicalized the existing link to its target; exact wrapper did return PRELAUNCH_REFUSED/PRIVATE_ROOT_EXISTS and target bytes unchanged",
+  "correction": "Use bound Windows private-root prefix plus lexical relative suffix for diagnostic paths; retain original candidate path conversion; statically bound wslpath and PowerShell action maximum80 for all5 wrapper cases"
+}
