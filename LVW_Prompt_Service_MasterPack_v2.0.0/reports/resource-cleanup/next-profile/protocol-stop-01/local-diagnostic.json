@@ -1,0 +1,30 @@
+{
+  "kind": "READ_ONLY_LOCAL_PROTOCOL_DIAGNOSTIC",
+  "cli_version": "2.1.300 (Claude Code)",
+  "session_file_sha256": "e79c04dae8694bf7d73fb37eeb6cfe42e6db0bcf7b65aa5bdfae3acea94a8eb6",
+  "reported_response_models": {
+    "MiniMax-M3.1-Flash": 88,
+    "<synthetic>": 23
+  },
+  "logged_stop_reasons": {
+    "tool_use": 88,
+    "stop_sequence": 23
+  },
+  "error_counts": {
+    "unparsed_tool_input": 30,
+    "tool_JSON_validation": 31,
+    "malformed_response_stream": 23
+  },
+  "observed_json_fault": "Representative unparsed Bash inputs end in a quote without the outer closing brace",
+  "inference": "Incomplete tool JSON and malformed stream are established. Upstream generation vs transport vs client parsing cause is not established. No logged max_tokens stop reason in this snapshot.",
+  "worker_rechecked": {
+    "state": "stopped",
+    "stage": "process_stopped",
+    "liveness": "exited"
+  },
+  "new_model_request": false,
+  "configuration_changed": false,
+  "candidate_changed": false,
+  "automatic_retry": false,
+  "next_required": "Repair/verify existing Claude tool channel or obtain explicit reassignment authority; do not infer approval from goal auto-continuation."
+}
