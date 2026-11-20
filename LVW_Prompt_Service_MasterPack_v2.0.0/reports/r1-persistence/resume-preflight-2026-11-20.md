@@ -38,3 +38,19 @@
 R1-C的六模式四目标/import/CLI共同服务和R1-D正式回归/独审/人签仍是完整R1出口义务；本包最小持久化成功只允许下一阶段文档准备。M1业务激活须届时明确证明必要R1依赖和正式准入，不能因已有一个持久化测试文件而自动开始。
 
 下一责任：当前ClaudeCode仅实现RC-FINAL；Codex在其闭合后审核本预审与既有packet并冻结集成/验证执行包。无需为了本只读准备启动额外Agent或GPU。
+
+## R1-C/D接续范围补核 · 不激活实现
+
+本节沿同一条R1文档准备线只读核对，不是第二业务任务。核对来源为当前main的backend/app/main.py、frontend/src/domain.ts与types.ts、canonical contracts/openapi.json，以及`git show 23bd8da:.../main.py`；没有导入应用、访问API或执行模型。
+
+| 义务 | 确认已有的源码 | 尚缺的交付/验证 |
+|---|---|---|
+| 六模式 | capabilities及Mode类型列documentary、realistic、scifi、science、cinematic、stylized | 类型/列表存在不证明各模式行为、锁定字段和unknowns在真实生产路径符合合同；完整R1需对应覆盖 |
+| 四编译目标 | 前端domain.adopt提供naturalZh/naturalEn/imagePrompt/videoPrompt及本地TXT/JSON导出 | **前端四字段不是正式四目标**。OpenAPI CompileRequest定义target=natural/image/edit/motion、rendering=natural/sd_tags/generic/qwen/h3，需按允许组合实现共享CPU owner，不能把自然语言中英计成两个正式target |
+| 公开编译/导入/修订导出 | 当前main只注册媒体/分析/运行控制；23bd8da额外注册shot与修订增查改路径 | 两者均未注册`POST /api/v1/prompts/compile`、`POST /api/v1/projects/import`、`GET /api/v1/prompts/revisions/{id}/export`。规范文件的端点存在不是运行时交付 |
+| 导出格式与持久引用 | 前端asJson使用lvw.unified.export/1，记录model-run来源和人工字段 | 不能假称已实现canonical项目导入或不可变revision导出；需要明确旧早期切片导出与正式合同的兼容映射，不静默改旧格式 |
+| CLI共享服务 | 当前启动器/服务启动辅助可复用；本次仓库检索未找到已交付的业务编译/导入CLI入口 | 启动CLI不等于业务CLI；后续按既有合同落实薄入口，与API共享同一owner，不复制第二套编译/持久化规则 |
+
+接续时先验证R1-A/B的现有16义务，再以一个冻结R1-C业务包闭合CPU编译、必要导入/导出、CLI及适用前端接线。继续保持raw/建议/人工稿分离、显式采纳与CAS；渲染/格式切换不得调用模型，不能用确定性拼接冒充翻译或事实补全。新增实现文件与精确用例在正式Gate0时按真实布局冻结，本预审不擅自激活公共overlay、Scene迁移或V2能力。
+
+R1-D应验证这些能力通过生产入口组合、重启和失败路径，覆盖既有签署之外的增量体验，经过独审及适用人签再出门。现有R1a/统一切片签署仅其原范围；后续累计189/29及必要S3/M1/R2义务仍保留。R1四子项仍0/4，源码可复用程度不换算为正式完成数。
