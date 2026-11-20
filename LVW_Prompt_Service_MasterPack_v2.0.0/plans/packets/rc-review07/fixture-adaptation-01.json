@@ -1,0 +1,36 @@
+{
+  "change_id": "RC07-INTERNAL-FIXTURE-ADAPTATION-01",
+  "decision_owner": "Codex architecture and gate",
+  "decision": "APPROVED_INTERNAL_SCOPE_ADDENDUM_NOT_PUBLIC_CONTRACT_CHANGE",
+  "reason": "Old NativeProcess.wait fixture requires a stop file and old native dictionaries carry no pipe state. Preserving this accidental transport shape must not introduce a production file-write fallback or a test-only success branch.",
+  "source_evidence": [
+    "lvw/tests/test_resource_cleanup.py NativeProcess.wait and setup fixture",
+    "lvw/tests/test_runtime.py test_dead_wrapper_never_clears_unproven_native_process",
+    "I2 original-wrapper pipe control contract"
+  ],
+  "additional_allowed_paths": [
+    "lvw/tests/test_resource_cleanup.py",
+    "lvw/tests/test_runtime.py"
+  ],
+  "allowed_changes": [
+    "Adapt fake original wrapper stdin/stdout and native protocol state to exercise the same new production pipe path",
+    "Replace stop-file transport assertion with explicit original-pipe nonce and bounded completion assertion",
+    "Adapt private native-state construction and startup/terminal protocol fixtures",
+    "Retain all existing test node IDs and parametrizations; retain behavioral safety, negative and pending-state assertions"
+  ],
+  "forbidden": [
+    "Delete, rename, skip, xfail or reduce existing test nodes or parametrizations",
+    "Keep an unsafe stop-file production fallback solely to pass old fixtures",
+    "Use an environment/test detection branch instead of the production control path",
+    "Weaken original-process/nonce/birth/Job-empty, pending lease, draft preservation or public-entry checks",
+    "Alter public contracts, formal189/29, thresholds, budgets or historical evidence"
+  ],
+  "handoff_requires": [
+    "Exact old/new node identity comparison before execution",
+    "Diff mapping every changed assertion to the unchanged obligation",
+    "Root review of fixture changes before execution ACK",
+    "Independent review recomputes transport path and no-fallback condition"
+  ],
+  "runtime_authorization_added": false,
+  "product_gate_pass": false
+}
