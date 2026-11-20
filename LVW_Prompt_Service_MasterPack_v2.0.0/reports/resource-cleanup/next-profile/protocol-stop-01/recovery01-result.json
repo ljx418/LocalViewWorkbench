@@ -1,0 +1,40 @@
+{
+  "kind": "WINDOW_RECOVERED_TOOL_PROTOCOL_STILL_FAILED",
+  "authorization": "AUTH-ORCA-CLAUDE-RECOVERY-01 ongoing",
+  "task_id": "task_8a1f96ceb8f3",
+  "dispatch_id": "ctx_2a109afc61cb",
+  "predecessor": "ctx_314070e346d5",
+  "result": "Orca ready succeeded, fresh Claude session repeated malformed stream and tool JSON errors; stopped and released",
+  "local_session": "5be2cb35-b716-42fc-87b6-11dc0c187631",
+  "observed_request": {
+    "model": "MiniMax-M3.1-Flash-Preview",
+    "max_tokens": 32000,
+    "stop_sequences_not_present_in_recorded_params": true
+  },
+  "logged_response_models": {
+    "MiniMax-M3.1-Flash": 81,
+    "synthetic": 14
+  },
+  "snapshot_error_counts": {
+    "tool_JSON_validation": 24,
+    "malformed_response_stream": 14
+  },
+  "stop_receipt": {
+    "state": "stopped",
+    "ptyKilled": true,
+    "requestId": "fde09b1c-f95d-4867-9a04-3a9b86b9ff43"
+  },
+  "release_receipt": {
+    "state": "released",
+    "archive": "transcript [captured]"
+  },
+  "worktree_clean": true,
+  "new_candidate": false,
+  "root_cause": "Unresolved tool-stream compatibility; successful restart alone does not repair it",
+  "no_further_identical_restart": true,
+  "configuration_or_model_route_changed": false,
+  "original_product_budget_and_gates_preserved": true,
+  "raw_evidence": "recovery01-worker-read.raw.json",
+  "recovery_permission_remains_valid": true,
+  "next_action": "Need verified tool-channel repair before same-task restore; Codex implementation or model/Harness changes still require distinct authority"
+}
