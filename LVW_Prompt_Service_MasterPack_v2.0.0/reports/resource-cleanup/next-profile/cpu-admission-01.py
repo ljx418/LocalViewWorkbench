@@ -18,7 +18,7 @@ assert ack['root_ack'] is True
 assert hashlib.sha256(Path(__file__).read_bytes()).hexdigest() == ack['runner_sha256']
 pack = Path(ack['pack_root']).resolve()
 private = Path(ack['private_root']).resolve()
-for name, value in ack['candidate_files'].items():
+for name, value in {**ack['candidate_files'], **ack.get('supplemental_gate_files', {})}.items():
     path = pack / name
     assert path.is_file() and not path.is_symlink()
     assert hashlib.sha256(path.read_bytes()).hexdigest() == value, name
