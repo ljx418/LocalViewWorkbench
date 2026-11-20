@@ -4,6 +4,7 @@ This supplemental oracle is outside the implementation candidate. It starts
 no OS/model process and makes no real network request.
 """
 import json
+import pytest
 from io import BytesIO
 from types import SimpleNamespace
 
@@ -16,7 +17,10 @@ from app.native_runtime import ProtocolState, encode_frame
 from app.runtime import OllamaRuntime
 
 
-def test_bad_managed_protocol_never_reports_model_ready(tmp_path):
+@pytest.mark.parametrize('fault', [
+    'foreign_nonce', 'root_ready_only', 'job_started_only', 'unreconciled_terminal',
+])
+def test_bad_managed_protocol_never_reports_model_ready(tmp_path, fault):
     class Provider:
         model = 'gemma4:26b'
         _lease = None
@@ -27,7 +31,10 @@ def test_bad_managed_protocol_never_reports_model_ready(tmp_path):
     runtime = OllamaRuntime(provider, None, tmp_path)
     state = ProtocolState('a' * 32)
     state.feed_line(encode_frame('ROOT_READY', state.nonce))
-    for stage in ['JOB_STARTED', 'LISTENING']:
+    stages = [] if fault == 'root_ready_only' else ['JOB_STARTED']
+    if fault in ('foreign_nonce', 'unreconciled_terminal'):
+        stages.append('LISTENING')
+    for stage in stages:
         state.feed_line(encode_frame(stage, state.nonce, pid=12345, birth_ticks=999))
     assert not state.errors, 'fault fixture must first establish valid protocol frames'
     owner = tmp_path/'owner.json'
@@ -36,8 +43,16 @@ def test_bad_managed_protocol_never_reports_model_ready(tmp_path):
     runtime._native = dict(nonce=state.nonce, owner=owner, pipe_state=state,
                            pipe=True, job_required=True)
     runtime.process = SimpleNamespace(pid=45678, returncode=None)
-    state.feed_line(encode_frame('LISTENING', 'b' * 32, pid=12345, birth_ticks=999))
-    assert state.errors, 'production protocol parser must observe the injected bad nonce'
+    if fault == 'foreign_nonce':
+        state.feed_line(encode_frame('LISTENING', 'b' * 32, pid=12345, birth_ticks=999))
+        assert state.errors, 'production protocol parser must observe the injected bad nonce'
+    elif fault == 'unreconciled_terminal':
+        state.feed_line(encode_frame('JOB_EXITED', state.nonce,
+            pid=12345, birth_ticks=999, job_empty=True))
+        runtime.process.returncode = 0
+        owner.write_text(json.dumps(dict(nonce=state.nonce, state='exited', pid=12345,
+            birth_ticks=888, listener_owned=False, job_owned=True, job_empty=True)))
+        assert state.terminal() is not None, 'pipe alone claims terminal; disk identity disagrees'
     app = create_app(Settings(data_root=tmp_path), provider=provider, runtime=runtime)
     sentinel = object()
     app.state.analysis.runs['manual-sentinel'] = sentinel
@@ -47,7 +62,7 @@ def test_bad_managed_protocol_never_reports_model_ready(tmp_path):
         status = client.get('/api/v1/runtime/status')
         assert readiness.status_code == status.status_code == 200
         assert readiness.json()['data']['ready'] is False, (
-            'PROTOCOL_ADMISSION_GAP: public readiness ignores bad managed-native protocol')
+            'PROTOCOL_ADMISSION_GAP: public readiness admits ' + fault)
         assert status.json()['data']['ollama']['model_ready'] is False, (
             'PROTOCOL_ADMISSION_GAP: runtime advertises ready after native protocol failure')
         try:
