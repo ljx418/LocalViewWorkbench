@@ -164,6 +164,7 @@ def main():
     css=next((pack/'lvw/frontend/dist').rglob('*.css'))
     missing=str(css.relative_to(pack));css.unlink()
     env=dict(ROOT=pack,BASE=pack/'reports/resource-cleanup/correction-05',
+             __file__=str(pack/'reports/resource-cleanup/correction-05/seal_real01.py'),
              Path=Path,a=SimpleNamespace(digest=digest))
     sealer=ast.parse((pack/'reports/resource-cleanup/correction-05/seal_real01.py').read_text())
     assignments=[n for n in sealer.body if isinstance(n,ast.Assign)
