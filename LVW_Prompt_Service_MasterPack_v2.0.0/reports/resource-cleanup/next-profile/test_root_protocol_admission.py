@@ -4,9 +4,11 @@ This supplemental oracle is outside the implementation candidate. It starts
 no OS/model process and makes no real network request.
 """
 import json
+from io import BytesIO
 from types import SimpleNamespace
 
 from fastapi.testclient import TestClient
+from PIL import Image
 from app.config import Settings
 from app.errors import AppError
 from app.main import create_app
@@ -54,6 +56,17 @@ def test_bad_managed_protocol_never_reports_model_ready(tmp_path):
             assert error.code == 'RESOURCE_RELEASE_PENDING'
         else:
             assert generation is None
+        image = BytesIO()
+        Image.new('RGB', (2, 2), (120, 40, 0)).save(image, format='PNG')
+        uploaded = client.post('/api/v1/media',
+            headers={'Idempotency-Key':'root-protocol-media'},
+            files={'file':('synthetic.png', image.getvalue(), 'image/png')})
+        assert uploaded.status_code == 201
+        denied = client.post('/api/v1/jobs/analyze',
+            headers={'Idempotency-Key':'root-protocol-analysis'},
+            json={'media_ref_id':uploaded.json()['data']['id'], 'mode':'documentary'})
+        assert denied.status_code in (409, 503)
+        assert denied.json()['error']['code'] in ('RESOURCE_RELEASE_PENDING','MODEL_UNAVAILABLE')
         assert not app.state.analysis.jobs
         assert app.state.analysis.runs['manual-sentinel'] is sentinel
         assert client.get('/health').status_code == 200
