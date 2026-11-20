@@ -1,0 +1,415 @@
+FFFF.......FF.FF...FF................................................... [ 40%]
+........................................................................ [ 80%]
+....................................                                     [100%]
+=================================== FAILURES ===================================
+____ test_07_1_late_threshold_violation_blocks_pass_and_retains_reservation ____
+
+    def test_07_1_late_threshold_violation_blocks_pass_and_retains_reservation():
+        """The final three probes are good; the late observation is a violation."""
+        monitor_module = _monitor_owner()
+        profile = _profile_owner()
+        release = threading.Event()
+        snapshot = BarrierSnapshot(release, sample={"gpu_used_mib": 23552, "gpu_free_mib": 448,
+                                                     "gpu_total_mib": 24000, "available_ram_mib": 9000})
+    
+        async def scenario():
+            monitor = monitor_module.ResourceMonitor(snapshot, interval=5.0, drain_deadline=5.0)
+            await monitor.start()
+            while not snapshot.entered.is_set():
+                await asyncio.sleep(0.01)
+            reservation = RecordingReservation()
+            terminal = profile.ProfileTerminal(monitor, reservation, RecordingWriter())
+            terminal.record_final_samples(
+                [{"gpu_used_mib": 1000, "available_ram_mib": 8000},
+                 {"gpu_used_mib": 1000, "available_ram_mib": 8000},
+                 {"gpu_used_mib": 1000, "available_ram_mib": 8000}],
+                {"gpu_used_mib": 1000})
+            # The final probes are complete. The late observation is released now.
+            release.set()
+            return monitor, await terminal.finalize(status="PASS_REAL_LOADED_RESTART_IMAGE",
+                                                     actual_calls=2)
+    
+        monitor, result = asyncio.run(scenario())
+        assert result["known_terminal"] is False
+        assert result["status"] == "FAIL_OR_BLOCKED"
+>       assert reservation.settled is False
+               ^^^^^^^^^^^
+E       NameError: name 'reservation' is not defined
+
+lvw/tests/test_cleanup_review07.py:377: NameError
+__________ test_07_1_late_observation_error_is_archived_not_discarded __________
+
+    def test_07_1_late_observation_error_is_archived_not_discarded():
+        """A late error of an already dispatched observation blocks the pass."""
+        monitor_module = _monitor_owner()
+        profile = _profile_owner()
+        release = threading.Event()
+        snapshot = BarrierSnapshot(release, error=RuntimeError("RESOURCE_TELEMETRY_UNAVAILABLE"))
+    
+        async def scenario():
+            monitor = monitor_module.ResourceMonitor(snapshot, interval=5.0, drain_deadline=5.0)
+            await monitor.start()
+            while not snapshot.entered.is_set():
+                await asyncio.sleep(0.01)
+            reservation = RecordingReservation()
+            terminal = profile.ProfileTerminal(monitor, reservation, RecordingWriter())
+            terminal.record_final_samples(
+                [{"gpu_used_mib": 1000, "available_ram_mib": 8000}] * 3,
+                {"gpu_used_mib": 1000})
+            release.set()
+            return monitor, await terminal.finalize(status="PASS_REAL_LOADED_RESTART_IMAGE",
+                                                     actual_calls=2)
+    
+        monitor, result = asyncio.run(scenario())
+        assert result["known_terminal"] is False
+        assert result["status"] == "FAIL_OR_BLOCKED"
+>       assert reservation.settled is False and reservation.retained is True
+               ^^^^^^^^^^^
+E       NameError: name 'reservation' is not defined
+
+lvw/tests/test_cleanup_review07.py:409: NameError
+________ test_07_1_stop_drains_in_flight_observation_before_settlement _________
+
+    def test_07_1_stop_drains_in_flight_observation_before_settlement():
+        """The drain waits for the observation that was already dispatched."""
+        monitor_module = _monitor_owner()
+        profile = _profile_owner()
+        release = threading.Event()
+        snapshot = BarrierSnapshot(release)
+    
+        async def scenario():
+            monitor = monitor_module.ResourceMonitor(snapshot, interval=5.0, drain_deadline=5.0)
+            await monitor.start()
+            while not snapshot.entered.is_set():
+                await asyncio.sleep(0.01)
+            reservation = RecordingReservation()
+            terminal = profile.ProfileTerminal(monitor, reservation, RecordingWriter())
+            terminal.record_final_samples(
+                [{"gpu_used_mib": 1000, "available_ram_mib": 8000}] * 3,
+                {"gpu_used_mib": 1000})
+            release.set()
+            return monitor, await terminal.finalize(status="PASS_REAL_LOADED_RESTART_IMAGE",
+                                                     actual_calls=2)
+    
+        monitor, result = asyncio.run(scenario())
+        assert result["known_terminal"] is True
+        assert result["drain"]["state"] == "DRAINED"
+        assert result["drain"]["pending"] == 0
+>       assert reservation.settled is True and reservation.retained is False
+               ^^^^^^^^^^^
+E       NameError: name 'reservation' is not defined
+
+lvw/tests/test_cleanup_review07.py:439: NameError
+________ test_07_1_drain_timeout_keeps_unknown_and_retains_reservation _________
+
+    def test_07_1_drain_timeout_keeps_unknown_and_retains_reservation():
+        """A drain that cannot finish keeps the fact and the whole reservation."""
+        monitor_module = _monitor_owner()
+        profile = _profile_owner()
+        release = threading.Event()
+        snapshot = BarrierSnapshot(release, timeout=0.6)
+    
+        async def scenario():
+            monitor = monitor_module.ResourceMonitor(snapshot, interval=5.0, drain_deadline=0.2)
+            await monitor.start()
+            while not snapshot.entered.is_set():
+                await asyncio.sleep(0.01)
+            reservation = RecordingReservation()
+            terminal = profile.ProfileTerminal(monitor, reservation, RecordingWriter())
+            terminal.record_final_samples(
+                [{"gpu_used_mib": 1000, "available_ram_mib": 8000}] * 3,
+                {"gpu_used_mib": 1000})
+            return monitor, await terminal.finalize(status="PASS_REAL_LOADED_RESTART_IMAGE",
+                                                     actual_calls=2)
+    
+        monitor, result = asyncio.run(scenario())
+        assert result["known_terminal"] is False
+        assert result["drain"]["state"] == "UNKNOWN"
+        assert result["drain"]["pending"] == 1
+        assert monitor.drain_timed_out is True
+>       assert reservation.settled is False and reservation.retained is True
+               ^^^^^^^^^^^
+E       NameError: name 'reservation' is not defined
+
+lvw/tests/test_cleanup_review07.py:469: NameError
+_________ test_07_2_refused_generation_root_receives_no_control_write __________
+
+tmp_path = PosixPath('/tmp/lvw-rc07-cpu02-3sjizd8k/pytest/test_07_2_refused_generation_r0')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7a9740db1fa0>
+
+    def test_07_2_refused_generation_root_receives_no_control_write(tmp_path, monkeypatch):
+        """A pre-existing root the wrapper refused keeps its exact bytes."""
+        rejected = (tmp_path / "rejected-root").resolve()
+        rejected.mkdir(mode=0o700)
+        (rejected / "decoy.txt").write_bytes(b"untouched\n")
+        before = _tree_state(rejected)
+    
+        runtime, provider, native = _runtime(tmp_path, monkeypatch, peer_mode="refuse", root=rejected)
+    
+        async def scenario():
+            with pytest.raises(AppError) as raised:
+                await runtime.start()
+            return raised.value
+    
+        error = asyncio.run(scenario())
+        assert _tree_state(rejected) == before, (
+            "07-2 DEFECT: the refused generation root received a control write")
+        assert not list(rejected.glob("*.stop")), (
+            "07-2 DEFECT: the stop request was written into the refused root")
+>       assert error.code == "RUNTIME_START_FAILED"
+E       AssertionError: assert 'RESOURCE_RELEASE_PENDING' == 'RUNTIME_START_FAILED'
+E         
+E         - RUNTIME_START_FAILED
+E         + RESOURCE_RELEASE_PENDING
+
+lvw/tests/test_cleanup_review07.py:553: AssertionError
+____________ test_07_2_prelaunch_refusal_is_not_an_unknown_terminal ____________
+
+tmp_path = PosixPath('/tmp/lvw-rc07-cpu02-3sjizd8k/pytest/test_07_2_prelaunch_refusal_is0')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7a9740db1910>
+
+    def test_07_2_prelaunch_refusal_is_not_an_unknown_terminal(tmp_path, monkeypatch):
+        """Only a refusal proven before the job may be reported as reconciled."""
+        runtime, provider, native = _runtime(tmp_path, monkeypatch, peer_mode="refuse")
+    
+        async def scenario():
+            with pytest.raises(AppError) as raised:
+                await runtime.start()
+            return raised.value
+    
+        error = asyncio.run(scenario())
+>       assert error.details.get("reason") == "PRELAUNCH_REFUSED"
+E       AssertionError: assert None == 'PRELAUNCH_REFUSED'
+E        +  where None = <built-in method get of dict object at 0x7a973ea30940>('reason')
+E        +    where <built-in method get of dict object at 0x7a973ea30940> = {}.get
+E        +      where {} = AppError('本轮Windows原进程终态证明缺失').details
+
+lvw/tests/test_cleanup_review07.py:569: AssertionError
+________________ test_07_2_pipe_stop_produces_a_known_terminal _________________
+
+tmp_path = PosixPath('/tmp/lvw-rc07-cpu02-3sjizd8k/pytest/test_07_2_pipe_stop_produces_a0')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7a9740db2d20>
+
+    def test_07_2_pipe_stop_produces_a_known_terminal(tmp_path, monkeypatch):
+        """The stop request travels on the original pipe and proves the terminal."""
+        runtime, provider, native = _runtime(tmp_path, monkeypatch, peer_mode="ok")
+        root = native["owner"].parent
+    
+        async def scenario():
+            started = await runtime.start()
+            await runtime.close()
+            return started
+    
+>       started = asyncio.run(scenario())
+                  ^^^^^^^^^^^^^^^^^^^^^^^
+
+lvw/tests/test_cleanup_review07.py:598: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/usr/lib/python3.12/asyncio/runners.py:194: in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+/usr/lib/python3.12/asyncio/runners.py:118: in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/usr/lib/python3.12/asyncio/base_events.py:687: in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+lvw/tests/test_cleanup_review07.py:594: in scenario
+    started = await runtime.start()
+              ^^^^^^^^^^^^^^^^^^^^^
+lvw/backend/app/runtime.py:292: in start
+    await self._stop_owned()
+lvw/backend/app/runtime.py:271: in _stop_owned
+    await self._stop_native(process)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <app.runtime.OllamaRuntime object at 0x7a9740db2c60>, process = None
+
+    async def _stop_native(self, process) -> None:
+        """Stop through the original pipe, then prove the original terminal."""
+        from .native_runtime import ProtocolState, native_view
+        native = self._native
+        state = native.get("pipe_state")
+        if isinstance(state, ProtocolState):
+            await self._send_stop(native, process)
+        else:
+            # A generation without the retained pipe has no admissible control
+            # channel. No control file is written into any root in that case.
+            raise AppError("RESOURCE_RELEASE_PENDING", "本轮Windows原进程控制通道缺失", status_code=503)
+        try:
+            if process is not None:
+                await asyncio.wait_for(process.wait(), timeout=self.STOP_TIMEOUT_SECONDS)
+        except asyncio.TimeoutError as error:
+            raise AppError("RESOURCE_RELEASE_PENDING", "本轮Windows模型进程退出未确认", status_code=503) from error
+        if isinstance(state, ProtocolState):
+            await self._drain_protocol(native)
+            if state.errors:
+                raise AppError("RESOURCE_RELEASE_PENDING", "本轮Windows原进程协议异常", status_code=503)
+            if state.terminal() is None:
+>               raise AppError("RESOURCE_RELEASE_PENDING", "本轮Windows原进程终态证明缺失", status_code=503)
+E               app.errors.AppError: 本轮Windows原进程终态证明缺失
+
+lvw/backend/app/runtime.py:262: AppError
+_______________ test_07_2_eof_is_a_stop_request_for_its_own_job ________________
+
+tmp_path = PosixPath('/tmp/lvw-rc07-cpu02-3sjizd8k/pytest/test_07_2_eof_is_a_stop_reques0')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7a973e9d0e60>
+
+    def test_07_2_eof_is_a_stop_request_for_its_own_job(tmp_path, monkeypatch):
+        """The end of the wrapper stdin stops only that job."""
+        runtime, provider, native = _runtime(tmp_path, monkeypatch, peer_mode="eof")
+    
+        async def scenario():
+            runtime.process = await runtime._spawn()
+            await asyncio.sleep(0.1)
+            await runtime.close()
+            return True
+    
+>       assert asyncio.run(scenario()) is True
+               ^^^^^^^^^^^^^^^^^^^^^^^
+
+lvw/tests/test_cleanup_review07.py:616: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/usr/lib/python3.12/asyncio/runners.py:194: in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+/usr/lib/python3.12/asyncio/runners.py:118: in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/usr/lib/python3.12/asyncio/base_events.py:687: in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+lvw/tests/test_cleanup_review07.py:613: in scenario
+    await runtime.close()
+lvw/backend/app/runtime.py:371: in close
+    await self._stop_owned()
+lvw/backend/app/runtime.py:271: in _stop_owned
+    await self._stop_native(process)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <app.runtime.OllamaRuntime object at 0x7a973e9d18b0>
+process = <Process 370464>
+
+    async def _stop_native(self, process) -> None:
+        """Stop through the original pipe, then prove the original terminal."""
+        from .native_runtime import ProtocolState, native_view
+        native = self._native
+        state = native.get("pipe_state")
+        if isinstance(state, ProtocolState):
+            await self._send_stop(native, process)
+        else:
+            # A generation without the retained pipe has no admissible control
+            # channel. No control file is written into any root in that case.
+            raise AppError("RESOURCE_RELEASE_PENDING", "本轮Windows原进程控制通道缺失", status_code=503)
+        try:
+            if process is not None:
+                await asyncio.wait_for(process.wait(), timeout=self.STOP_TIMEOUT_SECONDS)
+        except asyncio.TimeoutError as error:
+            raise AppError("RESOURCE_RELEASE_PENDING", "本轮Windows模型进程退出未确认", status_code=503) from error
+        if isinstance(state, ProtocolState):
+            await self._drain_protocol(native)
+            if state.errors:
+                raise AppError("RESOURCE_RELEASE_PENDING", "本轮Windows原进程协议异常", status_code=503)
+            if state.terminal() is None:
+>               raise AppError("RESOURCE_RELEASE_PENDING", "本轮Windows原进程终态证明缺失", status_code=503)
+E               app.errors.AppError: 本轮Windows原进程终态证明缺失
+
+lvw/backend/app/runtime.py:262: AppError
+_______________ test_07_2_forged_owner_file_cannot_bypass_ready ________________
+
+tmp_path = PosixPath('/tmp/lvw-rc07-cpu02-3sjizd8k/pytest/test_07_2_forged_owner_file_ca0')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7a973e9e1c40>
+
+    def test_07_2_forged_owner_file_cannot_bypass_ready(tmp_path, monkeypatch):
+        """A forged owner record in the root never makes the generation ready."""
+    
+        def forge(native):
+            native["owner"].write_text(json.dumps(
+                {"nonce": native["nonce"], "state": "listening", "pid": 4321, "birth_ticks": 99,
+                 "listener_owned": True, "job_owned": True, "job_empty": False}))
+    
+>       runtime, provider, native = _runtime(tmp_path, monkeypatch, peer_mode="idle_job", forged=forge)
+                                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+lvw/tests/test_cleanup_review07.py:669: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+lvw/tests/test_cleanup_review07.py:246: in _runtime
+    forged(native)
+lvw/tests/test_cleanup_review07.py:665: in forge
+    native["owner"].write_text(json.dumps(
+/usr/lib/python3.12/pathlib.py:1049: in write_text
+    with self.open(mode='w', encoding=encoding, errors=errors, newline=newline) as f:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = PosixPath('/tmp/lvw-rc07-cpu02-3sjizd8k/lvw-native-ab01aa01ec2043008e329a4d2b7c6c86/ab01aa01ec2043008e329a4d2b7c6c86.owner.json')
+mode = 'w', buffering = -1, encoding = 'locale', errors = None, newline = None
+
+    def open(self, mode='r', buffering=-1, encoding=None,
+             errors=None, newline=None):
+        """
+        Open the file pointed by this path and return a file object, as
+        the built-in open() function does.
+        """
+        if "b" not in mode:
+            encoding = io.text_encoding(encoding)
+>       return io.open(self, mode, buffering, encoding, errors, newline)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       FileNotFoundError: [Errno 2] No such file or directory: '/tmp/lvw-rc07-cpu02-3sjizd8k/lvw-native-ab01aa01ec2043008e329a4d2b7c6c86/ab01aa01ec2043008e329a4d2b7c6c86.owner.json'
+
+/usr/lib/python3.12/pathlib.py:1015: FileNotFoundError
+____________ test_07_2_forged_owner_file_cannot_prove_the_terminal _____________
+
+tmp_path = PosixPath('/tmp/lvw-rc07-cpu02-3sjizd8k/pytest/test_07_2_forged_owner_file_ca1')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7a973e9d09b0>
+
+    def test_07_2_forged_owner_file_cannot_prove_the_terminal(tmp_path, monkeypatch):
+        """A forged owner record never replaces the Job-empty pipe proof."""
+    
+        def forge(native):
+            native["owner"].write_text(json.dumps(
+                {"nonce": native["nonce"], "state": "exited", "pid": 4321, "birth_ticks": 99,
+                 "listener_owned": False, "job_owned": True, "job_empty": True}))
+    
+>       runtime, provider, native = _runtime(tmp_path, monkeypatch, peer_mode="job_then_die", forged=forge)
+                                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+lvw/tests/test_cleanup_review07.py:689: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+lvw/tests/test_cleanup_review07.py:246: in _runtime
+    forged(native)
+lvw/tests/test_cleanup_review07.py:685: in forge
+    native["owner"].write_text(json.dumps(
+/usr/lib/python3.12/pathlib.py:1049: in write_text
+    with self.open(mode='w', encoding=encoding, errors=errors, newline=newline) as f:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = PosixPath('/tmp/lvw-rc07-cpu02-3sjizd8k/lvw-native-053837cbb7fa4d0d9d0d61e87bc94b19/053837cbb7fa4d0d9d0d61e87bc94b19.owner.json')
+mode = 'w', buffering = -1, encoding = 'locale', errors = None, newline = None
+
+    def open(self, mode='r', buffering=-1, encoding=None,
+             errors=None, newline=None):
+        """
+        Open the file pointed by this path and return a file object, as
+        the built-in open() function does.
+        """
+        if "b" not in mode:
+            encoding = io.text_encoding(encoding)
+>       return io.open(self, mode, buffering, encoding, errors, newline)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       FileNotFoundError: [Errno 2] No such file or directory: '/tmp/lvw-rc07-cpu02-3sjizd8k/lvw-native-053837cbb7fa4d0d9d0d61e87bc94b19/053837cbb7fa4d0d9d0d61e87bc94b19.owner.json'
+
+/usr/lib/python3.12/pathlib.py:1015: FileNotFoundError
+=========================== short test summary info ============================
+FAILED lvw/tests/test_cleanup_review07.py::test_07_1_late_threshold_violation_blocks_pass_and_retains_reservation
+FAILED lvw/tests/test_cleanup_review07.py::test_07_1_late_observation_error_is_archived_not_discarded
+FAILED lvw/tests/test_cleanup_review07.py::test_07_1_stop_drains_in_flight_observation_before_settlement
+FAILED lvw/tests/test_cleanup_review07.py::test_07_1_drain_timeout_keeps_unknown_and_retains_reservation
+FAILED lvw/tests/test_cleanup_review07.py::test_07_2_refused_generation_root_receives_no_control_write
+FAILED lvw/tests/test_cleanup_review07.py::test_07_2_prelaunch_refusal_is_not_an_unknown_terminal
+FAILED lvw/tests/test_cleanup_review07.py::test_07_2_pipe_stop_produces_a_known_terminal
+FAILED lvw/tests/test_cleanup_review07.py::test_07_2_eof_is_a_stop_request_for_its_own_job
+FAILED lvw/tests/test_cleanup_review07.py::test_07_2_forged_owner_file_cannot_bypass_ready
+FAILED lvw/tests/test_cleanup_review07.py::test_07_2_forged_owner_file_cannot_prove_the_terminal
+10 failed, 170 passed in 12.47s
