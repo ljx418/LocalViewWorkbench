@@ -24,6 +24,11 @@ def validate(spec,plan):
     need(limits.get('agents_per_workspace')==1 and limits.get('agents_per_project')==3 and limits.get('one_product_stage') is True,'WIP_DRIFT')
     need(spec.get('formal_pins')=={'component_nodes':189,'v1_cases':29,'stage_dag_unchanged':True,'human_signatures_retained':True,'budget_reset':False},'FORMAL_GATE_DRIFT')
     need(spec.get('quota429','').startswith('STOP immediately'),'429_RULE_MISSING')
+    failfast=spec.get('claude_cli_fail_fast',{})
+    need(failfast.get('environment')=={'CLAUDE_CODE_MAX_RETRIES':'0'}
+         and failfast.get('requires_fresh_quota_evidence') is True
+         and failfast.get('global_configuration_changes') is False
+         and failfast.get('automatic_quota_probe') is False,'429_FAIL_FAST_DRIFT')
     need(spec.get('runner_convergence',{}).get('no_general_agent_platform') is True,'PLATFORM_SCOPE_CREEP')
     need(plan.get('formal_stage_dag_unchanged') is True and plan.get('one_active_implementation_stage') is True,'STAGE_DAG_DRIFT')
     seen=set()
@@ -59,6 +64,8 @@ def main():
         bad_spec('roles',{**spec['roles'],'independent_review':spec['roles']['implementation']})
         bad_spec('limits',{**spec['limits'],'agents_per_project':4})
         bad_spec('quota429','retry silently')
+        bad_spec('claude_cli_fail_fast',{**spec['claude_cli_fail_fast'],'environment':{'CLAUDE_CODE_MAX_RETRIES':'1'}})
+        bad_spec('claude_cli_fail_fast',{**spec['claude_cli_fail_fast'],'automatic_quota_probe':True})
         invalid=copy.deepcopy(plan);invalid['order'][0]['depends_on']=['V3'];probes.append((spec,invalid))
         invalid=copy.deepcopy(plan);invalid['order'][0]['obligations']=[];probes.append((spec,invalid))
         for index,(a,b) in enumerate(probes):

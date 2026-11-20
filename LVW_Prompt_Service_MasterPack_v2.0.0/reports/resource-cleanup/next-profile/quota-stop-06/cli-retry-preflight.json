@@ -1,0 +1,18 @@
+{
+  "kind": "STATIC_CLI_RETRY_PREFLIGHT_NOT_PROVIDER_TEST",
+  "cli": "/home/administrator/.npm-global/lib/node_modules/@anthropic-ai/claude-code/bin/claude.exe",
+  "cli_version_observed": "2.1.300",
+  "cli_sha256": "674deba0bba9aee479f4503c438b49303b6fdd304b9a471b14977aaec5215453",
+  "evidence_method": "Read-only mmap ASCII literal and minified default-retry function inspection; no Claude execution or HTTP request",
+  "code_offset": 227791543,
+  "finding": "Default retry selector reads CLAUDE_CODE_MAX_RETRIES, accepts a nonnegative configured value and returns it; zero is supported by this installed code",
+  "proposed_lease_environment": {
+    "CLAUDE_CODE_MAX_RETRIES": "0"
+  },
+  "applied": false,
+  "runtime_effect": "NOT_VERIFIED; explicit per-call overrides/other retry layers cannot be ruled out by this static inspection",
+  "activation_precondition": "Fresh quota-restored notice/evidence; same Task/Run/counters and reversible settings lease only",
+  "no_global_configuration_changed": true,
+  "model_api_calls": 0,
+  "stage_pass_claim": false
+}

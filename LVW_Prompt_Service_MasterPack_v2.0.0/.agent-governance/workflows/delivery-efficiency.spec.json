@@ -111,5 +111,17 @@
     "first429_stop_unchanged": true,
     "no_identical_failure_loop": true,
     "no_automatic_model_harness_switch_or_root_takeover": true
+  },
+  "claude_cli_fail_fast": {
+    "environment": {
+      "CLAUDE_CODE_MAX_RETRIES": "0"
+    },
+    "requires_fresh_quota_evidence": true,
+    "global_configuration_changes": false,
+    "automatic_quota_probe": false,
+    "application": "reversible existing workspace lease on next permitted recovery only",
+    "status": "STATIC_SUPPORTED_NOT_RUNTIME_VERIFIED",
+    "evidence": "reports/resource-cleanup/next-profile/quota-stop-06/cli-retry-preflight.json",
+    "observe": "Read exact terminal screen if transcript has no tool response; live state alone is not provider success"
   }
 }

@@ -2426,6 +2426,10 @@ S3原质量、兼容/安装回滚与最终交付义务保留。每条依赖分�
 
 ClaudeCode额度恢复后按此分工。首次429立即停止、保存候选和原始错误；不循环、不换账号/模型、不自动由Codex接手。新的明确接手授权只覆盖其指定范围。
 
+429的TUI错误可能不进入Agent对话转录；Orca显示live/working不能证明Provider正常。启动后若转录只有派发提示、没有工具响应，应读取该实例终端屏幕核实，发现429立即用worker-stop停止并确认退出，再回收窗口和恢复临时配置。CLI自身重试不能当作已获授权的重试。
+
+本机CLI 2.1.300静态检查已发现`CLAUDE_CODE_MAX_RETRIES`读取非负值且允许0。下次**已有新额度恢复证据**的合法窗口恢复时，在同一可逆配置租约中设置`CLAUDE_CODE_MAX_RETRIES=0`，防止默认HTTP退避重试；不得现在为验证额度而启动窗口、发请求或修改全局配置。此为落实既有首次429停止规则的进程级配置，不改变供应商、模型、权限或预算。实际请求行为尚未验证，不能宣称已证明所有重试路径均关闭；恢复时核对实际环境与首个终端响应，保留原错误/计数。静态证据见`reports/resource-cleanup/next-profile/quota-stop-06/cli-retry-preflight.json`。
+
 ## 长期窗口恢复授权
 
 用户于2026-11-20明确授权Codex长期使用Orca恢复ClaudeCode窗口，见[授权原文与边界](reports/authorization-orca-claude-recovery-01.approval.json)。正常窗口恢复无需再次逐次征求许可：先检查原Task/Dispatch及WIP、确认旧实例生命周期、检查容量，再按当前Orca恢复指引重用原任务和适当工作区。已确认退出的自有实例可释放；未知实例及用户接管窗口不得盲目关闭。恢复记录保存旧/新Dispatch、工作区、候选、原因和结果。
