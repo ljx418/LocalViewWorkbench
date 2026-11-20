@@ -19,6 +19,7 @@ from app.runtime import OllamaRuntime
 
 @pytest.mark.parametrize('fault', [
     'foreign_nonce', 'root_ready_only', 'job_started_only', 'unreconciled_terminal',
+    'live_terminal',
 ])
 def test_bad_managed_protocol_never_reports_model_ready(tmp_path, fault):
     class Provider:
@@ -32,7 +33,7 @@ def test_bad_managed_protocol_never_reports_model_ready(tmp_path, fault):
     state = ProtocolState('a' * 32)
     state.feed_line(encode_frame('ROOT_READY', state.nonce))
     stages = [] if fault == 'root_ready_only' else ['JOB_STARTED']
-    if fault in ('foreign_nonce', 'unreconciled_terminal'):
+    if fault in ('foreign_nonce', 'unreconciled_terminal', 'live_terminal'):
         stages.append('LISTENING')
     for stage in stages:
         state.feed_line(encode_frame(stage, state.nonce, pid=12345, birth_ticks=999))
@@ -46,13 +47,14 @@ def test_bad_managed_protocol_never_reports_model_ready(tmp_path, fault):
     if fault == 'foreign_nonce':
         state.feed_line(encode_frame('LISTENING', 'b' * 32, pid=12345, birth_ticks=999))
         assert state.errors, 'production protocol parser must observe the injected bad nonce'
-    elif fault == 'unreconciled_terminal':
+    elif fault in ('unreconciled_terminal', 'live_terminal'):
         state.feed_line(encode_frame('JOB_EXITED', state.nonce,
             pid=12345, birth_ticks=999, job_empty=True))
-        runtime.process.returncode = 0
+        runtime.process.returncode = 0 if fault == 'unreconciled_terminal' else None
         owner.write_text(json.dumps(dict(nonce=state.nonce, state='exited', pid=12345,
-            birth_ticks=888, listener_owned=False, job_owned=True, job_empty=True)))
-        assert state.terminal() is not None, 'pipe alone claims terminal; disk identity disagrees'
+            birth_ticks=888 if fault == 'unreconciled_terminal' else 999,
+            listener_owned=False, job_owned=True, job_empty=True)))
+        assert state.terminal() is not None, 'terminal cannot admit a new job before owner reconciliation'
     app = create_app(Settings(data_root=tmp_path), provider=provider, runtime=runtime)
     sentinel = object()
     app.state.analysis.runs['manual-sentinel'] = sentinel
