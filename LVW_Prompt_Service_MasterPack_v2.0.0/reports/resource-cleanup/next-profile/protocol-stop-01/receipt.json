@@ -1,0 +1,35 @@
+{
+  "kind": "IMPLEMENTATION_TOOL_PROTOCOL_STOP_NOT_ACCEPTANCE",
+  "dispatch_id": "ctx_314070e346d5",
+  "task_id": "task_8a1f96ceb8f3",
+  "base_sha": "1d168440066b48ffa6d8957ffc056bae071326cb",
+  "observed_errors": [
+    "API Error: The response stream was malformed. The response above may be incomplete.",
+    "InputValidationError: Bash/Read input could not be parsed as JSON; captured raw JSON omitted closing brace"
+  ],
+  "raw_evidence": "worker-read.raw.json",
+  "captured_messages": 0,
+  "stop_receipt": {
+    "state": "stopped",
+    "processAction": "closed_agent_terminal",
+    "ptyKilled": true,
+    "requestId": "9776eefa-0fb2-4f93-abee-12995e444cc4"
+  },
+  "worktree_status_after_stop": "clean",
+  "candidate_delivered": false,
+  "product_test_execution": false,
+  "GPU_or_provider_inference_started": false,
+  "quota429_observed": false,
+  "config_read_only": {
+    "top_level_model_alias": "opus[1m]",
+    "configured_main_route": "MiniMax-M3.1-Flash-Preview[1m]",
+    "actual_provider_response_model_not_verified": true,
+    "credentials_or_endpoint_not_recorded": true
+  },
+  "root_cause": "Unresolved response/tool protocol boundary; configuration identity alone does not establish cause",
+  "automatic_retry": false,
+  "supplier_model_harness_switch": false,
+  "root_implementation_takeover": false,
+  "history_budget_reset": false,
+  "next_action": "Repair/verify existing ClaudeCode tool-stream integration before reusing same Task; no repeated same-failure route. Explicit new user authority required for root implementation takeover or model/harness switch."
+}
