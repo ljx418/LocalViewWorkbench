@@ -10,4 +10,4 @@
 
 - 最新能力收束设计：[docs39](39_VISUAL_UNDERSTANDING_CONVERGENCE.md)、[ADR-18](adr/ADR-18-VISUAL-UNDERSTANDING-CONVERGENCE.md)、[候选执行切片](../plans/candidates/visual-convergence/plan.json)。仅设计，不替代当前坐标/冻结门禁。
 
-- 动作优先目标修订与验证负担复盘：[本轮记录](../reports/visual-convergence-2026-11-22/action-priority-and-validation-review.md)；docs39和docs37为现有文档增量，不新增平行制度。
+- 目标调整历史与验证负担复盘（动作优先解释已由ADR-18修订3纠正）：[本轮记录](../reports/visual-convergence-2026-11-22/action-priority-and-validation-review.md)；docs39和docs37为现有文档增量，不新增平行制度。

@@ -36,4 +36,4 @@ R1-PERSIST表示先做持久化再完成R1必要收口；R2对R1-C/D的映射是
 
 [docs39](39_VISUAL_UNDERSTANDING_CONVERGENCE.md)与[ADR-18](adr/ADR-18-VISUAL-UNDERSTANDING-CONVERGENCE.md)补充单图人体艺术和三镜头能力pilot、失败诊断、技术选型与工作量估计。当前仍按本文件的正式前置执行；最小持久化替代完整R1前置仅是待裁决建议。既有Claude429停止和资源纠偏七Major不因新设计消失。
 
-2026-11-22目标更新：[docs39修订2](39_VISUAL_UNDERSTANDING_CONVERGENCE.md)把动作能力试验前置，替代静态八图pilot。真实探索只能在RC关闭后、R1职责/兼容profile及有限运行包具备时执行；不得据此提前激活M1或缩减R1正式前置。验证细化沿用docs37按影响规则；当前429与七Major保持。
+2026-11-22范围澄清：[docs39修订3](39_VISUAL_UNDERSTANDING_CONVERGENCE.md)将动作理解纳入M1相关Workpack，不改变本文件顺序、不插入动作先行门槛。单图/人体艺术范围保留；真实试验按对应包冻结。验证细化沿用docs37按影响规则；当前429与七Major保持。

@@ -67,4 +67,4 @@ ADR-16/docs36将native平台原语、run生命周期、证据记录、测试夹�
 
 [docs39](39_VISUAL_UNDERSTANDING_CONVERGENCE.md)沿用本架构与docs31 owner，区分观察证据、内部诊断、正式机器建议与CPU编排。候选采用现有FFmpeg真实PTS及PySceneDetect帧评分适配，不引入第二解码/推理服务；模型对照与兼容DTO未冻结，当前生产接口不变。
 
-动作优先增量：appearance与action候选profile分离；VideoKernel提供短窗真实PTS，VisionProvider保持图序，FrameEvidenceOwner管理动作/对象/区间/来源，Compiler只编排事实。4/8帧对照、重叠窗口及输入预算均先试验再冻结，当前旧视频合同不变，见docs39修订2。
+动作范围增量（优先级不变）：appearance与action候选profile分离；VideoKernel提供短窗真实PTS，VisionProvider保持图序，FrameEvidenceOwner管理动作/对象/区间/来源，Compiler只编排事实。4/8帧对照、重叠窗口及输入预算均先试验再冻结，当前旧视频合同不变，见docs39修订3。
