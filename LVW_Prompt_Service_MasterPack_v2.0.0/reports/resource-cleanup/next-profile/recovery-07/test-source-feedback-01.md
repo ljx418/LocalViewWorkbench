@@ -1,0 +1,11 @@
+# correction04：负例源码提前反馈
+
+输入为已提交的47cebf06f24b98aebc155ef818defe213bee9777，仅源码反馈，不是独立审查或测试结论。继续同一Task/Run/纠偏包，不新增Stage、分母或Harness。请在最终候选前集中处理：
+
+1. `test_08_7_production_monitor_installation_stops_the_run_flow_and_drains`仍创建自己的`run_flow`和`sleep`任务，通过`profile.run.__code__.co_names`出现helper名称证明接线。这不能证明实际`profile.run`安装监测、在blocking时中止并收尾，重现了08-7指出的覆盖缺口。终态装配用例也应证明实际run调用方传入了必要证据，而非只给ProfileTerminal手填字段。保留薄helper单测，但至少有实际run入口的组合负例，替代外部HTTP/浏览器/原生边界，不替代被审查的接线和终态判定。遵循原packet允许的薄边界，不另造运行框架。
+
+2. `test_08_7_production_provider_send_debits_the_isolated_ledger_before_the_send`把`tools.local_program_authority`替换为自建ModuleType，写自定义debits表；这只证明回调顺序，未证明已校验的实际authority/实际model_action路径。请使用实际源固定authority，在隔离fixture账本和有效fixture子授权上调用真实扣账owner，再用MockTransport观察发送先后；另覆盖扣账拒绝不发送。不能触碰原累计ledger，也不能用空child JSON加假model_action冒充真实授权验证。保留明确的fixture非生产收据边界。
+
+3. 同一provider用例末尾使用`spec.prompt_zh`，当前PromptSpec属性为`text_zh`。请核对真实返回类型后修正断言。不要用放宽模型DTO或动态添加别名使测试通过。
+
+以上不要求运行测试：仍SOURCE_ONLY，AST/JSON/显式Git提交范围不变。最终据实说明已修改的调用方覆盖、未运行状态及剩余限制；本反馈不宣布任何Major关闭。
