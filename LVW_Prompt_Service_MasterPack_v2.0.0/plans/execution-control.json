@@ -34,8 +34,8 @@
     "PRODUCTION_RELEASED",
     "TARGET_HARDWARE_TESTED"
   ],
-  "next_owner": "Project owner supplies fresh quota-restored notice or explicit takeover decision; coordinator preserves original source correction04",
-  "next_action": "WAIT_BUDGET: ClaudeCode quota exhausted; no retry/routing/root implementation takeover without new evidence or explicit authority",
+  "next_owner": "visible ClaudeCode correction04 implementation; Codex receives source result and seals verification",
+  "next_action": "Wait for original ClaudeCode correction04 source candidate; then freeze controlled test feedback and independent review",
   "required_authorization": "Approved workflow/plan refresh and Git upload active; ordinary local actions remain within original complete03 finite-child budget. Required human experience/release signatures retained; no new budget inferred.",
   "authorization_request": "reports/authorization-program-v1-complete-03.request.json",
   "authorization_record": "reports/authorization-program-v1-complete-03.approval.json",
@@ -2542,11 +2542,11 @@
     "task_id": "task_0fd26a5f32d8",
     "run_id": "run_f2cd2a2d7fcd",
     "workspace": "lvw-resource-cleanup",
-    "next_action": "WAIT_BUDGET: ClaudeCode quota exhausted; no retry/routing/root implementation takeover without new evidence or explicit authority",
+    "next_action": "Wait for original ClaudeCode correction04 source candidate; then freeze controlled test feedback and independent review",
     "implementation_owner": "visible ClaudeCode",
     "takeover_authorization": "reports/resource-cleanup/takeover.json",
-    "claude_stopped": true,
-    "claude_released": true,
+    "claude_stopped": false,
+    "claude_released": false,
     "candidate_sha": "b3b7a67fbcf0dc951ecdb5457dc18f5bea813ad9",
     "receipt": "reports/resource-cleanup/correction-05/implementation-receipt.json",
     "machine_acceptance": "CPU215_AND_AFFECTED299_PASS_NATIVE6_PASS_REAL_RESOURCE_BLOCKED_0_MODELS",
@@ -2558,15 +2558,15 @@
     "protocol_packet": "plans/packets/rc-review07/interface-and-fault-plan.md",
     "takeover_authorization_scope": "Historical root resource implementation only; restored ClaudeCode owns next correction per AGENTS28",
     "active_assignment": {
-      "dispatch_id": "ctx_fa87e67d1263",
+      "dispatch_id": "ctx_fc7343752bda",
       "task_id": "task_8a1f96ceb8f3",
-      "terminal": "term_4692c3c1-fd3a-442d-b23c-4bad46f60ca7",
+      "terminal": "term_c871b9dd-542d-478c-8558-9084e21a8de7",
       "workspace": "/home/administrator/orca/workspaces/LocalViewWorkbench/lvw-rc-final-implement",
-      "state": "STOPPED_429_EXITED_RELEASED_CONFIG_RESTORED",
+      "state": "RUNNING_SOURCE_ONLY_CORRECTION04",
       "source_candidate": "b3b7a67fbcf0dc951ecdb5457dc18f5bea813ad9",
-      "workspace_base_sha": "1b1e94a9ea237ac332e62cc74ae378d3b1a65a30",
+      "workspace_base_sha": "424b74a5581bb851324a5988d7c0d3a9d6c3a6e0",
       "correction_packet": "plans/packets/rc-review07/source-correction-04.md",
-      "window_configuration_lease": "plans/packets/rc-review07/window-config-lease-06.json",
+      "window_configuration_lease": "plans/packets/rc-review07/window-config-lease-07.json",
       "execution_ack": false
     },
     "execution_blocker": {
@@ -2661,14 +2661,25 @@
       "worktree_clean": true,
       "first_observed_429_stopped": true,
       "cli_builtin_retries_before_detection": true
+    },
+    "recovery_07": {
+      "state": "DISPATCHED_SOURCE_READ_ACK_RECEIVED",
+      "request": "reports/resource-cleanup/next-profile/recovery-07/request.json",
+      "config_lease": "plans/packets/rc-review07/window-config-lease-07.json",
+      "source_packet": "plans/packets/rc-review07/source-correction-04.md",
+      "workspace_ready_sha": "424b74a5581bb851324a5988d7c0d3a9d6c3a6e0",
+      "same_task_run_budget": true,
+      "dispatch_id": "ctx_fc7343752bda",
+      "terminal": "term_c871b9dd-542d-478c-8558-9084e21a8de7",
+      "receipt": "reports/resource-cleanup/next-profile/recovery-07/receipt.json"
     }
   },
   "quota_restore_notice": {
-    "source": "project_owner_current_message",
-    "status": "USER_REPORTED_RESTORED",
-    "probe_performed": false,
-    "effect": "ClaudeCode quota-wait prerequisite removed; resource interruption remains active; no main auto-resume or new Stage",
-    "future429": "STOP immediately; no automatic retries or root takeover"
+    "source": "current user Plan A resume and active goal",
+    "status": "USER_DIRECTED_RESUME_SOURCE_READ_ACK_OBSERVED",
+    "evidence": "reports/resource-cleanup/next-profile/recovery-07/receipt.json",
+    "quota_balance_verified": false,
+    "effect": "original source task resumed once; future429 still immediate stop"
   },
   "delivery_efficiency_adoption": {
     "change_id": "CHANGE-V1-DELIVERY-EFFICIENCY-02",
