@@ -43,5 +43,34 @@
     "refund_or_reset": false
   },
   "native_and_real": "native protocol changes require bounded zero-model native impact check; real model path only after offline checks and independent source review, with fresh finite child. No replay of rc07-live01.",
-  "stage_pass": false
+  "stage_pass": false,
+  "native_followup_preparation": {
+    "status": "READ_ONLY_NOT_AUTHORIZED_TO_START_BY_THIS_NOTE",
+    "runner": "reports/resource-cleanup/next-profile/native-probe-01/probe.py",
+    "runner_sha256": "8037fe4e1d08b044c881c51aa3aafcfd1f64d4297e2b4cef8baad579bbea6ac6",
+    "byte_identical_to_previous_probe": true,
+    "candidate": "aaf413f6c6e78a2bb8dc47327a0ffa3a83f4f514",
+    "requires": [
+      "review09 offline disposition with no unresolved source blocker",
+      "fresh candidate native module hashes and installed tool bindings",
+      "fresh owned Windows private root and CPU peer compile; old deleted executable cannot be replayed",
+      "new finite zero-model child reservation on original ledger, bounded controller and cleanup strategy"
+    ],
+    "coverage": [
+      "existing leaf refusal",
+      "wide ACL refusal",
+      "junction refusal",
+      "nonce original Job stop",
+      "EOF original Job stop",
+      "owned private root cleanup"
+    ],
+    "does_not_prove": [
+      "Ollama/model loading",
+      "listener/UI composition",
+      "post-create ACL race",
+      "runtime reader integration beyond the direct native wrapper/parser"
+    ],
+    "runtime_actions_this_preparation": 0,
+    "new_harness": false
+  }
 }
