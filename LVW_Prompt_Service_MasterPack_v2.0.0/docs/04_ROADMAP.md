@@ -51,3 +51,7 @@ V0-S0是探测不是产品验收，禁止用完整发布项卡住开工。V0-Min
 ## 2026-11-15｜交付路线执行增量
 
 用户已批准[ADR-16](adr/ADR-16-DELIVERY-FLOW.md)与[docs36执行修订](36_DELIVERY_WORKFLOW_REBASELINE.md)。O1/O2/O6立即作用于新候选的执行规则，O3最小拆分、O4依赖审计及O5有限pilot逐包准入；本节覆盖此前把全部优化一概写成未批准的表述，但不追溯批准docs25的安装树校验次数或性能样本缩减方案。正式R1/M1/R2退出顺序、Stage完成数、189组件及29产品最终分母、真实质量/资源/授权/人签不变。实际开发前置按plans/v1-workpack-development-map.json逐项Gate0验证，不以路线表直接启动产品运行。当前优化组件packet的精确命令/候选/guard/预算仍待root封存ACK。
+
+## 能力收束实施切片候选
+
+[docs39](39_VISUAL_UNDERSTANDING_CONVERGENCE.md)提出RC收口后VC-A单图诊断/人体艺术小试、VC-B三镜头闭环、VC-C既有V1累计收口；这些是既有阶段内的候选切片，不是新增版本或已激活Stage。docs38的正式依赖/人签及原质量门禁保持；估算不是承诺交期。

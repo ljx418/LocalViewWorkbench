@@ -72,3 +72,7 @@ V2-D0文档调整已完成，设计独审及聚焦复审F0/M0/m0，Codex已作[�
 ## 当前开发流程与接续
 
 [文档导航](docs/INDEX.md) · [已批准流程spec](docs/37_DELIVERY_EFFICIENCY_SPEC.md) · [最新实施计划](docs/38_EXECUTION_PLAN_REFRESH.md) · [机器路线](plans/v1-execution-roadmap.json) · [下一goal](plans/packets/rc-review07/next-goal.md)。ClaudeCode负责实现，Codex负责设计与门禁，隔离实例独审；资源清理三Major尚待关闭，已有真实成功不能代替正式接受。历史过程产物的整理说明见[归档索引](archives/README.md)。
+
+## 视觉理解收束设计（2026-11-22）
+
+[docs39：单图、人体艺术与多镜头](docs/39_VISUAL_UNDERSTANDING_CONVERGENCE.md)与[ADR-18](docs/adr/ADR-18-VISUAL-UNDERSTANDING-CONVERGENCE.md)记录最小迭代、保留技术栈与模型对照方案。设计已落盘，尚未实施/实测；当前Stage、已签范围及最终门禁保持，不能由“成人内容”选项推断模型质量已达标。

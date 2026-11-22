@@ -1,0 +1,99 @@
+{
+  "kind": "DESIGN_DOCUMENT_VALIDATION_NOT_PRODUCT_ACCEPTANCE",
+  "date": "2026-11-22",
+  "checks": [
+    {
+      "check": "unchanged:plans/execution-control.json",
+      "passed": true
+    },
+    {
+      "check": "unchanged:plans/release_gates.json",
+      "passed": true
+    },
+    {
+      "check": "unchanged:plans/requirements.json",
+      "passed": true
+    },
+    {
+      "check": "control_hash_matches",
+      "passed": true
+    },
+    {
+      "check": "not_activated",
+      "passed": true
+    },
+    {
+      "check": "bounded_pilot",
+      "passed": true
+    },
+    {
+      "check": "plan_ref:design",
+      "passed": true
+    },
+    {
+      "check": "plan_ref:adr",
+      "passed": true
+    },
+    {
+      "check": "plan_ref:execution_control",
+      "passed": true
+    },
+    {
+      "check": "local_link:../plans/execution-control.json",
+      "passed": true
+    },
+    {
+      "check": "local_link:31_V1_DETAILED_ARCHITECTURE_AND_CONTRACTS.md",
+      "passed": true
+    },
+    {
+      "check": "local_link:../plans/candidates/visual-convergence/plan.json",
+      "passed": true
+    },
+    {
+      "check": "local_link:../39_VISUAL_UNDERSTANDING_CONVERGENCE.md",
+      "passed": true
+    },
+    {
+      "check": "local_link:../../plans/candidates/visual-convergence/plan.json",
+      "passed": true
+    },
+    {
+      "check": "local_link:../../reports/visual-convergence-2026-11-22/decision.md",
+      "passed": true
+    },
+    {
+      "check": "full_spec_current",
+      "passed": true
+    },
+    {
+      "check": "diff_whitespace",
+      "passed": true
+    }
+  ],
+  "passed": 17,
+  "failed": 0,
+  "workflow_self_tests": {
+    "delivery_efficiency": {
+      "exit_code": 0,
+      "negative_cases": 9,
+      "errors": []
+    },
+    "delivery_workflow": {
+      "exit_code": 0,
+      "passed": 86,
+      "failed": 0
+    }
+  },
+  "commands": [
+    "python3 -B tools/build_full_spec.py",
+    "python3 -B tools/build_full_spec.py --check",
+    "python3 -B tools/verify_delivery_efficiency.py --self-test",
+    "python3 -B tools/verify_delivery_workflow.py --self-test",
+    "Python stdlib JSON/reference/HEAD byte comparison",
+    "git diff --check"
+  ],
+  "model_actions": 0,
+  "gpu_or_services_started": false,
+  "product_gate_pass_claimed": false
+}

@@ -7,3 +7,5 @@
 - 决策依据：[ADR-17](adr/ADR-17-DELIVERY-EFFICIENCY.md)及其引用的ADR-16/15。
 - 历史阶段packet、失败与签署保留原文；过程大目录的归档索引见[archives](../archives/README.md)，复现前按路径/哈希恢复。
 - FULL_SPEC从全部docs生成，只是汇编，不是第二份可编辑权威。
+
+- 最新能力收束设计：[docs39](39_VISUAL_UNDERSTANDING_CONVERGENCE.md)、[ADR-18](adr/ADR-18-VISUAL-UNDERSTANDING-CONVERGENCE.md)、[候选执行切片](../plans/candidates/visual-convergence/plan.json)。仅设计，不替代当前坐标/冻结门禁。

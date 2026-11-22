@@ -31,3 +31,7 @@ R1-PERSIST表示先做持久化再完成R1必要收口；R2对R1-C/D的映射是
 额度恢复已由用户确认，普通实现恢复ClaudeCode；首次429规则继续。代码、机器验证、独审、人工体验/发布四种状态分开。完成一个符合必要人签条件的Stage后立即普通提交/推送；本次流程与整理上传已单独获用户授权，不代表产品Stage通过。
 
 中断时保存候选、工作树差异、精确命令/退出码/原始失败、剩余义务、当前预算和下一责任人。复用原有效成果，不通过新Run/新身份逃避熔断或审批拒绝。下一goal见[接续提示词](../plans/packets/rc-review07/next-goal.md)。
+
+## 2026-11-22能力收束设计输入
+
+[docs39](39_VISUAL_UNDERSTANDING_CONVERGENCE.md)与[ADR-18](adr/ADR-18-VISUAL-UNDERSTANDING-CONVERGENCE.md)补充单图人体艺术和三镜头能力pilot、失败诊断、技术选型与工作量估计。当前仍按本文件的正式前置执行；最小持久化替代完整R1前置仅是待裁决建议。既有Claude429停止和资源纠偏七Major不因新设计消失。

@@ -1,0 +1,142 @@
+{
+  "id": "DESIGN-V1-VISUAL-CONVERGENCE-20261122",
+  "status": "DESIGN_ONLY_NOT_ACTIVATED",
+  "design": "docs/39_VISUAL_UNDERSTANDING_CONVERGENCE.md",
+  "adr": "docs/adr/ADR-18-VISUAL-UNDERSTANDING-CONVERGENCE.md",
+  "execution_control": "plans/execution-control.json",
+  "execution_control_sha256": "475894cc5091f179bfcf6d63593b91539293917c9fa612abcad5ec0f41a553c6",
+  "current_stage_changed": false,
+  "public_contract_changed": false,
+  "runtime_authorization_granted_by_this_plan": false,
+  "final_denominators": {
+    "component": 189,
+    "product": 29,
+    "changed": false
+  },
+  "decided": [
+    "retain existing modular monolith",
+    "evidence separate from rendering",
+    "objective non-graphic description and manual fallback",
+    "reuse executor; production entry feedback before consolidated review"
+  ],
+  "pending_freeze": [
+    "model artifact/digest/profile",
+    "pilot source hashes/license/independent annotations",
+    "compatible diagnostic preview overlay",
+    "scoring dependency version",
+    "finite child budget and source ACK"
+  ],
+  "dag_change": {
+    "status": "PROPOSED_NOT_ACTIVATED",
+    "proposal": "Consider validated minimal persistence prerequisite for M1",
+    "effective_until_decided": "Existing docs38 R1 prerequisites remain"
+  },
+  "pilot": {
+    "status": "PROPOSED_NOT_RESERVED_NOT_RUN",
+    "image_count": 8,
+    "video_count": 1,
+    "video_shots": 3,
+    "models_max": 2,
+    "calls_per_model": 11,
+    "model_actions_max": 22,
+    "automatic_retries": 0,
+    "private_media": false,
+    "model_download": false,
+    "formal_quality_replacement": false
+  },
+  "batches": [
+    {
+      "id": "VC-A",
+      "maps_to": [
+        "R1a",
+        "R1"
+      ],
+      "depends_on": [
+        "RC-FINAL"
+      ],
+      "deliverable": "neutral single-image evidence, truthful failure diagnostics, manual editing",
+      "owner": "visible ClaudeCode after frozen packet"
+    },
+    {
+      "id": "VC-B",
+      "maps_to": [
+        "V1-M1"
+      ],
+      "depends_on": [
+        "VC-A",
+        "existing R1 and M1 Gate0 prerequisites"
+      ],
+      "deliverable": "3-shot pilot followed by existing complete M1 obligations",
+      "owner": "visible ClaudeCode"
+    },
+    {
+      "id": "VC-C",
+      "maps_to": [
+        "R1",
+        "V1-M1",
+        "R2"
+      ],
+      "depends_on": [
+        "VC-B"
+      ],
+      "deliverable": "complete persistence, quality, packaging and cumulative V1 gate",
+      "owner": "ClaudeCode implementation; isolated reviewer; Codex gate; human signoff"
+    }
+  ],
+  "coverage_candidates": [
+    {
+      "id": "VC01",
+      "requirement": "R02/R06",
+      "case": "neutral body/art observations retain provenance and unknowns",
+      "maps_to": [
+        "Q01"
+      ],
+      "oracle": "facts independently annotated; no fabricated identity/age/context"
+    },
+    {
+      "id": "VC02",
+      "requirement": "R02/R03",
+      "case": "refusal/truncation/malformed JSON/missing fields",
+      "maps_to": [
+        "R1 provider/negative-path regression"
+      ],
+      "oracle": "production parser returns truthful existing error; manual draft unchanged"
+    },
+    {
+      "id": "VC03",
+      "requirement": "R05",
+      "case": "template/edit/export and missing translation",
+      "maps_to": [
+        "R1 compiler regression"
+      ],
+      "oracle": "model action delta zero; no invented translation/negative"
+    },
+    {
+      "id": "VC04",
+      "requirement": "R06/R13",
+      "case": "three-shot actual PTS pilot and manual boundary correction",
+      "maps_to": [
+        "MS01",
+        "MS02",
+        "MS03",
+        "MS04"
+      ],
+      "oracle": "shot/frame identity and immutable revisions; no unobserved actions"
+    },
+    {
+      "id": "VC05",
+      "requirement": "R07/R10",
+      "case": "cancel, late result, profile switch",
+      "maps_to": [
+        "MS05",
+        "MS06",
+        "MS07",
+        "MS08"
+      ],
+      "oracle": "no overwrite, correct CAS/cancel/release; original MS obligations retained"
+    }
+  ],
+  "candidate_contract_policy": "No public DTO added here. Any diagnostic preview must be a reviewed compatible overlay before implementation; strict PromptSpec/Job unchanged.",
+  "independent_review": "Read frozen requirements, source and raw executor evidence in isolated environment; do not inherit implementation conclusions.",
+  "implementation_prompt": "Read docs39/ADR18 and active execution-control. Implement only the frozen current batch in one owned worktree after RC-FINAL/prerequisites. Use existing production owners and executor. No model download, automatic fallback, public schema relaxation, new Harness or reduced denominator. Run affected production-entry tests, preserve raw/manual revisions, submit actual receipt; first429 stop."
+}

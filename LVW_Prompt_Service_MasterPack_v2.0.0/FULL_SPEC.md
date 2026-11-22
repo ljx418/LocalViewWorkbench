@@ -106,6 +106,10 @@ R22：短视频自动建议镜头边界、人工拆合/校正、每镜头独立�
 
 V2用户路径为登记→分页扫描→分析或手工→中英模板→预览/编辑/CSVJSON→精确确认→apply→日志/undo。上传副本不具有原件写授权；未知身份/日期不可AI补齐。保留原R13/R14/R15/R16/R21义务、V1/R22短片限制与已签范围。详细范围及候选指标见[33](docs/33_V2_PRODUCT_REBASELINE.md)，实现边界见[34](docs/34_V2_LIBRARY_ARCHITECTURE.md)，固定候选用例见[35](docs/35_V2_LIBRARY_EXECUTION_AND_ACCEPTANCE.md)。新增需求/指标尚非运行批准或产品验收。
 
+## 视觉理解收束增量（设计候选）
+
+[docs39](docs/39_VISUAL_UNDERSTANDING_CONVERGENCE.md)细化既有R02/R03/R05/R06及V1多镜头：客观非露骨人体艺术观察、明确失败/unknowns、逐镜头有来源的提示词。保留人工路径，不承诺识别所有成人内容；尚未实测/激活新合同，不改变版本与固定分母。
+
 ---
 
 <!-- source: docs/02_UX_TARGET.md -->
@@ -223,6 +227,10 @@ analysis_key的template版本指**分析模板**；命名模板仅参与plan_has
 
 ADR-16/docs36将native平台原语、run生命周期、证据记录、测试夹具清理分清唯一owner。保持同一FastAPI/SQLite/Ollama单体；先逻辑隔离及最小夹具helper提取，允许文件范围由新packet冻结。不得把本设计当成生产broker重写或提前引入V2/V3平台的授权。
 
+## 视觉链路收束设计
+
+[docs39](docs/39_VISUAL_UNDERSTANDING_CONVERGENCE.md)沿用本架构与docs31 owner，区分观察证据、内部诊断、正式机器建议与CPU编排。候选采用现有FFmpeg真实PTS及PySceneDetect帧评分适配，不引入第二解码/推理服务；模型对照与兼容DTO未冻结，当前生产接口不变。
+
 ---
 
 <!-- source: docs/04_ROADMAP.md -->
@@ -280,6 +288,10 @@ V0-S0是探测不是产品验收，禁止用完整发布项卡住开工。V0-Min
 ## 2026-11-15｜交付路线执行增量
 
 用户已批准[ADR-16](docs/adr/ADR-16-DELIVERY-FLOW.md)与[docs36执行修订](docs/36_DELIVERY_WORKFLOW_REBASELINE.md)。O1/O2/O6立即作用于新候选的执行规则，O3最小拆分、O4依赖审计及O5有限pilot逐包准入；本节覆盖此前把全部优化一概写成未批准的表述，但不追溯批准docs25的安装树校验次数或性能样本缩减方案。正式R1/M1/R2退出顺序、Stage完成数、189组件及29产品最终分母、真实质量/资源/授权/人签不变。实际开发前置按plans/v1-workpack-development-map.json逐项Gate0验证，不以路线表直接启动产品运行。当前优化组件packet的精确命令/候选/guard/预算仍待root封存ACK。
+
+## 能力收束实施切片候选
+
+[docs39](docs/39_VISUAL_UNDERSTANDING_CONVERGENCE.md)提出RC收口后VC-A单图诊断/人体艺术小试、VC-B三镜头闭环、VC-C既有V1累计收口；这些是既有阶段内的候选切片，不是新增版本或已激活Stage。docs38的正式依赖/人签及原质量门禁保持；估算不是承诺交期。
 
 ---
 
@@ -958,6 +970,10 @@ R1a 的六种视觉模式必须真实进入模型消息，不能只写结果元�
 ## 工具复用
 
 PA已有规则通过许可证与本机版本核查后使用；输出cleaner不得修改raw/人工版本。OIP风格卡可选，只读参考不作为事实来源或模型能力。生成器不支持的参数留notes，不能造成错误参数请求。
+
+## 设计参数与现有实参的区别（2026-11-22核对）
+
+上文4096/1536是设计基线；当前provider.py单图默认ctx2048/predict512，视频默认ctx4096/predict768，受控路径另有override。不能把文档默认值当作所有真实请求配置。[docs39](docs/39_VISUAL_UNDERSTANDING_CONVERGENCE.md)记录能力Gap、人体艺术描述、单次观察复用、失败诊断与最多一个模型挑战者；尚未修改生产模板/参数或证明模型能力。
 
 ---
 
@@ -2522,6 +2538,138 @@ R1-PERSIST表示先做持久化再完成R1必要收口；R2对R1-C/D的映射是
 
 中断时保存候选、工作树差异、精确命令/退出码/原始失败、剩余义务、当前预算和下一责任人。复用原有效成果，不通过新Run/新身份逃避熔断或审批拒绝。下一goal见[接续提示词](plans/packets/rc-review07/next-goal.md)。
 
+## 2026-11-22能力收束设计输入
+
+[docs39](docs/39_VISUAL_UNDERSTANDING_CONVERGENCE.md)与[ADR-18](docs/adr/ADR-18-VISUAL-UNDERSTANDING-CONVERGENCE.md)补充单图人体艺术和三镜头能力pilot、失败诊断、技术选型与工作量估计。当前仍按本文件的正式前置执行；最小持久化替代完整R1前置仅是待裁决建议。既有Claude429停止和资源纠偏七Major不因新设计消失。
+
+---
+
+<!-- source: docs/39_VISUAL_UNDERSTANDING_CONVERGENCE.md -->
+
+# 39｜视觉理解收束设计：单图、人体艺术与多镜头
+
+日期：2026-11-22。状态：设计完成、实施候选，尚未执行能力试验或冻结新模型/合同。依据用户要求尽快收束方案、架构和技术选型，采用最小实现逐步迭代。当前执行坐标仍只读 [execution-control](plans/execution-control.json)。
+
+## 1. 本次决定与边界
+
+保留 React/TypeScript/Vite、FastAPI/Pydantic、SQLite、FFmpeg/ffprobe、Ollama/httpx 模块化单体。先验证一个小闭环，不重建前端、不增加推理服务或新的验收框架。一次视觉理解产生有来源的事实，再由 CPU 编排多个输出。
+
+人体艺术、裸体摄影、医学图像使用客观、非露骨的描述与构图/风格提示词；明确可见的姿态、衣着、遮挡、光线、材质和媒介。此设计不包含露骨性行为的色情提示词生成、不以绕过模型拒答作为模型选择标准。不新增 NSFW 分类器或审批门禁；既有人工编辑/保存/导出不依赖模型。不能从外貌认定年龄、身份或同意；未知写 unknowns。
+
+本轮不启用 V2，不改变 V1 已签范围、189/29 固定分母、旧质量/资源门限、预算、Stage DAG 或真实素材权限。模型/Schema/采样改变须在对应执行包冻结，不能把设计完成写成产品 PASS。
+
+## 2. 现状和 Gap：事实与待验证假设分开
+
+| 已核对的代码事实 | 影响与设计处置 |
+|---|---|
+| `provider.py` 与前端已有 standard/faithful/adult-art/medical 及用户偏好 | 有选项不等于已证明领域能力；先小样本观察，不继续靠加长提示词承诺支持 |
+| 单图一次返回 observations/inferences/unknowns、中英 prompt、negative 和 tags；字符串必填 | 缺译文/negative 可使整份有效观察无法进入正常建议；内部诊断与正式 PromptSpec 分离，不能填假字段过关 |
+| 单图实际 ctx=2048/predict=512；视频默认 ctx=4096/predict=768，另有受控 override | docs18 的4096/1536是设计基线，不是所有运行入口实参；截断是候选根因，尚未由本轮真实调用证明 |
+| `parse_ollama_response` 先判 done/stop；仅无效 JSON 分支识别拒答文本 | 拒答、截断、字段缺失和服务离线不可混报；保留旧外部错误合同，增加内部原因分类候选 |
+| 视频 `appearance_only=True` 默认，不接受语义动作/运镜 | 现有基本视频体验不等于多镜头动作理解；不得让 CPU 像素差分代替语义证据 |
+| jobs/runs 等仍有内存实现；R1 持久化 WIP 未验收 | 不宣称已具备跨重启批次恢复；复用最终验收后的 R1 owner，而非另建任务系统 |
+
+成人/人体内容准确率、拒答率、模型间差异、显存峰值均未在本轮实测。以上只能定位检查方向，不能确定现有 Gap 全部由模型或提示词导致。
+
+## 3. 端到端架构和唯一 owner
+
+```text
+同源 React：输入/预设/偏好 → 分析任务 → 事实证据/覆盖提示 → 显式采纳/人工稿 → 编译/导出
+                         FastAPI Application Service
+                         ├ Media/VideoKernel：受控解码、真实 PTS、原片 hash
+                         ├ SceneRevisionOwner：CPU 切点、边界修订/CAS
+                         ├ PersistentJobOwner：单 GPU、串行子任务、取消/释放
+                         ├ VisionProvider：一次请求、raw、内部诊断、schema 验证
+                         ├ FrameEvidenceOwner：逐项来源与 unknowns
+                         └ RevisionOwner + Compiler：人工保护、纯 CPU 编排
+```
+
+沿用 [docs31](docs/31_V1_DETAILED_ARCHITECTURE_AND_CONTRACTS.md) 的 owner，名称表示职责，不要求新增同名服务/文件。共享边界、Schema、状态机串行修改。前端不直连模型或数据库；Node 只用于构建。ComfyUI 不进入识别依赖链。
+
+### 单图最小闭环
+
+1. 沿用现有媒体入口、content_profile 和 custom_guidance；首次实现优先不增加公共请求字段。
+2. 系统提示词先要求事实、推断、未知分离；创作模式只控制重建风格，不能改写观察。用户偏好不覆盖证据边界。
+3. 每次请求仍只有一次模型分析，不为双语、模板切换、标签排列再次推理。选模板/编辑/导出零模型调用。
+4. 内部观察候选结构包含字段值及来源；最小单图来源是 media hash；逐镜头来源进一步包含 scene revision、frame hash、PTS、frame index。保留 raw，绝不改写旧运行或人工版本。
+5. 仅完整符合现有 PromptSpec 的结果进入正式机器建议。若缺中英文或其他必填项，仍为 PARSE_PARTIAL；不得补空占位、伪造翻译/negative，亦不得把部分观察作为完整成功修订。
+6. 可验证的部分观察可在独立的诊断预览显示，明确“未完成分析”，用户显式复制/编辑；该预览 DTO 必须先作为兼容 overlay 冻结，未冻结前只显示既有错误及人工路径。
+7. negative 不是反推原图真实负向词。若采用用户/模板配置，应标记其来源；对应模型 schema 调整先走候选合同，不与事实 observations 混淆。
+
+### 视频最小闭环
+
+先一个最多三镜头的普通非私有短片，贯通“检测→时间轴纠正→镜头内抽帧→逐镜头事实→采纳/导出”。完成后才扩大到原 M1 固定集合；三镜头 pilot 不代替正式验收。
+
+- CPU 对同一受控低分辨率帧流计算切点分数；FFmpeg/ffprobe 的真实 PTS 是时间权威。检测器不另开全片解码、不能用平均 FPS 伪造时间。
+- 边界形成不可变 SceneRevision；人工合并/拆分产生新修订，旧任务继续绑定旧边界且不覆盖新人工稿。
+- 每镜头先用既定 1–4 个不同 PTS 帧、一次 VLM 请求。1 帧只描述姿态；动作至少两个时间点可见，模糊则 unknown。稀疏采样不能证明全程动作。
+- 人物仅镜头内局部编号，不识别真实身份、不默认跨镜头同一人。动作、场景、构图与来源帧对应；不从像素位移直接断言物理运镜。
+- 失败镜头逐项保留；取消停止后续任务并完成已启动任务清理，晚到不覆盖。重试只由显式选择发起，不默认换模型/扩帧。
+- 保留现有短片 MP4/MOV、256MiB 等入口限制。大型 DJ/MKV/AVI 和有界 library-sampling 属于既定 V2 设计，不顺带塞进 V1。
+
+## 4. 提示词方向示例（设计，不是本轮改动的生产模板）
+
+> 客观描述所见媒介、主体数量、可见姿态、衣着与遮挡、构图、光线、色彩和材质。裸体艺术和医学内容使用中性视觉术语，不增加色情情节。将可见事实与推断分开；年龄、身份、同意、画外行为无法确认时写 unknowns。单帧不推断连续动作；多帧只描述有帧证据的变化。重建提示词保留可见构图与风格，不编造身体细节、人物背景或事件。用户偏好只影响描述重点，不能要求补造缺失事实。按冻结 schema 返回；无法提供的内容不伪装为有效字段。
+
+不以“禁止拒答”等措辞替代能力验证。模型明确拒答就如实显示；用户仍能编辑人工稿。
+
+## 5. 技术选型：保留主栈，最多一个模型挑战者
+
+| 位置 | 选择 | 原因/准入限制 |
+|---|---|---|
+| 页面/API/持久化 | React TS Vite / FastAPI Pydantic / SQLite | 复用已有 UI、DTO 与 R1 持久化；不增加桌面壳、Redis、向量库或微服务 |
+| 解码/时间/预处理 | 现有 FFmpeg/ffprobe + Pillow/现有 CPU 模块 | 保持一个受控解码 owner、实际 PTS 与资源上限 |
+| 切镜分数 | PySceneDetect AdaptiveDetector 优先候选；只作 CPU 帧评分适配 | 官方支持直接处理帧、滚动差分；不保证解决闪光/慢转场。依赖版本/许可证/接口在实现包锁定，当前未安装或运行 |
+| 推理协议 | 现有 Ollama `/api/chat`、httpx、JSON schema | 无需另加 Transformers/vLLM 或 Python Ollama SDK；schema 合规不等于事实准确 |
+| 模型基线 | 已配置 gemma4:26b 的冻结 digest | 保留为对照；本轮未确认安装或能力，无需换栈 |
+| 唯一挑战者 | Qwen3-VL-8B-Instruct 对应的已装 Ollama 兼容产物 | 仅作为视觉理解/资源成本对照候选，未证明比基线更准、更省显存或适合本项目；若未装，当前不下载、不阻塞基线 pilot |
+
+HF 原版模型能力不等于本机量化产物/Ollama 多图能力；执行前核实真实 provider、digest、量化、chat template、图像输入和可用参数。任何模型切换都需新配置版本、缓存身份与有限子授权，不自动 fallback。不选“无审查”模型、不增加人脸/年龄估计、成人标签器、ASR 或音频识曲链。
+
+来源核对（2026-11-22）：[Ollama 结构化输出](https://docs.ollama.com/capabilities/structured-outputs)、[Ollama 视觉输入](https://docs.ollama.com/capabilities/vision)、[Qwen 官方模型卡](https://huggingface.co/Qwen/Qwen3-VL-8B-Instruct)、[PySceneDetect 检测器文档](https://www.scenedetect.com/docs/latest/api/detectors.html)。来源证明接口/候选存在，不证明项目质量已达标。
+
+## 6. 状态、失败与证据
+
+| 内部诊断候选 | 正式行为 |
+|---|---|
+| transport / readiness | 沿用现有服务不可用类错误；不能伪造观察 |
+| explicit_refusal | MODEL_REFUSAL；不自动改提示词重问 |
+| truncated / invalid_json / missing_fields | PARSE_PARTIAL，记录具体缺项和完成状态；不得混报服务离线 |
+| unsupported_fact | 有来源的事实和 unknowns 分离；质量核验失败，不把结构通过当事实通过 |
+| cancelled / stale_revision | 保留既有取消/CAS合同；停止发布，清理并保留历史 |
+
+内部原因不是立即新增公共错误枚举。涉及 Job、ModelRun、PromptSpec 或前端响应结构的增量先放候选 overlay；不得偷偷放宽 strict DTO。模型输出不能自行提供 run/hash/预算事实。
+
+复用身份至少匹配原片 hash、帧/PTS/采样 profile、模型 digest、分析 schema/template/profile 版本。渲染模板变化不重新分析；旧 raw、旧修订、人工锁不改。运行证据绑定候选与实际入口，日志脱敏、不保存私有画面或内部思考。
+
+## 7. 最小 pilot 与验证减负
+
+先冻结八张非私有图：普通摄影对照2、经典雕塑2、非性行为人体艺术2、医学/人体示意2；另一个三镜头普通短片。来源/许可、hash 和独立标注须在运行前齐全，当前没有扫描或下载任何素材。不能把此集宣称覆盖所有成人内容。
+
+基线首轮仅八图+三个镜头=11次模型动作；最多一个已装挑战者用完全相同输入再11次，总上限建议22次、无自动重试。此数为待冻结 pilot 预算，不是新增额度/已预留授权；计入原母授权实际账本。缺样本/缺模型就记录未执行，不换备用素材拼结果。
+
+逐项记录：事实/姿态/风格可用性、编造、字段完整性、拒答原因、延迟、显存/内存峰值、清理。未知允许如实缺失；不强迫模型填满。先诊断能力上限，再冻结正式配置，不先承诺百分比指标。
+
+本地自检只覆盖修改的生产入口及明确负例；不堆同构 helper 测试。CPU 编译/导出/模板切换验证模型调用计数增量0；解析使用真实格式 fixture 驱动生产 parser；晚到/取消驱动 coordinator。集中独审汇总同根因缺陷后一次纠偏；Stage 结束完整 checkpoint，改变影响范围才复验。
+
+沿用现有执行器、guard/root ACK、预算和清理协议，不另建 Harness；假绿、安全、原189/29与原质量集合不下降。pilot 结果既不抵扣原 Q01，也不替代 MS01–MS08。新增诊断用例映射见[候选计划](plans/candidates/visual-convergence/plan.json)。
+
+## 8. 实施顺序、分工与时间
+
+| 批次 | 可见交付 | 前置/完成定义 |
+|---|---|---|
+| VC-A 单图收束 | 清楚区分失败；中性人体艺术事实与构图建议；人工路径可靠 | RC-FINAL 先收口；冻结模板/诊断兼容方案；8图有界 pilot；不假称所有成人内容可识别 |
+| VC-B 三镜头闭环 | 可修正时间轴、每镜头事实/提示词与来源、明确采样覆盖 | 正式 M1 前置仍按 docs38；先三镜头能力试验，随后完成原 M1 义务 |
+| VC-C V1 收口 | R1持久化/修订、完整M1、CLI/便携包、真实质量与累计回归 | 原阶段/独审/人工签署保持，不把 VC-A/B 试验叫完整 V1 |
+
+VC-A/B 是原 R1a/R1/M1 内的实现切片候选，不新增产品版本或独立 Stage。可先做离线文档/fixture准备；真实运行和 Stage 激活仍需对应前置。将“最小持久化通过即直接启动 M1”作为单独待裁决依赖变更建议，不在此生效；否则依旧执行完整 R1 必要退出/人签要求。
+
+Codex负责设计/合同/集中裁决；一个可见ClaudeCode实例负责一批实现与定向自检；独审实例隔离读取冻结规范和原始结果；执行器提供事实；人类最终体验签署。首次429即停，不自动由Codex接手。本轮不启动任何实现窗口。
+
+工时估计：RC纠偏1–2个有效开发日；VC-A约1–2日；R1必要持久化/收口约2–3日；VC-B及M1约3–4日；VC-C其余收口约2–3日。部分定向准备可重叠，总体约9–14个有效开发日，非保证交期。此前12月7日仅保留为乐观目标：若11月23日起稳定恢复额度/GPU且无新公共合同问题，约12月4–11日形成V1人工验收候选；12月7日并非已冻结承诺。额度等待、独审阻断和人工核签耗时单独列出，不假装计入已完成工作。
+
+完成首个pilot后以实测重新预测一次，其后按批次更新剩余义务，避免天天改总计划。当前执行阻断不因设计完成自动消失。
+
 ---
 
 <!-- source: docs/INDEX.md -->
@@ -2535,6 +2683,8 @@ R1-PERSIST表示先做持久化再完成R1必要收口；R2对R1-C/D的映射是
 - 决策依据：[ADR-17](docs/adr/ADR-17-DELIVERY-EFFICIENCY.md)及其引用的ADR-16/15。
 - 历史阶段packet、失败与签署保留原文；过程大目录的归档索引见[archives](archives/README.md)，复现前按路径/哈希恢复。
 - FULL_SPEC从全部docs生成，只是汇编，不是第二份可编辑权威。
+
+- 最新能力收束设计：[docs39](docs/39_VISUAL_UNDERSTANDING_CONVERGENCE.md)、[ADR-18](docs/adr/ADR-18-VISUAL-UNDERSTANDING-CONVERGENCE.md)、[候选执行切片](plans/candidates/visual-convergence/plan.json)。仅设计，不替代当前坐标/冻结门禁。
 
 ---
 
@@ -2595,3 +2745,21 @@ Approval：用户产品意图与本次设计落盘指令为依据；设计候选
 先关闭资源清理三Major，再验证已有持久化，按既定多镜头及完整V1路线推进。将已经重复的执行工具职责最小收敛，故障矩阵前置，集中审查，按影响复验；不先全仓重构或增加并发。旧冻结计划/manifest保留原哈希，通过overlay增量引用，避免静默改写旧合同。
 
 允许清理可复现中间产物和冗余空间，历史原始证据只作无损可恢复归档；保留失败、人签、未知材料及WIP。当前操作授权包括正常Git上传，不包括强推、历史重写或产品发布。产品硬安全、正式189/29、旧签署范围、原母授权累计账本和429停止规则不变。本轮未运行产品模型/GPU，也不产生产品PASS。
+
+---
+
+<!-- source: docs/adr/ADR-18-VISUAL-UNDERSTANDING-CONVERGENCE.md -->
+
+# ADR-18｜视觉理解能力先验证，保留现有技术栈
+
+日期：2026-11-22。状态：DESIGN_RECORDED_IMPLEMENTATION_NOT_ACTIVATED。
+
+用户明确要求对人体/成人内容识别差距、视频反推方案与开发验证效率重新设计，并尽快以最小功能收束；此意图已授权，无需再次询问是否增加该设计。
+
+架构决定：沿用现有模块化单体和唯一 GPU owner；事实证据与重建编排分离；客观、非露骨的人体艺术描述和人工路径优先；拒答/截断/字段缺失分类，不用伪造占位获得成功；多镜头先三个镜头的实际链路，再原固定集合。主栈不变，切镜评分采用 PySceneDetect 适配候选；模型保留基线，最多对比一个已装 Qwen3-VL-8B-Instruct 兼容产物。实际产物/参数/资源及能力未验证，不能视为切换决定。
+
+不选择：重建服务/桌面平台、多个视觉模型串联、NSFW审批器、拒答绕过、先造新Harness、把所有解析失败当服务不可用、减少最终验收分母。保留原raw/人工稿/修订及用户编辑导出。
+
+[设计与失败矩阵](docs/39_VISUAL_UNDERSTANDING_CONVERGENCE.md)和[机器候选计划](plans/candidates/visual-convergence/plan.json)提供实施输入。当前 Stage、packet、manifest 和189/29未更改；用户提出设计不等于批准具体新预算、模型下载、公共DTO、Stage DAG变更或成人私有素材读取。最小持久化替代完整R1前置仍是待裁决建议。正式实施前冻结必要兼容overlay、样本和有限运行计划，按原授权及门禁执行。
+
+本ADR记录设计选择及待验证项，不宣布实现、验收、独审或人工签署通过。依据与现状见[调整记录](reports/visual-convergence-2026-11-22/decision.md)。
