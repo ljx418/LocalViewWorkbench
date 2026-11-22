@@ -1,0 +1,126 @@
+{
+  "kind": "DOCUMENT_AND_PLAN_ONLY_NOT_PRODUCT_PASS",
+  "base_sha": "c6407eb94c94ee2b01911925d059754a38b0f0d2",
+  "checks": [
+    {
+      "check": "unchanged:plans/execution-control.json",
+      "passed": true
+    },
+    {
+      "check": "unchanged:plans/release_gates.json",
+      "passed": true
+    },
+    {
+      "check": "unchanged:plans/requirements.json",
+      "passed": true
+    },
+    {
+      "check": "unchanged:contracts/v1-multishot.schema.json",
+      "passed": true
+    },
+    {
+      "check": "unchanged:contracts/v1-multishot.openapi-overlay.json",
+      "passed": true
+    },
+    {
+      "check": "unchanged:plans/packets/rc-review07/contract.json",
+      "passed": true
+    },
+    {
+      "check": "control_pin",
+      "passed": true
+    },
+    {
+      "check": "pilot_budget_consistent",
+      "passed": true
+    },
+    {
+      "check": "groups_complete",
+      "passed": true
+    },
+    {
+      "check": "no_implicit_execution",
+      "passed": true
+    },
+    {
+      "check": "feedback_guidance_only",
+      "passed": true
+    },
+    {
+      "check": "formal_pins_unchanged",
+      "passed": true
+    },
+    {
+      "check": "local_ref:../plans/execution-control.json",
+      "passed": true
+    },
+    {
+      "check": "local_ref:31_V1_DETAILED_ARCHITECTURE_AND_CONTRACTS.md",
+      "passed": true
+    },
+    {
+      "check": "local_ref:37_DELIVERY_EFFICIENCY_SPEC.md#验证负担复盘与执行细化2026-11-22",
+      "passed": true
+    },
+    {
+      "check": "local_ref:adr/ADR-17-DELIVERY-EFFICIENCY.md",
+      "passed": true
+    },
+    {
+      "check": "local_ref:../.agent-governance/workflows/delivery-efficiency.spec.json",
+      "passed": true
+    },
+    {
+      "check": "local_ref:../.agent-governance/workflows/WORKFLOW-stage-batch-lifecycle.md",
+      "passed": true
+    },
+    {
+      "check": "local_ref:../reports/authorization-orca-claude-recovery-01.approval.json",
+      "passed": true
+    },
+    {
+      "check": "local_ref:../reports/visual-convergence-2026-11-22/action-priority-and-validation-review.md",
+      "passed": true
+    },
+    {
+      "check": "local_ref:../39_VISUAL_UNDERSTANDING_CONVERGENCE.md",
+      "passed": true
+    },
+    {
+      "check": "local_ref:../../plans/candidates/visual-convergence/plan.json",
+      "passed": true
+    },
+    {
+      "check": "local_ref:../../reports/visual-convergence-2026-11-22/decision.md",
+      "passed": true
+    },
+    {
+      "check": "generated_spec_current",
+      "passed": true
+    },
+    {
+      "check": "diff_check",
+      "passed": true
+    }
+  ],
+  "passed": 25,
+  "failed": 0,
+  "workflow_checks": {
+    "delivery_efficiency_negative_cases": 9,
+    "delivery_efficiency_errors": [],
+    "delivery_workflow_passed": 86,
+    "delivery_workflow_failed": 0
+  },
+  "model_actions": 0,
+  "gpu_or_service_started": false,
+  "product_tests_added_or_deleted": false,
+  "historical_gates_rewritten": false,
+  "commands": [
+    "python3 -B tools/build_full_spec.py",
+    "python3 -B tools/build_full_spec.py --check",
+    "python3 -B tools/verify_delivery_efficiency.py --self-test",
+    "python3 -B tools/verify_delivery_workflow.py --self-test",
+    "Python stdlib JSON/reference/HEAD-byte comparisons",
+    "git diff --check"
+  ]
+}

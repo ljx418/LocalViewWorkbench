@@ -76,3 +76,5 @@ V2-D0文档调整已完成，设计独审及聚焦复审F0/M0/m0，Codex已作[�
 ## 视觉理解收束设计（2026-11-22）
 
 [docs39：单图、人体艺术与多镜头](docs/39_VISUAL_UNDERSTANDING_CONVERGENCE.md)与[ADR-18](docs/adr/ADR-18-VISUAL-UNDERSTANDING-CONVERGENCE.md)记录最小迭代、保留技术栈与模型对照方案。设计已落盘，尚未实施/实测；当前Stage、已签范围及最终门禁保持，不能由“成人内容”选项推断模型质量已达标。
+
+2026-11-22目标修订：先验证连续人物动作/动作顺序，再扩大多镜头工作台；原静态八图先行方案由动作短片诊断替代。见[docs39修订2](docs/39_VISUAL_UNDERSTANDING_CONVERGENCE.md)；尚未运行、不改变当前Stage或最终门禁。
