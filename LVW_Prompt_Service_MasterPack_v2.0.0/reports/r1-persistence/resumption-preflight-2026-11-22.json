@@ -1,0 +1,85 @@
+{
+  "kind": "READONLY_NEXT_WORKPACK_PREPARATION_NOT_GATE0_OR_ACCEPTANCE",
+  "source_wip": "23bd8da803903370be3b154a8cf21b9cc8f145a8",
+  "current_main": "a6ae480e0757e4c81b296bdd899e70f7d7c9e0d0",
+  "original_packet": "reports/r1-persistence/packet-01/stage-control.json",
+  "packet_sha256": "e2a9a4c2a6de4d827158539c500b1268ec8519ce01f22d1c553d158fff14cee0",
+  "public_contract_checks": [
+    {
+      "path": "contracts/openapi.json",
+      "original_sha256": "cd9df1bd94a3c4c27476608e4616e9d73e0b64da653973b1225efd902e0eef31",
+      "current_sha256": "cd9df1bd94a3c4c27476608e4616e9d73e0b64da653973b1225efd902e0eef31"
+    },
+    {
+      "path": "contracts/lvw.schema.json",
+      "original_sha256": "4c0e3383bfa8aa69dfabd323ecb0697ee4d4ddfa51c154eb15baf7107750f718",
+      "current_sha256": "4c0e3383bfa8aa69dfabd323ecb0697ee4d4ddfa51c154eb15baf7107750f718"
+    },
+    {
+      "path": "contracts/revision.schema.json",
+      "original_sha256": "c12bbd3bc5565a79781fff7e5cd44fe5cf0b07f0bfc1ee0b6acc77f649df8fd6",
+      "current_sha256": "c12bbd3bc5565a79781fff7e5cd44fe5cf0b07f0bfc1ee0b6acc77f649df8fd6"
+    },
+    {
+      "path": "contracts/scene.schema.json",
+      "original_sha256": "1c0560271691562cd35a78a4597b2216787c143a534cb94880a31435fedcef0f",
+      "current_sha256": "1c0560271691562cd35a78a4597b2216787c143a534cb94880a31435fedcef0f"
+    },
+    {
+      "path": "contracts/storage.sql",
+      "original_sha256": "a2204821fe77225dacb515e761bccfdcb42e42d3296ec8ba26354b60f17029f8",
+      "current_sha256": "a2204821fe77225dacb515e761bccfdcb42e42d3296ec8ba26354b60f17029f8"
+    },
+    {
+      "path": "contracts/v1-multishot-migration.sql",
+      "original_sha256": "44f19c8b17b055ad71450e26dd45efe489ede3d0db368614f270921d548a6509",
+      "current_sha256": "44f19c8b17b055ad71450e26dd45efe489ede3d0db368614f270921d548a6509"
+    },
+    {
+      "path": "contracts/v1-multishot.openapi-overlay.json",
+      "original_sha256": "a95f7285e9353307ee2289ab894227ab70f694fbac13ddde32e180b0a144a583",
+      "current_sha256": "a95f7285e9353307ee2289ab894227ab70f694fbac13ddde32e180b0a144a583"
+    },
+    {
+      "path": "plans/v1-multishot-contract.json",
+      "original_sha256": "61338be990366d995e8b3814b2e49b136475b669378ead4c2f421c4c386070f8",
+      "current_sha256": "61338be990366d995e8b3814b2e49b136475b669378ead4c2f421c4c386070f8"
+    },
+    {
+      "path": "plans/v1-revised-plan.json",
+      "original_sha256": "5677a11bbf5b61759bd1f98181bee3bd43211c402f39a7f514fda55a679bb3ef",
+      "current_sha256": "5677a11bbf5b61759bd1f98181bee3bd43211c402f39a7f514fda55a679bb3ef"
+    }
+  ],
+  "governance_baseline_refresh_required": [
+    "AGENTS.md",
+    ".agent-governance/README.md"
+  ],
+  "storage_scope": "reuse version1 media/shot/manual revisions and durable idempotency; job/run persistence and M1 batch owner remain separately unimplemented",
+  "integration_requirements": [
+    "RC-FINAL must close first; do not activate this source task now",
+    "preserve existing WIP and unknown artifacts; integrate onto accepted RC source instead of overwriting newer main.py with historical WIP",
+    "preserve provider generation_getter/admission_guard, runtime active_job_getter, AnalysisService runtime injection and service/runtime shutdown wiring; prove through actual public routes",
+    "rebind allowed source baseline and current governance pins without modifying historical packet/receipts",
+    "freeze scratch-DB-aware import/test guard, exact candidate/nodes/tools/output and finite root ACK before tests; no real user DB",
+    "reuse all16 PP obligations, then affected original regression; no stage PASS from source node existence"
+  ],
+  "static_navigation": {
+    "old_wip_service_constructor": "AnalysisService(media, provider)",
+    "newer_main_service_constructor": "AnalysisService(media, provider, runtime=runtime)",
+    "wip_main_sha256": "c580389fcaf82d04bcc34318b5f52b48437cd8c827ae6ec001269150853f29ab",
+    "current_main_sha256": "2cc2778eb0589873e8bc45efd99ffe9bdb45ce43b17f05df930c61be608c5320",
+    "source_nodes_match_original16": true,
+    "behavior_tested": false
+  },
+  "protected_dirty_report": {
+    "path": "/home/administrator/orca/workspaces/LocalViewWorkbench/lvw-v1-d0-implement/LVW_Prompt_Service_MasterPack_v2.0.0/reports/v0-s3/product-gate0/implementation-integration-01/report.md",
+    "sha256": "afc8425781d9cde06a72b691829ec5f71166242ceb3c28a16a8c4f0ffd0fa6eb",
+    "action": "read-only hash; leave dirty bytes and unknown untracked materials untouched"
+  },
+  "component_tests": "PP01..PP16 NOT_RUN",
+  "source_execution": false,
+  "database_open": false,
+  "model_or_gpu": false,
+  "stage_switched": false
+}
