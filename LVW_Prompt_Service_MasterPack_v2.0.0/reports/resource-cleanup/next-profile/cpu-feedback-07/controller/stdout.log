@@ -1,0 +1,145 @@
+...F                                                                     [100%]
+=================================== FAILURES ===================================
+_ test_08_7_the_production_run_installs_the_monitor_and_aborts_on_a_blocking_observation _
+
+tmp_path = PosixPath('/tmp/lvw-rc07-cpu07-9rfsbg1r/pytest/test_08_7_the_production_run_i0')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7d9c917fd640>
+
+    def test_08_7_the_production_run_installs_the_monitor_and_aborts_on_a_blocking_observation(
+            tmp_path, monkeypatch):
+        """The actual run entry installs the monitor, aborts and finishes the teardown.
+    
+        Only the external boundaries of the run are substituted: the GPU probe,
+        the model provider, the native generation and the browser. The monitor
+        wiring, the abort wiring, the cleanup decision and the terminal assembly
+        of the run are the production ones, and the reservation is the isolated
+        fixture ledger of this test.
+        """
+        profile, reason = _next_profile()
+        assert profile is not None, (
+            "08-7 DEFECT: no next cleanup profile entry point; the run cannot be "
+            "driven. (" + str(reason) + ")")
+        sealer, sealer_reason = _next_sealer()
+        assert sealer is not None, (
+            "08-7 DEFECT: no next profile sealer entry point; the run cannot be "
+            "sealed. (" + str(sealer_reason) + ")")
+    
+        # The browser of the run is an external boundary.
+        playwright = types.ModuleType("playwright")
+        api = types.ModuleType("playwright.async_api")
+        api.async_playwright = lambda: None
+        playwright.async_api = api
+        monkeypatch.setitem(sys.modules, "playwright", playwright)
+        monkeypatch.setitem(sys.modules, "playwright.async_api", api)
+    
+        # The GPU probe of the run is the production probe with a controlled
+        # answer: the admission sample is good, the observation of the monitor is
+        # a threshold violation.
+        samples = {"calls": 0}
+    
+        async def snapshot():
+            samples["calls"] += 1
+            if samples["calls"] == 1:
+                return {"gpu_used_mib": 400, "gpu_free_mib": 24000,
+                        "gpu_total_mib": 24400, "available_ram_mib": 8000}
+            return {"gpu_used_mib": 23552, "gpu_free_mib": 448,
+                    "gpu_total_mib": 24000, "available_ram_mib": 8000}
+    
+        monkeypatch.setattr("app.resources.snapshot", snapshot)
+    
+        class ControlledProvider:
+            """The model provider is an external boundary of the run."""
+    
+            model = "gemma4:26b"
+            _lease = None
+            ledger_path = None
+    
+            def __init__(self, *args, **kwargs):
+                self.calls = []
+    
+            async def readiness(self):
+                return {"ready": True, "model": self.model, "reason": None, "loaded": True}
+    
+            async def listener_state(self):
+                return {"state": "absent", "reason": "CONNECTION_REFUSED"}
+    
+            async def _inventory(self):
+                return []
+    
+            def _record(self, *args, **kwargs):
+                return None
+    
+        class ControlledRuntime:
+            """The native generation is an external boundary of the run."""
+    
+            def __init__(self, *args, **kwargs):
+                self._native = None
+                self._cleanup_pending = None
+                self._native_history = []
+                self.process = None
+    
+            async def start(self):
+                # The native generation waits for the abort of the run flow.
+                await asyncio.sleep(60)
+    
+            def _owned(self):
+                return False
+    
+            async def close(self):
+                return None
+    
+            async def status(self):
+                return {"ollama": {}}
+    
+        monkeypatch.setattr("app.provider.OllamaProvider", ControlledProvider)
+        monkeypatch.setattr("app.runtime.OllamaRuntime", ControlledRuntime)
+    
+        # The child of the run is sealed by the real sealer against the isolated
+        # fixture ledger of this test.
+        ledger = tmp_path / "fixture-ledger.sqlite"
+        ledger.touch()
+        identity = ledger.stat()
+        ledger_identity = {"path": str(ledger), "device": identity.st_dev,
+                            "inode": identity.st_ino}
+        authority = _fixture_authority(ledger)
+        tools = _run_tool_bindings()
+        git_path = tools["git"]["path"]
+        git_dir = sealer.actual_git_dir(PACK, git_path)
+        candidate_sha = _git(PACK, "rev-parse", "HEAD").decode().strip()
+        out = tmp_path / "run"
+        budget = {"model_calls": 2, "provider_calls": 2, "api_starts": 1,
+                  "ollama_starts": 2, "headless_browser_starts": 1, "full_checkpoints": 0}
+        sealer.seal_candidate(PACK, candidate_sha, out=out, authority=authority, budget=budget,
+                              run_id="review08-run", tool_bindings=tools, git=git_path,
+                              ledger=ledger_identity, git_dir=git_dir, source_root=PACK,
+                              extra_child={"port": 18999,
+                                           "chromium_executable": tools["chromium"]["path"],
+                                           "model_tag": "gemma4:26b",
+                                           "model_digest": "5571076f3d70050487b26b341705799e0ab29b808164f90d20d4cf84f699d251"})
+        child_path = out / "authorization.json"
+        child = json.loads(child_path.read_text())
+        monkeypatch.setenv("LVW_DATA_ROOT", child["data_root"])
+        monkeypatch.setenv("TMPDIR", child["private_root"])
+        monkeypatch.setenv("LVW_AUTHORIZATION_CHILD", str(child_path))
+        # The run uses the verified authority of the isolated fixture ledger.
+        monkeypatch.setattr(profile, "authority", authority)
+    
+        exit_code = asyncio.run(profile.run(child_path))
+        assert exit_code == 1, (
+            "08-7 DEFECT: the production run reported a pass although a blocking "
+            "observation aborted the run flow")
+        receipt = json.loads((out / "receipt.json").read_text())
+        assert receipt["status"] == "FAIL_OR_BLOCKED", receipt["status"]
+        # The run flow was really aborted by the blocking observation.
+>       assert receipt.get("error_type") == "CancelledError", receipt.get("error_type")
+E       AssertionError: None
+E       assert None == 'CancelledError'
+E        +  where None = <built-in method get of dict object at 0x7d9c90b6b6c0>('error_type')
+E        +    where <built-in method get of dict object at 0x7d9c90b6b6c0> = {'authorization_terminal': 'RESERVATION_RETAINED', 'blocking': [{'available_ram_mib': 8000, 'gpu_free_mib': 448, 'gpu_...{'error': 'ValueError', 'step': 'provider.ledger_archive'}, {'error': 'ValueError', 'step': 'evidence.assembly'}], ...}.get
+
+lvw/tests/test_cleanup_review07.py:3196: AssertionError
+----------------------------- Captured stdout call -----------------------------
+{"status": "FAIL_OR_BLOCKED", "checks": 2, "known_terminal": false, "model_actions": 0}
+=========================== short test summary info ============================
+FAILED lvw/tests/test_cleanup_review07.py::test_08_7_the_production_run_installs_the_monitor_and_aborts_on_a_blocking_observation
+1 failed, 3 passed in 12.02s

@@ -1,0 +1,712 @@
+........................................................................ [ 22%]
+...........F....FFF.F.................F.FF...F.........FF...F.....F..FF. [ 44%]
+FF...................................................................... [ 66%]
+........................................................................ [ 88%]
+.......................................                                  [100%]
+=================================== FAILURES ===================================
+_________ test_08_5_the_production_sealer_binds_the_cumulative_ledger __________
+
+tmp_path = PosixPath('/tmp/lvw-rc07-cpu06-b4uqhmnm/pytest/test_08_5_the_production_seale0')
+
+    def test_08_5_the_production_sealer_binds_the_cumulative_ledger(tmp_path):
+        """The production sealer compares the ACK with the ledger of the authority."""
+        sealer, verify = _seal_owners()
+        ack = _seal_ack(tmp_path)
+        # The production sealer uses the ledger of the verified authority, so an
+        # ACK that binds another ledger is refused before any output, claim or
+        # reservation exists.
+        path = tmp_path / "root-ack.json"
+        path.write_text(json.dumps(ack))
+        with pytest.raises(ValueError) as raised:
+>           sealer.main(path)
+
+lvw/tests/test_cleanup_review07.py:2714: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+reports/resource-cleanup/next-profile/seal_next01.py:288: in main
+    authority.approved(ROOT)
+tools/local_program_authority.py:62: in approved
+    request=json.loads((root/COMPLETE_REQUEST).read_text())
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/usr/lib/python3.12/pathlib.py:1029: in read_text
+    with self.open(mode='r', encoding=encoding, errors=errors) as f:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = PosixPath('/tmp/lvw-rc07-cpu06-b4uqhmnm/source/LVW_Prompt_Service_MasterPack_v2.0.0/reports/authorization-program-v1-complete-03.request.json')
+mode = 'r', buffering = -1, encoding = 'locale', errors = None, newline = None
+
+    def open(self, mode='r', buffering=-1, encoding=None,
+             errors=None, newline=None):
+        """
+        Open the file pointed by this path and return a file object, as
+        the built-in open() function does.
+        """
+        if "b" not in mode:
+            encoding = io.text_encoding(encoding)
+>       return io.open(self, mode, buffering, encoding, errors, newline)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       FileNotFoundError: [Errno 2] No such file or directory: '/tmp/lvw-rc07-cpu06-b4uqhmnm/source/LVW_Prompt_Service_MasterPack_v2.0.0/reports/authorization-program-v1-complete-03.request.json'
+
+/usr/lib/python3.12/pathlib.py:1015: FileNotFoundError
+_ test_08_7_production_provider_send_debits_the_isolated_ledger_before_the_send _
+
+tmp_path = PosixPath('/tmp/lvw-rc07-cpu06-b4uqhmnm/pytest/test_08_7_production_provider_0')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7332f88db860>
+png_bytes = b'\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR\x00\x00\x00@\x00\x00\x00(\x08\x02\x00\x00\x00\xc1\xack\xbe\x00\x00\x00KIDATx\x9c...05\xa05\xa05\xa05\xa05\xa05\xa05\xa05\xa05\xa05\xa05\xa05\xa0}w\x97\x01\xa9\xc8\xc4\xeav\x00\x00\x00\x00IEND\xaeB`\x82'
+
+    def test_08_7_production_provider_send_debits_the_isolated_ledger_before_the_send(
+            tmp_path, monkeypatch, png_bytes):
+        """The production send path debits the verified authority before the send.
+    
+        The real debit owner of the production authority is used, with an
+        isolated fixture ledger and a valid fixture child authorization. The
+        cumulative ledger of the parent programme and the real model are never
+        touched.
+        """
+        import httpx
+        import sqlite3
+        from app.provider import OllamaProvider
+        from tools import local_program_authority as real
+    
+        ledger = tmp_path / "fixture-ledger.sqlite"
+        authority = _fixture_authority(ledger)
+        run_id = "review08-provider"
+        budget = {"model_calls": 2, "provider_calls": 2}
+>       child = _fixture_child(authority, ledger, run_id, budget=budget,
+                               frozen_files=_fixture_source_binding(authority))
+
+lvw/tests/test_cleanup_review07.py:2950: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+lvw/tests/test_cleanup_review07.py:2919: in _fixture_child
+    "program_sha256": authority.digest(PACK / authority.COMPLETE_APPROVAL),
+                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+lvw/tests/test_cleanup_review07.py:2883: in digest
+    return real.digest(path)
+           ^^^^^^^^^^^^^^^^^
+tools/local_program_authority.py:57: in digest
+    return hashlib.sha256(Path(path).read_bytes()).hexdigest()
+                          ^^^^^^^^^^^^^^^^^^^^^^^
+/usr/lib/python3.12/pathlib.py:1021: in read_bytes
+    with self.open(mode='rb') as f:
+         ^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = PosixPath('/tmp/lvw-rc07-cpu06-b4uqhmnm/source/LVW_Prompt_Service_MasterPack_v2.0.0/reports/authorization-program-v1-complete-03.approval.json')
+mode = 'rb', buffering = -1, encoding = None, errors = None, newline = None
+
+    def open(self, mode='r', buffering=-1, encoding=None,
+             errors=None, newline=None):
+        """
+        Open the file pointed by this path and return a file object, as
+        the built-in open() function does.
+        """
+        if "b" not in mode:
+            encoding = io.text_encoding(encoding)
+>       return io.open(self, mode, buffering, encoding, errors, newline)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       FileNotFoundError: [Errno 2] No such file or directory: '/tmp/lvw-rc07-cpu06-b4uqhmnm/source/LVW_Prompt_Service_MasterPack_v2.0.0/reports/authorization-program-v1-complete-03.approval.json'
+
+/usr/lib/python3.12/pathlib.py:1015: FileNotFoundError
+___________ test_08_7_a_refused_budget_debit_never_reaches_the_model ___________
+
+tmp_path = PosixPath('/tmp/lvw-rc07-cpu06-b4uqhmnm/pytest/test_08_7_a_refused_budget_deb0')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7332f88dad80>
+png_bytes = b'\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR\x00\x00\x00@\x00\x00\x00(\x08\x02\x00\x00\x00\xc1\xack\xbe\x00\x00\x00KIDATx\x9c...05\xa05\xa05\xa05\xa05\xa05\xa05\xa05\xa05\xa05\xa05\xa05\xa0}w\x97\x01\xa9\xc8\xc4\xeav\x00\x00\x00\x00IEND\xaeB`\x82'
+
+    def test_08_7_a_refused_budget_debit_never_reaches_the_model(tmp_path, monkeypatch, png_bytes):
+        """A refused debit of the real owner never sends the model."""
+        import httpx
+        from app.provider import OllamaProvider
+        from tools import local_program_authority as real
+    
+        ledger = tmp_path / "fixture-ledger.sqlite"
+        authority = _fixture_authority(ledger)
+        run_id = "review08-provider-refused"
+        budget = {"model_calls": 1, "provider_calls": 1}
+>       child = _fixture_child(authority, ledger, run_id, budget=budget,
+                               frozen_files=_fixture_source_binding(authority))
+
+lvw/tests/test_cleanup_review07.py:3007: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+lvw/tests/test_cleanup_review07.py:2919: in _fixture_child
+    "program_sha256": authority.digest(PACK / authority.COMPLETE_APPROVAL),
+                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+lvw/tests/test_cleanup_review07.py:2883: in digest
+    return real.digest(path)
+           ^^^^^^^^^^^^^^^^^
+tools/local_program_authority.py:57: in digest
+    return hashlib.sha256(Path(path).read_bytes()).hexdigest()
+                          ^^^^^^^^^^^^^^^^^^^^^^^
+/usr/lib/python3.12/pathlib.py:1021: in read_bytes
+    with self.open(mode='rb') as f:
+         ^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = PosixPath('/tmp/lvw-rc07-cpu06-b4uqhmnm/source/LVW_Prompt_Service_MasterPack_v2.0.0/reports/authorization-program-v1-complete-03.approval.json')
+mode = 'rb', buffering = -1, encoding = None, errors = None, newline = None
+
+    def open(self, mode='r', buffering=-1, encoding=None,
+             errors=None, newline=None):
+        """
+        Open the file pointed by this path and return a file object, as
+        the built-in open() function does.
+        """
+        if "b" not in mode:
+            encoding = io.text_encoding(encoding)
+>       return io.open(self, mode, buffering, encoding, errors, newline)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       FileNotFoundError: [Errno 2] No such file or directory: '/tmp/lvw-rc07-cpu06-b4uqhmnm/source/LVW_Prompt_Service_MasterPack_v2.0.0/reports/authorization-program-v1-complete-03.approval.json'
+
+/usr/lib/python3.12/pathlib.py:1015: FileNotFoundError
+_ test_08_7_the_production_run_installs_the_monitor_and_aborts_on_a_blocking_observation _
+
+tmp_path = PosixPath('/tmp/lvw-rc07-cpu06-b4uqhmnm/pytest/test_08_7_the_production_run_i0')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7332f88d9a00>
+
+    def test_08_7_the_production_run_installs_the_monitor_and_aborts_on_a_blocking_observation(
+            tmp_path, monkeypatch):
+        """The actual run entry installs the monitor, aborts and finishes the teardown.
+    
+        Only the external boundaries of the run are substituted: the GPU probe,
+        the model provider, the native generation and the browser. The monitor
+        wiring, the abort wiring, the cleanup decision and the terminal assembly
+        of the run are the production ones, and the reservation is the isolated
+        fixture ledger of this test.
+        """
+        profile, reason = _next_profile()
+        assert profile is not None, (
+            "08-7 DEFECT: no next cleanup profile entry point; the run cannot be "
+            "driven. (" + str(reason) + ")")
+        sealer, sealer_reason = _next_sealer()
+        assert sealer is not None, (
+            "08-7 DEFECT: no next profile sealer entry point; the run cannot be "
+            "sealed. (" + str(sealer_reason) + ")")
+    
+        # The browser of the run is an external boundary.
+        playwright = types.ModuleType("playwright")
+        api = types.ModuleType("playwright.async_api")
+        api.async_playwright = lambda: None
+        playwright.async_api = api
+        monkeypatch.setitem(sys.modules, "playwright", playwright)
+        monkeypatch.setitem(sys.modules, "playwright.async_api", api)
+    
+        # The GPU probe of the run is the production probe with a controlled
+        # answer: the admission sample is good, the observation of the monitor is
+        # a threshold violation.
+        samples = {"calls": 0}
+    
+        async def snapshot():
+            samples["calls"] += 1
+            if samples["calls"] == 1:
+                return {"gpu_used_mib": 400, "gpu_free_mib": 24000,
+                        "gpu_total_mib": 24400, "available_ram_mib": 8000}
+            return {"gpu_used_mib": 23552, "gpu_free_mib": 448,
+                    "gpu_total_mib": 24000, "available_ram_mib": 8000}
+    
+        monkeypatch.setattr("app.resources.snapshot", snapshot)
+    
+        class ControlledProvider:
+            """The model provider is an external boundary of the run."""
+    
+            model = "gemma4:26b"
+            _lease = None
+            ledger_path = None
+    
+            def __init__(self, *args, **kwargs):
+                self.calls = []
+    
+            async def readiness(self):
+                return {"ready": True, "model": self.model, "reason": None, "loaded": True}
+    
+            async def listener_state(self):
+                return {"state": "absent", "reason": "CONNECTION_REFUSED"}
+    
+            async def _inventory(self):
+                return []
+    
+            def _record(self, *args, **kwargs):
+                return None
+    
+        class ControlledRuntime:
+            """The native generation is an external boundary of the run."""
+    
+            def __init__(self, *args, **kwargs):
+                self._native = None
+                self._cleanup_pending = None
+                self._native_history = []
+                self.process = None
+    
+            async def start(self):
+                # The native generation waits for the abort of the run flow.
+                await asyncio.sleep(60)
+    
+            def _owned(self):
+                return False
+    
+            async def close(self):
+                return None
+    
+            async def status(self):
+                return {"ollama": {}}
+    
+        monkeypatch.setattr("app.provider.OllamaProvider", ControlledProvider)
+        monkeypatch.setattr("app.runtime.OllamaRuntime", ControlledRuntime)
+    
+        # The child of the run is sealed by the real sealer against the isolated
+        # fixture ledger of this test.
+        ledger = tmp_path / "fixture-ledger.sqlite"
+        ledger.touch()
+        identity = ledger.stat()
+        ledger_identity = {"path": str(ledger), "device": identity.st_dev,
+                            "inode": identity.st_ino}
+        authority = _fixture_authority(ledger)
+        tools = _run_tool_bindings()
+        git_path = tools["git"]["path"]
+        git_dir = sealer.actual_git_dir(PACK, git_path)
+        candidate_sha = _git(PACK, "rev-parse", "HEAD").decode().strip()
+        out = tmp_path / "run"
+        budget = {"model_calls": 2, "provider_calls": 2, "api_starts": 1,
+                  "ollama_starts": 2, "headless_browser_starts": 1, "full_checkpoints": 0}
+>       sealer.seal_candidate(PACK, candidate_sha, out=out, authority=authority, budget=budget,
+                              run_id="review08-run", tool_bindings=tools, git=git_path,
+                              ledger=ledger_identity, git_dir=git_dir, source_root=PACK,
+                              extra_child={"port": 18999,
+                                           "chromium_executable": tools["chromium"]["path"],
+                                           "model_tag": "gemma4:26b",
+                                           "model_digest": "5571076f3d70050487b26b341705799e0ab29b808164f90d20d4cf84f699d251"})
+
+lvw/tests/test_cleanup_review07.py:3174: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+reports/resource-cleanup/next-profile/seal_next01.py:120: in seal_candidate
+    manifest, report = prove_membership(root, candidate_sha, prefix=prefix, extras=extras,
+reports/resource-cleanup/next-profile/seal_next01.py:105: in prove_membership
+    report = candidate_membership.verify_candidate_membership(root, candidate_sha, prefix, manifest,
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+root = PosixPath('/tmp/lvw-rc07-cpu06-b4uqhmnm/source/LVW_Prompt_Service_MasterPack_v2.0.0')
+candidate_sha = '4447262494bb0ebbdd3da03a33aaa7e7c9744ae4'
+prefix = 'LVW_Prompt_Service_MasterPack_v2.0.0/'
+manifest_entries = [{'path': 'LVW_V0_RuntimePatch/custom_nodes/lvw_v0_bridge/__init__.py', 'sha256': '2f77743d78e7971105d275a00b7f58d6dfa...tom_nodes/lvw_v0_bridge/manual.py', 'sha256': 'dce77eee4057b4b2529507f881feb56e9fe431717ce80ae4ec2c9c6a9e7a5b2e'}, ...]
+
+    def verify_candidate_membership(root, candidate_sha, prefix, manifest_entries, *,
+                                    extras=(), sample: str = SAMPLE, working_root=None,
+                                    git=None) -> dict:
+        """Prove the complete candidate membership and its bytes.
+    
+        ``root`` is any directory of the candidate repository. ``prefix`` is the
+        package prefix relative to the repository root. The manifest paths are
+        relative to that package. ``working_root`` is the directory that holds
+        the package, and its bytes are compared with the named blobs.
+    
+        Nothing outside this function writes, claims, reserves or starts. The
+        caller must call it before any of those.
+        """
+        root = Path(root)
+        commit_type(root, candidate_sha, git=git)
+        entries = tree_entries(root, candidate_sha, prefix, git=git)
+        expected = required_paths(entries, extras=extras, sample=sample)
+        if not isinstance(manifest_entries, (list, tuple)) or not manifest_entries:
+            raise MembershipError("MANIFEST_EMPTY")
+        paths = []
+        digests = {}
+        for item in manifest_entries:
+            if not isinstance(item, dict):
+                raise MembershipError("MANIFEST_ENTRY_MALFORMED")
+            path = item.get("path")
+            digest = item.get("sha256")
+            if (not isinstance(path, str) or not path or Path(path).is_absolute()
+                    or ".." in Path(path).parts or "\n" in path):
+                raise MembershipError("MANIFEST_PATH_OUT_OF_BOUNDS")
+            if not isinstance(digest, str) or not re.fullmatch(r"[0-9a-f]{64}", digest):
+                raise MembershipError("MANIFEST_DIGEST_MALFORMED")
+            paths.append(path)
+            digests[path] = digest
+        compare_membership(expected, paths)
+        for path in expected:
+            _check_regular(entries, path)
+        tree_digests = _blob_digests(root, candidate_sha, prefix, expected, git=git)
+        for path in expected:
+            if tree_digests[path] != digests[path]:
+                raise MembershipError("CANDIDATE_BLOB_DIGEST_MISMATCH:" + path)
+        scanned = {}
+        if working_root is not None:
+            # The working root holds the package. The manifest paths are relative
+            # to the package, not to the repository root. The actual selected
+            # files are scanned on their own, so an untracked file inside a
+            # selected root and an alias of a member or of a parent directory are
+            # refused as well.
+            working_root = Path(working_root)
+            scanned = verify_working_selection(working_root, expected)
+            for path in expected:
+                target = working_root / path
+                try:
+                    if target.is_symlink() or not target.is_file():
+>                       raise MembershipError("CANDIDATE_WORKTREE_MISSING:" + path)
+E                       lvw_next_sealer_verified_membership.MembershipError: CANDIDATE_WORKTREE_MISSING:reports/unified-media/dev-image.png
+
+tools/execution/candidate_membership.py:362: MembershipError
+_____ test_public_cleanup_stops_only_original_handle_and_preserves_history _____
+
+setup = (<test_resource_cleanup.Provider object at 0x7332f6717da0>, <app.runtime.OllamaRuntime object at 0x7332f6717e90>, <fastapi.applications.FastAPI object at 0x7332f8081910>, <starlette.testclient.TestClient object at 0x7332f8080a70>)
+
+    def test_public_cleanup_stops_only_original_handle_and_preserves_history(setup):
+        provider, runtime, app, client = setup
+        original = runtime.process
+        app.state.analysis.runs["keep"] = "manual history sentinel"
+        result = post(client).json()["data"]
+>       assert result["status"] == "released" and result["verified"]
+E       AssertionError: assert ('unknown' == 'released'
+E         
+E         - released
+E         + unknown)
+
+lvw/tests/test_resource_cleanup.py:116: AssertionError
+_________ test_retained_lease_reconciled_only_after_final_observations _________
+
+setup = (<test_resource_cleanup.Provider object at 0x7332f69dce90>, <app.runtime.OllamaRuntime object at 0x7332f6a6be30>, <fastapi.applications.FastAPI object at 0x7332f6a6bbf0>, <starlette.testclient.TestClient object at 0x7332f6a6b1a0>)
+
+    def test_retained_lease_reconciled_only_after_final_observations(setup):
+        provider, runtime, _, client = setup
+        provider._lease = ("owned_job", {"gpu_used_mib": 400})
+        provider._lease_generation = runtime.current_generation()
+        original_status = runtime.status
+        async def fail(): raise httpx.ConnectError("status failure")
+        runtime.status = fail
+        result = post(client).json()["data"]
+        assert result["status"] == "unknown" and provider._lease is not None
+        assert runtime._cleanup_pending is not None and result["runtime_error"]
+        runtime.status = original_status
+>       assert post(client).json()["data"]["status"] == "released"
+E       AssertionError: assert 'unknown' == 'released'
+E         
+E         - released
+E         + unknown
+
+lvw/tests/test_resource_cleanup.py:176: AssertionError
+_______ test_stale_listener_positive_never_authorizes_any_http_mutation ________
+
+setup = (<test_resource_cleanup.Provider object at 0x7332f69d5610>, <app.runtime.OllamaRuntime object at 0x7332f691f9e0>, <fastapi.applications.FastAPI object at 0x7332f6899b80>, <starlette.testclient.TestClient object at 0x7332f6898bc0>)
+
+    def test_stale_listener_positive_never_authorizes_any_http_mutation(setup):
+        provider, runtime, _, client = setup
+        # The only permitted mutation uses the nonce held by the original native process.
+        runtime._native["owner"].write_text(json.dumps(dict(nonce="fixture_nonce", pid=987,
+            birth_ticks=12345, state="listening", listener_owned=True)))
+>       assert post(client).json()["data"]["status"] == "released"
+E       AssertionError: assert 'unknown' == 'released'
+E         
+E         - released
+E         + unknown
+
+lvw/tests/test_resource_cleanup.py:202: AssertionError
+______________ test_unproven_native_exit_retains_recovery_record _______________
+
+setup = (<test_resource_cleanup.Provider object at 0x7332f696ed80>, <app.runtime.OllamaRuntime object at 0x7332f696efc0>, <fastapi.applications.FastAPI object at 0x7332f696e600>, <starlette.testclient.TestClient object at 0x7332f696f470>)
+
+    def test_unproven_native_exit_retains_recovery_record(setup):
+        provider, runtime, _, client = setup
+        process = runtime.process
+        process.write_exit = False
+        provider._lease = ("owned_job", {"gpu_used_mib": 400})
+        provider._lease_generation = runtime.current_generation()
+        assert post(client).json()["data"]["status"] == "unknown"
+        assert runtime._native is not None and provider._lease is not None
+        process.write_exit = True
+>       assert post(client).json()["data"]["status"] == "released"
+E       AssertionError: assert 'unknown' == 'released'
+E         
+E         - released
+E         + unknown
+
+lvw/tests/test_resource_cleanup.py:215: AssertionError
+______________ test_concurrent_cleanup_rejected_and_lock_recovers ______________
+
+setup = (<test_resource_cleanup.Provider object at 0x7332f696e8a0>, <app.runtime.OllamaRuntime object at 0x7332f696f4a0>, <fastapi.applications.FastAPI object at 0x7332f691f170>, <starlette.testclient.TestClient object at 0x7332f69564b0>)
+
+    def test_concurrent_cleanup_rejected_and_lock_recovers(setup):
+        provider, runtime, app, _ = setup
+        async def scenario():
+            entered, resume = asyncio.Event(), asyncio.Event()
+            async def inventory():
+                entered.set(); await resume.wait(); return []
+            provider._inventory = inventory
+            service = app.state.analysis
+            task = asyncio.create_task(service.runtime_control(runtime.cleanup_resources, release_remaining=False))
+            await entered.wait()
+            with pytest.raises(AppError) as error:
+                await service.runtime_control(runtime.cleanup_resources, release_remaining=False)
+            assert error.value.code == "RESOURCE_BUSY"
+            resume.set()
+            assert (await task)["status"] == "released"
+            assert not service._controller_busy
+>       asyncio.run(scenario())
+
+lvw/tests/test_resource_cleanup.py:246: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/usr/lib/python3.12/asyncio/runners.py:194: in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+/usr/lib/python3.12/asyncio/runners.py:118: in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/usr/lib/python3.12/asyncio/base_events.py:687: in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+    async def scenario():
+        entered, resume = asyncio.Event(), asyncio.Event()
+        async def inventory():
+            entered.set(); await resume.wait(); return []
+        provider._inventory = inventory
+        service = app.state.analysis
+        task = asyncio.create_task(service.runtime_control(runtime.cleanup_resources, release_remaining=False))
+        await entered.wait()
+        with pytest.raises(AppError) as error:
+            await service.runtime_control(runtime.cleanup_resources, release_remaining=False)
+        assert error.value.code == "RESOURCE_BUSY"
+        resume.set()
+>       assert (await task)["status"] == "released"
+E       AssertionError: assert 'unknown' == 'released'
+E         
+E         - released
+E         + unknown
+
+lvw/tests/test_resource_cleanup.py:244: AssertionError
+_____ test_protocol_unavailable_does_not_prove_listener_absent[responding] _____
+
+setup = (<test_resource_cleanup.Provider object at 0x7332f6f7e450>, <app.runtime.OllamaRuntime object at 0x7332f6f7b890>, <fastapi.applications.FastAPI object at 0x7332f6ea6000>, <starlette.testclient.TestClient object at 0x7332f6f7e0f0>)
+observation = 'responding'
+
+    @pytest.mark.parametrize('observation', ['responding', 'indeterminate'])
+    def test_protocol_unavailable_does_not_prove_listener_absent(setup, observation):
+        provider, runtime, _, client = setup
+        provider._lease = ('owned_job', {'gpu_used_mib': 400})
+        provider._lease_generation = runtime.current_generation()
+        async def state(): return {'state': observation, 'reason': 'HTTP error or timeout fixture'}
+        provider.listener_state = state
+        result = post(client).json()['data']
+        # readiness says unavailable after native exit, but the dedicated observer contradicts it.
+>       assert result['runtime']['ollama']['reachable'] is False
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: 'NoneType' object is not subscriptable
+
+lvw/tests/test_resource_cleanup.py:351: TypeError
+___ test_protocol_unavailable_does_not_prove_listener_absent[indeterminate] ____
+
+setup = (<test_resource_cleanup.Provider object at 0x7332f6efb440>, <app.runtime.OllamaRuntime object at 0x7332f6ef97c0>, <fastapi.applications.FastAPI object at 0x7332f6efb350>, <starlette.testclient.TestClient object at 0x7332f6ef9e80>)
+observation = 'indeterminate'
+
+    @pytest.mark.parametrize('observation', ['responding', 'indeterminate'])
+    def test_protocol_unavailable_does_not_prove_listener_absent(setup, observation):
+        provider, runtime, _, client = setup
+        provider._lease = ('owned_job', {'gpu_used_mib': 400})
+        provider._lease_generation = runtime.current_generation()
+        async def state(): return {'state': observation, 'reason': 'HTTP error or timeout fixture'}
+        provider.listener_state = state
+        result = post(client).json()['data']
+        # readiness says unavailable after native exit, but the dedicated observer contradicts it.
+>       assert result['runtime']['ollama']['reachable'] is False
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: 'NoneType' object is not subscriptable
+
+lvw/tests/test_resource_cleanup.py:351: TypeError
+_______ test_http500_on_real_provider_readiness_still_counts_as_listener _______
+
+setup = (<test_resource_cleanup.Provider object at 0x7332f636cef0>, <app.runtime.OllamaRuntime object at 0x7332f636cf80>, <fastapi.applications.FastAPI object at 0x7332f636f2f0>, <starlette.testclient.TestClient object at 0x7332f636dfa0>)
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7332f636d2e0>
+
+    def test_http500_on_real_provider_readiness_still_counts_as_listener(setup, monkeypatch):
+        from app.provider import OllamaProvider
+        provider, runtime, _, client = setup
+        provider._lease = ('owned_job', {'gpu_used_mib': 400})
+        provider._lease_generation = runtime.current_generation()
+        actual = OllamaProvider('http://127.0.0.1:11434/api/chat', 'gemma4:26b', 5)
+        client_type = httpx.AsyncClient
+        monkeypatch.setattr(httpx, 'AsyncClient', lambda **kw: client_type(transport=httpx.MockTransport(lambda _: httpx.Response(500)), **kw))
+        class Writer:
+            def close(self): pass
+            async def wait_closed(self): pass
+        async def connect(*_): return object(), Writer()
+        monkeypatch.setattr(asyncio, 'open_connection', connect)
+        provider.readiness = actual.readiness
+        provider.listener_state = actual.listener_state
+        result = post(client).json()['data']
+>       assert result['status'] == 'unknown' and result['reason'] == 'REPLACEMENT_LISTENER_PRESENT'
+E       AssertionError: assert ('unknown' == 'unknown'
+E         
+E           unknown and 'NATIVE_EXIT_UNCONFIRMED' == 'REPLACEMENT_LISTENER_PRESENT'
+E         
+E         - REPLACEMENT_LISTENER_PRESENT
+E         + NATIVE_EXIT_UNCONFIRMED)
+
+lvw/tests/test_resource_cleanup.py:395: AssertionError
+__________ test_release_resource_bound_exact_and_one_over[1024-True] ___________
+
+setup = (<test_resource_cleanup.Provider object at 0x7332f633acf0>, <app.runtime.OllamaRuntime object at 0x7332f88f61b0>, <fastapi.applications.FastAPI object at 0x7332f88f7290>, <starlette.testclient.TestClient object at 0x7332f88f7e60>)
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7332f633af30>
+after_used = 1024, accepted = True
+
+    @pytest.mark.parametrize('after_used,accepted', [(1024, True), (1025, False)])
+    def test_release_resource_bound_exact_and_one_over(setup, monkeypatch, after_used, accepted):
+        provider, runtime, _, client = setup
+        provider._lease = ('owned_job', {'gpu_used_mib': 0})
+        provider._lease_generation = runtime.current_generation()
+        count = 0
+        async def snapshot():
+            nonlocal count
+            count += 1
+            used = 400 if count == 1 else after_used
+            return dict(gpu_used_mib=used, gpu_free_mib=24400-used, gpu_total_mib=24400, available_ram_mib=8000)
+        monkeypatch.setattr(owner.resources, 'snapshot', snapshot)
+        result = post(client).json()['data']
+>       assert result['verified'] is accepted
+E       assert False is True
+
+lvw/tests/test_resource_cleanup.py:474: AssertionError
+__________ test_authorization_and_reconciliation_use_one_native_proof __________
+
+setup = (<test_resource_cleanup.Provider object at 0x7332f63385f0>, <app.runtime.OllamaRuntime object at 0x7332f62dbef0>, <fastapi.applications.FastAPI object at 0x7332f62dbf50>, <starlette.testclient.TestClient object at 0x7332f62db6b0>)
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7332f633aed0>
+
+    def test_authorization_and_reconciliation_use_one_native_proof(setup, monkeypatch):
+        from app import native_runtime
+        provider, runtime, _, client = setup
+        provider._lease = ('bound', {'gpu_used_mib': 400})
+        provider._lease_generation = runtime.current_generation()
+        original_proof = native_runtime.proof
+        calls = []
+        stopping = False
+        def changing_proof(native):
+            value = original_proof(native)
+            if stopping:
+                return value
+            calls.append(dict(value))
+            # A second pre-stop read would be a different authorization identity.
+            return value if len(calls) == 1 else {**value, 'pid': value['pid'] + 1}
+        monkeypatch.setattr(native_runtime, 'proof', changing_proof)
+        stop = runtime._stop_owned
+        async def check_then_stop():
+            nonlocal stopping
+            assert len(calls) == 1
+            assert runtime._cleanup_pending['identity'] == calls[0]
+            assert runtime._cleanup_pending['lease_generation'] == provider._lease_generation
+            stopping = True
+            await stop()
+        monkeypatch.setattr(runtime, '_stop_owned', check_then_stop)
+        result = post(client).json()['data']
+>       assert result['status'] == 'released' and result['verified']
+E       AssertionError: assert ('unknown' == 'released'
+E         
+E         - released
+E         + unknown)
+
+lvw/tests/test_resource_cleanup.py:515: AssertionError
+________ test_inventory_observation_is_recorded_at_the_public_operation ________
+
+setup = (<test_resource_cleanup.Provider object at 0x7332f6355640>, <app.runtime.OllamaRuntime object at 0x7332f6355460>, <fastapi.applications.FastAPI object at 0x7332f6369940>, <starlette.testclient.TestClient object at 0x7332f62f6a50>)
+
+    def test_inventory_observation_is_recorded_at_the_public_operation(setup):
+        provider, _, _, client = setup
+        provider.rows = []
+        result = post(client).json()['data']
+>       assert result['status'] == 'released'
+E       AssertionError: assert 'unknown' == 'released'
+E         
+E         - released
+E         + unknown
+
+lvw/tests/test_resource_cleanup.py:523: AssertionError
+_________ test_deadline_marks_started_observations_interrupted[after] __________
+
+setup = (<test_resource_cleanup.Provider object at 0x7332f6ab99d0>, <app.runtime.OllamaRuntime object at 0x7332f6af3fb0>, <fastapi.applications.FastAPI object at 0x7332f6b6aa50>, <starlette.testclient.TestClient object at 0x7332f6b69c70>)
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7332f6abb3b0>
+interrupted = 'after'
+
+    @pytest.mark.parametrize('interrupted', ['before', 'after', 'listener'])
+    def test_deadline_marks_started_observations_interrupted(setup, monkeypatch, interrupted):
+        provider, runtime, _, client = setup
+        provider._lease = ('owned', {'gpu_used_mib': 400})
+        provider._lease_generation = runtime.current_generation()
+        timeout = asyncio.timeout
+        monkeypatch.setattr(owner.asyncio, 'timeout', lambda _: timeout(0.05))
+        monkeypatch.setattr(owner, 'POLL_INTERVAL_SECONDS', 0)
+        count = 0
+        async def snapshot():
+            nonlocal count
+            count += 1
+            if interrupted == 'before' or interrupted == 'after' and count > 1:
+                await asyncio.Event().wait()
+            return dict(gpu_used_mib=400, gpu_free_mib=24000, gpu_total_mib=24400, available_ram_mib=8000)
+        async def listener(): await asyncio.Event().wait()
+        monkeypatch.setattr(owner.resources, 'snapshot', snapshot)
+        if interrupted == 'listener': provider.listener_state = listener
+        result = post(client).json()['data']
+>       assert result['status'] == 'unknown' and result['reason'] == 'RESOURCE_CLEANUP_TIMEOUT'
+E       AssertionError: assert ('unknown' == 'unknown'
+E         
+E           unknown and 'NATIVE_EXIT_UNCONFIRMED' == 'RESOURCE_CLEANUP_TIMEOUT'
+E         
+E         - RESOURCE_CLEANUP_TIMEOUT
+E         + NATIVE_EXIT_UNCONFIRMED)
+
+lvw/tests/test_resource_cleanup.py:546: AssertionError
+________ test_deadline_marks_started_observations_interrupted[listener] ________
+
+setup = (<test_resource_cleanup.Provider object at 0x7332f6b538f0>, <app.runtime.OllamaRuntime object at 0x7332f6b53890>, <fastapi.applications.FastAPI object at 0x7332f6b52f60>, <starlette.testclient.TestClient object at 0x7332f6b53da0>)
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7332f6b53740>
+interrupted = 'listener'
+
+    @pytest.mark.parametrize('interrupted', ['before', 'after', 'listener'])
+    def test_deadline_marks_started_observations_interrupted(setup, monkeypatch, interrupted):
+        provider, runtime, _, client = setup
+        provider._lease = ('owned', {'gpu_used_mib': 400})
+        provider._lease_generation = runtime.current_generation()
+        timeout = asyncio.timeout
+        monkeypatch.setattr(owner.asyncio, 'timeout', lambda _: timeout(0.05))
+        monkeypatch.setattr(owner, 'POLL_INTERVAL_SECONDS', 0)
+        count = 0
+        async def snapshot():
+            nonlocal count
+            count += 1
+            if interrupted == 'before' or interrupted == 'after' and count > 1:
+                await asyncio.Event().wait()
+            return dict(gpu_used_mib=400, gpu_free_mib=24000, gpu_total_mib=24400, available_ram_mib=8000)
+        async def listener(): await asyncio.Event().wait()
+        monkeypatch.setattr(owner.resources, 'snapshot', snapshot)
+        if interrupted == 'listener': provider.listener_state = listener
+        result = post(client).json()['data']
+>       assert result['status'] == 'unknown' and result['reason'] == 'RESOURCE_CLEANUP_TIMEOUT'
+E       AssertionError: assert ('unknown' == 'unknown'
+E         
+E           unknown and 'NATIVE_EXIT_UNCONFIRMED' == 'RESOURCE_CLEANUP_TIMEOUT'
+E         
+E         - RESOURCE_CLEANUP_TIMEOUT
+E         + NATIVE_EXIT_UNCONFIRMED)
+
+lvw/tests/test_resource_cleanup.py:546: AssertionError
+=============================== warnings summary ===============================
+lvw/tests/test_provider.py::test_colour_registration_recovers_equal_luma_motion_and_static_negative
+  /tmp/lvw-rc07-cpu06-b4uqhmnm/source/LVW_Prompt_Service_MasterPack_v2.0.0/lvw/tests/test_provider.py:437: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+    assert len(set(source.convert('L').getdata()))==1
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED lvw/tests/test_cleanup_review07.py::test_08_5_the_production_sealer_binds_the_cumulative_ledger
+FAILED lvw/tests/test_cleanup_review07.py::test_08_7_production_provider_send_debits_the_isolated_ledger_before_the_send
+FAILED lvw/tests/test_cleanup_review07.py::test_08_7_a_refused_budget_debit_never_reaches_the_model
+FAILED lvw/tests/test_cleanup_review07.py::test_08_7_the_production_run_installs_the_monitor_and_aborts_on_a_blocking_observation
+FAILED lvw/tests/test_resource_cleanup.py::test_public_cleanup_stops_only_original_handle_and_preserves_history
+FAILED lvw/tests/test_resource_cleanup.py::test_retained_lease_reconciled_only_after_final_observations
+FAILED lvw/tests/test_resource_cleanup.py::test_stale_listener_positive_never_authorizes_any_http_mutation
+FAILED lvw/tests/test_resource_cleanup.py::test_unproven_native_exit_retains_recovery_record
+FAILED lvw/tests/test_resource_cleanup.py::test_concurrent_cleanup_rejected_and_lock_recovers
+FAILED lvw/tests/test_resource_cleanup.py::test_protocol_unavailable_does_not_prove_listener_absent[responding]
+FAILED lvw/tests/test_resource_cleanup.py::test_protocol_unavailable_does_not_prove_listener_absent[indeterminate]
+FAILED lvw/tests/test_resource_cleanup.py::test_http500_on_real_provider_readiness_still_counts_as_listener
+FAILED lvw/tests/test_resource_cleanup.py::test_release_resource_bound_exact_and_one_over[1024-True]
+FAILED lvw/tests/test_resource_cleanup.py::test_authorization_and_reconciliation_use_one_native_proof
+FAILED lvw/tests/test_resource_cleanup.py::test_inventory_observation_is_recorded_at_the_public_operation
+FAILED lvw/tests/test_resource_cleanup.py::test_deadline_marks_started_observations_interrupted[after]
+FAILED lvw/tests/test_resource_cleanup.py::test_deadline_marks_started_observations_interrupted[listener]
+17 failed, 310 passed, 1 warning in 18.53s

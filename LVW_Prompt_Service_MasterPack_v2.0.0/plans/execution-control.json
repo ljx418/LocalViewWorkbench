@@ -21,7 +21,7 @@
     "passed_cases": 10,
     "human_signoff": "reports/unified-media/human-signoff-live15.json"
   },
-  "current_blocking_gate": "RESOURCE_CLEANUP_REVIEW08_SEVEN_MAJOR",
+  "current_blocking_gate": "RESOURCE_CLEANUP_CORRECTION04_CPU_FAILURES",
   "stage_packet": ".agent-governance/stages/R1/stage-control.json",
   "stage_packet_manifest": ".agent-governance/stages/R1/PAYLOAD_MANIFEST.sha256",
   "product_status": "UNIFIED_MEDIA_EARLY_ACCEPTED_SCOPE_ONLY_FULL_R1_PENDING",
@@ -34,8 +34,8 @@
     "PRODUCTION_RELEASED",
     "TARGET_HARDWARE_TESTED"
   ],
-  "next_owner": "visible ClaudeCode correction04 implementation; Codex receives source result and seals verification",
-  "next_action": "Wait for original ClaudeCode correction04 source candidate; then freeze controlled test feedback and independent review",
+  "next_owner": "Codex dispatch same Task source feedback, visible ClaudeCode repairs; no new Stage",
+  "next_action": "Continue same Claude Task to fix normal cleanup fixture regression and actual run cancellation oracle; preserve CPU failures",
   "required_authorization": "Approved workflow/plan refresh and Git upload active; ordinary local actions remain within original complete03 finite-child budget. Required human experience/release signatures retained; no new budget inferred.",
   "authorization_request": "reports/authorization-program-v1-complete-03.request.json",
   "authorization_record": "reports/authorization-program-v1-complete-03.approval.json",
@@ -2530,7 +2530,7 @@
   },
   "priority_interruption": {
     "id": "WP-R1-RESOURCE-CLEANUP-01",
-    "state": "REVIEW08_CHANGES_REQUIRED",
+    "state": "CORRECTION04_CPU_CHANGES_REQUIRED",
     "reason": "2026-11-19 user pauses main feature development and requests frontend resource cleanup plus complete verification",
     "packet": "reports/resource-cleanup/packet-01/implementation-spec.md",
     "main_feature_paused": true,
@@ -2542,14 +2542,14 @@
     "task_id": "task_0fd26a5f32d8",
     "run_id": "run_f2cd2a2d7fcd",
     "workspace": "lvw-resource-cleanup",
-    "next_action": "Wait for original ClaudeCode correction04 source candidate; then freeze controlled test feedback and independent review",
+    "next_action": "Continue same Claude Task to fix normal cleanup fixture regression and actual run cancellation oracle; preserve CPU failures",
     "implementation_owner": "visible ClaudeCode",
     "takeover_authorization": "reports/resource-cleanup/takeover.json",
-    "claude_stopped": false,
-    "claude_released": false,
-    "candidate_sha": "b3b7a67fbcf0dc951ecdb5457dc18f5bea813ad9",
+    "claude_stopped": true,
+    "claude_released": true,
+    "candidate_sha": "4447262494bb0ebbdd3da03a33aaa7e7c9744ae4",
     "receipt": "reports/resource-cleanup/correction-05/implementation-receipt.json",
-    "machine_acceptance": "CPU215_AND_AFFECTED299_PASS_NATIVE6_PASS_REAL_RESOURCE_BLOCKED_0_MODELS",
+    "machine_acceptance": "CORRECTION04_CPU06_310_PASS_17_FAIL_CPU07_3_PASS_1_FAIL_NOT_FULL_PASS",
     "independent_review_dispatch": "ctx_a208c2b3c945",
     "independent_review_task": "task_27703ee41ea5",
     "independent_review_state": "CHANGES_REQUIRED_3_MAJOR",
@@ -2562,19 +2562,21 @@
       "task_id": "task_8a1f96ceb8f3",
       "terminal": "term_c871b9dd-542d-478c-8558-9084e21a8de7",
       "workspace": "/home/administrator/orca/workspaces/LocalViewWorkbench/lvw-rc-final-implement",
-      "state": "RUNNING_SOURCE_ONLY_CORRECTION04",
+      "state": "SOURCE_DELIVERED_EXITED_RELEASED_CONFIG_RESTORED",
       "source_candidate": "b3b7a67fbcf0dc951ecdb5457dc18f5bea813ad9",
       "workspace_base_sha": "424b74a5581bb851324a5988d7c0d3a9d6c3a6e0",
       "correction_packet": "plans/packets/rc-review07/source-correction-04.md",
       "window_configuration_lease": "plans/packets/rc-review07/window-config-lease-07.json",
-      "execution_ack": false,
+      "execution_ack": true,
       "test_source_commit": "47cebf06f24b98aebc155ef818defe213bee9777",
       "source_feedback": {
         "path": "reports/resource-cleanup/next-profile/recovery-07/test-source-feedback-01.md",
         "message_id": "msg_1815eb254c60",
         "kind": "EARLY_SOURCE_CALLER_COVERAGE_FEEDBACK_NOT_INDEPENDENT_REVIEW",
         "tests_executed": false
-      }
+      },
+      "delivered_candidate": "4447262494bb0ebbdd3da03a33aaa7e7c9744ae4",
+      "execution_ack_path": "reports/resource-cleanup/next-profile/cpu-feedback-06/root-ack.json"
     },
     "execution_blocker": {
       "id": "CLAUDE_TOOL_PROTOCOL_MALFORMED",
@@ -2679,7 +2681,28 @@
       "dispatch_id": "ctx_fc7343752bda",
       "terminal": "term_c871b9dd-542d-478c-8558-9084e21a8de7",
       "receipt": "reports/resource-cleanup/next-profile/recovery-07/receipt.json"
-    }
+    },
+    "cpu_feedback_06": {
+      "summary": "reports/resource-cleanup/next-profile/cpu-feedback-06/summary.json",
+      "counts": {
+        "PASS": 310,
+        "FAIL": 17,
+        "SKIPPED": 0,
+        "NOT_RUN": 0
+      },
+      "root_input_defect_cases": 4
+    },
+    "cpu_feedback_07": {
+      "summary": "reports/resource-cleanup/next-profile/cpu-feedback-07/summary.json",
+      "counts": {
+        "PASS": 3,
+        "FAIL": 1,
+        "SKIPPED": 0,
+        "NOT_RUN": 0
+      },
+      "full_component_pass": false
+    },
+    "next_source_feedback": "plans/packets/rc-review07/source-feedback-cpu06.md"
   },
   "quota_restore_notice": {
     "source": "current user Plan A resume and active goal",
