@@ -1,6 +1,6 @@
 {
   "schema_version": "lvw.execution-control/1",
-  "updated_at": "2026-11-20T02:57:06.838088+00:00",
+  "updated_at": "2026-11-22T14:39:40.066702+00:00",
   "project_id": "lvw-prompt-service",
   "design_version": "2.0.0",
   "target_version": "V1",
@@ -21,7 +21,7 @@
     "passed_cases": 10,
     "human_signoff": "reports/unified-media/human-signoff-live15.json"
   },
-  "current_blocking_gate": "RESOURCE_CLEANUP_INDEPENDENT_REVIEW09_PENDING",
+  "current_blocking_gate": "RESOURCE_CLEANUP_INDEPENDENT_REVIEW09_CHANGES_REQUIRED",
   "stage_packet": ".agent-governance/stages/R1/stage-control.json",
   "stage_packet_manifest": ".agent-governance/stages/R1/PAYLOAD_MANIFEST.sha256",
   "product_status": "UNIFIED_MEDIA_EARLY_ACCEPTED_SCOPE_ONLY_FULL_R1_PENDING",
@@ -35,7 +35,7 @@
     "TARGET_HARDWARE_TESTED"
   ],
   "next_owner": "isolated Codex review09; coordinator prepares bounded native/real verification after source result",
-  "next_action": "isolated review09 source+54 key recomputations; then bounded native/real impact if no source blocker",
+  "next_action": "Same retained ClaudeCode context: consolidated source-correction-05 after two-round architecture/Oracle retrospective; SOURCE_ONLY",
   "required_authorization": "Approved workflow/plan refresh and Git upload active; ordinary local actions remain within original complete03 finite-child budget. Required human experience/release signatures retained; no new budget inferred.",
   "authorization_request": "reports/authorization-program-v1-complete-03.request.json",
   "authorization_record": "reports/authorization-program-v1-complete-03.approval.json",
@@ -87,7 +87,7 @@
   "historical_independent_review": "reports/r1a/independent-review-r1a-live-06.md",
   "live_terminal_receipt": "reports/unified-media/live-15/receipt.json",
   "independent_review": "reports/unified-media/independent-live-15/review.md",
-  "exact_stop_reason": "User-approved workflow/plan refresh and reversible housekeeping; next goal prepared, no business implementation or new product PASS.",
+  "exact_stop_reason": "Independent review09 requires five source/production-oracle corrections; offline CPU327/54 passed but native/real acceptance cannot start yet",
   "native_component_authorization": "reports/v0-s2/authorization-native-component-02.json",
   "native_component_terminal_receipt": "reports/v0-s2/native-component-02/receipt.json",
   "local_control_change_decision": "reports/v0-s2/change-decision-video-workbench-01.json",
@@ -2530,7 +2530,7 @@
   },
   "priority_interruption": {
     "id": "WP-R1-RESOURCE-CLEANUP-01",
-    "state": "CPU_GREEN_INDEPENDENT_REVIEW09_PENDING",
+    "state": "CHANGES_REQUIRED_REVIEW09",
     "reason": "2026-11-19 user pauses main feature development and requests frontend resource cleanup plus complete verification",
     "packet": "reports/resource-cleanup/packet-01/implementation-spec.md",
     "main_feature_paused": true,
@@ -2542,7 +2542,7 @@
     "task_id": "task_0fd26a5f32d8",
     "run_id": "run_f2cd2a2d7fcd",
     "workspace": "lvw-resource-cleanup",
-    "next_action": "isolated review09 source+54 key recomputations; then bounded native/real impact if no source blocker",
+    "next_action": "Same retained ClaudeCode context: consolidated source-correction-05 after two-round architecture/Oracle retrospective; SOURCE_ONLY",
     "implementation_owner": "visible ClaudeCode",
     "takeover_authorization": "reports/resource-cleanup/takeover.json",
     "claude_stopped": false,
@@ -2552,7 +2552,7 @@
     "machine_acceptance": "CPU327_PASS_225_CHILDREN_REAPED_NATIVE_AND_REAL_PENDING",
     "independent_review_dispatch": "ctx_a208c2b3c945",
     "independent_review_task": "task_27703ee41ea5",
-    "independent_review_state": "RUNNING_REVIEW09_OFFLINE",
+    "independent_review_state": "CHANGES_REQUIRED_REVIEW09",
     "review_report": "reports/resource-cleanup/independent-review-07/review.md",
     "correction": "reports/resource-cleanup/correction-05/decision.md",
     "protocol_packet": "plans/packets/rc-review07/interface-and-fault-plan.md",
@@ -2565,7 +2565,7 @@
       "state": "SOURCE_DELIVERED_RETAINED_IDLE",
       "source_candidate": "4447262494bb0ebbdd3da03a33aaa7e7c9744ae4",
       "workspace_base_sha": "b7f50017f918d85737fb29fc317b028b2b46a2bb",
-      "correction_packet": "plans/packets/rc-review07/source-feedback-cpu06.md",
+      "correction_packet": "plans/packets/rc-review07/source-correction-05.md",
       "window_configuration_lease": "plans/packets/rc-review07/window-config-lease-08.json",
       "execution_ack": true,
       "delivered_candidate": "aaf413f6c6e78a2bb8dc47327a0ffa3a83f4f514",
@@ -2608,18 +2608,16 @@
     "source_observed_sha": "b3b7a67fbcf0dc951ecdb5457dc18f5bea813ad9",
     "source_preflight_feedback": {
       "state": "CHANGES_REQUIRED_ACCEPTED_BY_GATE_OWNER",
-      "packet": "plans/packets/rc-review07/source-correction-04.md",
-      "evidence": "reports/resource-cleanup/independent-review-08/findings.json",
+      "packet": "plans/packets/rc-review07/source-correction-05.md",
+      "evidence": "reports/resource-cleanup/independent-review-09/findings.json",
       "major_ids": [
-        "08-1",
-        "08-2",
-        "08-3",
-        "08-4",
-        "08-5",
-        "08-6",
-        "08-7"
+        "09-1",
+        "09-2",
+        "09-3",
+        "09-4",
+        "09-5"
       ],
-      "execution_ack": "SOURCE_ONLY; no new candidate ACK"
+      "execution_ack": "SOURCE_ONLY; new candidate execution requires fresh root ACK"
     },
     "previous_machine_acceptance": {
       "candidate_sha": "1f55a4687a392c002538e135863ad71ec87b3376",
@@ -2641,7 +2639,7 @@
       "replay": false
     },
     "offline_independent_review": {
-      "state": "RUNNING",
+      "state": "CHANGES_REQUIRED",
       "dispatch_id": "ctx_4677afc56ea0",
       "task_id": "task_9c649bda525a",
       "terminal": "term_2ef17130-4c17-4761-af56-eaa2a0a1e756",
@@ -2650,8 +2648,12 @@
       "packet": "reports/resource-cleanup/independent-review-09/prompt.md",
       "cpu_ack": "reports/resource-cleanup/independent-review-09/cpu/root-ack.json",
       "workspace_wip_protected": "reports/resource-cleanup/independent-review-09/workspace-preservation.json",
-      "review_report": "reports/resource-cleanup/independent-review-09/review.md (pending)",
-      "liveness": "startup observed running; fresh context, no implementation inheritance"
+      "review_report": "reports/resource-cleanup/independent-review-09/review.md",
+      "liveness": "exited/released",
+      "fatal": 0,
+      "major": 5,
+      "minor": 0,
+      "independent_tests_passed": 54
     },
     "quota_stop": {
       "state": "WAIT_BUDGET",

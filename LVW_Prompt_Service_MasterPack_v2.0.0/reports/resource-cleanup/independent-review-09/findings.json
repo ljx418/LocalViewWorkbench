@@ -1,0 +1,163 @@
+{
+  "candidate_sha": "aaf413f6c6e78a2bb8dc47327a0ffa3a83f4f514",
+  "scope": "OFFLINE_SOURCE_AND_KEY_RECOMPUTATION",
+  "verdict": "CHANGES_REQUIRED",
+  "counts": {
+    "Fatal": 0,
+    "Major": 5,
+    "Minor": 0
+  },
+  "findings": [
+    {
+      "id": "09-1",
+      "prior": [
+        "08-3"
+      ],
+      "severity": "Major",
+      "kind": "product_defect",
+      "source": [
+        "lvw/backend/app/native_runtime.py:51-105,107-169,244-257",
+        "lvw/backend/app/runtime.py:119-198,411-491"
+      ],
+      "trigger": "After valid ROOT_READY and JOB_STARTED(pid=4321,birth_ticks=99), send same-nonce LISTENING with pid=4321.0 and birth_ticks=99.0. For terminal, send JOB_EXITED with these floats and job_empty=true, then EOF, original wrapper exit and otherwise valid integer disk proof.",
+      "expected": "Identity-bearing frames and owner proof must carry exact positive integers. The malformed listener must deny admission and malformed terminal must retain custody.",
+      "actual": "Only JOB_STARTED uses exact type checks. LISTENING and JOB_EXITED use Python numeric equality, so the float listener admits the generation and the float terminal can satisfy the Job-empty proof. Boolean true likewise compares equal to integer 1. Disk owner proof uses the same numeric equality. Separately, shielding a cancelled retained reader causes _drain_protocol to re-raise CancelledError before it records UNKNOWN, so an explicit close/stop can propagate reader cancellation as caller cancellation. Admission does close after the reader records CANCELLED.",
+      "evidence": [
+        "plans/packets/rc-review07/source-correction-04.md (08-3)",
+        "lvw/tests/test_cleanup_review07.py:2411-2493 (prerequisite, duplicate, missing identity and missing consumption cases)"
+      ],
+      "proof": "Static trace on immutable candidate; no additional candidate execution."
+    },
+    {
+      "id": "09-2",
+      "prior": [
+        "08-4"
+      ],
+      "severity": "Major",
+      "kind": "execution_evidence_defect",
+      "source": [
+        "reports/resource-cleanup/next-profile/live_harness_next.py:250-296,326-423,435-438,860-945",
+        "tools/execution/monitor_drain.py:112-187",
+        "tools/execution/cleanup_terminal.py:95-138"
+      ],
+      "trigger": "During an otherwise successful two-debit run, complete an already-dispatched healthy monitor observation after run copies monitor.observations and before finalize returns from stop/drain. Give it a GPU value higher than all previous observations. Inspect the successful prepared payload and root audit.",
+      "expected": "Prepared must bind the complete drained series and peak, the independent provider series, explicit runtime/provider no-residue facts, and independently checkable root identity/privacy evidence. Missing essential facts block settle.",
+      "actual": "run assembles monitor_series and its peak before finalize drains. finalize archives a later observations list and merges the older monitor_series/peaks. A healthy higher late reading leaves stale prepared peak/count and settlement can still succeed. The residue check now runs, but explicit process/native/pending/lease facts are absent from prepared. generation_audit accepts truthy rows with null root_identity and records device/inode/mode without UID or Windows DACL/owner facts. Missing root_identity does not block assembly.",
+      "evidence": [
+        "plans/packets/rc-review07/source-correction-04.md (08-4)",
+        "lvw/tests/test_cleanup_review07.py:2500-2578,2805-2856 (preassembled evidence)",
+        "lvw/backend/app/native_private.py:8-40 (actual platform privacy checks)"
+      ],
+      "proof": "Static trace on immutable candidate; no additional candidate execution."
+    },
+    {
+      "id": "09-3",
+      "prior": [
+        "08-5"
+      ],
+      "severity": "Major",
+      "kind": "execution_admission_defect",
+      "source": [
+        "reports/resource-cleanup/next-profile/seal_next01.py:68-76,120-161,185-256,285-309",
+        "reports/resource-cleanup/next-profile/live_harness_next.py:441-451,487-529",
+        "tools/local_program_authority.py:91-102,124-161"
+      ],
+      "trigger": "Supply a true ACK with all seven tool hashes valid but bind ollama to a different existing path than the fixed executable actual_tools passes to OllamaRuntime. Separately supply an existing ACK-bound ledger whose children table has incompatible columns.",
+      "expected": "Verify the selected tool paths and cumulative ledger identity/schema read-only before output, private-root creation and reservation.",
+      "actual": "The sealer checks PATH for only five names and omits fixed Ollama selection. It checks PATH python3 instead of the actual interpreter. The wrong Ollama binding can create output and reserve before profile.validate rejects it. The ledger preflight only looks for a table called children; wrong columns pass and the authority transaction can be reached after output/private-state creation. lstat can also bind a symlink inode while SQLite opens its resolved target. The sealer checks bound Git bytes and PATH before invoking Git, then checks GIT_DIR using a read-only rev-parse child under the supplied Git environment.",
+      "evidence": [
+        "plans/packets/rc-review07/source-correction-04.md (08-5)",
+        "lvw/tests/test_cleanup_review07.py:2662-2719 (missing ledger/tool, Git mismatch and narrower main case)"
+      ],
+      "proof": "Static trace on immutable candidate; no additional candidate execution."
+    },
+    {
+      "id": "09-4",
+      "prior": [
+        "08-6"
+      ],
+      "severity": "Major",
+      "kind": "execution_admission_defect",
+      "source": [
+        "tools/execution/candidate_membership.py:190-265,349-367",
+        "reports/resource-cleanup/next-profile/seal_next01.py:99-124,293-305",
+        "reports/resource-cleanup/next-profile/live_harness_next.py:553-566"
+      ],
+      "trigger": "With a nonprivileged account and all sealed files readable, add an untracked directory under a selected root that the account cannot enumerate. Put an extra selected file inside it and leave the manifest unchanged. Separately supply a symlink as working_root to the shared verifier with ordinary relative path components.",
+      "expected": "Unprovable enumeration or a working-root alias must fail closed before output, claim, reserve or starts.",
+      "actual": "os.walk uses its default ignored-onerror behavior. An unreadable new subtree contributes no filenames and contains no expected members, so selection and digest checks can still pass in either production caller. owned_member_path starts symlink checks below working_root and resolves working_root as its own baseline. The verifier accepts a symlink at that argument, although product caller checks may separately catch some root substitutions. Readable extra files and internal ancestor symlinks are caught.",
+      "evidence": [
+        "plans/packets/rc-review07/source-correction-04.md (08-6)",
+        "lvw/tests/test_cleanup_review07.py:2723-2752 (readable extra and selected-root alias through helper)"
+      ],
+      "proof": "Static trace on immutable candidate; no additional candidate execution."
+    },
+    {
+      "id": "09-5",
+      "prior": [
+        "08-2",
+        "08-4",
+        "08-5",
+        "08-6",
+        "08-7"
+      ],
+      "severity": "Major",
+      "kind": "fixture_coverage_gap",
+      "source": [
+        "lvw/tests/test_cleanup_review07.py:2297-2407,2652-2752,2805-2856,2932-3047,3070-3277",
+        "reports/resource-cleanup/next-profile/live_harness_next.py:605-615,837-945"
+      ],
+      "trigger": "After a successful synthetic production run with two debits, fail one final prerequisite at a time. Also inject claim close failure through run, selected extra/alias/tool/ledger faults at main/run, and real managed-state transitions while ASGI acquire is held at inventory/snapshot.",
+      "expected": "Observe actual prepared/terminal evidence, ledger effects, and absence of premature output/reservation/claim/send at the frozen production call sites.",
+      "actual": "The actual-run test aborts at the first ControlledRuntime.start. The two-debit terminal test calls finalize with RecordingReservation, preassembled evidence and literal actual_calls=2. It can pass with the stale pre-drain peak and missing runtime/root facts. The new claim test calls create_claim directly and injects only write failure. Several ACK negatives and the new extra/alias cases target helpers. The lease tests directly substitute admission callbacks; the interleaved ASGI plus actual native-state and send oracle remains incomplete. The actual run cancellation and provider SQLite debit-before-MockTransport are genuine covered paths.",
+      "evidence": [
+        "plans/packets/rc-review07/source-correction-04.md (08-1/2 and 08-7)",
+        "lvw/tests/test_cleanup_review07.py:3070-3230 (actual run cancellation)",
+        "lvw/backend/app/provider.py:552-568 (actual send/debit)"
+      ],
+      "proof": "Static trace on immutable candidate; no additional candidate execution."
+    }
+  ],
+  "obligations": [
+    {
+      "id": "08-1",
+      "status": "CLOSED_FOR_ORIGINAL_OFFLINE_TRIGGER",
+      "disposition": "Stop intent precedes pipe I/O. EOF/cancellation closes new admission. Cleanup pending blocks the generation getter and public analysis."
+    },
+    {
+      "id": "08-2",
+      "status": "SOURCE_CLOSED_COVERAGE_OPEN",
+      "disposition": "The final guard, occupied lease and generation checks run without a yield before publication. The frozen interleaved ASGI matrix remains incomplete (09-5)."
+    },
+    {
+      "id": "08-3",
+      "status": "OPEN_MAJOR",
+      "disposition": "Required predecessors, repeated stages and missing identity are rejected. Exact types and cancelled reader cleanup remain open (09-1)."
+    },
+    {
+      "id": "08-4",
+      "status": "OPEN_MAJOR",
+      "disposition": "Run now checks residue, listener, archive and generation state. Prepared can still settle with incomplete or inconsistent evidence (09-2)."
+    },
+    {
+      "id": "08-5",
+      "status": "OPEN_MAJOR",
+      "disposition": "True ACK, source root, seven tool keys, Git path and existing ledger guards are wired. Selected tools and ledger schema remain incomplete (09-3)."
+    },
+    {
+      "id": "08-6",
+      "status": "OPEN_MAJOR",
+      "disposition": "Named membership and actual scan catch readable extra files and internal member aliases. Enumeration can silently skip unreadable inputs (09-4)."
+    },
+    {
+      "id": "08-7",
+      "status": "OPEN_MAJOR",
+      "disposition": "Actual run abort and provider debit before send are exercised. Full successful-then-fault production terminal, claim and remaining entry-point oracles are open (09-5)."
+    }
+  ],
+  "unavailable_real_evidence": {
+    "Windows_zero_model_native_impact": "NOT_RUN",
+    "loaded_restart_public_image_UI": "NOT_RUN",
+    "human_gate": "NOT_RUN"
+  }
+}

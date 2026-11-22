@@ -1,0 +1,31 @@
+{
+  "kind": "RC_REVIEW09_GATE_OWNER_DISPOSITION",
+  "candidate_sha": "aaf413f6c6e78a2bb8dc47327a0ffa3a83f4f514",
+  "decision": "CHANGES_REQUIRED",
+  "fatal": 0,
+  "major": 5,
+  "minor": 0,
+  "accepted_findings": [
+    "09-1",
+    "09-2",
+    "09-3",
+    "09-4",
+    "09-5"
+  ],
+  "source_verified": [
+    "native_runtime.py _identity_agrees/proof compare numeric equality on later identities",
+    "runtime.py _drain_protocol reraises cancelled reader before UNKNOWN",
+    "live_harness_next.py assembles evidence before finalize monitor.stop",
+    "seal_next01.py TOOL_SELECTION omits Ollama/chromium and uses PATH python3; ledger checks table name only",
+    "candidate_membership.py os.walk has no onerror; root alias not checked"
+  ],
+  "root_cpu_passed": 327,
+  "independent_cpu_passed": 54,
+  "native_and_real_for_candidate": "NOT_RUN",
+  "retrospective": "Two consecutive independent rounds require changes: helper and negative coverage exceeded actual production-caller and successful-terminal coverage; exact identity and post-drain ownership were incomplete. Consolidate owners/oracles rather than add generic Harness or weaken thresholds.",
+  "next_packet": "plans/packets/rc-review07/source-correction-05.md",
+  "formal_progress_unchanged": true,
+  "global_budget_unchanged": true,
+  "review_workspace_wip": "verified unchanged; reports copied verbatim",
+  "review_worker": "exited/released"
+}

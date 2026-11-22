@@ -1,0 +1,549 @@
+{
+  "kind": "SEALED_CPU_FIXTURE_CHILD_ACCOUNTING",
+  "candidate_sha": "aaf413f6c6e78a2bb8dc47327a0ffa3a83f4f514",
+  "pytest_returncode": 0,
+  "collected_nodes": [
+    "lvw/tests/test_cleanup_review07.py::test_07_2_pipe_stop_produces_a_known_terminal",
+    "lvw/tests/test_cleanup_review07.py::test_07_2_eof_is_a_stop_request_for_its_own_job",
+    "lvw/tests/test_cleanup_review07.py::test_07_2_protocol_identity_must_agree_across_the_frames",
+    "lvw/tests/test_cleanup_review07.py::test_07_2_public_analysis_is_denied_before_a_job_or_the_provider",
+    "lvw/tests/test_cleanup_review07.py::test_07_2_public_cleanup_remains_reachable_after_the_denial",
+    "lvw/tests/test_cleanup_review07.py::test_07_2_public_analysis_is_not_blocked_for_a_healthy_external_service",
+    "lvw/tests/test_cleanup_review07.py::test_07_2_public_analysis_is_not_blocked_for_a_healthy_managed_service",
+    "lvw/tests/test_cleanup_review07.py::test_07_3_complete_membership_is_accepted",
+    "lvw/tests/test_cleanup_review07.py::test_08_1_stop_intent_closes_the_admission_before_the_pipe_answer",
+    "lvw/tests/test_cleanup_review07.py::test_08_1_premature_reader_eof_closes_the_admission",
+    "lvw/tests/test_cleanup_review07.py::test_08_1_cancelled_reader_is_an_explicit_state",
+    "lvw/tests/test_cleanup_review07.py::test_08_1_current_generation_rejects_a_cleanup_pending_generation",
+    "lvw/tests/test_cleanup_review07.py::test_08_2_acquire_refuses_when_the_generation_changes_during_the_await",
+    "lvw/tests/test_cleanup_review07.py::test_08_2_acquire_rechecks_the_admission_guard_after_the_await",
+    "lvw/tests/test_cleanup_review07.py::test_08_2_concurrent_acquire_never_overwrites_an_existing_lease",
+    "lvw/tests/test_cleanup_review07.py::test_08_3_job_started_without_root_ready_is_a_protocol_error",
+    "lvw/tests/test_cleanup_review07.py::test_08_3_repeated_identical_stage_is_a_protocol_error",
+    "lvw/tests/test_cleanup_review07.py::test_08_3_terminal_frame_without_identity_is_a_protocol_error",
+    "lvw/tests/test_cleanup_review07.py::test_08_3_missing_reader_record_is_never_a_drained_reader",
+    "lvw/tests/test_cleanup_review07.py::test_08_4_terminal_assembly_refuses_to_settle_while_a_lease_remains",
+    "lvw/tests/test_cleanup_review07.py::test_08_4_prepared_evidence_binds_the_listener_the_ledger_and_the_audit",
+    "lvw/tests/test_cleanup_review07.py::test_08_4_a_failed_evidence_assembly_keeps_the_reservation",
+    "lvw/tests/test_cleanup_review07.py::test_08_5_sealer_refuses_a_missing_root_ack",
+    "lvw/tests/test_cleanup_review07.py::test_08_5_sealer_refuses_a_ledger_that_does_not_exist",
+    "lvw/tests/test_cleanup_review07.py::test_08_5_sealer_refuses_an_incomplete_tool_set",
+    "lvw/tests/test_cleanup_review07.py::test_08_5_sealer_refuses_a_git_dir_that_does_not_match",
+    "lvw/tests/test_cleanup_review07.py::test_08_5_the_acknowledged_roots_are_accepted",
+    "lvw/tests/test_cleanup_review07.py::test_08_5_the_production_sealer_binds_the_cumulative_ledger",
+    "lvw/tests/test_cleanup_review07.py::test_08_6_extra_untracked_file_in_a_selected_root_is_rejected",
+    "lvw/tests/test_cleanup_review07.py::test_08_6_parent_directory_alias_of_a_member_is_rejected",
+    "lvw/tests/test_cleanup_review07.py::test_08_7_production_monitor_installation_stops_the_run_flow_and_drains",
+    "lvw/tests/test_cleanup_review07.py::test_08_7_production_terminal_assembly_settles_only_without_residue",
+    "lvw/tests/test_cleanup_review07.py::test_08_7_production_provider_send_debits_the_isolated_ledger_before_the_send",
+    "lvw/tests/test_cleanup_review07.py::test_08_7_a_refused_budget_debit_never_reaches_the_model",
+    "lvw/tests/test_cleanup_review07.py::test_08_7_the_production_run_installs_the_monitor_and_aborts_on_a_blocking_observation",
+    "lvw/tests/test_cleanup_review07.py::test_08_7_production_create_claim_failure_retains_the_reservation",
+    "lvw/tests/test_resource_cleanup.py::test_public_cleanup_stops_only_original_handle_and_preserves_history",
+    "lvw/tests/test_resource_cleanup.py::test_retained_lease_reconciled_only_after_final_observations",
+    "lvw/tests/test_resource_cleanup.py::test_stale_listener_positive_never_authorizes_any_http_mutation",
+    "lvw/tests/test_resource_cleanup.py::test_unproven_native_exit_retains_recovery_record",
+    "lvw/tests/test_resource_cleanup.py::test_concurrent_cleanup_rejected_and_lock_recovers",
+    "lvw/tests/test_resource_cleanup.py::test_protocol_unavailable_does_not_prove_listener_absent[responding]",
+    "lvw/tests/test_resource_cleanup.py::test_protocol_unavailable_does_not_prove_listener_absent[indeterminate]",
+    "lvw/tests/test_resource_cleanup.py::test_http500_on_real_provider_readiness_still_counts_as_listener",
+    "lvw/tests/test_resource_cleanup.py::test_release_resource_bound_exact_and_one_over[1024-True]",
+    "lvw/tests/test_resource_cleanup.py::test_authorization_and_reconciliation_use_one_native_proof",
+    "lvw/tests/test_resource_cleanup.py::test_inventory_observation_is_recorded_at_the_public_operation",
+    "lvw/tests/test_resource_cleanup.py::test_deadline_marks_started_observations_interrupted[after]",
+    "lvw/tests/test_resource_cleanup.py::test_deadline_marks_started_observations_interrupted[listener]",
+    "lvw/tests/test_root_protocol_admission.py::test_bad_managed_protocol_never_reports_model_ready[foreign_nonce]",
+    "lvw/tests/test_root_protocol_admission.py::test_bad_managed_protocol_never_reports_model_ready[root_ready_only]",
+    "lvw/tests/test_root_protocol_admission.py::test_bad_managed_protocol_never_reports_model_ready[job_started_only]",
+    "lvw/tests/test_root_protocol_admission.py::test_bad_managed_protocol_never_reports_model_ready[unreconciled_terminal]",
+    "lvw/tests/test_root_protocol_admission.py::test_bad_managed_protocol_never_reports_model_ready[live_terminal]"
+  ],
+  "outcomes": {
+    "lvw/tests/test_cleanup_review07.py::test_07_2_pipe_stop_produces_a_known_terminal": "PASS",
+    "lvw/tests/test_cleanup_review07.py::test_07_2_eof_is_a_stop_request_for_its_own_job": "PASS",
+    "lvw/tests/test_cleanup_review07.py::test_07_2_protocol_identity_must_agree_across_the_frames": "PASS",
+    "lvw/tests/test_cleanup_review07.py::test_07_2_public_analysis_is_denied_before_a_job_or_the_provider": "PASS",
+    "lvw/tests/test_cleanup_review07.py::test_07_2_public_cleanup_remains_reachable_after_the_denial": "PASS",
+    "lvw/tests/test_cleanup_review07.py::test_07_2_public_analysis_is_not_blocked_for_a_healthy_external_service": "PASS",
+    "lvw/tests/test_cleanup_review07.py::test_07_2_public_analysis_is_not_blocked_for_a_healthy_managed_service": "PASS",
+    "lvw/tests/test_cleanup_review07.py::test_07_3_complete_membership_is_accepted": "PASS",
+    "lvw/tests/test_cleanup_review07.py::test_08_1_stop_intent_closes_the_admission_before_the_pipe_answer": "PASS",
+    "lvw/tests/test_cleanup_review07.py::test_08_1_premature_reader_eof_closes_the_admission": "PASS",
+    "lvw/tests/test_cleanup_review07.py::test_08_1_cancelled_reader_is_an_explicit_state": "PASS",
+    "lvw/tests/test_cleanup_review07.py::test_08_1_current_generation_rejects_a_cleanup_pending_generation": "PASS",
+    "lvw/tests/test_cleanup_review07.py::test_08_2_acquire_refuses_when_the_generation_changes_during_the_await": "PASS",
+    "lvw/tests/test_cleanup_review07.py::test_08_2_acquire_rechecks_the_admission_guard_after_the_await": "PASS",
+    "lvw/tests/test_cleanup_review07.py::test_08_2_concurrent_acquire_never_overwrites_an_existing_lease": "PASS",
+    "lvw/tests/test_cleanup_review07.py::test_08_3_job_started_without_root_ready_is_a_protocol_error": "PASS",
+    "lvw/tests/test_cleanup_review07.py::test_08_3_repeated_identical_stage_is_a_protocol_error": "PASS",
+    "lvw/tests/test_cleanup_review07.py::test_08_3_terminal_frame_without_identity_is_a_protocol_error": "PASS",
+    "lvw/tests/test_cleanup_review07.py::test_08_3_missing_reader_record_is_never_a_drained_reader": "PASS",
+    "lvw/tests/test_cleanup_review07.py::test_08_4_terminal_assembly_refuses_to_settle_while_a_lease_remains": "PASS",
+    "lvw/tests/test_cleanup_review07.py::test_08_4_prepared_evidence_binds_the_listener_the_ledger_and_the_audit": "PASS",
+    "lvw/tests/test_cleanup_review07.py::test_08_4_a_failed_evidence_assembly_keeps_the_reservation": "PASS",
+    "lvw/tests/test_cleanup_review07.py::test_08_5_sealer_refuses_a_missing_root_ack": "PASS",
+    "lvw/tests/test_cleanup_review07.py::test_08_5_sealer_refuses_a_ledger_that_does_not_exist": "PASS",
+    "lvw/tests/test_cleanup_review07.py::test_08_5_sealer_refuses_an_incomplete_tool_set": "PASS",
+    "lvw/tests/test_cleanup_review07.py::test_08_5_sealer_refuses_a_git_dir_that_does_not_match": "PASS",
+    "lvw/tests/test_cleanup_review07.py::test_08_5_the_acknowledged_roots_are_accepted": "PASS",
+    "lvw/tests/test_cleanup_review07.py::test_08_5_the_production_sealer_binds_the_cumulative_ledger": "PASS",
+    "lvw/tests/test_cleanup_review07.py::test_08_6_extra_untracked_file_in_a_selected_root_is_rejected": "PASS",
+    "lvw/tests/test_cleanup_review07.py::test_08_6_parent_directory_alias_of_a_member_is_rejected": "PASS",
+    "lvw/tests/test_cleanup_review07.py::test_08_7_production_monitor_installation_stops_the_run_flow_and_drains": "PASS",
+    "lvw/tests/test_cleanup_review07.py::test_08_7_production_terminal_assembly_settles_only_without_residue": "PASS",
+    "lvw/tests/test_cleanup_review07.py::test_08_7_production_provider_send_debits_the_isolated_ledger_before_the_send": "PASS",
+    "lvw/tests/test_cleanup_review07.py::test_08_7_a_refused_budget_debit_never_reaches_the_model": "PASS",
+    "lvw/tests/test_cleanup_review07.py::test_08_7_the_production_run_installs_the_monitor_and_aborts_on_a_blocking_observation": "PASS",
+    "lvw/tests/test_cleanup_review07.py::test_08_7_production_create_claim_failure_retains_the_reservation": "PASS",
+    "lvw/tests/test_resource_cleanup.py::test_public_cleanup_stops_only_original_handle_and_preserves_history": "PASS",
+    "lvw/tests/test_resource_cleanup.py::test_retained_lease_reconciled_only_after_final_observations": "PASS",
+    "lvw/tests/test_resource_cleanup.py::test_stale_listener_positive_never_authorizes_any_http_mutation": "PASS",
+    "lvw/tests/test_resource_cleanup.py::test_unproven_native_exit_retains_recovery_record": "PASS",
+    "lvw/tests/test_resource_cleanup.py::test_concurrent_cleanup_rejected_and_lock_recovers": "PASS",
+    "lvw/tests/test_resource_cleanup.py::test_protocol_unavailable_does_not_prove_listener_absent[responding]": "PASS",
+    "lvw/tests/test_resource_cleanup.py::test_protocol_unavailable_does_not_prove_listener_absent[indeterminate]": "PASS",
+    "lvw/tests/test_resource_cleanup.py::test_http500_on_real_provider_readiness_still_counts_as_listener": "PASS",
+    "lvw/tests/test_resource_cleanup.py::test_release_resource_bound_exact_and_one_over[1024-True]": "PASS",
+    "lvw/tests/test_resource_cleanup.py::test_authorization_and_reconciliation_use_one_native_proof": "PASS",
+    "lvw/tests/test_resource_cleanup.py::test_inventory_observation_is_recorded_at_the_public_operation": "PASS",
+    "lvw/tests/test_resource_cleanup.py::test_deadline_marks_started_observations_interrupted[after]": "PASS",
+    "lvw/tests/test_resource_cleanup.py::test_deadline_marks_started_observations_interrupted[listener]": "PASS",
+    "lvw/tests/test_root_protocol_admission.py::test_bad_managed_protocol_never_reports_model_ready[foreign_nonce]": "PASS",
+    "lvw/tests/test_root_protocol_admission.py::test_bad_managed_protocol_never_reports_model_ready[root_ready_only]": "PASS",
+    "lvw/tests/test_root_protocol_admission.py::test_bad_managed_protocol_never_reports_model_ready[job_started_only]": "PASS",
+    "lvw/tests/test_root_protocol_admission.py::test_bad_managed_protocol_never_reports_model_ready[unreconciled_terminal]": "PASS",
+    "lvw/tests/test_root_protocol_admission.py::test_bad_managed_protocol_never_reports_model_ready[live_terminal]": "PASS"
+  },
+  "counts": {
+    "PASS": 54,
+    "FAIL": 0,
+    "SKIPPED": 0,
+    "NOT_RUN": 0
+  },
+  "children": [
+    {
+      "pid": 699796,
+      "returncode": 0,
+      "reaped": true,
+      "forced_cleanup": false
+    },
+    {
+      "pid": 699797,
+      "returncode": 0,
+      "reaped": true,
+      "forced_cleanup": false
+    },
+    {
+      "pid": 699807,
+      "returncode": 0,
+      "reaped": true,
+      "forced_cleanup": false
+    },
+    {
+      "pid": 699808,
+      "returncode": 0,
+      "reaped": true,
+      "forced_cleanup": false
+    },
+    {
+      "pid": 699809,
+      "returncode": 0,
+      "reaped": true,
+      "forced_cleanup": false
+    },
+    {
+      "pid": 699811,
+      "returncode": 0,
+      "reaped": true,
+      "forced_cleanup": false
+    },
+    {
+      "pid": 699812,
+      "returncode": 0,
+      "reaped": true,
+      "forced_cleanup": false
+    },
+    {
+      "pid": 699813,
+      "returncode": 0,
+      "reaped": true,
+      "forced_cleanup": false
+    },
+    {
+      "pid": 699814,
+      "returncode": 0,
+      "reaped": true,
+      "forced_cleanup": false
+    },
+    {
+      "pid": 699815,
+      "returncode": 0,
+      "reaped": true,
+      "forced_cleanup": false
+    },
+    {
+      "pid": 699816,
+      "returncode": 0,
+      "reaped": true,
+      "forced_cleanup": false
+    },
+    {
+      "pid": 699817,
+      "returncode": 0,
+      "reaped": true,
+      "forced_cleanup": false
+    },
+    {
+      "pid": 699818,
+      "returncode": 0,
+      "reaped": true,
+      "forced_cleanup": false
+    },
+    {
+      "pid": 699819,
+      "returncode": 0,
+      "reaped": true,
+      "forced_cleanup": false
+    },
+    {
+      "pid": 699820,
+      "returncode": 0,
+      "reaped": true,
+      "forced_cleanup": false
+    },
+    {
+      "pid": 699821,
+      "returncode": 0,
+      "reaped": true,
+      "forced_cleanup": false
+    },
+    {
+      "pid": 699894,
+      "returncode": -9,
+      "reaped": true,
+      "forced_cleanup": false
+    },
+    {
+      "pid": 699895,
+      "returncode": -9,
+      "reaped": true,
+      "forced_cleanup": false
+    },
+    {
+      "pid": 699920,
+      "returncode": 0,
+      "reaped": true,
+      "forced_cleanup": false
+    },
+    {
+      "pid": 699921,
+      "returncode": 0,
+      "reaped": true,
+      "forced_cleanup": false
+    },
+    {
+      "pid": 699922,
+      "returncode": 0,
+      "reaped": true,
+      "forced_cleanup": false
+    },
+    {
+      "pid": 699923,
+      "returncode": 0,
+      "reaped": true,
+      "forced_cleanup": false
+    },
+    {
+      "pid": 699924,
+      "returncode": 0,
+      "reaped": true,
+      "forced_cleanup": false
+    },
+    {
+      "pid": 699925,
+      "returncode": 0,
+      "reaped": true,
+      "forced_cleanup": false
+    },
+    {
+      "pid": 699927,
+      "returncode": 0,
+      "reaped": true,
+      "forced_cleanup": false
+    },
+    {
+      "pid": 699928,
+      "returncode": 0,
+      "reaped": true,
+      "forced_cleanup": false
+    },
+    {
+      "pid": 699929,
+      "returncode": 0,
+      "reaped": true,
+      "forced_cleanup": false
+    },
+    {
+      "pid": 699930,
+      "returncode": 0,
+      "reaped": true,
+      "forced_cleanup": false
+    },
+    {
+      "pid": 699931,
+      "returncode": 0,
+      "reaped": true,
+      "forced_cleanup": false
+    },
+    {
+      "pid": 699932,
+      "returncode": 0,
+      "reaped": true,
+      "forced_cleanup": false
+    },
+    {
+      "pid": 699933,
+      "returncode": 0,
+      "reaped": true,
+      "forced_cleanup": false
+    },
+    {
+      "pid": 699934,
+      "returncode": 0,
+      "reaped": true,
+      "forced_cleanup": false
+    },
+    {
+      "pid": 699935,
+      "returncode": 0,
+      "reaped": true,
+      "forced_cleanup": false
+    },
+    {
+      "pid": 699936,
+      "returncode": 0,
+      "reaped": true,
+      "forced_cleanup": false
+    },
+    {
+      "pid": 699937,
+      "returncode": 0,
+      "reaped": true,
+      "forced_cleanup": false
+    },
+    {
+      "pid": 699938,
+      "returncode": 0,
+      "reaped": true,
+      "forced_cleanup": false
+    },
+    {
+      "pid": 699939,
+      "returncode": 0,
+      "reaped": true,
+      "forced_cleanup": false
+    },
+    {
+      "pid": 699941,
+      "returncode": 0,
+      "reaped": true,
+      "forced_cleanup": false
+    },
+    {
+      "pid": 699942,
+      "returncode": 0,
+      "reaped": true,
+      "forced_cleanup": false
+    },
+    {
+      "pid": 699943,
+      "returncode": 0,
+      "reaped": true,
+      "forced_cleanup": false
+    },
+    {
+      "pid": 699944,
+      "returncode": 0,
+      "reaped": true,
+      "forced_cleanup": false
+    },
+    {
+      "pid": 699945,
+      "returncode": 0,
+      "reaped": true,
+      "forced_cleanup": false
+    },
+    {
+      "pid": 699946,
+      "returncode": 0,
+      "reaped": true,
+      "forced_cleanup": false
+    },
+    {
+      "pid": 699947,
+      "returncode": 0,
+      "reaped": true,
+      "forced_cleanup": false
+    },
+    {
+      "pid": 699948,
+      "returncode": 0,
+      "reaped": true,
+      "forced_cleanup": false
+    },
+    {
+      "pid": 699949,
+      "returncode": 0,
+      "reaped": true,
+      "forced_cleanup": false
+    },
+    {
+      "pid": 699950,
+      "returncode": 0,
+      "reaped": true,
+      "forced_cleanup": false
+    },
+    {
+      "pid": 699973,
+      "returncode": 0,
+      "reaped": true,
+      "forced_cleanup": false
+    },
+    {
+      "pid": 699975,
+      "returncode": 0,
+      "reaped": true,
+      "forced_cleanup": false
+    },
+    {
+      "pid": 699976,
+      "returncode": 0,
+      "reaped": true,
+      "forced_cleanup": false
+    },
+    {
+      "pid": 699977,
+      "returncode": 0,
+      "reaped": true,
+      "forced_cleanup": false
+    },
+    {
+      "pid": 700041,
+      "returncode": 0,
+      "reaped": true,
+      "forced_cleanup": false
+    },
+    {
+      "pid": 700042,
+      "returncode": 0,
+      "reaped": true,
+      "forced_cleanup": false
+    },
+    {
+      "pid": 700155,
+      "returncode": 0,
+      "reaped": true,
+      "forced_cleanup": false
+    },
+    {
+      "pid": 700157,
+      "returncode": 0,
+      "reaped": true,
+      "forced_cleanup": false
+    },
+    {
+      "pid": 700158,
+      "returncode": 0,
+      "reaped": true,
+      "forced_cleanup": false
+    },
+    {
+      "pid": 700200,
+      "returncode": 0,
+      "reaped": true,
+      "forced_cleanup": false
+    },
+    {
+      "pid": 700201,
+      "returncode": 0,
+      "reaped": true,
+      "forced_cleanup": false
+    },
+    {
+      "pid": 700412,
+      "returncode": 0,
+      "reaped": true,
+      "forced_cleanup": false
+    },
+    {
+      "pid": 700413,
+      "returncode": 0,
+      "reaped": true,
+      "forced_cleanup": false
+    },
+    {
+      "pid": 700414,
+      "returncode": 0,
+      "reaped": true,
+      "forced_cleanup": false
+    },
+    {
+      "pid": 700415,
+      "returncode": 0,
+      "reaped": true,
+      "forced_cleanup": false
+    },
+    {
+      "pid": 700418,
+      "returncode": 0,
+      "reaped": true,
+      "forced_cleanup": false
+    },
+    {
+      "pid": 700419,
+      "returncode": 0,
+      "reaped": true,
+      "forced_cleanup": false
+    },
+    {
+      "pid": 700420,
+      "returncode": 0,
+      "reaped": true,
+      "forced_cleanup": false
+    },
+    {
+      "pid": 700421,
+      "returncode": 0,
+      "reaped": true,
+      "forced_cleanup": false
+    },
+    {
+      "pid": 700422,
+      "returncode": 0,
+      "reaped": true,
+      "forced_cleanup": false
+    },
+    {
+      "pid": 700424,
+      "returncode": 0,
+      "reaped": true,
+      "forced_cleanup": false
+    },
+    {
+      "pid": 700425,
+      "returncode": 0,
+      "reaped": true,
+      "forced_cleanup": false
+    },
+    {
+      "pid": 700426,
+      "returncode": 0,
+      "reaped": true,
+      "forced_cleanup": false
+    }
+  ],
+  "model_actions": 0,
+  "native_model_starts": 0,
+  "network_allowed": false,
+  "os_sandbox_claim": false
+}
