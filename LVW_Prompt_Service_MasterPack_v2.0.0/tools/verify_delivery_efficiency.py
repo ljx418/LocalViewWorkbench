@@ -38,6 +38,47 @@ def validate(spec,plan):
         seen.add(row['id'])
     need([r['id'] for r in plan.get('order',[])]==['RC-FINAL','R1-PERSIST','M1-A','M1-BC','R2-V1-EXIT','V2','V3'],'ROUTE_DRIFT')
     need(plan['order'][0].get('obligations')==['07-1','07-2','07-3'],'CURRENT_DEFECT_SET_DRIFT')
+    mvp=spec.get('personal_mvp_delivery',{})
+    need(mvp.get('status')=='ACTIVE_APPROVED_POLICY_NOT_PRODUCT_PASS'
+         and mvp.get('formal_obligations_retained') is True,'MVP_FORMAL_EXIT_CONFUSION')
+    need(mvp.get('tiers')==['accepted_basic_slice','personal_multishot_mvp','complete_v1'],
+         'MVP_TIER_DRIFT')
+    experience=mvp.get('first_experience',{})
+    need(experience.get('max_shots')==3 and experience.get('formal_denominator_replacement') is False,
+         'MVP_SAMPLE_REPLACES_FORMAL_SET')
+    dependencies=mvp.get('dependency_split',{})
+    need(dependencies.get('critical_dependencies_may_be_deferred') is False
+         and dependencies.get('implicit_stage_activation') is False
+         and dependencies.get('existing_packet_changes_require_exact_refreeze_and_gate_decision') is True,
+         'MVP_DEPENDENCY_BYPASS')
+    selfcheck=mvp.get('implementer_selfcheck',{})
+    need(selfcheck.get('existing_source_only_auto_upgrade') is False
+         and selfcheck.get('ack_allows_arbitrary_commands_or_candidates') is False
+         and set(selfcheck.get('requires',[]))=={
+             'existing_runner_and_guard','candidate_identity_and_bytes','exact_nodes_commands',
+             'isolated_outputs_and_scratch_db','finite_time_process_budget','expiry_and_cleanup','root_ack'},
+         'MVP_SELFCHECK_UNBOUNDED')
+    verification=mvp.get('verification',{})
+    need(verification.get('actual_public_success_path_first') is True
+         and verification.get('critical_negative_paths') is True
+         and verification.get('helper_only_sufficient') is False
+         and verification.get('per_commit_full_gpu_or_independent_checkpoint') is False
+         and mvp.get('new_harness_as_prerequisite') is False,'MVP_FEEDBACK_LOOP_DRIFT')
+    pause=mvp.get('pause',{})
+    need(pause.get('resume_from_docs_approval') is False and pause.get('quota_probe') is False
+         and pause.get('wait_for_user_restored_notice') is True,'MVP_PAUSE_BYPASS')
+    overlay=plan.get('personal_mvp_overlay',{})
+    need(overlay.get('change_id')==mvp.get('change_id')
+         and overlay.get('policy')==SPEC+'#personal_mvp_delivery','MVP_PLAN_POLICY_MISMATCH')
+    milestones=overlay.get('milestones',[])
+    need([r.get('id') for r in milestones]==['MVP-0','MVP-1','MVP-2','MVP-3','MVP-4']
+         and all(r.get('state')=='NOT_RUN' for r in milestones)
+         and overlay.get('status')=='PLANNED_NOT_RUN','MVP_PLAN_FAKE_PROGRESS')
+    forecast=mvp.get('forecast',{})
+    need(forecast.get('kind')=='ROUGH_ESTIMATE_NOT_CALENDAR_COMMITMENT'
+         and set(forecast.get('T0_requires',[]))=={
+             'user_quota_restored_notice','orca_dispatch_usable','recovery_admission'},
+         'MVP_FORECAST_UNCONDITIONAL')
     return errors
 
 
@@ -46,6 +87,15 @@ def main():
     spec=json.loads((ROOT/SPEC).read_text());plan=json.loads((ROOT/PLAN).read_text());errors=validate(spec,plan)
     approval=json.loads((ROOT/spec['approval']).read_text());base=json.loads((ROOT/'reports/development-refresh-2026-11-20/baseline.json').read_text());control=json.loads((ROOT/'plans/execution-control.json').read_text())
     if approval.get('change_id')!=spec['change_id'] or approval.get('decision')!='APPROVED_BY_USER':errors.append('APPROVAL_MISSING')
+    mvp=spec.get('personal_mvp_delivery',{})
+    mvp_approval_path=ROOT/mvp.get('approval','MISSING')
+    if not mvp_approval_path.is_file():errors.append('MVP_APPROVAL_MISSING')
+    else:
+        mvp_approval=json.loads(mvp_approval_path.read_text())
+        if (mvp_approval.get('change_id')!=mvp.get('change_id')
+                or mvp_approval.get('decision')!='APPROVED_BY_USER'
+                or mvp_approval.get('existing_pause_retained') is not True):errors.append('MVP_APPROVAL_INVALID')
+    if not (ROOT/mvp.get('adr','MISSING')).is_file():errors.append('MVP_ADR_MISSING')
     for path,digest in base['immutable_pins'].items():
         if hashlib.sha256((ROOT/path).read_bytes()).hexdigest()!=digest:errors.append('IMMUTABLE_PIN:'+path)
     if control['development_outline']!=base['development_outline']:errors.append('PROGRESS_INFLATED')
@@ -66,6 +116,24 @@ def main():
         bad_spec('quota429','retry silently')
         bad_spec('claude_cli_fail_fast',{**spec['claude_cli_fail_fast'],'environment':{'CLAUDE_CODE_MAX_RETRIES':'1'}})
         bad_spec('claude_cli_fail_fast',{**spec['claude_cli_fail_fast'],'automatic_quota_probe':True})
+        def bad_mvp(section,key,value):
+            item=copy.deepcopy(spec)
+            item['personal_mvp_delivery'][section][key]=value
+            probes.append((item,plan))
+        bad_mvp('first_experience','formal_denominator_replacement',True)
+        bad_mvp('dependency_split','critical_dependencies_may_be_deferred',True)
+        bad_mvp('dependency_split','implicit_stage_activation',True)
+        bad_mvp('implementer_selfcheck','existing_source_only_auto_upgrade',True)
+        bad_mvp('implementer_selfcheck','requires',['exact_nodes_commands'])
+        bad_mvp('implementer_selfcheck','ack_allows_arbitrary_commands_or_candidates',True)
+        bad_mvp('verification','helper_only_sufficient',True)
+        bad_mvp('verification','actual_public_success_path_first',False)
+        bad_mvp('verification','per_commit_full_gpu_or_independent_checkpoint',True)
+        bad_mvp('pause','resume_from_docs_approval',True)
+        bad_mvp('pause','quota_probe',True)
+        bad_mvp('forecast','T0_requires',[])
+        invalid=copy.deepcopy(plan);invalid['personal_mvp_overlay']['milestones'][0]['state']='PASS';probes.append((spec,invalid))
+        invalid=copy.deepcopy(plan);invalid['personal_mvp_overlay']['change_id']='other';probes.append((spec,invalid))
         invalid=copy.deepcopy(plan);invalid['order'][0]['depends_on']=['V3'];probes.append((spec,invalid))
         invalid=copy.deepcopy(plan);invalid['order'][0]['obligations']=[];probes.append((spec,invalid))
         for index,(a,b) in enumerate(probes):

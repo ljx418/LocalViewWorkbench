@@ -2,6 +2,10 @@
 
 状态：已批准的执行优先级overlay；原产品PRD、公共合同、Stage DAG、固定分母和签署仍保留。机器路线：[v1-execution-roadmap.json](../plans/v1-execution-roadmap.json)。当前坐标只读[execution-control](../plans/execution-control.json)，分工按[新流程spec](37_DELIVERY_EFFICIENCY_SPEC.md)。
 
+2026-11-22新增[个人MVP交付ADR-19](adr/ADR-19-PERSONAL-MVP-DELIVERY.md)：优先交付统一页面的安全资源控制、保存重开、短片多镜头时间轴与逐镜头分析/编辑/导出，再完成完整V1。CLI扩展、便携包完善及无直接依赖扩展不进入首个MVP体验；原完整义务保留。下表为原完整路线，不能将每一出门项自动变成MVP前置；Codex须在对应packet先完成精确依赖映射/必要重冻和准入，当前Stage不因此切换。当前额度耗尽、用户暂停仍有效。
+
+个人MVP预测只读取机器路线的`personal_mvp_overlay`：T0恢复入口0–1日；资源可用2–3日；保存重开4–6日；三镜头代表性闭环7–11日；统一人工体验8–13有效开发日。全部为计划，非已完成/固定日期；等待单列，资源与持久化闭环后重估。三镜头体验不缩小正式M1范围。完整V1尚无承诺日期。
+
 ## 按交付顺序落地
 
 | 批次 | 产品映射与交付 | 准入/出门 |

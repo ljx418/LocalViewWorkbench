@@ -70,3 +70,7 @@
 ## ADR-17效率增量（当前生效）
 
 执行[机器spec](delivery-efficiency.spec.json)与[docs37](../../docs/37_DELIVERY_EFFICIENCY_SPEC.md)：先冻结失败交接协议与Oracle，集中纠偏；实现恢复ClaudeCode，首次429立即停止；按影响复验；历史产物无损归档，未知材料先保留。正式出门门限不变。
+
+## ADR-19个人MVP增量（当前生效）
+
+Freeze必须区分个人MVP切片和完整V1出口，列必要依赖与后移义务归属，禁止隐式跳Stage或把无关工具/打包当体验前置。后续Implement包默认包含经root ACK的有界CPU自检，不自动升级旧SOURCE_ONLY包。先驱动实际入口健康闭环，再证明关键失败/取消/清理；不能用helper绿替代。实现者读取失败自行迭代，root集中按影响复验，Stage集中独审。交接只给当前packet、未关闭义务表及证据索引。详见[ADR-19](../../docs/adr/ADR-19-PERSONAL-MVP-DELIVERY.md)；暂停/额度恢复条件仍以唯一坐标和用户指令为准。

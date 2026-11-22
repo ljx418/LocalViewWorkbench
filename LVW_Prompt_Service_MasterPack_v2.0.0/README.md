@@ -71,10 +71,12 @@ V2-D0文档调整已完成，设计独审及聚焦复审F0/M0/m0，Codex已作[�
 
 ## 当前开发流程与接续
 
-[文档导航](docs/INDEX.md) · [已批准流程spec](docs/37_DELIVERY_EFFICIENCY_SPEC.md) · [最新实施计划](docs/38_EXECUTION_PLAN_REFRESH.md) · [机器路线](plans/v1-execution-roadmap.json) · [下一goal](plans/packets/rc-review07/next-goal.md)。ClaudeCode负责实现，Codex负责设计与门禁，隔离实例独审；资源清理三Major尚待关闭，已有真实成功不能代替正式接受。历史过程产物的整理说明见[归档索引](archives/README.md)。
+[文档导航](docs/INDEX.md) · [已批准流程spec](docs/37_DELIVERY_EFFICIENCY_SPEC.md) · [最新实施计划](docs/38_EXECUTION_PLAN_REFRESH.md) · [机器路线](plans/v1-execution-roadmap.json) · [下一goal](plans/packets/rc-review07/next-goal.md)。ClaudeCode负责实现，Codex负责设计与门禁，隔离实例独审；当前未关闭纠偏项从execution-control读取，已有真实成功不能代替正式接受。历史过程产物的整理说明见[归档索引](archives/README.md)。
 
 ## 视觉理解收束设计（2026-11-22）
 
 [docs39：单图、人体艺术与多镜头](docs/39_VISUAL_UNDERSTANDING_CONVERGENCE.md)与[ADR-18](docs/adr/ADR-18-VISUAL-UNDERSTANDING-CONVERGENCE.md)记录最小迭代、保留技术栈与模型对照方案。设计已落盘，尚未实施/实测；当前Stage、已签范围及最终门禁保持，不能由“成人内容”选项推断模型质量已达标。
 
 2026-11-22范围澄清：连续人物动作/动作顺序纳入V1多镜头目标，不优先于其他开发工作。原RC→R1→M1→R2顺序保持，动作试验在M1相关包内安排；见[docs39修订3](docs/39_VISUAL_UNDERSTANDING_CONVERGENCE.md)。
+
+2026-11-22个人MVP流程：[ADR-19](docs/adr/ADR-19-PERSONAL-MVP-DELIVERY.md)明确先交付保存重开、多镜头页面及编辑导出，后续包默认有界实现者自检，保留正式V1义务。当前暂停不因文档批准解除；8–13有效开发日只是满足T0条件后的粗估。

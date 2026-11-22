@@ -65,3 +65,5 @@ python3 tools/verify_governance.py --self-test
 ## 已批准效率增量
 
 [流程spec](workflows/delivery-efficiency.spec.json)与[docs37](../docs/37_DELIVERY_EFFICIENCY_SPEC.md)固化ADR-17；执行路线见[docs38](../docs/38_EXECUTION_PLAN_REFRESH.md)。旧ADR-16硬约束及唯一坐标保留。
+
+[ADR-19](../docs/adr/ADR-19-PERSONAL-MVP-DELIVERY.md)将个人MVP优先、实现者有界自检、实际入口成功/失败Oracle、集中验证及精确依赖拆分合并到同一spec的`personal_mvp_delivery`。派生Agent必须读取；不自动升级SOURCE_ONLY或恢复暂停任务。校验：`python3 -B tools/verify_delivery_efficiency.py --self-test`，仅证明制度/路线一致，不是产品验收。
