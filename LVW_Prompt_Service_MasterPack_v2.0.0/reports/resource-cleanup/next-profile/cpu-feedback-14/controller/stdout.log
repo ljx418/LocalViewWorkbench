@@ -1,0 +1,152 @@
+.......................F.F..FFFFF....                                    [100%]
+=================================== FAILURES ===================================
+_ test_10_4_the_production_run_keeps_the_late_healthy_sample_in_the_prepared_evidence _
+lvw/tests/test_cleanup_review07.py:5182: in test_10_4_the_production_run_keeps_the_late_healthy_sample_in_the_prepared_evidence
+    assert peak == 20000, (
+E   AssertionError: 10-4 DEFECT: the prepared evidence did not carry the peak of the late healthy sample that the real monitor dispatched: {'status': 'EVIDENCE_COMPLETE_PENDING_SETTLEMENT', 'known_terminal': True, 'drain': {'state': 'DRAINED', 'reason': None, 'dispatched': 7, 'completed': 7, 'settled': 7, 'pending': 0, 'observation_still_running': False, 'errors': [], 'blocking': []}, 'observations': [{'observation': 1, 'at_monotonic': 23401.193469769, 'gpu_used_mib': 1000, 'gpu_free_mib': 20000, 'gpu_total_mib': 24000, 'available_ram_mib': 8000}, {'observation': 2, 'at_monotonic': 23402.377562783, 'gpu_used_mib': 1000, 'gpu_free_mib': 20000, 'gpu_total_mib': 24000, 'available_ram_mib': 8000}, {'observation': 3, 'at_monotonic': 23403.378050698, 'gpu_used_mib': 1000, 'gpu_free_mib': 20000, 'gpu_total_mib': 24000, 'available_ram_mib': 8000}, {'observation': 4, 'at_monotonic': 23404.983881203, 'gpu_used_mib': 1000, 'gpu_free_mib': 20000, 'gpu_total_mib': 24000, 'available_ram_mib': 8000}, {'observation': 5, 'at_monotonic': 23406.134095888, 'gpu_used_mib': 1000, 'gpu_free_mib': 20000, 'gpu_total_mib': 24000, 'available_ram_mib': 8000}, {'observation': 6, 'at_monotonic': 23407.13507544, 'gpu_used_mib': 1000, 'gpu_free_mib': 20000, 'gpu_total_mib': 24000, 'available_ram_mib': 8000}, {'observation': 7, 'at_monotonic': 23408.137008643, 'gpu_used_mib': 1000, 'gpu_free_mib': 20000, 'gpu_total_mib': 24000, 'available_ram_mib': 8000}], 'errors': [], 'blocking': [], 'final_samples': [{'sample': {'gpu_used_mib': 1000, 'gpu_free_mib': 20000, 'gpu_total_mib': 24000, 'available_ram_mib': 8000}, 'accepted': True}, {'sample': {'gpu_used_mib': 1000, 'gpu_free_mib': 20000, 'gpu_total_mib': 24000, 'available_ram_mib': 8000}, 'accepted': True}, {'sample': {'gpu_used_mib': 1000, 'gpu_free_mib': 20000, 'gpu_total_mib': 24000, 'available_ram_mib': 8000}, 'accepted': True}], 'terminal_facts': {'runtime_process': None, 'runtime_native_cleared': True, 'runtime_cleanup_pending_cleared': True, 'provider_lease': None}, 'final_listener': {'state': 'absent', 'reason': 'CONNECTION_REFUSED'}, 'provider_ledger': {'path': 'provider-ledger.jsonl', 'sha256': '23896a22b6d91d8b8077c465ef956fdd40f491c302ecdc67b880ac9a7eeca1ad', 'bytes': 3221, 'source': 'provider_ledger'}, 'generation_audit': [{'nonce': '1fa15c5048e245869d6bb7b93c105de2', 'root': '/tmp/lvw-rc07-cpu14-i5fym7j7/lvw-native-1fa15c5048e245869d6bb7b93c105de2-rxj66yc1', 'root_identity': {'privacy': 'posix_private_dir', 'device': 2096, 'inode': 4277660, 'uid': 1000, 'mode': 448, 'alias': False, 'current_uid': 1000, 'owner_is_current_user': True, 'private_mode': True}, 'prior_identity': {'privacy': 'posix_private_dir', 'device': 2096, 'inode': 4277660, 'uid': 1000, 'mode': 448, 'alias': False, 'current_uid': 1000, 'owner_is_current_user': True, 'private_mode': True}, 'root_removed': False, 'root_missing': False, 'early': {'nonce': '1fa15c5048e245869d6bb7b93c105de2', 'state': 'listening', 'pid': 4321, 'birth_ticks': 99, 'listener_owned': True, 'job_owned': True, 'job_empty': False}, 'final': {'nonce': '1fa15c5048e245869d6bb7b93c105de2', 'state': 'exited', 'pid': 4321, 'birth_ticks': 99, 'listener_owned': False, 'job_owned': True, 'job_empty': True}}, {'nonce': '717329c5b9b04d7f94420278fbc8a7bf', 'root': '/tmp/lvw-rc07-cpu14-i5fym7j7/lvw-native-717329c5b9b04d7f94420278fbc8a7bf-16n1jcoj', 'root_identity': {'privacy': 'posix_private_dir', 'device': 2096, 'inode': 4277650, 'uid': 1000, 'mode': 448, 'alias': False, 'current_uid': 1000, 'owner_is_current_user': True, 'private_mode': True}, 'prior_identity': {'privacy': 'posix_private_dir', 'device': 2096, 'inode': 4277650, 'uid': 1000, 'mode': 448, 'alias': False, 'current_uid': 1000, 'owner_is_current_user': True, 'private_mode': True}, 'root_removed': False, 'root_missing': False, 'early': {'nonce': '717329c5b9b04d7f94420278fbc8a7bf', 'state': 'listening', 'pid': 4321, 'birth_ticks': 99, 'listener_owned': True, 'job_owned': True, 'job_empty': False}, 'final': {'nonce': '717329c5b9b04d7f94420278fbc8a7bf', 'state': 'exited', 'pid': 4321, 'birth_ticks': 99, 'listener_owned': False, 'job_owned': True, 'job_empty': True}}], 'monitor_series': {'source': 'outer_monitor', 'samples': [{'observation': 1, 'at_monotonic': 23401.193469769, 'gpu_used_mib': 1000, 'gpu_free_mib': 20000, 'gpu_total_mib': 24000, 'available_ram_mib': 8000}, {'observation': 2, 'at_monotonic': 23402.377562783, 'gpu_used_mib': 1000, 'gpu_free_mib': 20000, 'gpu_total_mib': 24000, 'available_ram_mib': 8000}, {'observation': 3, 'at_monotonic': 23403.378050698, 'gpu_used_mib': 1000, 'gpu_free_mib': 20000, 'gpu_total_mib': 24000, 'available_ram_mib': 8000}, {'observation': 4, 'at_monotonic': 23404.983881203, 'gpu_used_mib': 1000, 'gpu_free_mib': 20000, 'gpu_total_mib': 24000, 'available_ram_mib': 8000}, {'observation': 5, 'at_monotonic': 23406.134095888, 'gpu_used_mib': 1000, 'gpu_free_mib': 20000, 'gpu_total_mib': 24000, 'available_ram_mib': 8000}, {'observation': 6, 'at_monotonic': 23407.13507544, 'gpu_used_mib': 1000, 'gpu_free_mib': 20000, 'gpu_total_mib': 24000, 'available_ram_mib': 8000}, {'observation': 7, 'at_monotonic': 23408.137008643, 'gpu_used_mib': 1000, 'gpu_free_mib': 20000, 'gpu_total_mib': 24000, 'available_ram_mib': 8000}]}, 'provider_series': {'source': 'provider_ledger', 'samples': [{'available_ram_mib': 8000, 'call_id': 'job_39760b3f20a1468ebafc853ecc796e7b', 'event': 'running_resource_sample', 'gpu_free_mib': 20000, 'gpu_total_mib': 24000, 'gpu_used_mib': 1000, 'lease_job_id': 'job_39760b3f20a1468ebafc853ecc796e7b', 'model': 'gemma4:26b', 'time_ns': 1795426787455965799}, {'available_ram_mib': 8000, 'call_id': 'job_39760b3f20a1468ebafc853ecc796e7b', 'event': 'lease_release_sample', 'gpu_free_mib': 20000, 'gpu_total_mib': 24000, 'gpu_used_mib': 1000, 'inventory_empty': True, 'lease_job_id': 'job_39760b3f20a1468ebafc853ecc796e7b', 'model': 'gemma4:26b', 'time_ns': 1795426787628151894}, {'available_ram_mib': 8000, 'call_id': 'job_39760b3f20a1468ebafc853ecc796e7b', 'event': 'lease_release_sample', 'gpu_free_mib': 20000, 'gpu_total_mib': 24000, 'gpu_used_mib': 1000, 'inventory_empty': True, 'lease_job_id': 'job_39760b3f20a1468ebafc853ecc796e7b', 'model': 'gemma4:26b', 'time_ns': 1795426788629048239}, {'available_ram_mib': 8000, 'call_id': 'job_39760b3f20a1468ebafc853ecc796e7b', 'event': 'lease_release_sample', 'gpu_free_mib': 20000, 'gpu_total_mib': 24000, 'gpu_used_mib': 1000, 'inventory_empty': True, 'lease_job_id': 'job_39760b3f20a1468ebafc853ecc796e7b', 'model': 'gemma4:26b', 'time_ns': 1795426789630293957}]}, 'peaks': {'monitor': {'source': 'outer_monitor', 'gpu_used_mib': 1000, 'samples': 7}, 'provider': {'source': 'provider_ledger', 'gpu_used_mib': 1000, 'samples': 4}}, 'baseline': {'gpu_used_mib': 1000, 'gpu_free_mib': 20000, 'gpu_total_mib': 24000, 'available_ram_mib': 8000}, 'extra': {'candidate_sha': 'b5a1a1fe6d817d66fd5ba2a3c1e1acd436de5beb', 'checks': [{'name': 'no external listener before start', 'passed': True}, {'name': 'unchanged GPU and RAM admission', 'passed': True}, {'name': 'generation-a independent live owner captured', 'passed': True}, {'name': 'generation-a unique generation', 'passed': True}, {'name': 'installed model digest matches seal', 'passed': True}, {'name': 'own fresh service inventory empty', 'passed': True}, {'name': 'target really resident before cleanup', 'passed': True}, {'name': 'isolated public API started', 'passed': True}, {'name': 'loaded public cleanup actually verified', 'passed': True}, {'name': 'first service exited and no retained cleanup', 'passed': True}, {'name': 'cleanup retained manual draft', 'passed': True}, {'name': 'explicit UI restart ready and owned', 'passed': True}, {'name': 'generation-b independent live owner captured', 'passed': True}, {'name': 'generation-b unique generation', 'passed': True}, {'name': 'real image suggestion returned through public UI', 'passed': True}, {'name': 'analysis leaves manual draft unchanged', 'passed': True}, {'name': 'job terminal succeeded and physical resource released', 'passed': True}, {'name': 'only explicit adoption changes draft', 'passed': True}, {'name': 'export source matches actual run', 'passed': True}, {'name': 'mobile layout contained', 'passed': True}, {'name': 'no page errors or nonlocal browser requests', 'passed': True}, {'name': 'exact two model actions, two native generations', 'passed': True}], 'cleanup_errors': [], 'native_generations': 2, 'native_reconciled': True, 'aborted_by_monitor': False, 'result_kind': 'synthetic_cpu_fixture'}, 'model_actions': 2, 'operation_status': 'PASS_REAL_LOADED_RESTART_IMAGE', 'settlement_expected': {'run_id': 'review09-run', 'actual_model_actions': 2}}
+E   assert 1000 == 20000
+----------------------------- Captured stdout call -----------------------------
+{"status": "PASS_REAL_LOADED_RESTART_IMAGE", "checks": 22, "known_terminal": true, "model_actions": 2}
+_ test_10_4_the_production_run_retains_the_reservation_for_its_own_final_fact[drain_unknown] _
+lvw/tests/test_cleanup_review07.py:5205: in test_10_4_the_production_run_retains_the_reservation_for_its_own_final_fact
+    assert result["exit_code"] == 1, (
+E   AssertionError: 10-4 DEFECT: the production run reported a pass although its final fact was missing. (drain_unknown)
+E   assert 0 == 1
+----------------------------- Captured stdout call -----------------------------
+{"status": "PASS_REAL_LOADED_RESTART_IMAGE", "checks": 22, "known_terminal": true, "model_actions": 2}
+_ test_10_4_the_production_run_retains_the_reservation_for_its_own_final_fact[root_missing] _
+lvw/tests/test_cleanup_review07.py:5215: in test_10_4_the_production_run_retains_the_reservation_for_its_own_final_fact
+    assert receipt.get("error_type") is None, (
+E   AssertionError: 10-4 DEFECT: the body of the run failed with an unrelated error before the final fact under test could be observed: (root_missing -> AssertionError)
+E   assert 'AssertionError' is None
+E    +  where 'AssertionError' = <built-in method get of dict object at 0x7c53943a0d40>('error_type')
+E    +    where <built-in method get of dict object at 0x7c53943a0d40> = {'authorization_terminal': 'RESERVATION_RETAINED', 'blocking': [{'reason': 'CLEANUP_NOT_RECONCILED'}, {'nonce': '839fd...}], 'drain': {'blocking': [], 'completed': 4, 'dispatched': 4, 'errors': [], ...}, 'error_type': 'AssertionError', ...}.get
+----------------------------- Captured stdout call -----------------------------
+{"status": "FAIL_OR_BLOCKED", "checks": 10, "known_terminal": false, "model_actions": 1}
+_ test_10_5_the_public_analysis_never_publishes_a_lease_while_the_runtime_events[identity_drift] _
+/usr/lib/python3.12/asyncio/tasks.py:520: in wait_for
+    return await fut
+           ^^^^^^^^^
+/usr/lib/python3.12/asyncio/subprocess.py:137: in wait
+    return await self._transport._wait()
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/usr/lib/python3.12/asyncio/base_subprocess.py:230: in _wait
+    return await waiter
+           ^^^^^^^^^^^^
+E   asyncio.exceptions.CancelledError
+
+The above exception was the direct cause of the following exception:
+lvw/backend/app/runtime.py:507: in _stop_native
+    await asyncio.wait_for(process.wait(), timeout=self.STOP_TIMEOUT_SECONDS)
+/usr/lib/python3.12/asyncio/tasks.py:519: in wait_for
+    async with timeouts.timeout(timeout):
+/usr/lib/python3.12/asyncio/timeouts.py:115: in __aexit__
+    raise TimeoutError from exc_val
+E   TimeoutError
+
+The above exception was the direct cause of the following exception:
+lvw/tests/test_cleanup_review07.py:5642: in test_10_5_the_public_analysis_never_publishes_a_lease_while_the_runtime_events
+    result = _public_analysis_race(tmp_path, monkeypatch, png_bytes,
+lvw/tests/test_cleanup_review07.py:4885: in _public_analysis_race
+    terminal = asyncio.run(scenario())
+               ^^^^^^^^^^^^^^^^^^^^^^^
+/usr/lib/python3.12/asyncio/runners.py:194: in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+/usr/lib/python3.12/asyncio/runners.py:118: in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/usr/lib/python3.12/asyncio/base_events.py:687: in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+lvw/tests/test_cleanup_review07.py:4788: in scenario
+    await runtime.start()
+lvw/backend/app/runtime.py:612: in start
+    await self._stop_owned()
+lvw/backend/app/runtime.py:552: in _stop_owned
+    await self._stop_native(process)
+lvw/backend/app/runtime.py:509: in _stop_native
+    raise AppError("RESOURCE_RELEASE_PENDING", "本轮Windows模型进程退出未确认", status_code=503) from error
+E   app.errors.AppError: 本轮Windows模型进程退出未确认
+_ test_10_5_the_public_analysis_never_publishes_a_lease_while_the_runtime_events[managed_generation_replacement] _
+lvw/tests/test_cleanup_review07.py:5642: in test_10_5_the_public_analysis_never_publishes_a_lease_while_the_runtime_events
+    result = _public_analysis_race(tmp_path, monkeypatch, png_bytes,
+lvw/tests/test_cleanup_review07.py:4885: in _public_analysis_race
+    terminal = asyncio.run(scenario())
+               ^^^^^^^^^^^^^^^^^^^^^^^
+/usr/lib/python3.12/asyncio/runners.py:194: in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+/usr/lib/python3.12/asyncio/runners.py:118: in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/usr/lib/python3.12/asyncio/base_events.py:687: in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+lvw/tests/test_cleanup_review07.py:4847: in scenario
+    await runtime.start()
+lvw/backend/app/runtime.py:575: in start
+    raise AppError("RESOURCE_RELEASE_PENDING", "请先完成资源清理终态核对", status_code=409)
+E   app.errors.AppError: 请先完成资源清理终态核对
+_ test_10_5_the_public_analysis_never_publishes_a_lease_while_the_runtime_events[occupied_lease] _
+lvw/tests/test_cleanup_review07.py:5644: in test_10_5_the_public_analysis_never_publishes_a_lease_while_the_runtime_events
+    _assert_no_lease_published(result, injection)
+lvw/tests/test_cleanup_review07.py:4900: in _assert_no_lease_published
+    assert provider._lease is None, (
+E   AssertionError: 09-5 DEFECT: the public analysis published a lease although the generation of the run changed during its awaited occupied_lease
+E   assert ('review09-earlier-job', {'available_ram_mib': 8000, 'gpu_free_mib': 20000, 'gpu_total_mib': 24000, 'gpu_used_mib': 1000}) is None
+E    +  where ('review09-earlier-job', {'available_ram_mib': 8000, 'gpu_free_mib': 20000, 'gpu_total_mib': 24000, 'gpu_used_mib': 1000}) = <app.provider.OllamaProvider object at 0x7c5393436180>._lease
+_ test_10_5_the_public_analysis_never_publishes_a_lease_while_the_runtime_events[protocol_error] _
+/usr/lib/python3.12/asyncio/tasks.py:520: in wait_for
+    return await fut
+           ^^^^^^^^^
+/usr/lib/python3.12/asyncio/subprocess.py:137: in wait
+    return await self._transport._wait()
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/usr/lib/python3.12/asyncio/base_subprocess.py:230: in _wait
+    return await waiter
+           ^^^^^^^^^^^^
+E   asyncio.exceptions.CancelledError
+
+The above exception was the direct cause of the following exception:
+lvw/backend/app/runtime.py:507: in _stop_native
+    await asyncio.wait_for(process.wait(), timeout=self.STOP_TIMEOUT_SECONDS)
+/usr/lib/python3.12/asyncio/tasks.py:519: in wait_for
+    async with timeouts.timeout(timeout):
+/usr/lib/python3.12/asyncio/timeouts.py:115: in __aexit__
+    raise TimeoutError from exc_val
+E   TimeoutError
+
+The above exception was the direct cause of the following exception:
+lvw/tests/test_cleanup_review07.py:5642: in test_10_5_the_public_analysis_never_publishes_a_lease_while_the_runtime_events
+    result = _public_analysis_race(tmp_path, monkeypatch, png_bytes,
+lvw/tests/test_cleanup_review07.py:4885: in _public_analysis_race
+    terminal = asyncio.run(scenario())
+               ^^^^^^^^^^^^^^^^^^^^^^^
+/usr/lib/python3.12/asyncio/runners.py:194: in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+/usr/lib/python3.12/asyncio/runners.py:118: in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/usr/lib/python3.12/asyncio/base_events.py:687: in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+lvw/tests/test_cleanup_review07.py:4788: in scenario
+    await runtime.start()
+lvw/backend/app/runtime.py:612: in start
+    await self._stop_owned()
+lvw/backend/app/runtime.py:552: in _stop_owned
+    await self._stop_native(process)
+lvw/backend/app/runtime.py:509: in _stop_native
+    raise AppError("RESOURCE_RELEASE_PENDING", "本轮Windows模型进程退出未确认", status_code=503) from error
+E   app.errors.AppError: 本轮Windows模型进程退出未确认
+=========================== short test summary info ============================
+FAILED lvw/tests/test_cleanup_review07.py::test_10_4_the_production_run_keeps_the_late_healthy_sample_in_the_prepared_evidence
+FAILED lvw/tests/test_cleanup_review07.py::test_10_4_the_production_run_retains_the_reservation_for_its_own_final_fact[drain_unknown]
+FAILED lvw/tests/test_cleanup_review07.py::test_10_4_the_production_run_retains_the_reservation_for_its_own_final_fact[root_missing]
+FAILED lvw/tests/test_cleanup_review07.py::test_10_5_the_public_analysis_never_publishes_a_lease_while_the_runtime_events[identity_drift]
+FAILED lvw/tests/test_cleanup_review07.py::test_10_5_the_public_analysis_never_publishes_a_lease_while_the_runtime_events[managed_generation_replacement]
+FAILED lvw/tests/test_cleanup_review07.py::test_10_5_the_public_analysis_never_publishes_a_lease_while_the_runtime_events[occupied_lease]
+FAILED lvw/tests/test_cleanup_review07.py::test_10_5_the_public_analysis_never_publishes_a_lease_while_the_runtime_events[protocol_error]
+7 failed, 30 passed in 118.53s (0:01:58)

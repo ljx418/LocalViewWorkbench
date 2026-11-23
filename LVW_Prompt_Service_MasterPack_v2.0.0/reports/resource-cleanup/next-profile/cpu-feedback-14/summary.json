@@ -1,0 +1,51 @@
+{
+  "kind": "CPU14_FAILED_PRESERVED_NOT_STAGE_ACCEPTANCE",
+  "candidate": "b5a1a1fe6d817d66fd5ba2a3c1e1acd436de5beb",
+  "counts": {
+    "PASS": 30,
+    "FAIL": 7,
+    "SKIPPED": 0,
+    "NOT_RUN": 0
+  },
+  "controller_exit": 1,
+  "elapsed_seconds": 124.03316908499983,
+  "children": 431,
+  "all_reaped": true,
+  "forced_cleanup": [
+    {
+      "pid": 445880,
+      "returncode": -15,
+      "reaped": true,
+      "forced_cleanup": true
+    },
+    {
+      "pid": 445995,
+      "returncode": -15,
+      "reaped": true,
+      "forced_cleanup": true
+    }
+  ],
+  "recorded_pids_present": [],
+  "failed_nodes": [
+    "lvw/tests/test_cleanup_review07.py::test_10_4_the_production_run_keeps_the_late_healthy_sample_in_the_prepared_evidence",
+    "lvw/tests/test_cleanup_review07.py::test_10_4_the_production_run_retains_the_reservation_for_its_own_final_fact[drain_unknown]",
+    "lvw/tests/test_cleanup_review07.py::test_10_4_the_production_run_retains_the_reservation_for_its_own_final_fact[root_missing]",
+    "lvw/tests/test_cleanup_review07.py::test_10_5_the_public_analysis_never_publishes_a_lease_while_the_runtime_events[identity_drift]",
+    "lvw/tests/test_cleanup_review07.py::test_10_5_the_public_analysis_never_publishes_a_lease_while_the_runtime_events[managed_generation_replacement]",
+    "lvw/tests/test_cleanup_review07.py::test_10_5_the_public_analysis_never_publishes_a_lease_while_the_runtime_events[occupied_lease]",
+    "lvw/tests/test_cleanup_review07.py::test_10_5_the_public_analysis_never_publishes_a_lease_while_the_runtime_events[protocol_error]"
+  ],
+  "reported_diagnoses": [
+    "three fault injections used cleanup listener probes instead of final-run phase",
+    "protocol peers emitted before startup and did not answer stop",
+    "managed replacement cleanup retained pending state",
+    "occupied lease holder out of scope"
+  ],
+  "diagnoses_are_not_verified_fix_claims": true,
+  "gpu_hold_active": true,
+  "actual_gpu_model_browser_actions": 0,
+  "next_candidate_reported": "d831a44ee518b68afb8bfb47d4f4d46c056c06cf",
+  "full387": "NOT_RUN",
+  "independent_major_closed": false,
+  "process_deviation": "Implementer edited fixture source after CPU14 despite frozen candidate instruction. WIP preserved; root reviewed diff and now separately admits only next immutable candidate. No retroactive execution authorization or pass."
+}
