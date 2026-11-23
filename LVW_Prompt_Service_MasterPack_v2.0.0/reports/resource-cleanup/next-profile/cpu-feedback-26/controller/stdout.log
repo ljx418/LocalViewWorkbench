@@ -1,0 +1,39 @@
+FFF........................                                              [100%]
+=================================== FAILURES ===================================
+_ test_09_5_the_public_analysis_never_publishes_a_lease_while_the_generation_changes _
+lvw/tests/test_cleanup_review07.py:5926: in test_09_5_the_public_analysis_never_publishes_a_lease_while_the_generation_changes
+    _assert_no_lease_published(result, "inventory")
+lvw/tests/test_cleanup_review07.py:5824: in _assert_no_lease_published
+    _assert_wait_refusal(result, result["variant"])
+lvw/tests/test_cleanup_review07.py:5843: in _assert_wait_refusal
+    assert len(refusals) == 1, (
+E   AssertionError: 09-5 DEFECT: the real admission guard of the public analysis refused 0 times at the phase post_await and the variant is generation_stopped: [{'phase': 'submit', 'outcome': 'admitted', 'stop_requested': False, 'stop_acknowledged': False, 'reader_state': 'READING', 'errors': [], 'records': ['JOB_STARTED', 'LISTENING', 'ROOT_READY']}, {'phase': 'submit', 'outcome': 'admitted', 'stop_requested': False, 'stop_acknowledged': False, 'reader_state': 'READING', 'errors': [], 'records': ['JOB_STARTED', 'LISTENING', 'ROOT_READY']}, {'phase': 'pre_await', 'outcome': 'admitted', 'stop_requested': False, 'stop_acknowledged': False, 'reader_state': 'READING', 'errors': [], 'records': ['JOB_STARTED', 'LISTENING', 'ROOT_READY']}, {'phase': 'post_await', 'outcome': 'admitted', 'stop_requested': False, 'stop_acknowledged': False, 'reader_state': None, 'errors': [], 'records': []}]
+E   assert 0 == 1
+E    +  where 0 = len([])
+_ test_09_5_the_public_analysis_never_publishes_a_lease_while_the_generation_changes_at_the_snapshot _
+lvw/tests/test_cleanup_review07.py:5939: in test_09_5_the_public_analysis_never_publishes_a_lease_while_the_generation_changes_at_the_snapshot
+    _assert_no_lease_published(result, "snapshot")
+lvw/tests/test_cleanup_review07.py:5824: in _assert_no_lease_published
+    _assert_wait_refusal(result, result["variant"])
+lvw/tests/test_cleanup_review07.py:5843: in _assert_wait_refusal
+    assert len(refusals) == 1, (
+E   AssertionError: 09-5 DEFECT: the real admission guard of the public analysis refused 0 times at the phase post_await and the variant is generation_stopped: [{'phase': 'submit', 'outcome': 'admitted', 'stop_requested': False, 'stop_acknowledged': False, 'reader_state': 'READING', 'errors': [], 'records': ['JOB_STARTED', 'LISTENING', 'ROOT_READY']}, {'phase': 'submit', 'outcome': 'admitted', 'stop_requested': False, 'stop_acknowledged': False, 'reader_state': 'READING', 'errors': [], 'records': ['JOB_STARTED', 'LISTENING', 'ROOT_READY']}, {'phase': 'pre_await', 'outcome': 'admitted', 'stop_requested': False, 'stop_acknowledged': False, 'reader_state': 'READING', 'errors': [], 'records': ['JOB_STARTED', 'LISTENING', 'ROOT_READY']}, {'phase': 'post_await', 'outcome': 'admitted', 'stop_requested': False, 'stop_acknowledged': False, 'reader_state': None, 'errors': [], 'records': []}]
+E   assert 0 == 1
+E    +  where 0 = len([])
+_ test_10_4_a_claim_that_cannot_be_closed_keeps_the_reservation_and_leaks_nothing _
+lvw/tests/test_cleanup_review07.py:6304: in test_10_4_a_claim_that_cannot_be_closed_keeps_the_reservation_and_leaks_nothing
+    assert steps == ["close_failed", "fallback_close", "immediate_observation"], (
+E   AssertionError: 10-4 DEFECT: the facts of the claim that could not be closed are not in the order of the events of the descriptor: [{'step': 'close_failed', 'fd': 14}, {'step': 'fallback_close', 'fd': 14}, {'step': 'immediate_observation', 'fd': 14, 'closed': True, 'errno': 9, 'identity': None, 'claimed_identity': [2096, 4325199]}, {'step': 'close_failed', 'fd': 14}]
+E   assert ['close_faile...close_failed'] == ['close_faile..._observation']
+E     
+E     Left contains one more item: 'close_failed'
+E     Use -v to get more diff
+----------------------------- Captured stdout call -----------------------------
+{"status": "TERMINAL_RECEIPT_WRITE_FAILED", "error": "OSError"}
+------------------------------ Captured log call -------------------------------
+WARNING  asyncio:base_events.py:1982 Executing <Task finished name='Task-59' coro=<_drive_production_run.<locals>.run_the_profile() done, defined at /tmp/lvw-rc07-cpu26-d74f5w0w/source/LVW_Prompt_Service_MasterPack_v2.0.0/lvw/tests/test_cleanup_review07.py:4989> result=1 created at /usr/lib/python3.12/asyncio/runners.py:100> took 0.982 seconds
+=========================== short test summary info ============================
+FAILED lvw/tests/test_cleanup_review07.py::test_09_5_the_public_analysis_never_publishes_a_lease_while_the_generation_changes
+FAILED lvw/tests/test_cleanup_review07.py::test_09_5_the_public_analysis_never_publishes_a_lease_while_the_generation_changes_at_the_snapshot
+FAILED lvw/tests/test_cleanup_review07.py::test_10_4_a_claim_that_cannot_be_closed_keeps_the_reservation_and_leaks_nothing
+3 failed, 24 passed in 21.94s

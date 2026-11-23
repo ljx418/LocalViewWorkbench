@@ -1,0 +1,30 @@
+{
+  "candidate_sha": "7b0d41b3ca9d9c8d90404fc53d0db70a30208c2f",
+  "decision": "CHANGES_REQUIRED_TWO_FIXTURE_CAUSES",
+  "counts": {
+    "PASS": 24,
+    "FAIL": 3,
+    "SKIPPED": 0,
+    "NOT_RUN": 0
+  },
+  "children": 45,
+  "all_reaped": true,
+  "forced": 0,
+  "stderr_bytes": 0,
+  "failures": {
+    "lvw/tests/test_cleanup_review07.py::test_09_5_the_public_analysis_never_publishes_a_lease_while_the_generation_changes": "FAIL",
+    "lvw/tests/test_cleanup_review07.py::test_09_5_the_public_analysis_never_publishes_a_lease_while_the_generation_changes_at_the_snapshot": "FAIL",
+    "lvw/tests/test_cleanup_review07.py::test_10_4_a_claim_that_cannot_be_closed_keeps_the_reservation_and_leaks_nothing": "FAIL"
+  },
+  "causes": [
+    "generation_stopped rejects in provider generation comparison after guard admits reconciled external scope",
+    "claim close injection matches reused FD number and breaks terminal receipt close"
+  ],
+  "archive_paths": [
+    "reports/resource-cleanup/next-profile/cpu-feedback-26/archived-fixture-runs/test_10_4_a_claim_that_cannot_0"
+  ],
+  "message_id": "msg_89208d597803",
+  "next_execution_scope": "3 affected nodes after source review; no full418",
+  "stage_pass": false,
+  "gpu_hold": true
+}
