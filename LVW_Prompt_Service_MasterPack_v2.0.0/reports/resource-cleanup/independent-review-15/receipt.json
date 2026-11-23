@@ -1,0 +1,381 @@
+{
+  "kind": "RC_FINAL_INDEPENDENT_REVIEW_15",
+  "candidate_sha": "ca4f1a517f8a1ec8220f3976cdeaa7a74ea09bd1",
+  "workpack": "WP-R1-U3",
+  "stage": "R1",
+  "scope": "OFFLINE_SOURCE_AND_EXACT_CPU29_EARLY_HTTP_4",
+  "verdict": "VERIFIED_EARLY_HTTP_09_5",
+  "dispatch": {
+    "dispatch": "ctx_8ac6ff7b25c0",
+    "task": "task_2110bb3b8e46",
+    "terminal": "term_54c3871c-cba7-464b-9253-93788a31ab78",
+    "candidate_sha": "ca4f1a517f8a1ec8220f3976cdeaa7a74ea09bd1",
+    "state": "DISPATCHED_NOT_REVIEWED",
+    "scope": "combined remaining earlyHTTP source and4 actual nodes",
+    "capacity_before": {
+      "root": 1,
+      "implementation": 1,
+      "review": 0,
+      "unknown": 0
+    },
+    "capacity_after_expected": 3,
+    "gpu_allowed": false
+  },
+  "source_pack": "/tmp/lvw-rc07-cpu29-5q2fc5fi/source/LVW_Prompt_Service_MasterPack_v2.0.0",
+  "private_git_dir": "/tmp/lvw-rc07-cpu29-5q2fc5fi/source/.git",
+  "candidate_verification": {
+    "verified_at": "2026-11-23T15:15:02.248572+00:00",
+    "expires_at": "2026-11-23T15:58:04.033810+00:00",
+    "candidate_sha": "ca4f1a517f8a1ec8220f3976cdeaa7a74ea09bd1",
+    "git_blob_and_ack_files": 989,
+    "git_tree_total_pack_entries": 14925,
+    "supplemental": {
+      "lvw/tests/test_root_protocol_admission.py": "6bafc8fd035349ea67e0f62adf70c40907930f6966dd82baa6d1a509f54130b1"
+    },
+    "pack_file_set_matches": true,
+    "manifest_changes": [
+      "lvw/tests/test_cleanup_review07.py",
+      "reports/resource-cleanup/next-profile/baseline-reproduction.md",
+      "reports/resource-cleanup/next-profile/source-receipt.json"
+    ],
+    "unchanged_runner_tools_peer_and_gate": true,
+    "seal": {
+      "candidate_sha": "ca4f1a517f8a1ec8220f3976cdeaa7a74ea09bd1",
+      "request_sha256": "6160deb8e693a0a05dcd57181e084405bfc7c180240c4c0326d393442fb411c6",
+      "ack_sha256": "0267b2992c8078b1f9e55d41393c1bd6662bfaabf64cc01c048a466f7ae568cc",
+      "controller_sha256": "e3b18a954084c5c89ff1cf7f35e719d4669c8e6df21e652b4d6d54014ff48ba1",
+      "state": "SEALED_NOT_RUN",
+      "selected_nodes": 4
+    },
+    "runner_sha256": "213398cee835b12cbb52fd5878790752eb87d4f5207f395b12cbb58f5d819500",
+    "tool_hashes": {
+      "/usr/bin/python3": "e50d468e8b0adfb05733f5b87b3cff34829c4a8c1aea50c865aa8bdfe4bb150f",
+      "/usr/bin/git": "eb54b535467e0975c1284d4c4d08eea779aeb248a5d34b02e2ee171382e22201"
+    },
+    "gpu_policy_sha256": "d54955d308b6fe886ebb1023e4a67b41ed1cd453d60b495cf7aca874bbf18065",
+    "ack_expires_in_seconds": 2581.785238
+  },
+  "source_impact": {
+    "snapshots_after_run_hash_match": true,
+    "all_test_functions_ast_identical_to_review14": true,
+    "driver_call_sites": [
+      "test_09_5_the_public_analysis_never_publishes_a_lease_while_the_generation_changes",
+      "test_09_5_the_public_analysis_never_publishes_a_lease_while_the_generation_changes_at_the_snapshot",
+      "test_10_5_the_public_analysis_never_publishes_a_lease_while_the_runtime_events",
+      "test_10_6_the_public_analysis_never_publishes_a_lease_at_the_snapshot_wait_point",
+      "test_10_6_the_public_analysis_never_publishes_a_lease_for_a_typed_identity",
+      "test_10_6_the_public_analysis_never_publishes_a_lease_at_the_inventory_wait_point"
+    ],
+    "test_10_5_parameters": [
+      "identity_drift",
+      "stop_intent",
+      "reader_eof",
+      "reader_cancel",
+      "reader_error",
+      "protocol_error",
+      "occupied_lease",
+      "managed_generation_replacement"
+    ],
+    "test_10_5_postawait": [
+      "stop_intent",
+      "managed_generation_replacement",
+      "identity_drift",
+      "protocol_error"
+    ],
+    "actual_early": [
+      "reader_eof",
+      "reader_cancel",
+      "reader_error",
+      "occupied_lease"
+    ],
+    "early_table_rows": [
+      [
+        "peer",
+        "reader_eof",
+        false
+      ],
+      [
+        "peer",
+        "reader_cancel",
+        false
+      ],
+      [
+        "peer",
+        "reader_error",
+        false
+      ],
+      [
+        "peer",
+        "occupied_lease",
+        false
+      ],
+      [
+        "peer",
+        "float_identity",
+        false
+      ],
+      [
+        "peer",
+        "bool_identity",
+        false
+      ]
+    ],
+    "review14_other_selected_nodes": 22,
+    "recorded_pids_absent": true
+  },
+  "command": [
+    "/usr/bin/python3",
+    "-B",
+    "/mnt/c/workspace/videoworkline/localviewworkbench/LVW_Prompt_Service_MasterPack_v2.0.0/reports/workflow-rebaseline-2026-11-15/opt-b-14-trusted-stop-cancel/bounded_exec.py",
+    "/mnt/c/workspace/videoworkline/localviewworkbench/LVW_Prompt_Service_MasterPack_v2.0.0/reports/resource-cleanup/next-profile/cpu-feedback-29/request.json"
+  ],
+  "invocations": 1,
+  "outer_command_returncode": 0,
+  "controller": {
+    "kind": "OWNED_SINGLE_CHILD_CONTROL_RECEIPT",
+    "argv": [
+      "/usr/bin/python3",
+      "-B",
+      "/mnt/c/workspace/videoworkline/localviewworkbench/LVW_Prompt_Service_MasterPack_v2.0.0/reports/resource-cleanup/next-profile/cpu-admission-01.py",
+      "/mnt/c/workspace/videoworkline/localviewworkbench/LVW_Prompt_Service_MasterPack_v2.0.0/reports/resource-cleanup/next-profile/cpu-feedback-29/root-ack.json"
+    ],
+    "cwd": "/tmp/lvw-rc07-cpu29-5q2fc5fi/source/LVW_Prompt_Service_MasterPack_v2.0.0",
+    "environment": {
+      "PATH": "/usr/bin:/bin:/usr/lib/wsl/lib:/mnt/c/Windows/System32/WindowsPowerShell/v1.0",
+      "HOME": "/home/administrator",
+      "LANG": "C.UTF-8",
+      "PYTHONDONTWRITEBYTECODE": "1",
+      "PYTEST_DISABLE_PLUGIN_AUTOLOAD": "1",
+      "PYTHONPATH": "/tmp/lvw-rc07-cpu29-5q2fc5fi/source/LVW_Prompt_Service_MasterPack_v2.0.0:/tmp/lvw-rc07-cpu29-5q2fc5fi/source/LVW_Prompt_Service_MasterPack_v2.0.0/lvw/backend",
+      "LVW_DATA_ROOT": "/tmp/lvw-rc07-cpu29-5q2fc5fi/data",
+      "TMPDIR": "/tmp/lvw-rc07-cpu29-5q2fc5fi",
+      "OPENBLAS_NUM_THREADS": "1",
+      "GIT_CONFIG_GLOBAL": "/dev/null",
+      "GIT_CONFIG_NOSYSTEM": "1",
+      "GIT_NO_LAZY_FETCH": "1",
+      "GIT_TERMINAL_PROMPT": "0",
+      "OMP_NUM_THREADS": "1",
+      "MKL_NUM_THREADS": "1",
+      "PYTHONASYNCIODEBUG": "1",
+      "PYTHONWARNINGS": "always::ResourceWarning",
+      "PYTHONTRACEMALLOC": "1"
+    },
+    "signals": [],
+    "pid": 686347,
+    "birth": "4352639",
+    "session": 686347,
+    "process_group": 686347,
+    "timed_out": false,
+    "reaped": true,
+    "returncode": 0,
+    "status": "EXITED_ZERO",
+    "errors": [],
+    "cancel_signals": [],
+    "descendant_tree_claim": false,
+    "parent_crash_claim": false,
+    "product_or_checkpoint_pass": false,
+    "elapsed_seconds": 6.071044805001293,
+    "deadline_seconds": 120,
+    "cleanup_grace_seconds": 1.5,
+    "limitations": "Single owned child only; no descendants, adversarial/native or parent-crash guarantee. OS scheduling/process-start latency is not a hard real-time guarantee. Unknown reap fails."
+  },
+  "fixtures": {
+    "kind": "SEALED_CPU_FIXTURE_CHILD_ACCOUNTING",
+    "candidate_sha": "ca4f1a517f8a1ec8220f3976cdeaa7a74ea09bd1",
+    "pytest_returncode": 0,
+    "collected_nodes": [
+      "lvw/tests/test_cleanup_review07.py::test_10_5_the_public_analysis_never_publishes_a_lease_while_the_runtime_events[occupied_lease]",
+      "lvw/tests/test_cleanup_review07.py::test_10_5_the_public_analysis_never_publishes_a_lease_while_the_runtime_events[reader_cancel]",
+      "lvw/tests/test_cleanup_review07.py::test_10_5_the_public_analysis_never_publishes_a_lease_while_the_runtime_events[reader_eof]",
+      "lvw/tests/test_cleanup_review07.py::test_10_5_the_public_analysis_never_publishes_a_lease_while_the_runtime_events[reader_error]"
+    ],
+    "outcomes": {
+      "lvw/tests/test_cleanup_review07.py::test_10_5_the_public_analysis_never_publishes_a_lease_while_the_runtime_events[occupied_lease]": "PASS",
+      "lvw/tests/test_cleanup_review07.py::test_10_5_the_public_analysis_never_publishes_a_lease_while_the_runtime_events[reader_cancel]": "PASS",
+      "lvw/tests/test_cleanup_review07.py::test_10_5_the_public_analysis_never_publishes_a_lease_while_the_runtime_events[reader_eof]": "PASS",
+      "lvw/tests/test_cleanup_review07.py::test_10_5_the_public_analysis_never_publishes_a_lease_while_the_runtime_events[reader_error]": "PASS"
+    },
+    "counts": {
+      "PASS": 4,
+      "FAIL": 0,
+      "SKIPPED": 0,
+      "NOT_RUN": 0
+    },
+    "children": [
+      {
+        "pid": 686361,
+        "returncode": 0,
+        "reaped": true,
+        "forced_cleanup": false
+      },
+      {
+        "pid": 686362,
+        "returncode": 0,
+        "reaped": true,
+        "forced_cleanup": false
+      },
+      {
+        "pid": 686363,
+        "returncode": -9,
+        "reaped": true,
+        "forced_cleanup": false
+      },
+      {
+        "pid": 686371,
+        "returncode": 0,
+        "reaped": true,
+        "forced_cleanup": false
+      }
+    ],
+    "model_actions": 0,
+    "native_model_starts": 0,
+    "network_allowed": false,
+    "os_sandbox_claim": false
+  },
+  "fixture_reaped_count": 4,
+  "fixture_forced_cleanup_count": 0,
+  "fixture_exit_note": "Three exit 0 and one exit -9, all reaped. The fixture has an original-peer kill/wait path. The receipt does not identify the sender of the signal.",
+  "live_recorded_pids_after_exit": 0,
+  "raw_artifacts": {
+    "seal.json": {
+      "path": "/mnt/c/workspace/videoworkline/localviewworkbench/LVW_Prompt_Service_MasterPack_v2.0.0/reports/resource-cleanup/next-profile/cpu-feedback-29/seal.json",
+      "sha256": "781d0761e4c3e66dad82647abbc9dcba083842ac20c2290fcead0519806fb669",
+      "bytes": 381
+    },
+    "request.json": {
+      "path": "/mnt/c/workspace/videoworkline/localviewworkbench/LVW_Prompt_Service_MasterPack_v2.0.0/reports/resource-cleanup/next-profile/cpu-feedback-29/request.json",
+      "sha256": "6160deb8e693a0a05dcd57181e084405bfc7c180240c4c0326d393442fb411c6",
+      "bytes": 1602
+    },
+    "root-ack.json": {
+      "path": "/mnt/c/workspace/videoworkline/localviewworkbench/LVW_Prompt_Service_MasterPack_v2.0.0/reports/resource-cleanup/next-profile/cpu-feedback-29/root-ack.json",
+      "sha256": "0267b2992c8078b1f9e55d41393c1bd6662bfaabf64cc01c048a466f7ae568cc",
+      "bytes": 140868
+    },
+    "preflight.json": {
+      "path": "/mnt/c/workspace/videoworkline/localviewworkbench/LVW_Prompt_Service_MasterPack_v2.0.0/reports/resource-cleanup/next-profile/cpu-feedback-29/preflight.json",
+      "sha256": "4430f227a12bf481be1cbb7cb2ddfbd53a1a5669c5721d7a4fb2e2994fff549c",
+      "bytes": 302
+    },
+    "fixture-children.json": {
+      "path": "/mnt/c/workspace/videoworkline/localviewworkbench/LVW_Prompt_Service_MasterPack_v2.0.0/reports/resource-cleanup/next-profile/cpu-feedback-29/fixture-children.json",
+      "sha256": "4d4ba2ce6b97ac64bae4fb23a6926c906bfb8b1ef3bdcbd5b4034f4f0da2a681",
+      "bytes": 1958
+    },
+    "controller/receipt.json": {
+      "path": "/mnt/c/workspace/videoworkline/localviewworkbench/LVW_Prompt_Service_MasterPack_v2.0.0/reports/resource-cleanup/next-profile/cpu-feedback-29/controller/receipt.json",
+      "sha256": "9b580d104b9eec71295c076ec4f3da19226772e38d464e39ab250009790881f0",
+      "bytes": 1998
+    },
+    "controller/child.json": {
+      "path": "/mnt/c/workspace/videoworkline/localviewworkbench/LVW_Prompt_Service_MasterPack_v2.0.0/reports/resource-cleanup/next-profile/cpu-feedback-29/controller/child.json",
+      "sha256": "68b21d40c1beaa82ec310ed746a4ce4297f1d6a9904489d32f67fd53a90fc5b7",
+      "bytes": 90
+    },
+    "controller/intent.json": {
+      "path": "/mnt/c/workspace/videoworkline/localviewworkbench/LVW_Prompt_Service_MasterPack_v2.0.0/reports/resource-cleanup/next-profile/cpu-feedback-29/controller/intent.json",
+      "sha256": "6160deb8e693a0a05dcd57181e084405bfc7c180240c4c0326d393442fb411c6",
+      "bytes": 1602
+    },
+    "controller/stdout.log": {
+      "path": "/mnt/c/workspace/videoworkline/localviewworkbench/LVW_Prompt_Service_MasterPack_v2.0.0/reports/resource-cleanup/next-profile/cpu-feedback-29/controller/stdout.log",
+      "sha256": "5540db0103fa377912a32822f459b39c666f081d887a9d25627d84c1e2b3986e",
+      "bytes": 98
+    },
+    "controller/stderr.log": {
+      "path": "/mnt/c/workspace/videoworkline/localviewworkbench/LVW_Prompt_Service_MasterPack_v2.0.0/reports/resource-cleanup/next-profile/cpu-feedback-29/controller/stderr.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    }
+  },
+  "stdout": "....                                                                     [100%]\n4 passed in 5.32s\n",
+  "stderr": "",
+  "stderr_bytes": 0,
+  "scope_accounting": {
+    "selected_actual_early": 4,
+    "declared_early_table_rows": 6,
+    "typed_early_rows_executed": 0,
+    "post_await_nodes_repeated": 0,
+    "fixture_result_observation_before_aftercare": true,
+    "mutation_execution": false,
+    "full_suite_on_current_candidate": false,
+    "denominators": {
+      "review07": 183,
+      "affected_composition": 418,
+      "formal_component": 189,
+      "formal_v1": 29
+    }
+  },
+  "execution_boundary": {
+    "wall_seconds": 120,
+    "model_actions": 0,
+    "native_starts": 0,
+    "gpu_probes": 0,
+    "browser_actions": 0,
+    "live_service_starts": 0,
+    "network_actions": 0,
+    "downloads": 0,
+    "original_ledger": "unused by CPU29, private fixture SQLite only"
+  },
+  "workspace_preservation": {
+    "canonical_reference": "/mnt/c/workspace/videoworkline/localviewworkbench/LVW_Prompt_Service_MasterPack_v2.0.0/reports/resource-cleanup/independent-review-15/workspace-preservation.json",
+    "values": {
+      "tracked_status": " M LVW_Prompt_Service_MasterPack_v2.0.0/tools/test_v0_s3_integration.py\nMM LVW_Prompt_Service_MasterPack_v2.0.0/tools/test_v0_s3_supervisor.py\n M LVW_Prompt_Service_MasterPack_v2.0.0/tools/v0_s3_coordinator.py\n M LVW_Prompt_Service_MasterPack_v2.0.0/tools/v0_s3_quality_worker.py\nMM LVW_Prompt_Service_MasterPack_v2.0.0/tools/v0_s3_supervisor.py\n",
+      "unstaged_diff_sha256": "9e4b0dbe6437fd55d6c074fa3f0f8a9e1753684b604d37ea91d1b034441ffc26",
+      "staged_diff_sha256": "daf5a434a41c7251ce19a90c44c6fffa34f9b269ff3869844df5cd3cd95b5a2a"
+    },
+    "matches": true
+  },
+  "retained_prior_runs": [
+    {
+      "run": "CPU25",
+      "candidate_sha": "9873e5f761b65dfe5d87f03af9569bc2d8863485",
+      "passed": 418
+    },
+    {
+      "run": "Review12",
+      "candidate_sha": "9873e5f761b65dfe5d87f03af9569bc2d8863485",
+      "passed": 127
+    },
+    {
+      "run": "Review13",
+      "candidate_sha": "1eabee71c4a6aef378bba624eabe78b0c092342a",
+      "passed": 42
+    },
+    {
+      "run": "Review14 / CPU28",
+      "candidate_sha": "681b621196d88a075f640eba2f459bfc04e8305c",
+      "passed": 26,
+      "actual_early": 4,
+      "post_await": 22
+    }
+  ],
+  "retained_offline_closures": [
+    "09-1",
+    "09-2",
+    "09-3",
+    "09-4",
+    "11-1",
+    "09-5 exact internal owner decisions",
+    "09-5 post-await public job terminal mapping",
+    "claim fallback",
+    "31 previously omitted cases",
+    "fixture peer custody"
+  ],
+  "coordinate": {
+    "stage_id": "R1",
+    "workpack_id": "WP-R1-U3",
+    "gate": "GATE1_R1_PERSISTENCE_SOURCE_IMPLEMENTATION",
+    "state": "BLOCKED"
+  },
+  "real_checks": {
+    "windows_native_ntfs": "NOT_RUN",
+    "loaded_model": "NOT_RUN",
+    "public_image_with_real_model": "NOT_RUN",
+    "browser_ui": "NOT_RUN",
+    "human_signoff": "NOT_RUN"
+  },
+  "gpu_hold_active": true,
+  "stage_pass": false,
+  "merge_release_signoff_authority": false
+}
