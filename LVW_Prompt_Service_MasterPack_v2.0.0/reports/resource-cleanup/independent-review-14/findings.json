@@ -1,0 +1,55 @@
+{
+  "candidate_sha": "681b621196d88a075f640eba2f459bfc04e8305c",
+  "scope": "OFFLINE_SOURCE_AND_EXACT_CPU28_PUBLIC_TERMINAL26",
+  "verdict": "CHANGES_REQUIRED",
+  "counts": {
+    "Fatal": 0,
+    "Major": 1,
+    "Minor": 0
+  },
+  "stage_pass": false,
+  "findings": [
+    {
+      "id": "09-5",
+      "severity": "Major",
+      "disposition": "OPEN_EARLY_HTTP_ENVELOPE_ONLY",
+      "trigger": "Set the earlier lease in the existing peer occupied_lease node before POST /api/v1/jobs/analyze.",
+      "expected": "HTTP 409 with error.code RESOURCE_RELEASE_PENDING and error.details equal to an empty object, with no job in the response. The other early cases carry their exact owner-supplied reason object.",
+      "actual": "Production sends the expected envelope. The test reduces missing, null and empty details to the same value before checking only reason. It also assigns job_id None locally after discarding the top-level envelope, so it cannot reject a job ID alongside the error.",
+      "impact": "An HTTP mapper regression omitting details for empty owner details, or returning null, would pass the existing node despite violating the frozen early refusal and public Error schema. The exact guard decision and retained lease assertions do not cover that mapper.",
+      "evidence": "Static source trace of the existing early case, corroborated by execution of the exact current node with unmodified production. CPU28 did not capture HTTP bodies separately or execute a mutation.",
+      "executed_node": "lvw/tests/test_cleanup_review07.py::test_10_5_the_public_analysis_never_publishes_a_lease_while_the_runtime_events[occupied_lease]",
+      "source": [
+        "lvw/backend/app/service.py:33-50",
+        "lvw/backend/app/errors.py:4-12",
+        "lvw/backend/app/main.py:71-76",
+        "lvw/backend/app/main.py:153-165",
+        "contracts/openapi.json:7425-7448",
+        "lvw/tests/test_cleanup_review07.py:5361-5364",
+        "lvw/tests/test_cleanup_review07.py:5739-5757",
+        "lvw/tests/test_cleanup_review07.py:5915-5924",
+        "lvw/tests/test_cleanup_review07.py:6046-6068"
+      ],
+      "closed_subtriggers": [
+        "20 queried jobs require failed / RESOURCE_RELEASE_PENDING and the actual service resource state. Both occupied wait cases require unknown and retain the identical earlier lease.",
+        "The six early HTTP cases assert 409 and RESOURCE_RELEASE_PENDING. Five nonempty native refusal reasons are asserted exactly. A success data envelope or a generic failed job cannot satisfy these cases.",
+        "Review13 exact decisions, claim fallback and 31 prior omissions remain closed offline."
+      ]
+    }
+  ],
+  "retained_offline_closures": [
+    "09-1",
+    "09-2",
+    "09-3",
+    "09-4",
+    "11-1"
+  ],
+  "real_checks": {
+    "windows_native_ntfs": "NOT_RUN",
+    "loaded_model": "NOT_RUN",
+    "public_image_with_real_model": "NOT_RUN",
+    "browser_ui": "NOT_RUN",
+    "human_signoff": "NOT_RUN"
+  },
+  "gpu_hold_active": true
+}

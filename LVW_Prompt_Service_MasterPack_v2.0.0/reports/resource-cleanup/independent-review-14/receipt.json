@@ -1,0 +1,472 @@
+{
+  "kind": "RC_FINAL_INDEPENDENT_REVIEW_14",
+  "candidate_sha": "681b621196d88a075f640eba2f459bfc04e8305c",
+  "workpack": "WP-R1-U3",
+  "stage": "R1",
+  "scope": "OFFLINE_SOURCE_AND_EXACT_CPU28_PUBLIC_TERMINAL26",
+  "verdict": "CHANGES_REQUIRED",
+  "dispatch": {
+    "dispatch": "ctx_82080a138a9b",
+    "task": "task_b3dccb3980e5",
+    "terminal": "term_b7a38d99-27f5-472b-aba6-c5e9b4fa6e58",
+    "candidate_sha": "681b621196d88a075f640eba2f459bfc04e8305c",
+    "state": "DISPATCHED_NOT_REVIEWED",
+    "scope": "combined source review and26 affected node execution; no implementer duplicate",
+    "gpu_allowed": false,
+    "capacity_before": {
+      "root": 1,
+      "implementation": 1,
+      "review": 0,
+      "unknown": 0
+    },
+    "capacity_after_expected": 3
+  },
+  "source_pack": "/tmp/lvw-rc07-cpu28-drtw8154/source/LVW_Prompt_Service_MasterPack_v2.0.0",
+  "candidate_verification": {
+    "git_sha": "681b621196d88a075f640eba2f459bfc04e8305c",
+    "candidate_files_sha256_and_git_blobs_verified": 989,
+    "supplemental_files_verified": 1,
+    "exact_private_file_set_verified": true,
+    "delta_from_review13": [
+      "M\tLVW_Prompt_Service_MasterPack_v2.0.0/lvw/tests/test_cleanup_review07.py",
+      "M\tLVW_Prompt_Service_MasterPack_v2.0.0/reports/resource-cleanup/next-profile/baseline-reproduction.md",
+      "M\tLVW_Prompt_Service_MasterPack_v2.0.0/reports/resource-cleanup/next-profile/source-receipt.json"
+    ]
+  },
+  "admission": {
+    "seal": {
+      "candidate_sha": "681b621196d88a075f640eba2f459bfc04e8305c",
+      "request_sha256": "f3720a9b4e15da33118595b68904094d6e0d8af6e8895525bd840f367374f955",
+      "ack_sha256": "5e54b3f03e4b22f553e53c4c7364166250961dbc7b95ba6d8d7b23618b3904fc",
+      "controller_sha256": "e3b18a954084c5c89ff1cf7f35e719d4669c8e6df21e652b4d6d54014ff48ba1",
+      "state": "SEALED_NOT_RUN",
+      "selected_nodes": 26
+    },
+    "root_ack_kind": "ROOT_ACK_REVIEW14_PUBLIC_TERMINAL26",
+    "ack_scope": "one independent26-node public-terminal impact run; no duplicate implementation run",
+    "expires_at": "2026-11-23T15:46:06.341971+00:00",
+    "checked_before_import": true,
+    "runner_sha256": "213398cee835b12cbb52fd5878790752eb87d4f5207f395b12cbb58f5d819500",
+    "pinned_tools": {
+      "/usr/bin/python3": "e50d468e8b0adfb05733f5b87b3cff34829c4a8c1aea50c865aa8bdfe4bb150f",
+      "/usr/bin/git": "eb54b535467e0975c1284d4c4d08eea779aeb248a5d34b02e2ee171382e22201"
+    },
+    "resource_policy": {
+      "path": "/mnt/c/workspace/videoworkline/localviewworkbench/LVW_Prompt_Service_MasterPack_v2.0.0/reports/resource-cleanup/resource-policy-gpu-hold-2026-11-23.json",
+      "sha256": "d54955d308b6fe886ebb1023e4a67b41ed1cd453d60b495cf7aca874bbf18065",
+      "gpu_allowed": false,
+      "gpu_resume_requires_explicit_user_notice": true
+    },
+    "invocations": 1,
+    "wall_seconds": 290,
+    "threads": 1
+  },
+  "command": [
+    "/usr/bin/python3",
+    "-B",
+    "/mnt/c/workspace/videoworkline/localviewworkbench/LVW_Prompt_Service_MasterPack_v2.0.0/reports/workflow-rebaseline-2026-11-15/opt-b-14-trusted-stop-cancel/bounded_exec.py",
+    "/mnt/c/workspace/videoworkline/localviewworkbench/LVW_Prompt_Service_MasterPack_v2.0.0/reports/resource-cleanup/next-profile/cpu-feedback-28/request.json"
+  ],
+  "outer_command_returncode": 0,
+  "controller": {
+    "kind": "OWNED_SINGLE_CHILD_CONTROL_RECEIPT",
+    "argv": [
+      "/usr/bin/python3",
+      "-B",
+      "/mnt/c/workspace/videoworkline/localviewworkbench/LVW_Prompt_Service_MasterPack_v2.0.0/reports/resource-cleanup/next-profile/cpu-admission-01.py",
+      "/mnt/c/workspace/videoworkline/localviewworkbench/LVW_Prompt_Service_MasterPack_v2.0.0/reports/resource-cleanup/next-profile/cpu-feedback-28/root-ack.json"
+    ],
+    "cwd": "/tmp/lvw-rc07-cpu28-drtw8154/source/LVW_Prompt_Service_MasterPack_v2.0.0",
+    "environment": {
+      "PATH": "/usr/bin:/bin:/usr/lib/wsl/lib:/mnt/c/Windows/System32/WindowsPowerShell/v1.0",
+      "HOME": "/home/administrator",
+      "LANG": "C.UTF-8",
+      "PYTHONDONTWRITEBYTECODE": "1",
+      "PYTEST_DISABLE_PLUGIN_AUTOLOAD": "1",
+      "PYTHONPATH": "/tmp/lvw-rc07-cpu28-drtw8154/source/LVW_Prompt_Service_MasterPack_v2.0.0:/tmp/lvw-rc07-cpu28-drtw8154/source/LVW_Prompt_Service_MasterPack_v2.0.0/lvw/backend",
+      "LVW_DATA_ROOT": "/tmp/lvw-rc07-cpu28-drtw8154/data",
+      "TMPDIR": "/tmp/lvw-rc07-cpu28-drtw8154",
+      "OPENBLAS_NUM_THREADS": "1",
+      "GIT_CONFIG_GLOBAL": "/dev/null",
+      "GIT_CONFIG_NOSYSTEM": "1",
+      "GIT_NO_LAZY_FETCH": "1",
+      "GIT_TERMINAL_PROMPT": "0",
+      "OMP_NUM_THREADS": "1",
+      "MKL_NUM_THREADS": "1",
+      "PYTHONASYNCIODEBUG": "1",
+      "PYTHONWARNINGS": "always::ResourceWarning",
+      "PYTHONTRACEMALLOC": "1"
+    },
+    "signals": [],
+    "pid": 669009,
+    "birth": "4277023",
+    "session": 669009,
+    "process_group": 669009,
+    "timed_out": false,
+    "reaped": true,
+    "returncode": 0,
+    "status": "EXITED_ZERO",
+    "errors": [],
+    "cancel_signals": [],
+    "descendant_tree_claim": false,
+    "parent_crash_claim": false,
+    "product_or_checkpoint_pass": false,
+    "elapsed_seconds": 16.22303893299977,
+    "deadline_seconds": 290,
+    "cleanup_grace_seconds": 1.5,
+    "limitations": "Single owned child only; no descendants, adversarial/native or parent-crash guarantee. OS scheduling/process-start latency is not a hard real-time guarantee. Unknown reap fails."
+  },
+  "fixtures": {
+    "kind": "SEALED_CPU_FIXTURE_CHILD_ACCOUNTING",
+    "candidate_sha": "681b621196d88a075f640eba2f459bfc04e8305c",
+    "pytest_returncode": 0,
+    "collected_nodes": [
+      "lvw/tests/test_cleanup_review07.py::test_09_5_the_public_analysis_never_publishes_a_lease_while_the_generation_changes",
+      "lvw/tests/test_cleanup_review07.py::test_09_5_the_public_analysis_never_publishes_a_lease_while_the_generation_changes_at_the_snapshot",
+      "lvw/tests/test_cleanup_review07.py::test_10_5_the_public_analysis_never_publishes_a_lease_while_the_runtime_events[identity_drift]",
+      "lvw/tests/test_cleanup_review07.py::test_10_5_the_public_analysis_never_publishes_a_lease_while_the_runtime_events[managed_generation_replacement]",
+      "lvw/tests/test_cleanup_review07.py::test_10_5_the_public_analysis_never_publishes_a_lease_while_the_runtime_events[occupied_lease]",
+      "lvw/tests/test_cleanup_review07.py::test_10_5_the_public_analysis_never_publishes_a_lease_while_the_runtime_events[protocol_error]",
+      "lvw/tests/test_cleanup_review07.py::test_10_5_the_public_analysis_never_publishes_a_lease_while_the_runtime_events[reader_cancel]",
+      "lvw/tests/test_cleanup_review07.py::test_10_5_the_public_analysis_never_publishes_a_lease_while_the_runtime_events[reader_eof]",
+      "lvw/tests/test_cleanup_review07.py::test_10_5_the_public_analysis_never_publishes_a_lease_while_the_runtime_events[reader_error]",
+      "lvw/tests/test_cleanup_review07.py::test_10_5_the_public_analysis_never_publishes_a_lease_while_the_runtime_events[stop_intent]",
+      "lvw/tests/test_cleanup_review07.py::test_10_6_the_public_analysis_never_publishes_a_lease_at_the_inventory_wait_point[occupied_lease]",
+      "lvw/tests/test_cleanup_review07.py::test_10_6_the_public_analysis_never_publishes_a_lease_at_the_inventory_wait_point[reader_cancel]",
+      "lvw/tests/test_cleanup_review07.py::test_10_6_the_public_analysis_never_publishes_a_lease_at_the_inventory_wait_point[reader_eof]",
+      "lvw/tests/test_cleanup_review07.py::test_10_6_the_public_analysis_never_publishes_a_lease_at_the_inventory_wait_point[reader_error]",
+      "lvw/tests/test_cleanup_review07.py::test_10_6_the_public_analysis_never_publishes_a_lease_at_the_snapshot_wait_point[bool_identity]",
+      "lvw/tests/test_cleanup_review07.py::test_10_6_the_public_analysis_never_publishes_a_lease_at_the_snapshot_wait_point[float_identity]",
+      "lvw/tests/test_cleanup_review07.py::test_10_6_the_public_analysis_never_publishes_a_lease_at_the_snapshot_wait_point[identity_drift]",
+      "lvw/tests/test_cleanup_review07.py::test_10_6_the_public_analysis_never_publishes_a_lease_at_the_snapshot_wait_point[managed_generation_replacement]",
+      "lvw/tests/test_cleanup_review07.py::test_10_6_the_public_analysis_never_publishes_a_lease_at_the_snapshot_wait_point[occupied_lease]",
+      "lvw/tests/test_cleanup_review07.py::test_10_6_the_public_analysis_never_publishes_a_lease_at_the_snapshot_wait_point[protocol_error]",
+      "lvw/tests/test_cleanup_review07.py::test_10_6_the_public_analysis_never_publishes_a_lease_at_the_snapshot_wait_point[reader_cancel]",
+      "lvw/tests/test_cleanup_review07.py::test_10_6_the_public_analysis_never_publishes_a_lease_at_the_snapshot_wait_point[reader_eof]",
+      "lvw/tests/test_cleanup_review07.py::test_10_6_the_public_analysis_never_publishes_a_lease_at_the_snapshot_wait_point[reader_error]",
+      "lvw/tests/test_cleanup_review07.py::test_10_6_the_public_analysis_never_publishes_a_lease_at_the_snapshot_wait_point[stop_intent]",
+      "lvw/tests/test_cleanup_review07.py::test_10_6_the_public_analysis_never_publishes_a_lease_for_a_typed_identity[bool_identity]",
+      "lvw/tests/test_cleanup_review07.py::test_10_6_the_public_analysis_never_publishes_a_lease_for_a_typed_identity[float_identity]"
+    ],
+    "outcomes": {
+      "lvw/tests/test_cleanup_review07.py::test_09_5_the_public_analysis_never_publishes_a_lease_while_the_generation_changes": "PASS",
+      "lvw/tests/test_cleanup_review07.py::test_09_5_the_public_analysis_never_publishes_a_lease_while_the_generation_changes_at_the_snapshot": "PASS",
+      "lvw/tests/test_cleanup_review07.py::test_10_5_the_public_analysis_never_publishes_a_lease_while_the_runtime_events[identity_drift]": "PASS",
+      "lvw/tests/test_cleanup_review07.py::test_10_5_the_public_analysis_never_publishes_a_lease_while_the_runtime_events[managed_generation_replacement]": "PASS",
+      "lvw/tests/test_cleanup_review07.py::test_10_5_the_public_analysis_never_publishes_a_lease_while_the_runtime_events[occupied_lease]": "PASS",
+      "lvw/tests/test_cleanup_review07.py::test_10_5_the_public_analysis_never_publishes_a_lease_while_the_runtime_events[protocol_error]": "PASS",
+      "lvw/tests/test_cleanup_review07.py::test_10_5_the_public_analysis_never_publishes_a_lease_while_the_runtime_events[reader_cancel]": "PASS",
+      "lvw/tests/test_cleanup_review07.py::test_10_5_the_public_analysis_never_publishes_a_lease_while_the_runtime_events[reader_eof]": "PASS",
+      "lvw/tests/test_cleanup_review07.py::test_10_5_the_public_analysis_never_publishes_a_lease_while_the_runtime_events[reader_error]": "PASS",
+      "lvw/tests/test_cleanup_review07.py::test_10_5_the_public_analysis_never_publishes_a_lease_while_the_runtime_events[stop_intent]": "PASS",
+      "lvw/tests/test_cleanup_review07.py::test_10_6_the_public_analysis_never_publishes_a_lease_at_the_inventory_wait_point[occupied_lease]": "PASS",
+      "lvw/tests/test_cleanup_review07.py::test_10_6_the_public_analysis_never_publishes_a_lease_at_the_inventory_wait_point[reader_cancel]": "PASS",
+      "lvw/tests/test_cleanup_review07.py::test_10_6_the_public_analysis_never_publishes_a_lease_at_the_inventory_wait_point[reader_eof]": "PASS",
+      "lvw/tests/test_cleanup_review07.py::test_10_6_the_public_analysis_never_publishes_a_lease_at_the_inventory_wait_point[reader_error]": "PASS",
+      "lvw/tests/test_cleanup_review07.py::test_10_6_the_public_analysis_never_publishes_a_lease_at_the_snapshot_wait_point[bool_identity]": "PASS",
+      "lvw/tests/test_cleanup_review07.py::test_10_6_the_public_analysis_never_publishes_a_lease_at_the_snapshot_wait_point[float_identity]": "PASS",
+      "lvw/tests/test_cleanup_review07.py::test_10_6_the_public_analysis_never_publishes_a_lease_at_the_snapshot_wait_point[identity_drift]": "PASS",
+      "lvw/tests/test_cleanup_review07.py::test_10_6_the_public_analysis_never_publishes_a_lease_at_the_snapshot_wait_point[managed_generation_replacement]": "PASS",
+      "lvw/tests/test_cleanup_review07.py::test_10_6_the_public_analysis_never_publishes_a_lease_at_the_snapshot_wait_point[occupied_lease]": "PASS",
+      "lvw/tests/test_cleanup_review07.py::test_10_6_the_public_analysis_never_publishes_a_lease_at_the_snapshot_wait_point[protocol_error]": "PASS",
+      "lvw/tests/test_cleanup_review07.py::test_10_6_the_public_analysis_never_publishes_a_lease_at_the_snapshot_wait_point[reader_cancel]": "PASS",
+      "lvw/tests/test_cleanup_review07.py::test_10_6_the_public_analysis_never_publishes_a_lease_at_the_snapshot_wait_point[reader_eof]": "PASS",
+      "lvw/tests/test_cleanup_review07.py::test_10_6_the_public_analysis_never_publishes_a_lease_at_the_snapshot_wait_point[reader_error]": "PASS",
+      "lvw/tests/test_cleanup_review07.py::test_10_6_the_public_analysis_never_publishes_a_lease_at_the_snapshot_wait_point[stop_intent]": "PASS",
+      "lvw/tests/test_cleanup_review07.py::test_10_6_the_public_analysis_never_publishes_a_lease_for_a_typed_identity[bool_identity]": "PASS",
+      "lvw/tests/test_cleanup_review07.py::test_10_6_the_public_analysis_never_publishes_a_lease_for_a_typed_identity[float_identity]": "PASS"
+    },
+    "counts": {
+      "PASS": 26,
+      "FAIL": 0,
+      "SKIPPED": 0,
+      "NOT_RUN": 0
+    },
+    "children": [
+      {
+        "pid": 669053,
+        "returncode": 0,
+        "reaped": true,
+        "forced_cleanup": false
+      },
+      {
+        "pid": 669057,
+        "returncode": 0,
+        "reaped": true,
+        "forced_cleanup": false
+      },
+      {
+        "pid": 669059,
+        "returncode": 0,
+        "reaped": true,
+        "forced_cleanup": false
+      },
+      {
+        "pid": 669061,
+        "returncode": 0,
+        "reaped": true,
+        "forced_cleanup": false
+      },
+      {
+        "pid": 669062,
+        "returncode": 0,
+        "reaped": true,
+        "forced_cleanup": false
+      },
+      {
+        "pid": 669063,
+        "returncode": 0,
+        "reaped": true,
+        "forced_cleanup": false
+      },
+      {
+        "pid": 669064,
+        "returncode": 0,
+        "reaped": true,
+        "forced_cleanup": false
+      },
+      {
+        "pid": 669065,
+        "returncode": 0,
+        "reaped": true,
+        "forced_cleanup": false
+      },
+      {
+        "pid": 669066,
+        "returncode": -9,
+        "reaped": true,
+        "forced_cleanup": false
+      },
+      {
+        "pid": 669126,
+        "returncode": 0,
+        "reaped": true,
+        "forced_cleanup": false
+      },
+      {
+        "pid": 669152,
+        "returncode": 0,
+        "reaped": true,
+        "forced_cleanup": false
+      },
+      {
+        "pid": 669167,
+        "returncode": 0,
+        "reaped": true,
+        "forced_cleanup": false
+      },
+      {
+        "pid": 669168,
+        "returncode": 0,
+        "reaped": true,
+        "forced_cleanup": false
+      },
+      {
+        "pid": 669169,
+        "returncode": 0,
+        "reaped": true,
+        "forced_cleanup": false
+      },
+      {
+        "pid": 669176,
+        "returncode": 0,
+        "reaped": true,
+        "forced_cleanup": false
+      },
+      {
+        "pid": 669184,
+        "returncode": 0,
+        "reaped": true,
+        "forced_cleanup": false
+      },
+      {
+        "pid": 669185,
+        "returncode": 0,
+        "reaped": true,
+        "forced_cleanup": false
+      },
+      {
+        "pid": 669207,
+        "returncode": 0,
+        "reaped": true,
+        "forced_cleanup": false
+      },
+      {
+        "pid": 669208,
+        "returncode": 0,
+        "reaped": true,
+        "forced_cleanup": false
+      },
+      {
+        "pid": 669209,
+        "returncode": 0,
+        "reaped": true,
+        "forced_cleanup": false
+      },
+      {
+        "pid": 669247,
+        "returncode": 0,
+        "reaped": true,
+        "forced_cleanup": false
+      },
+      {
+        "pid": 669324,
+        "returncode": 0,
+        "reaped": true,
+        "forced_cleanup": false
+      },
+      {
+        "pid": 669325,
+        "returncode": 0,
+        "reaped": true,
+        "forced_cleanup": false
+      },
+      {
+        "pid": 669326,
+        "returncode": 0,
+        "reaped": true,
+        "forced_cleanup": false
+      },
+      {
+        "pid": 669331,
+        "returncode": 0,
+        "reaped": true,
+        "forced_cleanup": false
+      },
+      {
+        "pid": 669332,
+        "returncode": 0,
+        "reaped": true,
+        "forced_cleanup": false
+      },
+      {
+        "pid": 669333,
+        "returncode": 0,
+        "reaped": true,
+        "forced_cleanup": false
+      },
+      {
+        "pid": 669355,
+        "returncode": 0,
+        "reaped": true,
+        "forced_cleanup": false
+      }
+    ],
+    "model_actions": 0,
+    "native_model_starts": 0,
+    "network_allowed": false,
+    "os_sandbox_claim": false
+  },
+  "live_recorded_pids_after_exit": [],
+  "raw_artifacts": {
+    "seal.json": {
+      "path": "/mnt/c/workspace/videoworkline/localviewworkbench/LVW_Prompt_Service_MasterPack_v2.0.0/reports/resource-cleanup/next-profile/cpu-feedback-28/seal.json",
+      "sha256": "508ae36cd510f08b65854f7e097946bf3369bb4af763b503c8765607e5e3b717",
+      "bytes": 382
+    },
+    "request.json": {
+      "path": "/mnt/c/workspace/videoworkline/localviewworkbench/LVW_Prompt_Service_MasterPack_v2.0.0/reports/resource-cleanup/next-profile/cpu-feedback-28/request.json",
+      "sha256": "f3720a9b4e15da33118595b68904094d6e0d8af6e8895525bd840f367374f955",
+      "bytes": 1602
+    },
+    "root-ack.json": {
+      "path": "/mnt/c/workspace/videoworkline/localviewworkbench/LVW_Prompt_Service_MasterPack_v2.0.0/reports/resource-cleanup/next-profile/cpu-feedback-28/root-ack.json",
+      "sha256": "5e54b3f03e4b22f553e53c4c7364166250961dbc7b95ba6d8d7b23618b3904fc",
+      "bytes": 147024
+    },
+    "preflight.json": {
+      "path": "/mnt/c/workspace/videoworkline/localviewworkbench/LVW_Prompt_Service_MasterPack_v2.0.0/reports/resource-cleanup/next-profile/cpu-feedback-28/preflight.json",
+      "sha256": "b3852a65d1fb9100216385bcf7f54c77074bc44df612da953f0d1997669e10b9",
+      "bytes": 425
+    },
+    "fixture-children.json": {
+      "path": "/mnt/c/workspace/videoworkline/localviewworkbench/LVW_Prompt_Service_MasterPack_v2.0.0/reports/resource-cleanup/next-profile/cpu-feedback-28/fixture-children.json",
+      "sha256": "4c880860b8ef3ffbe99be4032aec28e23eff4d34fc4a0747926eaddbe86164c6",
+      "bytes": 10875
+    },
+    "controller/intent.json": {
+      "path": "/mnt/c/workspace/videoworkline/localviewworkbench/LVW_Prompt_Service_MasterPack_v2.0.0/reports/resource-cleanup/next-profile/cpu-feedback-28/controller/intent.json",
+      "sha256": "f3720a9b4e15da33118595b68904094d6e0d8af6e8895525bd840f367374f955",
+      "bytes": 1602
+    },
+    "controller/child.json": {
+      "path": "/mnt/c/workspace/videoworkline/localviewworkbench/LVW_Prompt_Service_MasterPack_v2.0.0/reports/resource-cleanup/next-profile/cpu-feedback-28/controller/child.json",
+      "sha256": "aea56baa4c06309ffdbacdcc187953a0925b41b1b4c7f72465008223cdd72560",
+      "bytes": 90
+    },
+    "controller/receipt.json": {
+      "path": "/mnt/c/workspace/videoworkline/localviewworkbench/LVW_Prompt_Service_MasterPack_v2.0.0/reports/resource-cleanup/next-profile/cpu-feedback-28/controller/receipt.json",
+      "sha256": "bb034bbff72dcd5ee721d849e9d4a5bf180d75a747440e3d37664ddd9dbd29f6",
+      "bytes": 1998
+    },
+    "controller/stdout.log": {
+      "path": "/mnt/c/workspace/videoworkline/localviewworkbench/LVW_Prompt_Service_MasterPack_v2.0.0/reports/resource-cleanup/next-profile/cpu-feedback-28/controller/stdout.log",
+      "sha256": "bb67366f0e49002681cc1ef46ca22ebb56d6fe84855df61b62b0cc56aef2c2bd",
+      "bytes": 100
+    },
+    "controller/stderr.log": {
+      "path": "/mnt/c/workspace/videoworkline/localviewworkbench/LVW_Prompt_Service_MasterPack_v2.0.0/reports/resource-cleanup/next-profile/cpu-feedback-28/controller/stderr.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    }
+  },
+  "stdout": "..........................                                               [100%]\n26 passed in 15.28s\n",
+  "stderr": "",
+  "stderr_bytes": 0,
+  "scope_accounting": {
+    "public_jobs": 20,
+    "public_job_resource_released": 18,
+    "public_job_resource_unknown": 2,
+    "early_http_conflicts": 6,
+    "fixture_result_observation_before_aftercare": true,
+    "mutation_execution": false,
+    "full_suite_on_current_candidate": false
+  },
+  "execution_boundary": {
+    "models": 0,
+    "native_model_starts": 0,
+    "gpu_actions": 0,
+    "browser_actions": 0,
+    "live_service_starts": 0,
+    "network_actions": 0,
+    "downloads": 0,
+    "original_ledger": "not used or reserved by CPU28"
+  },
+  "workspace_preservation": {
+    "canonical_reference": "/mnt/c/workspace/videoworkline/localviewworkbench/LVW_Prompt_Service_MasterPack_v2.0.0/reports/resource-cleanup/independent-review-14/workspace-preservation.json",
+    "values": {
+      "tracked_status": " M LVW_Prompt_Service_MasterPack_v2.0.0/tools/test_v0_s3_integration.py\nMM LVW_Prompt_Service_MasterPack_v2.0.0/tools/test_v0_s3_supervisor.py\n M LVW_Prompt_Service_MasterPack_v2.0.0/tools/v0_s3_coordinator.py\n M LVW_Prompt_Service_MasterPack_v2.0.0/tools/v0_s3_quality_worker.py\nMM LVW_Prompt_Service_MasterPack_v2.0.0/tools/v0_s3_supervisor.py\n",
+      "unstaged_diff_sha256": "9e4b0dbe6437fd55d6c074fa3f0f8a9e1753684b604d37ea91d1b034441ffc26",
+      "staged_diff_sha256": "daf5a434a41c7251ce19a90c44c6fffa34f9b269ff3869844df5cd3cd95b5a2a"
+    },
+    "matches": true
+  },
+  "retained_prior_runs": [
+    {
+      "run": "CPU25",
+      "candidate_sha": "9873e5f761b65dfe5d87f03af9569bc2d8863485",
+      "pass": 418
+    },
+    {
+      "run": "review12",
+      "candidate_sha": "9873e5f761b65dfe5d87f03af9569bc2d8863485",
+      "pass": 127
+    },
+    {
+      "run": "review13",
+      "candidate_sha": "1eabee71c4a6aef378bba624eabe78b0c092342a",
+      "pass": 42,
+      "current_nodes_in_prior_set": 26,
+      "prior_omissions_closed": 31
+    }
+  ],
+  "real_checks": {
+    "windows_native_ntfs": "NOT_RUN",
+    "loaded_model": "NOT_RUN",
+    "public_image_with_real_model": "NOT_RUN",
+    "browser_ui": "NOT_RUN",
+    "human_signoff": "NOT_RUN"
+  },
+  "stage_pass": false,
+  "merge_release_signoff_authority": false
+}
