@@ -1,0 +1,361 @@
+F....F..........F.....F.FFFFFFFFFFFF                                     [100%]
+=================================== FAILURES ===================================
+__________ test_09_5_the_production_run_settles_after_two_real_debits __________
+lvw/tests/test_cleanup_review07.py:4561: in test_09_5_the_production_run_settles_after_two_real_debits
+    assert result["exit_code"] == 0, (
+E   AssertionError: 09-5 DEFECT: the production run did not reach a known terminal. (True)
+E   assert 1 == 0
+----------------------------- Captured stdout call -----------------------------
+{"status": "FAIL_OR_BLOCKED", "checks": 2, "known_terminal": false, "model_actions": 0}
+_ test_10_2_the_audit_of_an_ntfs_root_reads_the_windows_path_of_the_native_owner _
+lvw/tests/test_cleanup_review07.py:5094: in test_10_2_the_audit_of_an_ntfs_root_reads_the_windows_path_of_the_native_owner
+    assert "C:" in script or "wsl" in script.lower(), (
+E   AssertionError: 10-2 DEFECT: the audit did not open the Windows path of the root: $p='{"owner": "S-1-5-21", "protected": true, "rules": [{"identity": "S-1-5-21", "type": "Allow"}], "reparse": false, "current_sid": "S-1-5-21", "system_sid": "S-1-5-18"}';$acl=[IO.Directory]::GetAccessControl($p);$sid=[Security.Principal.WindowsIdentity]::GetCurrent().User.Value;$system=[Security.Principal.SecurityIdentifier]::new('S-1-5-18').Value;$rules=@($acl.GetAccessRules($true,$true,[Security.Principal.SecurityIdentifier])|ForEach-Object{[ordered]@{identity=$_.IdentityReference.Value;type=[string]$_.AccessControlType}});$reparse=(([IO.File]::GetAttributes($p) -band [IO.FileAttributes]::ReparsePoint) -ne 0);$row=[ordered]@{owner=$acl.GetOwner([Security.Principal.SecurityIdentifier]).Value;protected=[bool]$acl.AreAccessRulesProtected;rules=$rules;reparse=[bool]$reparse;current_sid=$sid;system_sid=$system};[Console]::Out.WriteLine(($row|ConvertTo-Json -Compress -Depth 4))
+E   assert ('C:' in '$p=\'{"owner": "S-1-5-21", "protected": true, "rules": [{"identity": "S-1-5-21", "type": "Allow"}], "reparse": false,...[bool]$reparse;current_sid=$sid;system_sid=$system};[Console]::Out.WriteLine(($row|ConvertTo-Json -Compress -Depth 4))' or 'wsl' in '$p=\'{"owner": "s-1-5-21", "protected": true, "rules": [{"identity": "s-1-5-21", "type": "allow"}], "reparse": false,...[bool]$reparse;current_sid=$sid;system_sid=$system};[console]::out.writeline(($row|convertto-json -compress -depth 4))')
+E    +  where '$p=\'{"owner": "s-1-5-21", "protected": true, "rules": [{"identity": "s-1-5-21", "type": "allow"}], "reparse": false,...[bool]$reparse;current_sid=$sid;system_sid=$system};[console]::out.writeline(($row|convertto-json -compress -depth 4))' = <built-in method lower of str object at 0xa2cb800>()
+E    +    where <built-in method lower of str object at 0xa2cb800> = '$p=\'{"owner": "S-1-5-21", "protected": true, "rules": [{"identity": "S-1-5-21", "type": "Allow"}], "reparse": false,...[bool]$reparse;current_sid=$sid;system_sid=$system};[Console]::Out.WriteLine(($row|ConvertTo-Json -Compress -Depth 4))'.lower
+__ test_10_3_the_sealer_main_refuses_before_any_side_effect[ledger_structure] __
+lvw/tests/test_cleanup_review07.py:5407: in test_10_3_the_sealer_main_refuses_before_any_side_effect
+    rows = list(db.execute("SELECT run, calls, active FROM children"))
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   sqlite3.OperationalError: no such column: active
+_ test_10_4_the_production_run_keeps_the_late_healthy_sample_in_the_prepared_evidence _
+lvw/tests/test_cleanup_review07.py:5110: in test_10_4_the_production_run_keeps_the_late_healthy_sample_in_the_prepared_evidence
+    assert result["exit_code"] == 0, (
+E   AssertionError: 10-4 DEFECT: the production run did not settle although every observation of the run was a healthy one: [{'step': 'run', 'error': 'RuntimeError'}, {'step': 'original runtime.close', 'error': 'AppError'}, {'step': 'provider.ledger_archive', 'error': 'ValueError'}, {'step': 'evidence.assembly', 'error': 'ValueError'}]
+E   assert 1 == 0
+----------------------------- Captured stdout call -----------------------------
+{"status": "FAIL_OR_BLOCKED", "checks": 2, "known_terminal": false, "model_actions": 0}
+_ test_10_4_the_production_run_retains_the_reservation_for_its_own_final_fact[drain_unknown] _
+lvw/tests/test_cleanup_review07.py:5156: in test_10_4_the_production_run_retains_the_reservation_for_its_own_final_fact
+    assert drain.get("state") == "UNKNOWN", (
+E   AssertionError: 10-4 DEFECT: the drain of the monitor was known although the observation of the run never completed: {'state': 'DRAINED', 'reason': None, 'dispatched': 1, 'completed': 1, 'settled': 1, 'pending': 0, 'observation_still_running': False, 'errors': [], 'blocking': []}
+E   assert 'DRAINED' == 'UNKNOWN'
+E     
+E     - UNKNOWN
+E     + DRAINED
+----------------------------- Captured stdout call -----------------------------
+{"status": "FAIL_OR_BLOCKED", "checks": 2, "known_terminal": false, "model_actions": 0}
+_ test_10_4_the_production_run_retains_the_reservation_for_its_own_final_fact[lease_residue] _
+lvw/tests/test_cleanup_review07.py:5168: in test_10_4_the_production_run_retains_the_reservation_for_its_own_final_fact
+    assert receipt.get("model_actions") == 2, (
+E   AssertionError: 10-4 DEFECT: the body of the run did not reach its two real debits before the residue was observed: 0
+E   assert 0 == 2
+E    +  where 0 = <built-in method get of dict object at 0x7bc35dc3a480>('model_actions')
+E    +    where <built-in method get of dict object at 0x7bc35dc3a480> = {'authorization_terminal': 'RESERVATION_RETAINED', 'blocking': [{'reason': 'CLEANUP_NOT_RECONCILED'}, {'reason': 'RUNT...E'}], 'drain': {'blocking': [], 'completed': 1, 'dispatched': 1, 'errors': [], ...}, 'error_type': 'RuntimeError', ...}.get
+----------------------------- Captured stdout call -----------------------------
+{"status": "FAIL_OR_BLOCKED", "checks": 2, "known_terminal": false, "model_actions": 0}
+_ test_10_4_the_production_run_retains_the_reservation_for_its_own_final_fact[pending_residue] _
+lvw/tests/test_cleanup_review07.py:5168: in test_10_4_the_production_run_retains_the_reservation_for_its_own_final_fact
+    assert receipt.get("model_actions") == 2, (
+E   AssertionError: 10-4 DEFECT: the body of the run did not reach its two real debits before the residue was observed: 0
+E   assert 0 == 2
+E    +  where 0 = <built-in method get of dict object at 0x7bc35dcf5bc0>('model_actions')
+E    +    where <built-in method get of dict object at 0x7bc35dcf5bc0> = {'authorization_terminal': 'RESERVATION_RETAINED', 'blocking': [{'reason': 'CLEANUP_NOT_RECONCILED'}, {'reason': 'RUNT...E'}], 'drain': {'blocking': [], 'completed': 1, 'dispatched': 1, 'errors': [], ...}, 'error_type': 'RuntimeError', ...}.get
+----------------------------- Captured stdout call -----------------------------
+{"status": "FAIL_OR_BLOCKED", "checks": 2, "known_terminal": false, "model_actions": 0}
+_ test_10_4_the_production_run_retains_the_reservation_for_its_own_final_fact[root_missing] _
+lvw/tests/test_cleanup_review07.py:5173: in test_10_4_the_production_run_retains_the_reservation_for_its_own_final_fact
+    assert "GENERATION_ROOT_EVIDENCE_MISSING" in blocking, (
+E   AssertionError: 10-4 DEFECT: the run did not name the generation root whose privacy facts are missing: [{"reason": "CLEANUP_NOT_RECONCILED"}, {"reason": "RUNTIME_OR_PROVIDER_RESIDUE"}]
+E   assert 'GENERATION_ROOT_EVIDENCE_MISSING' in '[{"reason": "CLEANUP_NOT_RECONCILED"}, {"reason": "RUNTIME_OR_PROVIDER_RESIDUE"}]'
+----------------------------- Captured stdout call -----------------------------
+{"status": "FAIL_OR_BLOCKED", "checks": 2, "known_terminal": false, "model_actions": 0}
+_ test_10_5_the_public_analysis_never_publishes_a_lease_while_the_runtime_events[identity_drift] _
+lvw/tests/test_cleanup_review07.py:5552: in test_10_5_the_public_analysis_never_publishes_a_lease_while_the_runtime_events
+    result = _public_analysis_race(tmp_path, monkeypatch, png_bytes,
+lvw/tests/test_cleanup_review07.py:4885: in _public_analysis_race
+    terminal = asyncio.run(scenario())
+               ^^^^^^^^^^^^^^^^^^^^^^^
+/usr/lib/python3.12/asyncio/runners.py:194: in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+/usr/lib/python3.12/asyncio/runners.py:118: in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/usr/lib/python3.12/asyncio/base_events.py:687: in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+lvw/tests/test_cleanup_review07.py:4788: in scenario
+    await runtime.start()
+lvw/backend/app/runtime.py:589: in start
+    self.process = await self._spawn()
+                   ^^^^^^^^^^^^^^^^^^^
+lvw/backend/app/runtime.py:287: in _spawn
+    process = await asyncio.create_subprocess_exec(*self._native["argv"],
+/usr/lib/python3.12/asyncio/subprocess.py:224: in create_subprocess_exec
+    transport, protocol = await loop.subprocess_exec(
+/usr/lib/python3.12/asyncio/base_events.py:1744: in subprocess_exec
+    transport = await self._make_subprocess_transport(
+/usr/lib/python3.12/asyncio/unix_events.py:211: in _make_subprocess_transport
+    transp = _UnixSubprocessTransport(self, protocol, args, shell,
+/usr/lib/python3.12/asyncio/base_subprocess.py:36: in __init__
+    self._start(args=args, shell=shell, stdin=stdin, stdout=stdout,
+/usr/lib/python3.12/asyncio/unix_events.py:820: in _start
+    self._proc = subprocess.Popen(
+/mnt/c/workspace/videoworkline/localviewworkbench/LVW_Prompt_Service_MasterPack_v2.0.0/reports/resource-cleanup/next-profile/cpu-admission-01.py:49: in __init__
+    raise RuntimeError('CPU_PYTHON_PEER_BYTES_REFUSED')
+E   RuntimeError: CPU_PYTHON_PEER_BYTES_REFUSED
+_ test_10_5_the_public_analysis_never_publishes_a_lease_while_the_runtime_events[managed_generation_replacement] _
+lvw/tests/test_cleanup_review07.py:5552: in test_10_5_the_public_analysis_never_publishes_a_lease_while_the_runtime_events
+    result = _public_analysis_race(tmp_path, monkeypatch, png_bytes,
+lvw/tests/test_cleanup_review07.py:4885: in _public_analysis_race
+    terminal = asyncio.run(scenario())
+               ^^^^^^^^^^^^^^^^^^^^^^^
+/usr/lib/python3.12/asyncio/runners.py:194: in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+/usr/lib/python3.12/asyncio/runners.py:118: in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/usr/lib/python3.12/asyncio/base_events.py:687: in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+lvw/tests/test_cleanup_review07.py:4788: in scenario
+    await runtime.start()
+lvw/backend/app/runtime.py:589: in start
+    self.process = await self._spawn()
+                   ^^^^^^^^^^^^^^^^^^^
+lvw/backend/app/runtime.py:287: in _spawn
+    process = await asyncio.create_subprocess_exec(*self._native["argv"],
+/usr/lib/python3.12/asyncio/subprocess.py:224: in create_subprocess_exec
+    transport, protocol = await loop.subprocess_exec(
+/usr/lib/python3.12/asyncio/base_events.py:1744: in subprocess_exec
+    transport = await self._make_subprocess_transport(
+/usr/lib/python3.12/asyncio/unix_events.py:211: in _make_subprocess_transport
+    transp = _UnixSubprocessTransport(self, protocol, args, shell,
+/usr/lib/python3.12/asyncio/base_subprocess.py:36: in __init__
+    self._start(args=args, shell=shell, stdin=stdin, stdout=stdout,
+/usr/lib/python3.12/asyncio/unix_events.py:820: in _start
+    self._proc = subprocess.Popen(
+/mnt/c/workspace/videoworkline/localviewworkbench/LVW_Prompt_Service_MasterPack_v2.0.0/reports/resource-cleanup/next-profile/cpu-admission-01.py:49: in __init__
+    raise RuntimeError('CPU_PYTHON_PEER_BYTES_REFUSED')
+E   RuntimeError: CPU_PYTHON_PEER_BYTES_REFUSED
+_ test_10_5_the_public_analysis_never_publishes_a_lease_while_the_runtime_events[occupied_lease] _
+lvw/tests/test_cleanup_review07.py:5552: in test_10_5_the_public_analysis_never_publishes_a_lease_while_the_runtime_events
+    result = _public_analysis_race(tmp_path, monkeypatch, png_bytes,
+lvw/tests/test_cleanup_review07.py:4885: in _public_analysis_race
+    terminal = asyncio.run(scenario())
+               ^^^^^^^^^^^^^^^^^^^^^^^
+/usr/lib/python3.12/asyncio/runners.py:194: in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+/usr/lib/python3.12/asyncio/runners.py:118: in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/usr/lib/python3.12/asyncio/base_events.py:687: in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+lvw/tests/test_cleanup_review07.py:4788: in scenario
+    await runtime.start()
+lvw/backend/app/runtime.py:589: in start
+    self.process = await self._spawn()
+                   ^^^^^^^^^^^^^^^^^^^
+lvw/backend/app/runtime.py:287: in _spawn
+    process = await asyncio.create_subprocess_exec(*self._native["argv"],
+/usr/lib/python3.12/asyncio/subprocess.py:224: in create_subprocess_exec
+    transport, protocol = await loop.subprocess_exec(
+/usr/lib/python3.12/asyncio/base_events.py:1744: in subprocess_exec
+    transport = await self._make_subprocess_transport(
+/usr/lib/python3.12/asyncio/unix_events.py:211: in _make_subprocess_transport
+    transp = _UnixSubprocessTransport(self, protocol, args, shell,
+/usr/lib/python3.12/asyncio/base_subprocess.py:36: in __init__
+    self._start(args=args, shell=shell, stdin=stdin, stdout=stdout,
+/usr/lib/python3.12/asyncio/unix_events.py:820: in _start
+    self._proc = subprocess.Popen(
+/mnt/c/workspace/videoworkline/localviewworkbench/LVW_Prompt_Service_MasterPack_v2.0.0/reports/resource-cleanup/next-profile/cpu-admission-01.py:49: in __init__
+    raise RuntimeError('CPU_PYTHON_PEER_BYTES_REFUSED')
+E   RuntimeError: CPU_PYTHON_PEER_BYTES_REFUSED
+_ test_10_5_the_public_analysis_never_publishes_a_lease_while_the_runtime_events[protocol_error] _
+lvw/tests/test_cleanup_review07.py:5552: in test_10_5_the_public_analysis_never_publishes_a_lease_while_the_runtime_events
+    result = _public_analysis_race(tmp_path, monkeypatch, png_bytes,
+lvw/tests/test_cleanup_review07.py:4885: in _public_analysis_race
+    terminal = asyncio.run(scenario())
+               ^^^^^^^^^^^^^^^^^^^^^^^
+/usr/lib/python3.12/asyncio/runners.py:194: in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+/usr/lib/python3.12/asyncio/runners.py:118: in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/usr/lib/python3.12/asyncio/base_events.py:687: in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+lvw/tests/test_cleanup_review07.py:4788: in scenario
+    await runtime.start()
+lvw/backend/app/runtime.py:589: in start
+    self.process = await self._spawn()
+                   ^^^^^^^^^^^^^^^^^^^
+lvw/backend/app/runtime.py:287: in _spawn
+    process = await asyncio.create_subprocess_exec(*self._native["argv"],
+/usr/lib/python3.12/asyncio/subprocess.py:224: in create_subprocess_exec
+    transport, protocol = await loop.subprocess_exec(
+/usr/lib/python3.12/asyncio/base_events.py:1744: in subprocess_exec
+    transport = await self._make_subprocess_transport(
+/usr/lib/python3.12/asyncio/unix_events.py:211: in _make_subprocess_transport
+    transp = _UnixSubprocessTransport(self, protocol, args, shell,
+/usr/lib/python3.12/asyncio/base_subprocess.py:36: in __init__
+    self._start(args=args, shell=shell, stdin=stdin, stdout=stdout,
+/usr/lib/python3.12/asyncio/unix_events.py:820: in _start
+    self._proc = subprocess.Popen(
+/mnt/c/workspace/videoworkline/localviewworkbench/LVW_Prompt_Service_MasterPack_v2.0.0/reports/resource-cleanup/next-profile/cpu-admission-01.py:49: in __init__
+    raise RuntimeError('CPU_PYTHON_PEER_BYTES_REFUSED')
+E   RuntimeError: CPU_PYTHON_PEER_BYTES_REFUSED
+_ test_10_5_the_public_analysis_never_publishes_a_lease_while_the_runtime_events[reader_cancel] _
+lvw/tests/test_cleanup_review07.py:5552: in test_10_5_the_public_analysis_never_publishes_a_lease_while_the_runtime_events
+    result = _public_analysis_race(tmp_path, monkeypatch, png_bytes,
+lvw/tests/test_cleanup_review07.py:4885: in _public_analysis_race
+    terminal = asyncio.run(scenario())
+               ^^^^^^^^^^^^^^^^^^^^^^^
+/usr/lib/python3.12/asyncio/runners.py:194: in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+/usr/lib/python3.12/asyncio/runners.py:118: in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/usr/lib/python3.12/asyncio/base_events.py:687: in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+lvw/tests/test_cleanup_review07.py:4788: in scenario
+    await runtime.start()
+lvw/backend/app/runtime.py:589: in start
+    self.process = await self._spawn()
+                   ^^^^^^^^^^^^^^^^^^^
+lvw/backend/app/runtime.py:287: in _spawn
+    process = await asyncio.create_subprocess_exec(*self._native["argv"],
+/usr/lib/python3.12/asyncio/subprocess.py:224: in create_subprocess_exec
+    transport, protocol = await loop.subprocess_exec(
+/usr/lib/python3.12/asyncio/base_events.py:1744: in subprocess_exec
+    transport = await self._make_subprocess_transport(
+/usr/lib/python3.12/asyncio/unix_events.py:211: in _make_subprocess_transport
+    transp = _UnixSubprocessTransport(self, protocol, args, shell,
+/usr/lib/python3.12/asyncio/base_subprocess.py:36: in __init__
+    self._start(args=args, shell=shell, stdin=stdin, stdout=stdout,
+/usr/lib/python3.12/asyncio/unix_events.py:820: in _start
+    self._proc = subprocess.Popen(
+/mnt/c/workspace/videoworkline/localviewworkbench/LVW_Prompt_Service_MasterPack_v2.0.0/reports/resource-cleanup/next-profile/cpu-admission-01.py:49: in __init__
+    raise RuntimeError('CPU_PYTHON_PEER_BYTES_REFUSED')
+E   RuntimeError: CPU_PYTHON_PEER_BYTES_REFUSED
+_ test_10_5_the_public_analysis_never_publishes_a_lease_while_the_runtime_events[reader_eof] _
+lvw/tests/test_cleanup_review07.py:5552: in test_10_5_the_public_analysis_never_publishes_a_lease_while_the_runtime_events
+    result = _public_analysis_race(tmp_path, monkeypatch, png_bytes,
+lvw/tests/test_cleanup_review07.py:4885: in _public_analysis_race
+    terminal = asyncio.run(scenario())
+               ^^^^^^^^^^^^^^^^^^^^^^^
+/usr/lib/python3.12/asyncio/runners.py:194: in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+/usr/lib/python3.12/asyncio/runners.py:118: in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/usr/lib/python3.12/asyncio/base_events.py:687: in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+lvw/tests/test_cleanup_review07.py:4788: in scenario
+    await runtime.start()
+lvw/backend/app/runtime.py:589: in start
+    self.process = await self._spawn()
+                   ^^^^^^^^^^^^^^^^^^^
+lvw/backend/app/runtime.py:287: in _spawn
+    process = await asyncio.create_subprocess_exec(*self._native["argv"],
+/usr/lib/python3.12/asyncio/subprocess.py:224: in create_subprocess_exec
+    transport, protocol = await loop.subprocess_exec(
+/usr/lib/python3.12/asyncio/base_events.py:1744: in subprocess_exec
+    transport = await self._make_subprocess_transport(
+/usr/lib/python3.12/asyncio/unix_events.py:211: in _make_subprocess_transport
+    transp = _UnixSubprocessTransport(self, protocol, args, shell,
+/usr/lib/python3.12/asyncio/base_subprocess.py:36: in __init__
+    self._start(args=args, shell=shell, stdin=stdin, stdout=stdout,
+/usr/lib/python3.12/asyncio/unix_events.py:820: in _start
+    self._proc = subprocess.Popen(
+/mnt/c/workspace/videoworkline/localviewworkbench/LVW_Prompt_Service_MasterPack_v2.0.0/reports/resource-cleanup/next-profile/cpu-admission-01.py:49: in __init__
+    raise RuntimeError('CPU_PYTHON_PEER_BYTES_REFUSED')
+E   RuntimeError: CPU_PYTHON_PEER_BYTES_REFUSED
+_ test_10_5_the_public_analysis_never_publishes_a_lease_while_the_runtime_events[reader_error] _
+lvw/tests/test_cleanup_review07.py:5552: in test_10_5_the_public_analysis_never_publishes_a_lease_while_the_runtime_events
+    result = _public_analysis_race(tmp_path, monkeypatch, png_bytes,
+lvw/tests/test_cleanup_review07.py:4885: in _public_analysis_race
+    terminal = asyncio.run(scenario())
+               ^^^^^^^^^^^^^^^^^^^^^^^
+/usr/lib/python3.12/asyncio/runners.py:194: in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+/usr/lib/python3.12/asyncio/runners.py:118: in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/usr/lib/python3.12/asyncio/base_events.py:687: in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+lvw/tests/test_cleanup_review07.py:4788: in scenario
+    await runtime.start()
+lvw/backend/app/runtime.py:589: in start
+    self.process = await self._spawn()
+                   ^^^^^^^^^^^^^^^^^^^
+lvw/backend/app/runtime.py:287: in _spawn
+    process = await asyncio.create_subprocess_exec(*self._native["argv"],
+/usr/lib/python3.12/asyncio/subprocess.py:224: in create_subprocess_exec
+    transport, protocol = await loop.subprocess_exec(
+/usr/lib/python3.12/asyncio/base_events.py:1744: in subprocess_exec
+    transport = await self._make_subprocess_transport(
+/usr/lib/python3.12/asyncio/unix_events.py:211: in _make_subprocess_transport
+    transp = _UnixSubprocessTransport(self, protocol, args, shell,
+/usr/lib/python3.12/asyncio/base_subprocess.py:36: in __init__
+    self._start(args=args, shell=shell, stdin=stdin, stdout=stdout,
+/usr/lib/python3.12/asyncio/unix_events.py:820: in _start
+    self._proc = subprocess.Popen(
+/mnt/c/workspace/videoworkline/localviewworkbench/LVW_Prompt_Service_MasterPack_v2.0.0/reports/resource-cleanup/next-profile/cpu-admission-01.py:49: in __init__
+    raise RuntimeError('CPU_PYTHON_PEER_BYTES_REFUSED')
+E   RuntimeError: CPU_PYTHON_PEER_BYTES_REFUSED
+_ test_10_5_the_public_analysis_never_publishes_a_lease_while_the_runtime_events[stop_intent] _
+lvw/tests/test_cleanup_review07.py:5552: in test_10_5_the_public_analysis_never_publishes_a_lease_while_the_runtime_events
+    result = _public_analysis_race(tmp_path, monkeypatch, png_bytes,
+lvw/tests/test_cleanup_review07.py:4885: in _public_analysis_race
+    terminal = asyncio.run(scenario())
+               ^^^^^^^^^^^^^^^^^^^^^^^
+/usr/lib/python3.12/asyncio/runners.py:194: in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+/usr/lib/python3.12/asyncio/runners.py:118: in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/usr/lib/python3.12/asyncio/base_events.py:687: in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+lvw/tests/test_cleanup_review07.py:4788: in scenario
+    await runtime.start()
+lvw/backend/app/runtime.py:589: in start
+    self.process = await self._spawn()
+                   ^^^^^^^^^^^^^^^^^^^
+lvw/backend/app/runtime.py:287: in _spawn
+    process = await asyncio.create_subprocess_exec(*self._native["argv"],
+/usr/lib/python3.12/asyncio/subprocess.py:224: in create_subprocess_exec
+    transport, protocol = await loop.subprocess_exec(
+/usr/lib/python3.12/asyncio/base_events.py:1744: in subprocess_exec
+    transport = await self._make_subprocess_transport(
+/usr/lib/python3.12/asyncio/unix_events.py:211: in _make_subprocess_transport
+    transp = _UnixSubprocessTransport(self, protocol, args, shell,
+/usr/lib/python3.12/asyncio/base_subprocess.py:36: in __init__
+    self._start(args=args, shell=shell, stdin=stdin, stdout=stdout,
+/usr/lib/python3.12/asyncio/unix_events.py:820: in _start
+    self._proc = subprocess.Popen(
+/mnt/c/workspace/videoworkline/localviewworkbench/LVW_Prompt_Service_MasterPack_v2.0.0/reports/resource-cleanup/next-profile/cpu-admission-01.py:49: in __init__
+    raise RuntimeError('CPU_PYTHON_PEER_BYTES_REFUSED')
+E   RuntimeError: CPU_PYTHON_PEER_BYTES_REFUSED
+=========================== short test summary info ============================
+FAILED lvw/tests/test_cleanup_review07.py::test_09_5_the_production_run_settles_after_two_real_debits
+FAILED lvw/tests/test_cleanup_review07.py::test_10_2_the_audit_of_an_ntfs_root_reads_the_windows_path_of_the_native_owner
+FAILED lvw/tests/test_cleanup_review07.py::test_10_3_the_sealer_main_refuses_before_any_side_effect[ledger_structure]
+FAILED lvw/tests/test_cleanup_review07.py::test_10_4_the_production_run_keeps_the_late_healthy_sample_in_the_prepared_evidence
+FAILED lvw/tests/test_cleanup_review07.py::test_10_4_the_production_run_retains_the_reservation_for_its_own_final_fact[drain_unknown]
+FAILED lvw/tests/test_cleanup_review07.py::test_10_4_the_production_run_retains_the_reservation_for_its_own_final_fact[lease_residue]
+FAILED lvw/tests/test_cleanup_review07.py::test_10_4_the_production_run_retains_the_reservation_for_its_own_final_fact[pending_residue]
+FAILED lvw/tests/test_cleanup_review07.py::test_10_4_the_production_run_retains_the_reservation_for_its_own_final_fact[root_missing]
+FAILED lvw/tests/test_cleanup_review07.py::test_10_5_the_public_analysis_never_publishes_a_lease_while_the_runtime_events[identity_drift]
+FAILED lvw/tests/test_cleanup_review07.py::test_10_5_the_public_analysis_never_publishes_a_lease_while_the_runtime_events[managed_generation_replacement]
+FAILED lvw/tests/test_cleanup_review07.py::test_10_5_the_public_analysis_never_publishes_a_lease_while_the_runtime_events[occupied_lease]
+FAILED lvw/tests/test_cleanup_review07.py::test_10_5_the_public_analysis_never_publishes_a_lease_while_the_runtime_events[protocol_error]
+FAILED lvw/tests/test_cleanup_review07.py::test_10_5_the_public_analysis_never_publishes_a_lease_while_the_runtime_events[reader_cancel]
+FAILED lvw/tests/test_cleanup_review07.py::test_10_5_the_public_analysis_never_publishes_a_lease_while_the_runtime_events[reader_eof]
+FAILED lvw/tests/test_cleanup_review07.py::test_10_5_the_public_analysis_never_publishes_a_lease_while_the_runtime_events[reader_error]
+FAILED lvw/tests/test_cleanup_review07.py::test_10_5_the_public_analysis_never_publishes_a_lease_while_the_runtime_events[stop_intent]
+16 failed, 20 passed in 40.14s

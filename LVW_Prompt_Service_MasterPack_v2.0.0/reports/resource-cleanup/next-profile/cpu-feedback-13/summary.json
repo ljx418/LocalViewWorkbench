@@ -1,0 +1,36 @@
+{
+  "kind": "CPU13_FAILED_PRESERVED_NOT_STAGE_ACCEPTANCE",
+  "candidate": "6a34ee4e342ea73a82cce1135eeb591394cc1e21",
+  "counts": {
+    "PASS": 20,
+    "FAIL": 16,
+    "SKIPPED": 0,
+    "NOT_RUN": 0
+  },
+  "controller_exit": 1,
+  "elapsed_seconds": 40.51171758000055,
+  "children": 254,
+  "all_reaped": true,
+  "forced_cleanup": 0,
+  "recorded_pids_present": [],
+  "root_seal_error": {
+    "frozen_peer_sha256": "7a3ac8439d1badf8961808b3f5281b10cb41402766c92d6505ade696a8d5d1b8",
+    "actual_candidate_peer_sha256": "a641334504e54f6a8064855131a309810d8d1b1c4586e71b3e88e523575b2cd7",
+    "affected_failed_nodes": 14,
+    "responsibility": "root inherited stale peer hash; guard correctly refused",
+    "prevention": "derive literal PEER_SOURCE from final named candidate AST before every future ACK; do not copy historical value"
+  },
+  "fixture_defects": [
+    "NTFS recorded probe answer intercepted wslpath mapping through subprocess.run",
+    "incompatible ledger fixture queried nonexistent active column"
+  ],
+  "raw_pass_not_sufficient": {
+    "archive_write": "upstream peer refusal caused missing ledger, falsely satisfying generic archive error; target write-injection Oracle unproven"
+  },
+  "feedback": "plans/packets/rc-review07/source-feedback-cpu13.md",
+  "message": "msg_ec619f9fde69",
+  "actual_model_native_gpu_browser_actions": 0,
+  "complete386": "NOT_RUN",
+  "independent_major_closed": false,
+  "formal_progress_changed": false
+}
