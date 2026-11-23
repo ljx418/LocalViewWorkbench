@@ -1,0 +1,112 @@
+{
+  "kind": "COMPLETE351_CPU_FIXTURE_PASS_NOT_STAGE_ACCEPTANCE",
+  "candidate": "ff6b791f06eca15176421fee4b7ac72250dadf17",
+  "counts": {
+    "PASS": 351,
+    "FAIL": 0,
+    "SKIPPED": 0,
+    "NOT_RUN": 0
+  },
+  "children": 532,
+  "all_reaped": true,
+  "forced_cleanup": 0,
+  "recorded_pids_present": [],
+  "healthy_and_fault_cases": [
+    {
+      "source_case": "test_09_5_the_production_run_r1",
+      "archived": "case01",
+      "status": "FAIL_OR_BLOCKED",
+      "model_actions": 2,
+      "known_terminal": false,
+      "authorization_terminal": "RESERVATION_RETAINED",
+      "blocking": [
+        {
+          "reason": "RUNTIME_OR_PROVIDER_RESIDUE"
+        }
+      ],
+      "errors": [
+        {
+          "step": "run",
+          "error": "AssertionError"
+        },
+        {
+          "step": "evidence.assembly",
+          "error": "EVIDENCE_INCOMPLETE"
+        }
+      ]
+    },
+    {
+      "source_case": "test_09_5_the_production_run_r2",
+      "archived": "case02",
+      "status": "FAIL_OR_BLOCKED",
+      "model_actions": 2,
+      "known_terminal": false,
+      "authorization_terminal": "RESERVATION_RETAINED",
+      "blocking": [],
+      "errors": [
+        {
+          "step": "evidence.assembly",
+          "error": "EVIDENCE_INCOMPLETE"
+        }
+      ]
+    },
+    {
+      "source_case": "test_09_5_the_production_run_r0",
+      "archived": "case03",
+      "status": "FAIL_OR_BLOCKED",
+      "model_actions": 2,
+      "known_terminal": false,
+      "authorization_terminal": "RESERVATION_RETAINED",
+      "blocking": [
+        {
+          "reason": "LISTENER_NOT_ABSENT",
+          "state": "responding"
+        },
+        {
+          "reason": "CLEANUP_NOT_RECONCILED"
+        }
+      ],
+      "errors": []
+    },
+    {
+      "source_case": "test_09_5_the_production_run_r3",
+      "archived": "case04",
+      "status": "FAIL_OR_BLOCKED",
+      "model_actions": 2,
+      "known_terminal": false,
+      "authorization_terminal": "RESERVATION_RETAINED",
+      "blocking": [
+        {
+          "reason": "FINAL_OBSERVATIONS_INCOMPLETE",
+          "count": 0
+        }
+      ],
+      "errors": [
+        {
+          "step": "final resource observations",
+          "error": "RuntimeError"
+        }
+      ]
+    },
+    {
+      "source_case": "test_09_5_the_production_run_s0",
+      "archived": "case05",
+      "status": "PASS_REAL_LOADED_RESTART_IMAGE",
+      "model_actions": 2,
+      "known_terminal": true,
+      "authorization_terminal": {
+        "run_id": "review09-run",
+        "actual_model_actions": 2,
+        "effective_full_checkpoint": false,
+        "zero_model_startup": false,
+        "elapsed_seconds": 12,
+        "program_still_active": true
+      },
+      "blocking": [],
+      "errors": []
+    }
+  ],
+  "actual_model_gpu_native_browser_actions": 0,
+  "independent_findings_closed": false,
+  "formal_progress_changed": false
+}
