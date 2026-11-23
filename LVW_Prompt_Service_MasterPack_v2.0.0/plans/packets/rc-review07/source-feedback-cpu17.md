@@ -1,0 +1,15 @@
+# CPU17集中反馈：三处旧fixture兼容与退出期transport诊断
+
+原Task/dispatch/Run及预算不变。候选339314f4的单次完整CPU17真实387节点：384PASS/3FAIL/0SKIP/0NOT_RUN；928子进程全部reaped、guard forced0，约161.64秒。未通过完整候选/Stage，旧失败不回写，GPU hold持续ACTIVE。原始controller/stdout/stderr/fixture-children在canonical reports/resource-cleanup/next-profile/cpu-feedback-17/。
+
+root对照三节点源码与finalize已确认：三个旧fixture的generation_audit仅有nonce，缺少纠偏06要求的当前root_identity，导致它们在预期Oracle之前被缺证拒绝。涉及test_08_7_production_terminal_assembly_settles_only_without_residue、test_09_2_the_prepared_evidence_binds_the_drained_series_and_its_peak、test_09_2_the_prepared_evidence_carries_the_explicit_terminal_facts。它们检验的租约残留、排空后峰值、显式终态字段义务仍必须保留。
+
+本通知解冻SOURCE_ONLY最小修改：仍仅test_cleanup_review07.py及baseline-reproduction.md/source-receipt.json。为这三处旧fixture提供有效的当前根身份；优先复用已有fixture helper或tmp_path下真实私有目录，再由实际root_privacy_facts读取dev/inode/uid/mode及alias事实，不直接手填一组True掩盖缺证。增加tmp_path参数不改变node ID。保留每个原断言及完整原351+36节点，不删用例、不skip/xfail、不改生产finalize/root_facts_proven，也不放宽root缺证retain规则。已有生产run的真实debit/装配/负例不换成helper。
+
+stderr还存在BaseSubprocessTransport.__del__在事件循环关闭后close/write_eof的RuntimeError。子进程reaped并不单独证明pipe transport关闭。不要删除/屏蔽stderr、猴补析构器或直接宣布无害。先在已允许的test文件内做定向源码归属检查（哪些原peer/finally有wait却未在活loop内关闭stdin/transport）；如明确属于fixture自有管道，则只修其finally生命周期，保持原业务Oracle。若需要改生产owner、其他测试文件或更多运行才能定位，准确报告归属与缺失证据供root下一ACK/独审裁决，不擅自扩大范围或无限复验。暂不将未定位诊断归类为已关闭问题。
+
+本轮不运行任何pytest/import/collect/repro/build/native/model/GPU/browser/服务/网络/原账动作。静态检查后提交最小source与NOT_RUN导航tip，列出三旧fixture的事实来源、stderr诊断结论（已定位/未定位）以及准确节点/peer SHA。下一步root先封存三处失败的定向检查，必要时包含明确相关的少量peer清理节点；通过后一次完整387复验。不把384/387与旧target结果拼接。若额外peer源码必须改，说明原因并静态重算，不沿用旧摘要。
+
+首次429/审批拒绝即停。原Task保持开放，冻结新tip后status/merge_ready汇报，等root给新ACK；不自行执行或提前worker_done。GPU hold直到用户明确空闲通知，不因CPU进展解除。
+
+Placement: this machine (local), original visible ClaudeCode window under active GPU hold.
