@@ -1,0 +1,12 @@
+/usr/lib/python3.12/asyncio/base_subprocess.py:125: ResourceWarning: unclosed transport <_UnixSubprocessTransport pid=510261 running stdin=<_UnixWritePipeTransport fd=15 open> stdout=<_UnixReadPipeTransport closed fd=16 closed> stderr=<_UnixReadPipeTransport fd=18 open>>
+Exception ignored in: <function BaseSubprocessTransport.__del__ at 0x7cc7fb03ba60>
+Traceback (most recent call last):
+  File "/usr/lib/python3.12/asyncio/base_subprocess.py", line 126, in __del__
+  File "/usr/lib/python3.12/asyncio/base_subprocess.py", line 104, in close
+  File "/usr/lib/python3.12/asyncio/unix_events.py", line 767, in close
+  File "/usr/lib/python3.12/asyncio/unix_events.py", line 753, in write_eof
+  File "/usr/lib/python3.12/asyncio/base_events.py", line 795, in call_soon
+  File "/usr/lib/python3.12/asyncio/base_events.py", line 541, in _check_closed
+RuntimeError: Event loop is closed
+/usr/lib/python3.12/asyncio/unix_events.py:771: ResourceWarning: unclosed transport <_UnixWritePipeTransport closing fd=15 open>
+/usr/lib/python3.12/asyncio/unix_events.py:572: ResourceWarning: unclosed transport <_UnixReadPipeTransport fd=18 open>

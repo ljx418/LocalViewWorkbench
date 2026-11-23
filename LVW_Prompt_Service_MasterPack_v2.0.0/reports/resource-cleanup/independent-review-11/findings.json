@@ -1,0 +1,204 @@
+{
+  "candidate_sha": "1efbb1ef31fee9b7f6a29762fc713d13c194a333",
+  "scope": "OFFLINE_SOURCE_AND_KEY_RECOMPUTATION",
+  "verdict": "CHANGES_REQUIRED",
+  "counts": {
+    "Fatal": 0,
+    "Major": 4,
+    "Minor": 0
+  },
+  "stage_pass": false,
+  "findings": [
+    {
+      "id": "09-1",
+      "kind": "product_defect",
+      "disposition": "CLOSED_OFFLINE",
+      "severity": null,
+      "closed_subtriggers": [
+        "Exact positive integer pair on all identity-bearing frames and matching nonce/PID/birth on later frames, including STOP_REQUESTED. Fieldless STOP_REQUESTED stays legal.",
+        "Foreign exact PID, foreign exact birth and half-pair stay protocol errors through a later valid JOB_EXITED. Same-valued float, bool and invalid mandatory or disk identities are refused.",
+        "The retained-reader cancellation marks UNKNOWN. True caller cancellation propagates after UNKNOWN. Reconciliation does not clear custody on contradiction or unknown drain.",
+        "Real retained-reader identity drift while public acquire waits at inventory produces no lease, ledger lease_acquired or send."
+      ],
+      "open_subtriggers": [],
+      "coverage_followup": "09-5 covers post-await public race and typed-invalid oracle breadth.",
+      "source": [
+        "lvw/backend/app/native_runtime.py:61-219",
+        "lvw/backend/app/native_runtime.py:273-296",
+        "lvw/backend/app/runtime.py:430-527",
+        "lvw/tests/test_cleanup_review07.py:3502-3650",
+        "lvw/tests/test_cleanup_review07.py:5174-5231",
+        "lvw/tests/test_cleanup_review07.py:5023-5044"
+      ],
+      "evidence": [
+        "Independent key114 raw collection and outcomes",
+        "CPU19 full387 raw fixture outcomes"
+      ]
+    },
+    {
+      "id": "09-2",
+      "kind": "execution_evidence_defect",
+      "disposition": "OPEN_MAJOR",
+      "severity": "Major",
+      "closed_subtriggers": [
+        "Monitor series and peaks come from observed post-drain data. Prepared binds separate outer/provider series, archive hash, listener, residue and generation evidence.",
+        "Absent root causes UNKNOWN/missing evidence and capacity retain. CPU19 case14 reaches this predicate after real reconciliation.",
+        "NTFS path maps through native_runtime.windows and reads the mapped path. Mapping failure is unknown. The audit records and refuses non-Allow rules with the existing protected DACL, owner, current/SYSTEM and no-reparse policy. CPU testing substitutes the external replies."
+      ],
+      "open_subtriggers": [
+        "Root pathname can refer to a replacement private POSIX directory at final audit while the prior device/inode belongs to the exited generation.",
+        "Internal root_removed flag still mirrors path absence even though missing evidence fails closed."
+      ],
+      "trigger": "At the existing post-reconciliation final-probe await boundary, move the original POSIX root and replace its pathname with a fresh same-current-UID 0700 directory.",
+      "expected": "The audit binds the final privacy observation to the original generation directory. Root replacement or unproven removal keeps the reservation.",
+      "actual": "Final audit records separate prior and current identities, but root_facts_proven accepts the replacement based on private mode/current owner/no alias. Earlier native reconciliation is already successful, so an otherwise healthy profile can persist prepared evidence and settle with the wrong root identity. For absence the audit labels root_removed true internally, without a removal action.",
+      "impact": "False-positive root custody evidence can release the isolated or actual profile reservation. Existing absence case retains.",
+      "source": [
+        "reports/resource-cleanup/next-profile/live_harness_next.py:269-320",
+        "reports/resource-cleanup/next-profile/live_harness_next.py:525-684",
+        "reports/resource-cleanup/next-profile/live_harness_next.py:720-745",
+        "reports/resource-cleanup/next-profile/live_harness_next.py:1021-1039",
+        "reports/resource-cleanup/next-profile/live_harness_next.py:1264-1345",
+        "lvw/backend/app/native_private.py:8-40"
+      ],
+      "evidence": [
+        "Static owner and caller trace",
+        "CPU19 cases 07, 09, 14 and independent key114 NTFS seam/terminal tests"
+      ],
+      "corrective_scope": "Compare captured and observed stable root identity in existing evidence owner, encode absence as missing, extend current final-probe fault to cover replacement. Keep actual Windows/NTFS proof as separately held bounded work."
+    },
+    {
+      "id": "09-3",
+      "kind": "execution_admission_defect",
+      "disposition": "OPEN_MAJOR",
+      "severity": "Major",
+      "closed_subtriggers": [
+        "All seven real tool choices and hashes are verified. No fallback for Git, nvidia-smi or wslpath. Explicit Chromium, Python and Ollama and actual PowerShell fallback match their consumers.",
+        "Existing ledger verifier checks regular file, path ancestry, device/inode, opened path, complete schema/types/primary key, and the authority defaults without writes. Main proves the ledger before its other side effects. Profile refuses incompatible defaults/schema before claim/start/debit."
+      ],
+      "open_subtriggers": [
+        "Profile opens and reads the child row from authority.LEDGER before proving the ACK path, alias, identity and schema."
+      ],
+      "trigger": "Use the existing actual-run fixture that seals a healthy isolated database, then moves it and replaces the old path with a symlink.",
+      "expected": "Check the path actually used by the authority against the sealed ledger, reject aliases, and prove identity/schema before the actual child-row connection.",
+      "actual": "validate invokes ledger_row first. sqlite3 mode=ro follows the alias and SELECT reads the moved database. The later shared verifier emits the expected alias error before claim or debit.",
+      "impact": "The profile reads a ledger target before proving identity. No unauthorized budget write or model action was observed or inferred.",
+      "source": [
+        "reports/resource-cleanup/next-profile/seal_next01.py:294-487",
+        "reports/resource-cleanup/next-profile/seal_next01.py:490-544",
+        "reports/resource-cleanup/next-profile/live_harness_next.py:763-786",
+        "reports/resource-cleanup/next-profile/live_harness_next.py:826-851",
+        "reports/resource-cleanup/next-profile/live_harness_next.py:910-930",
+        "lvw/tests/test_cleanup_review07.py:5748-5825",
+        "tools/local_program_authority.py:91-102",
+        "tools/local_program_authority.py:147-162"
+      ],
+      "evidence": [
+        "Static caller/SQL order",
+        "Independent passing profile ledger_alias test after healthy seal"
+      ],
+      "corrective_scope": "Move shared verification and actual ledger-path binding ahead of the first child-row read. Add a zero child-row read assertion on the existing alias negative."
+    },
+    {
+      "id": "09-4",
+      "kind": "execution_admission_defect",
+      "disposition": "CLOSED_OFFLINE",
+      "severity": null,
+      "closed_subtriggers": [
+        "Both production entries preserve literal package-root spelling, check each ancestor, and pass the raw root to the membership caller before output/reserve/claim.",
+        "Working selection raises on actual unreadable enumeration, with independent complete-set comparison and matching named Git blob bytes.",
+        "Both actual entries exercise the root symlink, and actual sealer main exercises the scan denial."
+      ],
+      "open_subtriggers": [],
+      "coverage_followup": "09-5 tracks running profile enumeration and ancestor alias through actual entry negative drivers.",
+      "source": [
+        "reports/resource-cleanup/next-profile/seal_next01.py:25-32",
+        "reports/resource-cleanup/next-profile/seal_next01.py:166-201",
+        "reports/resource-cleanup/next-profile/seal_next01.py:516-544",
+        "reports/resource-cleanup/next-profile/live_harness_next.py:34-41",
+        "reports/resource-cleanup/next-profile/live_harness_next.py:810-832",
+        "reports/resource-cleanup/next-profile/live_harness_next.py:928-991",
+        "tools/execution/candidate_membership.py:193-317"
+      ],
+      "evidence": [
+        "Named tree independent 58-member enumeration",
+        "Independent entry_alias and sealer walk_permission cases"
+      ]
+    },
+    {
+      "id": "09-5",
+      "kind": "fixture_coverage_gap",
+      "disposition": "OPEN_MAJOR",
+      "severity": "Major",
+      "closed_subtriggers": [
+        "Healthy production run through real provider/authority/terminal owners settles two genuine isolated debits. Managed/external admission positives and normal reconcile remain.",
+        "Existing actual drivers prove drained late high peak, UNKNOWN monitor deadline then in-loop recovery, write failure to existing provider-ledger archive, isolated pending/lease residue, listener/final probe and root absence. Older case04 masked by AssertionError is kept as history. Case12 supplies isolated lease proof.",
+        "Real run claim-write and claim-close negatives retain before body. Raw receipts record the claim failure.",
+        "ASGI replacement at inventory uses stop and start, identity/protocol faults at inventory use actual retained reader, and early reader/lease variants exercise initial denial.",
+        "Actual sealer and profile entry negatives assert target reason and pre-claim/reservation state. Profile faults follow a healthy seal."
+      ],
+      "open_subtriggers": [
+        "EOF/reader cancel/reader error and occupied lease use no acquire barrier. They do not establish post-wait final-guard denial at either frozen wait.",
+        "Snapshot inherited case stops instead of replacing. Stop-intent variant uses delay without asserting intent-before-ACK. Tests do not consistently isolate the targeted guard clause.",
+        "Actual profile matrix omits malformed/tampered or missing child path, wrong selected tool, wrong ledger structure and unreadable selection. Entry-level ancestor-alias coverage is absent.",
+        "Both absent-PATH fixtures remove Git first and accept a generic prefix, masking nvidia-smi/wslpath.",
+        "Claim-close aggregate FD count allows one leak. Verify the actual tracked descriptor."
+      ],
+      "trigger": "For example, inject reader error or occupy a lease in the current public-analysis driver. It injects before submission and never waits inside acquire. Separately remove Git, nvidia-smi and wslpath together in either admission matrix.",
+      "expected": "Exercise the final guarded publication point under each frozen interleaving and prove the intended actual-entry failure before side effects.",
+      "actual": "Early submit denial and first-tool Git failure can satisfy the current tests. The post-await guard and other tool predicates can regress without those cases failing.",
+      "impact": "Mandatory public resource-admission and run-admission protection remains underproved by the sealed CPU suite.",
+      "source": [
+        "lvw/tests/test_cleanup_review07.py:4588-4615",
+        "lvw/tests/test_cleanup_review07.py:4983-5063",
+        "lvw/tests/test_cleanup_review07.py:5101-5154",
+        "lvw/tests/test_cleanup_review07.py:5469-5499",
+        "lvw/tests/test_cleanup_review07.py:5584-5855",
+        "lvw/backend/app/main.py:30-48",
+        "lvw/backend/app/service.py:33-52",
+        "lvw/backend/app/provider.py:341-375"
+      ],
+      "evidence": [
+        "CPU19 archived 14 run cases",
+        "Independent key114 exact outcomes",
+        "Static review of actual ASGI and profile fixtures and production predicates"
+      ],
+      "corrective_scope": "Reuse the existing in-acquire inventory/snapshot barriers and actual entry drivers for the named frozen negatives. Assert phase/target reason, original lease, no lease_acquired or send, unchanged claims/debits, and actual closed claim FD."
+    },
+    {
+      "id": "11-1",
+      "kind": "fixture_cleanup_defect",
+      "disposition": "OPEN_MAJOR",
+      "severity": "Major",
+      "trigger": "ASGI reader_eof variant can deny at submit and enter finally. The peer closes stdout and sleeps five seconds with stdin/stderr open. Runtime stop has a two-second timeout and the enclosing fixture swallows the close error.",
+      "expected": "The fixture retains original wrapper and reader handles and reconciles descriptor/task/transport disposal in the originating loop while keeping the failed business/UNKNOWN oracle intact.",
+      "actual": "The real runtime retains unresolved custody, and the fixture has no subsequent peer teardown. asyncio.run can close the owner loop before the original peer completes. The finally/poll in the CPU runner after pytest can record ordinary exit while the asyncio transport remains unresolved.",
+      "impact": "Two independent raw runs report subprocess plus pipe transport loss with destructor failing after loop close. Known Popen exit does not prove the required task/pipe custody. No active recorded PID remained in the independent check.",
+      "source": [
+        "lvw/tests/test_cleanup_review07.py:189-199",
+        "lvw/tests/test_cleanup_review07.py:384-434",
+        "lvw/tests/test_cleanup_review07.py:3515-3525",
+        "lvw/tests/test_cleanup_review07.py:4894-4897",
+        "lvw/tests/test_cleanup_review07.py:4940-4943",
+        "lvw/tests/test_cleanup_review07.py:5073-5095",
+        "lvw/tests/test_cleanup_review07.py:5849-5855",
+        "lvw/backend/app/runtime.py:287-293",
+        "lvw/backend/app/runtime.py:492-570",
+        "reports/resource-cleanup/next-profile/cpu-admission-01.py:31-56,85-112"
+      ],
+      "evidence": [
+        "CPU19 controller/stderr.log PID 499232 and matching fixture-children.json entry",
+        "Independent controller/stderr.log PID 510261 and matching fixture-children.json entry",
+        "Static fixture lifetime with the matching stdout-closed/stderr-open signature"
+      ],
+      "pid_node_attribution": "Unestablished in both runs. Runner logs PIDs without per-node association. Static caller path independently establishes the fixture gap.",
+      "production_attribution": "No production-only leak established by the PID warnings. Healthy path clears runtime.process and requests stdin close but returncode/close request alone does not prove reader/transport closure. Timeout case deliberately retains production custody. Production close impact remains subject to actual bounded native check.",
+      "corrective_scope": "Capture all original fixture wrapper and reader handles per generation and finish them in the live loop even when runtime.close fails or clears its process slot. Assert closure and attribute failures by node without masking the business result. Verify finite affected cases and leave production owner changes to concrete owner evidence."
+    }
+  ],
+  "real_checks": {
+    "windows_zero_model_native_impact": "NOT_RUN",
+    "loaded_restart_public_image_ui_browser_gpu": "NOT_RUN",
+    "human_experience_signoff": "NOT_RUN"
+  }
+}
