@@ -1,0 +1,166 @@
+{
+  "candidate_sha": "9873e5f761b65dfe5d87f03af9569bc2d8863485",
+  "scope": "OFFLINE_SOURCE_AND_KEY_RECOMPUTATION",
+  "verdict": "CHANGES_REQUIRED",
+  "counts": {
+    "Fatal": 0,
+    "Major": 1,
+    "Minor": 0
+  },
+  "stage_pass": false,
+  "findings": [
+    {
+      "id": "09-1",
+      "severity": null,
+      "disposition": "CLOSED_OFFLINE",
+      "source": [
+        "lvw/backend/app/native_runtime.py:61-219",
+        "lvw/backend/app/native_runtime.py:273-296",
+        "lvw/backend/app/runtime.py:295-322",
+        "lvw/backend/app/runtime.py:430-527"
+      ],
+      "closed_subtriggers": [
+        "Exact typed identities and matching nonce/PID/birth for later frames, with legal fieldless STOP_REQUESTED. Protocol contradictions survive terminal frames and disk proof is checked against the pipe.",
+        "Retained reader cancellation stays UNKNOWN and caller cancellation propagates.",
+        "Independent selected identity, cancellation and original public drift cases passed. The expanded public wait oracle belongs to 09-5."
+      ],
+      "open_subtriggers": []
+    },
+    {
+      "id": "09-2",
+      "severity": null,
+      "disposition": "CLOSED_OFFLINE",
+      "source": [
+        "reports/resource-cleanup/next-profile/live_harness_next.py:620-750",
+        "reports/resource-cleanup/next-profile/live_harness_next.py:805-834",
+        "reports/resource-cleanup/next-profile/live_harness_next.py:1116-1135",
+        "reports/resource-cleanup/next-profile/live_harness_next.py:1405-1445",
+        "lvw/tests/test_cleanup_review07.py:4926-4946",
+        "lvw/tests/test_cleanup_review07.py:6460-6493"
+      ],
+      "closed_subtriggers": [
+        "POSIX current privacy plus matching exact-int device, inode and UID from the capture.",
+        "Unobserved root stays missing and removal flags stay false. Alias and identity mismatch keep the reservation.",
+        "NTFS ACL evidence alone fails closed in the generation proof, which requires a stable volume/file pair the actual NTFS probe does not collect."
+      ],
+      "open_subtriggers": [],
+      "residual_real_evidence": "Real Windows/NTFS stable identity and native impact NOT_RUN.",
+      "evidence": [
+        "Independent alias, missing and healthy cases, plus NTFS seams.",
+        "Same-candidate CPU25 raw replacement receipt and separate native-final proof. Replacement node absent from the independent seal."
+      ]
+    },
+    {
+      "id": "09-3",
+      "severity": null,
+      "disposition": "CLOSED_OFFLINE",
+      "source": [
+        "reports/resource-cleanup/next-profile/live_harness_next.py:866-879",
+        "reports/resource-cleanup/next-profile/live_harness_next.py:915-955",
+        "reports/resource-cleanup/next-profile/live_harness_next.py:1077-1087",
+        "reports/resource-cleanup/next-profile/seal_next01.py:407-459",
+        "lvw/tests/test_cleanup_review07.py:6265-6272",
+        "lvw/tests/test_cleanup_review07.py:6307-6381"
+      ],
+      "closed_subtriggers": [
+        "Binds both child ledger names to authority.LEDGER and verifies path/ancestors, file identity, read-only schema and defaults before ledger_row or claim.",
+        "Healthy-seal alias and missing-default negatives in the independent run each assert zero child-row calls and preserved active zero-debit reservation. Wrong schema is additional CPU25 evidence. Child hash validation remains."
+      ],
+      "open_subtriggers": []
+    },
+    {
+      "id": "09-4",
+      "severity": null,
+      "disposition": "CLOSED_OFFLINE",
+      "source": [
+        "reports/resource-cleanup/next-profile/seal_next01.py:166-201",
+        "reports/resource-cleanup/next-profile/seal_next01.py:516-544",
+        "reports/resource-cleanup/next-profile/live_harness_next.py:899-920",
+        "tools/execution/candidate_membership.py:193-317"
+      ],
+      "closed_subtriggers": [
+        "Literal source root is preserved and the actual entries reject aliases before any output/reservation or claim. Unreadable enumeration is an explicit failure.",
+        "Independent Git reconstruction yielded 58 named members and matching work bytes. Independent key and CPU25 entry negatives complement static ownership."
+      ],
+      "open_subtriggers": []
+    },
+    {
+      "id": "09-5",
+      "severity": "Major",
+      "kind": "fixture_coverage_gap",
+      "disposition": "OPEN_MAJOR",
+      "source": [
+        "lvw/backend/app/provider.py:341-375",
+        "lvw/backend/app/runtime.py:53-70",
+        "lvw/backend/app/runtime.py:120-177",
+        "lvw/tests/test_cleanup_review07.py:5215-5240",
+        "lvw/tests/test_cleanup_review07.py:5303-5429",
+        "lvw/tests/test_cleanup_review07.py:5467-5502",
+        "lvw/tests/test_cleanup_review07.py:6420-6457",
+        "lvw/tests/test_cleanup_review07.py:4831-4849",
+        "lvw/tests/test_cleanup_review07.py:5883-5899",
+        "reports/resource-cleanup/next-profile/live_harness_next.py:1043-1058"
+      ],
+      "closed_subtriggers": [
+        "Scoped real ASGI acquire barriers exist at both inventory and snapshot. Legacy early cases remain. Reader/typed events use the retained stream and task. Stop-before-ACK observes intent while the ACK record is absent before release.",
+        "Actual entry matrices exercise the individually absent PATH tools, both ancestor aliases, unreadable selection, child missing/malformed/tampered, wrong tool and wrong ledger schema. Actual profile claim failures and final terminal negatives preserve reservations.",
+        "Healthy synthetic profile reaches two isolated debits and settles with durable prepared evidence, matched generations, empty residue, three final samples and separately measured series."
+      ],
+      "open_subtriggers": [
+        {
+          "id": "wait_target",
+          "trigger": "Inject same-valued float identity on the retained stdout as STOP_REQUESTED at the snapshot barrier.",
+          "expected": "Before release require the exact PROTOCOL_IDENTITY_MALFORMED observation and no accepted STOP_REQUESTED, then prove the intended post-await denial and no lease, ledger publication or send.",
+          "actual": "The generic latch accepts a recorded STOP_REQUESTED as success. Snapshot asserts only failed/denied and negative publication. A regression that accepts 4321.0 can make native admission reject on STOP_REQUESTED instead. Inventory reads only a nonempty errors list after runtime.close, which itself can add PROTOCOL_DUPLICATE_STAGE if the injected STOP was accepted. The source supports both false-green paths without invoking a new repro.",
+          "evidence": "ProtocolState records STOP_REQUESTED on valid input, detects duplicate stages, and native_admission explicitly denies STOP_REQUESTED. Production correctly rejects the malformed float in this candidate."
+        },
+        {
+          "id": "wait_outcome",
+          "trigger": "Drive a frozen public wait variant through the generic observation latch and shared outcome assertions.",
+          "expected": "Capture the matching reader or protocol cause and post-wait decision before aftercare, preserve original lease identity and establish that replacement starts a distinct admitted managed generation. For stop intent require intent without ACK at the intended decision boundary.",
+          "actual": "The fixture checks that the wait was entered, but erases the provenance of the acquire failure. It accepts any failed job or early-denied response, compares the lease tuple by value, and does not assert old and new admitted generation identities before release in the replacement branch. The stop intent assertion is made before barrier release, with no assertion at guard evaluation.",
+          "evidence": "Barrier branches and shared return/assertions are visible in the selected file. Independent raw provider logs for exercised waits contain admission_snapshot and no lease_acquired, proving boundary progress for those runs without naming the rejecting predicate."
+        },
+        {
+          "id": "claim_close_boundary",
+          "trigger": "Inject CONTROLLED_CLAIM_CLOSE_FAILED on the original run.claim descriptor.",
+          "expected": "Observe the captured FD and identity closed immediately at the real fallback syscall boundary.",
+          "actual": "The production fallback does call _REAL_CLOSE. The driver observes only the failing close and probes the FD after the whole run; no immediate post-fallback probe is installed. The raw receipt establishes claim.close, retain, zero debits and no product/native start.",
+          "evidence": "CloseProxy at test lines 4831–4849, production fallback at live_harness_next.py:1054, deferred fstat at test lines 5887–5899."
+        }
+      ],
+      "verification_gap": "The frozen 127-node ACK contains 114 prior keys and 13 additional custody keys. All 31 CPU25 additions vs CPU19 are absent. The requested independent union is 158 unique nodes. The 31 have same-candidate CPU25 outcomes only."
+    },
+    {
+      "id": "11-1",
+      "severity": null,
+      "disposition": "CLOSED_OFFLINE",
+      "source": [
+        "lvw/backend/app/runtime.py:258-293",
+        "lvw/backend/app/runtime.py:492-570",
+        "lvw/tests/test_cleanup_review07.py:448-633",
+        "lvw/tests/test_cleanup_review07.py:1844-1880",
+        "lvw/tests/test_cleanup_review07.py:4699-4711",
+        "lvw/tests/test_cleanup_review07.py:4946-4989",
+        "lvw/tests/test_cleanup_review07.py:5244-5253",
+        "lvw/tests/test_cleanup_review07.py:5431-5465"
+      ],
+      "closed_subtriggers": [
+        "Real returned peer and reader handles are captured per generation before runtime assigns its process reference. The public and profile finally blocks visit all captured peers and report cleanup failures.",
+        "Pre-fixture cleanup production stop oracle passes for original stdin and transport. Fault terminal UNKNOWN/retain is emitted before profile aftercare, and dedicated drain test captures UNKNOWN before its fixture teardown.",
+        "Diagnostic runs have empty stderr, all recorded children explicitly reaped, no controller signals and no recorded child PID present afterward."
+      ],
+      "open_subtriggers": [],
+      "proof_limits": [
+        "Child records lack per-node PID linkage. Negative return codes are child statuses and do not imply forced runner cleanup.",
+        "Fixture lifetime evidence is for the admitted synthetic peers. Real Windows lifecycle remains NOT_RUN."
+      ]
+    }
+  ],
+  "real_checks": {
+    "windows_ntfs_zero_model_native_impact": "NOT_RUN",
+    "loaded_restart_public_image_ui_browser_gpu": "NOT_RUN",
+    "human_experience_signoff": "NOT_RUN"
+  },
+  "gpu_hold_active": true
+}
