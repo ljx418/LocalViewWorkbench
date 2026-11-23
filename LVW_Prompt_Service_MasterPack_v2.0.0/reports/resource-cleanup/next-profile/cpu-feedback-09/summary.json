@@ -1,0 +1,44 @@
+{
+  "kind": "CONTROLLED_CPU_CORRECTION05_CHANGES_REQUIRED",
+  "candidate": "94946d30c593d8604a8c3a01fdf2e97b7587560e",
+  "full350": {
+    "status": "FAIL_DEADLINE_EXPIRED",
+    "controller_exit": -15,
+    "elapsed": 240.00754314200003,
+    "reaped_direct_child": true,
+    "fixture_counts": "UNAVAILABLE_DUE_TO_TIMEOUT",
+    "fixture_final_receipt_missing": true,
+    "cleanup": "see post-timeout-cleanup.json; last live runner/peer absent, no full fixture-reap claim"
+  },
+  "diagnostic349": {
+    "formal_acceptance": false,
+    "counts": {
+      "PASS": 340,
+      "FAIL": 9,
+      "SKIPPED": 0,
+      "NOT_RUN": 0
+    },
+    "omitted_deadlock_case": "test_09_5_the_public_analysis_never_publishes_a_lease_while_the_generation_changes",
+    "child_count": 434,
+    "all_reaped": true,
+    "forced_cleanup": 0,
+    "recorded_pids_still_present": [],
+    "failed_nodes": [
+      "lvw/tests/test_cleanup_review07.py::test_07_1_stop_drains_in_flight_observation_before_settlement",
+      "lvw/tests/test_cleanup_review07.py::test_08_7_production_terminal_assembly_settles_only_without_residue",
+      "lvw/tests/test_cleanup_review07.py::test_09_2_the_prepared_evidence_binds_the_drained_series_and_its_peak",
+      "lvw/tests/test_cleanup_review07.py::test_09_3_the_sealer_refuses_a_ledger_that_is_an_alias",
+      "lvw/tests/test_cleanup_review07.py::test_09_5_the_production_run_settles_after_two_real_debits",
+      "lvw/tests/test_cleanup_review07.py::test_09_5_the_production_run_retains_the_reservation_when_a_final_fact_is_missing[listener]",
+      "lvw/tests/test_cleanup_review07.py::test_09_5_the_production_run_retains_the_reservation_when_a_final_fact_is_missing[lease]",
+      "lvw/tests/test_cleanup_review07.py::test_09_5_the_production_run_retains_the_reservation_when_a_final_fact_is_missing[root]",
+      "lvw/tests/test_cleanup_review07.py::test_09_5_the_production_run_retains_the_reservation_when_a_final_fact_is_missing[late_probe]"
+    ]
+  },
+  "contract_changes": "none",
+  "source_claims_not_independent_closure": true,
+  "next_packet": "plans/packets/rc-review07/source-feedback-cpu09.md",
+  "model_native_browser_service_actions": 0,
+  "global_ledger_actions": 0,
+  "formal_progress_changed": false
+}

@@ -1,0 +1,82 @@
+..F..................................................................... [ 20%]
+...............F..........F....F....FFFFF............................... [ 41%]
+........................................................................ [ 61%]
+........................................................................ [ 82%]
+.............................................................            [100%]
+=================================== FAILURES ===================================
+________ test_07_1_stop_drains_in_flight_observation_before_settlement _________
+lvw/tests/test_cleanup_review07.py:578: in test_07_1_stop_drains_in_flight_observation_before_settlement
+    assert result["known_terminal"] is True
+E   assert False is True
+_____ test_08_7_production_terminal_assembly_settles_only_without_residue ______
+lvw/tests/test_cleanup_review07.py:2881: in test_08_7_production_terminal_assembly_settles_only_without_residue
+    assert prepared["peaks"]["monitor"]["gpu_used_mib"] == 1000, prepared
+E   AssertionError: {'baseline': {'gpu_used_mib': 900}, 'blocking': [], 'drain': {'blocking': [], 'completed': 0, 'dispatched': 0, 'errors': [], ...}, 'errors': [], ...}
+E   assert None == 1000
+____ test_09_2_the_prepared_evidence_binds_the_drained_series_and_its_peak _____
+lvw/tests/test_cleanup_review07.py:3576: in test_09_2_the_prepared_evidence_binds_the_drained_series_and_its_peak
+    assert peak == 20000, (
+E   AssertionError: 09-2 DEFECT: the prepared evidence kept the peak of the series that was copied before the drain; the drained observation is the peak of the run: {'monitor': {'source': 'outer_monitor', 'gpu_used_mib': None, 'samples': 0}, 'provider': {'source': 'provider_ledger', 'gpu_used_mib': 1100, 'samples': 1}}
+E   assert None == 20000
+____________ test_09_3_the_sealer_refuses_a_ledger_that_is_an_alias ____________
+lvw/tests/test_cleanup_review07.py:3704: in test_09_3_the_sealer_refuses_a_ledger_that_is_an_alias
+    ack = _seal_ack(tmp_path)
+          ^^^^^^^^^^^^^^^^^^^
+lvw/tests/test_cleanup_review07.py:2624: in _seal_ack
+    ledger_path = ledger or _seal_ledger(tmp_path)
+                            ^^^^^^^^^^^^^^^^^^^^^^
+lvw/tests/test_cleanup_review07.py:2608: in _seal_ledger
+    db.execute("CREATE TABLE children (run TEXT PRIMARY KEY, stage TEXT, "
+E   sqlite3.OperationalError: table children already exists
+__________ test_09_5_the_production_run_settles_after_two_real_debits __________
+lvw/tests/test_cleanup_review07.py:4353: in test_09_5_the_production_run_settles_after_two_real_debits
+    assert result["exit_code"] == 0, (
+E   AssertionError: 09-5 DEFECT: the production run did not reach a known terminal. (True)
+E   assert 1 == 0
+----------------------------- Captured stdout call -----------------------------
+{"status": "FAIL_OR_BLOCKED", "checks": 6, "known_terminal": false, "model_actions": 0}
+_ test_09_5_the_production_run_retains_the_reservation_when_a_final_fact_is_missing[listener] _
+lvw/tests/test_cleanup_review07.py:4420: in test_09_5_the_production_run_retains_the_reservation_when_a_final_fact_is_missing
+    assert named, (
+E   AssertionError: 09-5 DEFECT: the run did not name the missing final fact of the run in its terminal receipt. (listener -> LISTENER_NOT_ABSENT)
+E   assert False
+----------------------------- Captured stdout call -----------------------------
+{"status": "FAIL_OR_BLOCKED", "checks": 6, "known_terminal": false, "model_actions": 0}
+_ test_09_5_the_production_run_retains_the_reservation_when_a_final_fact_is_missing[lease] _
+lvw/tests/test_cleanup_review07.py:4420: in test_09_5_the_production_run_retains_the_reservation_when_a_final_fact_is_missing
+    assert named, (
+E   AssertionError: 09-5 DEFECT: the run did not name the missing final fact of the run in its terminal receipt. (lease -> RUNTIME_OR_PROVIDER_RESIDUE)
+E   assert False
+----------------------------- Captured stdout call -----------------------------
+{"status": "FAIL_OR_BLOCKED", "checks": 6, "known_terminal": false, "model_actions": 0}
+_ test_09_5_the_production_run_retains_the_reservation_when_a_final_fact_is_missing[root] _
+lvw/tests/test_cleanup_review07.py:4420: in test_09_5_the_production_run_retains_the_reservation_when_a_final_fact_is_missing
+    assert named, (
+E   AssertionError: 09-5 DEFECT: the run did not name the missing final fact of the run in its terminal receipt. (root -> EVIDENCE_INCOMPLETE)
+E   assert False
+----------------------------- Captured stdout call -----------------------------
+{"status": "FAIL_OR_BLOCKED", "checks": 6, "known_terminal": false, "model_actions": 0}
+_ test_09_5_the_production_run_retains_the_reservation_when_a_final_fact_is_missing[late_probe] _
+lvw/tests/test_cleanup_review07.py:4420: in test_09_5_the_production_run_retains_the_reservation_when_a_final_fact_is_missing
+    assert named, (
+E   AssertionError: 09-5 DEFECT: the run did not name the missing final fact of the run in its terminal receipt. (late_probe -> FINAL_OBSERVATIONS_INCOMPLETE)
+E   assert False
+----------------------------- Captured stdout call -----------------------------
+{"status": "FAIL_OR_BLOCKED", "checks": 6, "known_terminal": false, "model_actions": 0}
+=============================== warnings summary ===============================
+lvw/tests/test_provider.py::test_colour_registration_recovers_equal_luma_motion_and_static_negative
+  /tmp/lvw-rc07-cpu09-diag-pt9d01_g/source/LVW_Prompt_Service_MasterPack_v2.0.0/lvw/tests/test_provider.py:437: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+    assert len(set(source.convert('L').getdata()))==1
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED lvw/tests/test_cleanup_review07.py::test_07_1_stop_drains_in_flight_observation_before_settlement
+FAILED lvw/tests/test_cleanup_review07.py::test_08_7_production_terminal_assembly_settles_only_without_residue
+FAILED lvw/tests/test_cleanup_review07.py::test_09_2_the_prepared_evidence_binds_the_drained_series_and_its_peak
+FAILED lvw/tests/test_cleanup_review07.py::test_09_3_the_sealer_refuses_a_ledger_that_is_an_alias
+FAILED lvw/tests/test_cleanup_review07.py::test_09_5_the_production_run_settles_after_two_real_debits
+FAILED lvw/tests/test_cleanup_review07.py::test_09_5_the_production_run_retains_the_reservation_when_a_final_fact_is_missing[listener]
+FAILED lvw/tests/test_cleanup_review07.py::test_09_5_the_production_run_retains_the_reservation_when_a_final_fact_is_missing[lease]
+FAILED lvw/tests/test_cleanup_review07.py::test_09_5_the_production_run_retains_the_reservation_when_a_final_fact_is_missing[root]
+FAILED lvw/tests/test_cleanup_review07.py::test_09_5_the_production_run_retains_the_reservation_when_a_final_fact_is_missing[late_probe]
+9 failed, 340 passed, 1 warning in 59.38s
