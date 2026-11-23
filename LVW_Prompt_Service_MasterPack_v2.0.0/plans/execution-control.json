@@ -1,6 +1,6 @@
 {
   "schema_version": "lvw.execution-control/1",
-  "updated_at": "2026-11-22T14:41:19.329462+00:00",
+  "updated_at": "2026-11-23T03:25:32.050923+00:00",
   "project_id": "lvw-prompt-service",
   "design_version": "2.0.0",
   "target_version": "V1",
@@ -35,7 +35,7 @@
     "TARGET_HARDWARE_TESTED"
   ],
   "next_owner": "isolated Codex review09; coordinator prepares bounded native/real verification after source result",
-  "next_action": "Wait for user quota-restored continuation notice; original terminal identified but scheduling recovery remains unverified",
+  "next_action": "Resolve Orca retained Claude agent recognition; quota restored by user, same-task current-handle reuse failed once, no blind retry",
   "required_authorization": "Approved workflow/plan refresh and Git upload active; ordinary local actions remain within original complete03 finite-child budget. Required human experience/release signatures retained; no new budget inferred.",
   "authorization_request": "reports/authorization-program-v1-complete-03.request.json",
   "authorization_record": "reports/authorization-program-v1-complete-03.approval.json",
@@ -87,7 +87,7 @@
   "historical_independent_review": "reports/r1a/independent-review-r1a-live-06.md",
   "live_terminal_receipt": "reports/unified-media/live-15/receipt.json",
   "independent_review": "reports/unified-media/independent-live-15/review.md",
-  "exact_stop_reason": "User explicitly limits this turn to identification and asks to wait for restored ClaudeCode quota before continuation",
+  "exact_stop_reason": "Orca agent_unconfigured after user-directed reuse of newly mapped original terminal; no new dispatch, implementation or provider call",
   "native_component_authorization": "reports/v0-s2/authorization-native-component-02.json",
   "native_component_terminal_receipt": "reports/v0-s2/native-component-02/receipt.json",
   "local_control_change_decision": "reports/v0-s2/change-decision-video-workbench-01.json",
@@ -2542,7 +2542,7 @@
     "task_id": "task_0fd26a5f32d8",
     "run_id": "run_f2cd2a2d7fcd",
     "workspace": "lvw-resource-cleanup",
-    "next_action": "Wait for user quota-restored continuation notice; original terminal identified but scheduling recovery remains unverified",
+    "next_action": "Resolve Orca retained Claude agent recognition; quota restored by user, same-task current-handle reuse failed once, no blind retry",
     "implementation_owner": "visible ClaudeCode",
     "takeover_authorization": "reports/resource-cleanup/takeover.json",
     "claude_stopped": false,
@@ -2562,7 +2562,7 @@
       "task_id": "task_8a1f96ceb8f3",
       "terminal": "term_d2baf63f-9cdb-4867-ba5a-8faccdd9c2d9",
       "workspace": "/home/administrator/orca/workspaces/LocalViewWorkbench/lvw-rc-final-implement",
-      "state": "SOURCE_CORRECTION05_READY_ORCA_REUSE_IDENTITY_BLOCKED",
+      "state": "SOURCE_CORRECTION05_READY_REUSE_REJECTED_AGENT_UNCONFIGURED",
       "source_candidate": "4447262494bb0ebbdd3da03a33aaa7e7c9744ae4",
       "workspace_base_sha": "b7f50017f918d85737fb29fc317b028b2b46a2bb",
       "correction_packet": "plans/packets/rc-review07/source-correction-05.md",
@@ -2570,7 +2570,8 @@
       "execution_ack": true,
       "delivered_candidate": "aaf413f6c6e78a2bb8dc47327a0ffa3a83f4f514",
       "execution_ack_path": "reports/resource-cleanup/next-profile/cpu-feedback-08/root-ack.json",
-      "retention_reason": "reuse same implementation context only through active workpack feedback; release after source closure"
+      "retention_reason": "reuse same implementation context only through active workpack feedback; release after source closure",
+      "observed_terminal": "term_25037877-6536-46c7-abcc-4fed8f187c7f"
     },
     "execution_blocker": {
       "id": "CLAUDE_TOOL_PROTOCOL_MALFORMED",
@@ -2584,10 +2585,10 @@
       "current_recovery": "Source tools previously recovered; current official same-Task source correction02 ready. Historical malformed stream not current execution barrier."
     },
     "window_recovery_request": {
-      "state": "REUSE_FAILED_AGENT_UNCONFIGURED_NO_AUTOMATIC_RETRY",
+      "state": "USER_DIRECTED_CURRENT_HANDLE_REUSE_FAILED_AGENT_UNCONFIGURED",
       "task_id": "task_8a1f96ceb8f3",
-      "terminal": "term_d2baf63f-9cdb-4867-ba5a-8faccdd9c2d9",
-      "request_id": "e204f984-531d-461e-8e14-d7f3df28dd89",
+      "terminal": "term_25037877-6536-46c7-abcc-4fed8f187c7f",
+      "request_id": "18990e1a-8817-4db8-a21f-5486d04e5534",
       "evidence": "reports/resource-cleanup/independent-review-09/resumption-identity-blocker.json",
       "exit_unproven": true,
       "configuration_lease_preserved": true
@@ -2726,17 +2727,17 @@
       }
     ],
     "user_execution_hold": {
-      "state": "WAIT_USER_QUOTA_RESTORED_NOTICE",
-      "scope": "Read-only identification only; do not resume ClaudeCode source task until user notifies",
-      "evidence": "reports/resource-cleanup/independent-review-09/terminal-identification-user-hold.json"
+      "state": "LIFTED_BY_USER_QUOTA_RESTORED_CONTINUE_ORIGINAL",
+      "user_statement": "额度已恢复 继续原Claude",
+      "date": "2026-11-23",
+      "evidence": "reports/resource-cleanup/independent-review-09/resumption-identity-blocker.json"
     }
   },
   "quota_restore_notice": {
-    "source": "current user Plan A resume and active goal",
-    "status": "USER_DIRECTED_RESUME_SOURCE_READ_ACK_OBSERVED",
-    "evidence": "reports/resource-cleanup/next-profile/recovery-07/receipt.json",
-    "quota_balance_verified": false,
-    "effect": "original source task resumed once; future429 still immediate stop"
+    "date": "2026-11-23",
+    "source": "user explicit chat",
+    "statement": "额度已恢复 继续原Claude",
+    "scope": "original Claude Task/Run only; first429 and original budgets remain"
   },
   "delivery_efficiency_adoption": {
     "change_id": "CHANGE-V1-DELIVERY-EFFICIENCY-02",
