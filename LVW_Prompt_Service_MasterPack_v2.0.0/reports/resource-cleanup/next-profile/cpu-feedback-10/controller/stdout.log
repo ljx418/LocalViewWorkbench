@@ -1,0 +1,46 @@
+........................................................................ [ 20%]
+....................................F.FFF............................... [ 41%]
+........................................................................ [ 61%]
+........................................................................ [ 82%]
+...............................................................          [100%]
+=================================== FAILURES ===================================
+__________ test_09_5_the_production_run_settles_after_two_real_debits __________
+lvw/tests/test_cleanup_review07.py:4428: in test_09_5_the_production_run_settles_after_two_real_debits
+    assert result["exit_code"] == 0, (
+E   AssertionError: 09-5 DEFECT: the production run did not reach a known terminal. (True)
+E   assert 1 == 0
+----------------------------- Captured stdout call -----------------------------
+{"status": "FAIL_OR_BLOCKED", "checks": 8, "known_terminal": false, "model_actions": 1}
+_ test_09_5_the_production_run_retains_the_reservation_when_a_final_fact_is_missing[lease] _
+lvw/tests/test_cleanup_review07.py:4495: in test_09_5_the_production_run_retains_the_reservation_when_a_final_fact_is_missing
+    assert named, (
+E   AssertionError: 09-5 DEFECT: the run did not name the missing final fact of the run in its terminal receipt. (lease -> RUNTIME_OR_PROVIDER_RESIDUE)
+E   assert False
+----------------------------- Captured stdout call -----------------------------
+{"status": "FAIL_OR_BLOCKED", "checks": 8, "known_terminal": false, "model_actions": 1}
+_ test_09_5_the_production_run_retains_the_reservation_when_a_final_fact_is_missing[root] _
+lvw/tests/test_cleanup_review07.py:4495: in test_09_5_the_production_run_retains_the_reservation_when_a_final_fact_is_missing
+    assert named, (
+E   AssertionError: 09-5 DEFECT: the run did not name the missing final fact of the run in its terminal receipt. (root -> EVIDENCE_INCOMPLETE)
+E   assert False
+----------------------------- Captured stdout call -----------------------------
+{"status": "FAIL_OR_BLOCKED", "checks": 8, "known_terminal": false, "model_actions": 1}
+_ test_09_5_the_production_run_retains_the_reservation_when_a_final_fact_is_missing[late_probe] _
+lvw/tests/test_cleanup_review07.py:4495: in test_09_5_the_production_run_retains_the_reservation_when_a_final_fact_is_missing
+    assert named, (
+E   AssertionError: 09-5 DEFECT: the run did not name the missing final fact of the run in its terminal receipt. (late_probe -> FINAL_OBSERVATIONS_INCOMPLETE)
+E   assert False
+----------------------------- Captured stdout call -----------------------------
+{"status": "FAIL_OR_BLOCKED", "checks": 8, "known_terminal": false, "model_actions": 1}
+=============================== warnings summary ===============================
+lvw/tests/test_provider.py::test_colour_registration_recovers_equal_luma_motion_and_static_negative
+  /tmp/lvw-rc07-cpu10-knwrr540/source/LVW_Prompt_Service_MasterPack_v2.0.0/lvw/tests/test_provider.py:437: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+    assert len(set(source.convert('L').getdata()))==1
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED lvw/tests/test_cleanup_review07.py::test_09_5_the_production_run_settles_after_two_real_debits
+FAILED lvw/tests/test_cleanup_review07.py::test_09_5_the_production_run_retains_the_reservation_when_a_final_fact_is_missing[lease]
+FAILED lvw/tests/test_cleanup_review07.py::test_09_5_the_production_run_retains_the_reservation_when_a_final_fact_is_missing[root]
+FAILED lvw/tests/test_cleanup_review07.py::test_09_5_the_production_run_retains_the_reservation_when_a_final_fact_is_missing[late_probe]
+4 failed, 347 passed, 1 warning in 65.56s (0:01:05)

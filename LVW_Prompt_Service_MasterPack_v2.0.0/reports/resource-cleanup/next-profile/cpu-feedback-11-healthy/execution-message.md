@@ -1,0 +1,7 @@
+CPU10原始事实纠正：fixture-children.json位于cpu-feedback-10证据根，而非controller目录；root已核验351个节点347PASS/4FAIL、467 children全部reaped/forced0。不是收据缺失，只需纠正回报/receipt导航，不要为此改工具。
+接受50c60623边界修正作为待验证候选，尚未接受五Major关闭。两轮CPU反馈的共同根因是健康生产链未走完，故本轮先单一健康链，不再盲跑全矩阵；原完整351仍须随后通过。
+ROOT ACK：仅当前Dispatch/原Task在 2026-11-23T05:17:57.915763+00:00 前执行下列命令一次（240秒、CPUfixture only），不改ACK/请求，不自动重试或运行其他候选。
+python3 -B /mnt/c/workspace/videoworkline/localviewworkbench/LVW_Prompt_Service_MasterPack_v2.0.0/reports/workflow-rebaseline-2026-11-15/opt-b-14-trusted-stop-cancel/bounded_exec.py /mnt/c/workspace/videoworkline/localviewworkbench/LVW_Prompt_Service_MasterPack_v2.0.0/reports/resource-cleanup/next-profile/cpu-feedback-11-healthy/request.json
+先逐一核验SHA256：controller=e3b18a954084c5c89ff1cf7f35e719d4669c8e6df21e652b4d6d54014ff48ba1；runner=213398cee835b12cbb52fd5878790752eb87d4f5207f395b12cbb58f5d819500；request=ddeee85a89ceb526705e26a110a907e7d4e1cbb829ff7889f77a1b8469f93950；root-ack=093edc787dc6973416a1b04b930c9e0cd82f5c60205c529d30979773efe0748f。
+这次只执行健康节点 lvw/tests/test_cleanup_review07.py::test_09_5_the_production_run_settles_after_two_real_debits，证明实际run清理→重启→分析→导出→真实隔离账两次debit→结算；fake浏览器/transport只证明CPU控制流，不是真实UI/模型。
+原raw输出保留；controller日志在controller/，fixture-children.json在证据根。零真实模型/GPU/原生exe/浏览器/服务/外联/原累计账。若非零直接报告阶段/异常，不自动重跑；可静态修复冻结范围源码但新候选必须等新ACK。报告健康链是否真到两debit及settle，不用故障marker单独充当通过。继续status/merge_ready，暂不worker_done；首次429/审批拒绝停。

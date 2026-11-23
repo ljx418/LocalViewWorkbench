@@ -1,0 +1,29 @@
+{
+  "kind": "CPU10_COMPLETE_COMPONENT_FAILURE",
+  "candidate": "0e3772714c762d28049b06e012316e495622c2f5",
+  "counts": {
+    "PASS": 347,
+    "FAIL": 4,
+    "SKIPPED": 0,
+    "NOT_RUN": 0
+  },
+  "collected": 351,
+  "controller_status": "EXITED_NONZERO",
+  "elapsed_seconds": 66.32667160900019,
+  "children": 467,
+  "all_reaped": true,
+  "forced_cleanup": 0,
+  "fixture_receipt": "fixture-children.json exists at evidence root, not controller directory",
+  "failed": [
+    "lvw/tests/test_cleanup_review07.py::test_09_5_the_production_run_settles_after_two_real_debits",
+    "lvw/tests/test_cleanup_review07.py::test_09_5_the_production_run_retains_the_reservation_when_a_final_fact_is_missing[lease]",
+    "lvw/tests/test_cleanup_review07.py::test_09_5_the_production_run_retains_the_reservation_when_a_final_fact_is_missing[root]",
+    "lvw/tests/test_cleanup_review07.py::test_09_5_the_production_run_retains_the_reservation_when_a_final_fact_is_missing[late_probe]"
+  ],
+  "unproven": "healthy full chain not reached; green listener fault does not establish two-debit success",
+  "next_source": "50c60623beb10561a0bbcc88393767c82e0fc58d",
+  "next_check": "cpu-feedback-11-healthy one-node diagnostic, full351 still mandatory",
+  "retrospective": "Two CPU feedback rounds exposed incomplete external-boundary driver; prove production healthy chain first before full matrix. No new Harness, no removed obligations.",
+  "model_native_browser_service_global_ledger_actions": 0,
+  "stage_pass": false
+}
