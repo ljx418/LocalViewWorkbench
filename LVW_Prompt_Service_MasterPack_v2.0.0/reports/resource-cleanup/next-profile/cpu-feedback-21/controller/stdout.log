@@ -1,0 +1,19 @@
+....F........                                                            [100%]
+=================================== FAILURES ===================================
+_ test_10_6_the_production_run_retains_the_reservation_when_the_root_was_replaced _
+lvw/tests/test_cleanup_review07.py:6384: in test_10_6_the_production_run_retains_the_reservation_when_the_root_was_replaced
+    assert "GENERATION_ROOT_EVIDENCE_MISSING" in blocking, (
+E   AssertionError: 10-6 DEFECT: the run did not name the generation root whose identity does not belong to the original root: []
+E   assert 'GENERATION_ROOT_EVIDENCE_MISSING' in '[]'
+----------------------------- Captured stdout call -----------------------------
+{"status": "FAIL_OR_BLOCKED", "checks": 22, "known_terminal": false, "model_actions": 2}
+------------------------------ Captured log call -------------------------------
+WARNING  asyncio:base_events.py:1982 Executing <Task pending name='Task-60' coro=<_drive_production_run.<locals>.run_the_profile() running at /tmp/lvw-rc07-cpu21-ewqlhk2a/source/LVW_Prompt_Service_MasterPack_v2.0.0/lvw/tests/test_cleanup_review07.py:4866> wait_for=<Future pending cb=[Task.task_wakeup()] created at /usr/lib/python3.12/asyncio/base_events.py:449> cb=[_run_until_complete_cb() at /usr/lib/python3.12/asyncio/base_events.py:182] created at /usr/lib/python3.12/asyncio/runners.py:100> took 1.692 seconds
+WARNING  asyncio:base_events.py:1982 Executing <Task pending name='Task-60' coro=<_drive_production_run.<locals>.run_the_profile() running at /tmp/lvw-rc07-cpu21-ewqlhk2a/source/LVW_Prompt_Service_MasterPack_v2.0.0/lvw/tests/test_cleanup_review07.py:4866> cb=[_run_until_complete_cb() at /usr/lib/python3.12/asyncio/base_events.py:182] created at /usr/lib/python3.12/asyncio/runners.py:100> took 1.009 seconds
+WARNING  asyncio:base_events.py:1982 Executing <Task pending name='Task-60' coro=<_drive_production_run.<locals>.run_the_profile() running at /tmp/lvw-rc07-cpu21-ewqlhk2a/source/LVW_Prompt_Service_MasterPack_v2.0.0/lvw/tests/test_cleanup_review07.py:4866> cb=[_run_until_complete_cb() at /usr/lib/python3.12/asyncio/base_events.py:182, WorkerThread.stop()] created at /usr/lib/python3.12/asyncio/runners.py:100> took 0.852 seconds
+WARNING  asyncio:base_events.py:1982 Executing <Task pending name='Task-60' coro=<_drive_production_run.<locals>.run_the_profile() running at /tmp/lvw-rc07-cpu21-ewqlhk2a/source/LVW_Prompt_Service_MasterPack_v2.0.0/lvw/tests/test_cleanup_review07.py:4866> cb=[_run_until_complete_cb() at /usr/lib/python3.12/asyncio/base_events.py:182, WorkerThread.stop()] created at /usr/lib/python3.12/asyncio/runners.py:100> took 0.882 seconds
+WARNING  asyncio:base_events.py:1982 Executing <Task pending name='Task-60' coro=<_drive_production_run.<locals>.run_the_profile() running at /tmp/lvw-rc07-cpu21-ewqlhk2a/source/LVW_Prompt_Service_MasterPack_v2.0.0/lvw/tests/test_cleanup_review07.py:4866> cb=[_run_until_complete_cb() at /usr/lib/python3.12/asyncio/base_events.py:182, WorkerThread.stop()] created at /usr/lib/python3.12/asyncio/runners.py:100> took 0.854 seconds
+WARNING  asyncio:base_events.py:1982 Executing <Task finished name='Task-100' coro=<OllamaProvider.analyze() done, defined at /tmp/lvw-rc07-cpu21-ewqlhk2a/source/LVW_Prompt_Service_MasterPack_v2.0.0/lvw/backend/app/provider.py:470> result=('{"done":true...gs\\": []}"}}', PromptSpec(sc...rsion='1.1.0')) created at /usr/lib/python3.12/asyncio/tasks.py:420> took 0.146 seconds
+=========================== short test summary info ============================
+FAILED lvw/tests/test_cleanup_review07.py::test_10_6_the_production_run_retains_the_reservation_when_the_root_was_replaced
+1 failed, 12 passed in 38.46s

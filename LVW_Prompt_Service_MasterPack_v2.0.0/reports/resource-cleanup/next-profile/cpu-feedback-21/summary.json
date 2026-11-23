@@ -1,0 +1,30 @@
+{
+  "kind": "CPU21_TARGET13_FAILED_ONE_MISSING_ROOT_REASON",
+  "candidate": "dd149002a9eb5572bfba853cb056c79af787a020",
+  "counts": {
+    "PASS": 12,
+    "FAIL": 1,
+    "SKIPPED": 0,
+    "NOT_RUN": 0
+  },
+  "controller_exit": 1,
+  "elapsed_seconds": 39.134117648998654,
+  "children": 155,
+  "all_reaped": true,
+  "guard_forced_cleanup": 0,
+  "recorded_pids_present": [],
+  "stderr_bytes": 0,
+  "failed_nodes": [
+    "lvw/tests/test_cleanup_review07.py::test_10_6_the_production_run_retains_the_reservation_when_the_root_was_replaced"
+  ],
+  "observed_target_behavior": "root replacement causes evidence incomplete/retain/no settlement, two fixture debits and no upstream error; stable root-evidence blocking reason missing",
+  "root_source_confirmation": "run and finalize both only name root_identity is None; existing predicate must consistently cover proof mismatch",
+  "feedback": "plans/packets/rc-review07/source-feedback-cpu21.md",
+  "message": "msg_467576c5153b",
+  "scope": "minimal owner diagnostic classification, no threshold or test-scope change",
+  "gpu_hold_active": true,
+  "actual_gpu_model_native_browser_actions": 0,
+  "stage_pass": false,
+  "independent_findings_closed": false,
+  "formal_progress_changed": false
+}
