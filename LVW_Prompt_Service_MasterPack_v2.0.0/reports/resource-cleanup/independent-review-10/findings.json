@@ -1,0 +1,145 @@
+{
+  "candidate_sha": "ff6b791f06eca15176421fee4b7ac72250dadf17",
+  "scope": "OFFLINE_SOURCE_AND_KEY_RECOMPUTATION",
+  "verdict": "CHANGES_REQUIRED",
+  "counts": {
+    "Fatal": 0,
+    "Major": 5,
+    "Minor": 0
+  },
+  "findings": [
+    {
+      "id": "09-1",
+      "prior": [
+        "08-3"
+      ],
+      "kind": "product_defect",
+      "disposition": "OPEN_MAJOR",
+      "closed_subtriggers": "Float/bool/nonpositive and partial identities are refused where applicable. Retained-reader cancel yields UNKNOWN, while a cancelled caller propagates after recording UNKNOWN.",
+      "source": [
+        "lvw/backend/app/native_runtime.py:88-119,122-186,202-209,276-307",
+        "lvw/backend/app/runtime.py:430-475,492-527"
+      ],
+      "trigger": "With a valid listening 4321/99 generation, emit same-nonce STOP_REQUESTED containing different exact positive PID/birth 4322/100. Follow with valid JOB_EXITED and EOF, original wrapper exit and 4321/99 disk proof.",
+      "expected": "Optional identity fields on a later frame must agree with the bound generation. Keep custody on contradictory protocol and still accept the original fieldless STOP_REQUESTED.",
+      "actual": "Type validation succeeds, then _identity_agrees falls through True for STOP_REQUESTED. The contradiction is absent from errors and the subsequent valid terminal can clear custody.",
+      "evidence": [
+        "Frozen correction05 09-1",
+        "Candidate static owner trace",
+        "Independent CPU existing identity and cancellation cases PASS"
+      ],
+      "severity": "Major",
+      "proof": "Static trace on immutable candidate. No additional reproduction run."
+    },
+    {
+      "id": "09-2",
+      "prior": [
+        "08-4"
+      ],
+      "kind": "execution_evidence_defect",
+      "disposition": "OPEN_MAJOR",
+      "closed_subtriggers": "Outer monitor series now comes from the drained list. Successful prepared binds both distinct series, provider archive, listener, residue and ordinary POSIX audit.",
+      "source": [
+        "reports/resource-cleanup/next-profile/live_harness_next.py:311-374,507-644,680-703,1166-1252",
+        "lvw/backend/app/native_private.py:8-40",
+        "lvw/backend/app/native_runtime.py:32-33,229-234"
+      ],
+      "trigger": "Rename a private generation directory away after the production reconciliation reads the original exit and disk proof, during awaited final probes before generation_audit. Separately take the supported NTFS branch for a /mnt/c root or observe an NTFS ACL with a non-Allow entry.",
+      "expected": "A vanished root requires prior identity plus actual owned cleanup evidence. NTFS audit must read the same real root and apply the native privacy check.",
+      "actual": "Path absence alone sets root_removed, so good prior evidence can authorize settlement after a rename. NTFS audit sends a raw WSL path to Windows PowerShell .NET APIs, while the native wrapper maps the path with wslpath. The audit discards non-Allow ACEs before validating, while native_private rejects them.",
+      "evidence": [
+        "Frozen correction05 09-2",
+        "Candidate static owner trace",
+        "CPU12 case05 ordinary POSIX evidence and case02 alias fail; no case for unaliased disappearance or real NTFS"
+      ],
+      "severity": "Major",
+      "proof": "Static trace on immutable candidate. No additional reproduction run."
+    },
+    {
+      "id": "09-3",
+      "prior": [
+        "08-5"
+      ],
+      "kind": "execution_admission_defect",
+      "disposition": "OPEN_MAJOR",
+      "closed_subtriggers": "Shared seven-name and hash rule, actual Python/fixed-or-configured Ollama, explicit Chromium/Git, matching PowerShell fallback, static ledger symlink/device/inode and required name/type/PK checks are present.",
+      "source": [
+        "reports/resource-cleanup/next-profile/seal_next01.py:150-195,241-288,291-397,426-450",
+        "reports/resource-cleanup/next-profile/live_harness_next.py:785-821,904-914,972-982",
+        "lvw/backend/app/resources.py:10-16",
+        "lvw/backend/app/native_runtime.py:33",
+        "tools/local_program_authority.py:91-102,147-162"
+      ],
+      "trigger": "With a complete ACK and a bound file outside PATH, make nvidia-smi or wslpath absent from actual PATH. Separately bind an existing empty children table with the exact field names, types and run key, but without authority defaults for calls, checkpoint, active and elapsed.",
+      "expected": "A missing runtime tool selection or incompatible existing ledger is refused before output/private root/reserve/claim/start.",
+      "actual": "A missing selection falls through to bound.is_file. The runtime later uses PATH lookup or a bare wslpath invocation. The ledger check ignores defaults that reserve relies on, so NULL counters or active state can be inserted before the profile refuses them.",
+      "evidence": [
+        "Frozen correction05 09-3",
+        "Candidate static caller and SQL trace",
+        "Independent CPU wrong Ollama, wrong column set and symlink test results PASS"
+      ],
+      "severity": "Major",
+      "proof": "Static trace on immutable candidate. No additional reproduction run."
+    },
+    {
+      "id": "09-4",
+      "prior": [
+        "08-6"
+      ],
+      "kind": "execution_admission_defect",
+      "disposition": "OPEN_MAJOR",
+      "closed_subtriggers": "The shared verifier rejects unreadable enumeration and raw working-root/ancestor aliases. Independent normal I3 membership matches 58 blobs and working files.",
+      "source": [
+        "reports/resource-cleanup/next-profile/seal_next01.py:24-26,129-154,426-450",
+        "reports/resource-cleanup/next-profile/live_harness_next.py:35-36,848-865,904-914",
+        "tools/execution/candidate_membership.py:190-244,247-317"
+      ],
+      "trigger": "Invoke actual sealer or profile scripts via an aliased package root or ancestor, with an otherwise valid ACK or bound child for the canonical target.",
+      "expected": "The raw working-root alias is refused at actual entry before output/reserve or claim.",
+      "actual": "Entry resolves __file__ before deriving ROOT and passes the already canonicalized path to the guard. The alias is discarded and the otherwise valid caller can proceed. Explicit aliases passed to the shared verifier do fail.",
+      "evidence": [
+        "Frozen correction05 09-4 and inherited correction04 08-6",
+        "Candidate static entry trace",
+        "Independent CPU helper alias and unreadable scan cases PASS"
+      ],
+      "severity": "Major",
+      "proof": "Static trace on immutable candidate. No additional reproduction run."
+    },
+    {
+      "id": "09-5",
+      "prior": [
+        "08-2",
+        "08-4",
+        "08-5",
+        "08-6",
+        "08-7"
+      ],
+      "kind": "fixture_coverage_gap",
+      "disposition": "OPEN_MAJOR",
+      "closed_subtriggers": "Actual CPU fixture run settles two isolated debits and retains four fault receipts. Actual claim write failure, monitor run cancellation, and ASGI acquire interleaving at two wait points are covered.",
+      "source": [
+        "lvw/tests/test_cleanup_review07.py:2721-2790,3438-3468,3593-3670,3733-3860,4337-4534,4537-4741",
+        "reports/resource-cleanup/next-profile/live_harness_next.py:768-914,1195-1252",
+        "lvw/backend/app/main.py:30-40,153-165",
+        "lvw/backend/app/service.py:33-49,137-146",
+        "lvw/backend/app/provider.py:341-375,564-568"
+      ],
+      "trigger": "Run actual profile with a dispatched late healthy higher sample, a failed/unknown drain after good final probes, archive-write failure, isolated pending/residue, or claim close failure. Drive actual main/run with malformed ACK, tool/ledger mismatch and unusable/aliased source. Interleave ASGI acquire with stop-before-ACK, EOF/cancel/error, managed replacement and a pre-existing lease, and drive typed-invalid identity via the public admission oracle.",
+      "expected": "Prepared peak contains the drained high sample, terminal faults retain capacity, claim failure stays before body/send with descriptor custody accounted, admission faults have no forbidden side effects, and bad/racing managed generations publish no lease, lease_acquired or model send and preserve the prior lease.",
+      "actual": "Peak is tested with finalize and preassembled evidence; production driver uses constant data. The late probe is separate from drain. Archive/pending and claim-close faults are absent. Most tool/ledger/membership negatives use helpers or name/signature checks. Both ASGI variants complete runtime.stop, which does not exercise those independent transitions or true replacement. The lease fixture also fails the run body, leaving the final predicate without isolated coverage.",
+      "evidence": [
+        "Frozen correction05 09-5 and inherited correction04 08-2/08-7",
+        "CPU12 case01-case05 plus key CPU fixture results",
+        "Candidate production caller and fixture source review"
+      ],
+      "severity": "Major",
+      "proof": "Frozen fixture and production caller audit plus raw fixture results."
+    }
+  ],
+  "real_checks": {
+    "windows_zero_model_native_impact": "NOT_RUN",
+    "loaded_restart_public_image_ui_browser_gpu": "NOT_RUN",
+    "human_experience_signoff": "NOT_RUN"
+  },
+  "stage_pass": false
+}
