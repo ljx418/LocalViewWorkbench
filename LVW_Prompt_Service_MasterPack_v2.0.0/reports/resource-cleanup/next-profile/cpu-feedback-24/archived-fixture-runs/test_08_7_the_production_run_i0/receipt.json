@@ -1,0 +1,113 @@
+{
+  "status": "FAIL_OR_BLOCKED",
+  "known_terminal": false,
+  "drain": {
+    "state": "DRAINED",
+    "reason": null,
+    "dispatched": 1,
+    "completed": 1,
+    "settled": 1,
+    "pending": 0,
+    "observation_still_running": false,
+    "errors": [],
+    "blocking": [
+      {
+        "observation": 1,
+        "reason": "RESOURCE_THRESHOLD_VIOLATION",
+        "gpu_used_mib": 23552,
+        "available_ram_mib": 8000
+      }
+    ]
+  },
+  "observations": [
+    {
+      "observation": 1,
+      "at_monotonic": 29995.553635116,
+      "gpu_used_mib": 23552,
+      "gpu_free_mib": 448,
+      "gpu_total_mib": 24000,
+      "available_ram_mib": 8000
+    }
+  ],
+  "errors": [
+    {
+      "step": "run",
+      "error": "CancelledError"
+    },
+    {
+      "step": "provider.ledger_archive",
+      "error": "ValueError"
+    },
+    {
+      "step": "evidence.assembly",
+      "error": "ValueError"
+    }
+  ],
+  "blocking": [
+    {
+      "reason": "FINAL_SAMPLE_REJECTED",
+      "gpu_used_mib": 23552,
+      "gpu_free_mib": 448,
+      "gpu_total_mib": 24000,
+      "available_ram_mib": 8000
+    },
+    {
+      "reason": "FINAL_SAMPLE_REJECTED",
+      "gpu_used_mib": 23552,
+      "gpu_free_mib": 448,
+      "gpu_total_mib": 24000,
+      "available_ram_mib": 8000
+    },
+    {
+      "reason": "FINAL_SAMPLE_REJECTED",
+      "gpu_used_mib": 23552,
+      "gpu_free_mib": 448,
+      "gpu_total_mib": 24000,
+      "available_ram_mib": 8000
+    },
+    {
+      "observation": 1,
+      "reason": "RESOURCE_THRESHOLD_VIOLATION",
+      "gpu_used_mib": 23552,
+      "available_ram_mib": 8000
+    }
+  ],
+  "final_samples": [
+    {
+      "sample": {
+        "gpu_used_mib": 23552,
+        "gpu_free_mib": 448,
+        "gpu_total_mib": 24000,
+        "available_ram_mib": 8000
+      },
+      "accepted": false
+    },
+    {
+      "sample": {
+        "gpu_used_mib": 23552,
+        "gpu_free_mib": 448,
+        "gpu_total_mib": 24000,
+        "available_ram_mib": 8000
+      },
+      "accepted": false
+    },
+    {
+      "sample": {
+        "gpu_used_mib": 23552,
+        "gpu_free_mib": 448,
+        "gpu_total_mib": 24000,
+        "available_ram_mib": 8000
+      },
+      "accepted": false
+    }
+  ],
+  "terminal_facts": {
+    "runtime_process": null,
+    "runtime_native_cleared": true,
+    "runtime_cleanup_pending_cleared": true,
+    "provider_lease": null
+  },
+  "error_type": "CancelledError",
+  "model_actions": 0,
+  "authorization_terminal": "RESERVATION_RETAINED"
+}

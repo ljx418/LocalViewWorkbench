@@ -3224,11 +3224,17 @@
     "disposition": "reports/resource-cleanup/next-profile/cpu-feedback-23/root-disposition.json"
   },
   "rc_cpu24_admission": {
-    "state": "SEALED_NOT_RUN",
+    "state": "CPU_ASSERTIONS418_PASS_CLEANUP_WARNING_UNRESOLVED",
     "candidate_sha": "437578eedc05fe793b6f3dd63bd9f215d3b39d8c",
     "ack": "reports/resource-cleanup/next-profile/cpu-feedback-24/root-ack.json",
     "expected_nodes": 418,
     "gpu_allowed": false,
-    "independent_major_closed": false
+    "independent_major_closed": false,
+    "verification": "reports/resource-cleanup/next-profile/cpu-feedback-24/root-verification.json"
+  },
+  "rc_cpu24_custody_feedback": {
+    "state": "SOURCE_ONLY_EXPLICITLY_UNFROZEN",
+    "packet": "plans/packets/rc-review07/source-feedback-cpu24-custody.md",
+    "gpu_allowed": false
   }
 }
