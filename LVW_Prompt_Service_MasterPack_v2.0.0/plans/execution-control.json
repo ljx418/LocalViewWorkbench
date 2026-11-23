@@ -1,6 +1,6 @@
 {
   "schema_version": "lvw.execution-control/1",
-  "updated_at": "2026-11-23T04:41:10.781193+00:00",
+  "updated_at": "2026-11-23T04:57:30.543793+00:00",
   "project_id": "lvw-prompt-service",
   "design_version": "2.0.0",
   "target_version": "V1",
@@ -35,7 +35,7 @@
     "TARGET_HARDWARE_TESTED"
   ],
   "next_owner": "visible ClaudeCode implementation; Codex architecture/gate",
-  "next_action": "Claude fixes consolidated CPU09 source/fixture causes; then fresh complete350 verification, not diagnostic stitching",
+  "next_action": "Claude executes sealed351-node CPU10 once, returns raw evidence without automatic retry; root reviews results then isolates independent review",
   "required_authorization": "Approved workflow/plan refresh and Git upload active; ordinary local actions remain within original complete03 finite-child budget. Required human experience/release signatures retained; no new budget inferred.",
   "authorization_request": "reports/authorization-program-v1-complete-03.request.json",
   "authorization_record": "reports/authorization-program-v1-complete-03.approval.json",
@@ -87,7 +87,7 @@
   "historical_independent_review": "reports/r1a/independent-review-r1a-live-06.md",
   "live_terminal_receipt": "reports/unified-media/live-15/receipt.json",
   "independent_review": "reports/unified-media/independent-live-15/review.md",
-  "exact_stop_reason": "Managed original Task running source feedback; full350 timeout and diagnostic349 failures retained, no independent/native/real admission",
+  "exact_stop_reason": "Awaiting bounded CPU10 receipt; source candidate not accepted, previous350 timeout and diagnostic failures remain historical",
   "native_component_authorization": "reports/v0-s2/authorization-native-component-02.json",
   "native_component_terminal_receipt": "reports/v0-s2/native-component-02/receipt.json",
   "local_control_change_decision": "reports/v0-s2/change-decision-video-workbench-01.json",
@@ -2530,7 +2530,7 @@
   },
   "priority_interruption": {
     "id": "WP-R1-RESOURCE-CLEANUP-01",
-    "state": "RUNNING_SOURCE_CPU09_FEEDBACK",
+    "state": "RUNNING_BOUNDED_CPU10_SELF_CHECK",
     "reason": "2026-11-19 user pauses main feature development and requests frontend resource cleanup plus complete verification",
     "packet": "reports/resource-cleanup/packet-01/implementation-spec.md",
     "main_feature_paused": true,
@@ -2542,12 +2542,12 @@
     "task_id": "task_0fd26a5f32d8",
     "run_id": "run_f2cd2a2d7fcd",
     "workspace": "lvw-resource-cleanup",
-    "next_action": "Claude fixes consolidated CPU09 source/fixture causes; then fresh complete350 verification, not diagnostic stitching",
+    "next_action": "Claude executes sealed351-node CPU10 once, returns raw evidence without automatic retry; root reviews results then isolates independent review",
     "implementation_owner": "visible ClaudeCode",
     "takeover_authorization": "reports/resource-cleanup/takeover.json",
     "claude_stopped": false,
     "claude_released": false,
-    "candidate_sha": "94946d30c593d8604a8c3a01fdf2e97b7587560e",
+    "candidate_sha": "0e3772714c762d28049b06e012316e495622c2f5",
     "receipt": "reports/resource-cleanup/correction-05/implementation-receipt.json",
     "machine_acceptance": "CPU350_TIMEOUT_DIAGNOSTIC349_340PASS_9FAIL_NO_ACCEPTANCE",
     "independent_review_dispatch": "ctx_a208c2b3c945",
@@ -2562,13 +2562,17 @@
       "task_id": "task_8a1f96ceb8f3",
       "terminal": "term_6782cab7-c43a-4783-94be-fc4528841ce9",
       "workspace": "/home/administrator/orca/workspaces/LocalViewWorkbench/lvw-rc-final-implement",
-      "state": "RUNNING_SOURCE_CPU09_FEEDBACK",
+      "state": "BOUNDED_CPU10_SELF_CHECK_ACK_ISSUED",
       "source_candidate": "94946d30c593d8604a8c3a01fdf2e97b7587560e",
       "correction_packet": "plans/packets/rc-review07/source-feedback-cpu09.md",
       "window_configuration_lease": "plans/packets/rc-review07/window-config-lease-10.json",
-      "execution_ack": false,
+      "execution_ack": true,
       "feedback_message": "msg_39e991ed84df",
-      "task_cycle": "intermediate source delivery status; task remains active for controlled feedback"
+      "task_cycle": "intermediate source delivery status; task remains active for controlled feedback",
+      "delivered_candidate": "0e3772714c762d28049b06e012316e495622c2f5",
+      "execution_ack_path": "reports/resource-cleanup/next-profile/cpu-feedback-10/root-ack.json",
+      "execution_scope": "one sealed351-node CPU run only; zero real services/models/native/browser",
+      "execution_message": "msg_5175995ffff3"
     },
     "execution_blocker": {
       "id": "CLAUDE_TOOL_PROTOCOL_MALFORMED",
@@ -2776,6 +2780,15 @@
         "NOT_RUN": 0
       },
       "independent": false
+    },
+    "cpu_feedback_10": {
+      "state": "ACK_ISSUED_NOT_YET_ACCEPTED",
+      "candidate": "0e3772714c762d28049b06e012316e495622c2f5",
+      "preflight": "reports/resource-cleanup/next-profile/cpu-feedback-10/preflight.json",
+      "expected_nodes": 351,
+      "candidate_nodes": 116,
+      "max_runs": 1,
+      "wall_seconds": 240
     }
   },
   "quota_restore_notice": {
