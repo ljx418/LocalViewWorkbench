@@ -34,8 +34,8 @@
     "PRODUCTION_RELEASED",
     "TARGET_HARDWARE_TESTED"
   ],
-  "next_owner": "original ClaudeCode executes one CPU25 batch; root then independent review if evidence complete",
-  "next_action": "Await CPU25 full418 raw facts; no extra owner rerun without new defect, GPU remains held",
+  "next_owner": "fresh isolated Orca Codex reviewer12",
+  "next_action": "One consolidated independent review; no further implementer rerun; GPU held",
   "required_authorization": "Existing bounded CPU authorization active; GPU/heavy real phase temporarily held until owner confirms idle; original total budgets and human signatures retained",
   "authorization_request": "reports/authorization-program-v1-complete-03.request.json",
   "authorization_record": "reports/authorization-program-v1-complete-03.approval.json",
@@ -3273,11 +3273,30 @@
     }
   ],
   "rc_cpu25_admission": {
-    "state": "SEALED_NOT_RUN",
+    "state": "CPU418_PASS_STDERR0_READY_FOR_INDEPENDENT_REVIEW",
     "candidate_sha": "9873e5f761b65dfe5d87f03af9569bc2d8863485",
     "ack": "reports/resource-cleanup/next-profile/cpu-feedback-25/root-ack.json",
     "expected_nodes": 418,
     "gpu_allowed": false,
-    "independent_major_closed": false
+    "independent_major_closed": false,
+    "verification": "reports/resource-cleanup/next-profile/cpu-feedback-25/root-verification.json"
+  },
+  "independent_review12_current": {
+    "dispatch": "ctx_cf78999bb776",
+    "task": "task_833152d94fd0",
+    "terminal": "term_fd217c3e-465c-44e7-8463-021a90e553e7",
+    "run": "run_f2cd2a2d7fcd",
+    "candidate_sha": "9873e5f761b65dfe5d87f03af9569bc2d8863485",
+    "state": "DISPATCHED_NOT_REVIEWED",
+    "capacity_before": {
+      "main": 1,
+      "implementation": 1,
+      "review": 0,
+      "protected_r1": 0,
+      "unknown": 0
+    },
+    "capacity_after_expected": 3,
+    "worktree": "wt2:local:c687f14b-84a4-46fc-a47d-df5d70c997af",
+    "gpu_allowed": false
   }
 }
