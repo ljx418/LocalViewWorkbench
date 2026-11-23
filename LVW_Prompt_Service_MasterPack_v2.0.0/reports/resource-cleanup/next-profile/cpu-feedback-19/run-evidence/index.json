@@ -1,0 +1,269 @@
+[
+  {
+    "case": "case01",
+    "test": "test_08_7_the_production_run_i0",
+    "status": "FAIL_OR_BLOCKED",
+    "model_actions": 0,
+    "known_terminal": false,
+    "drain": {
+      "state": "DRAINED",
+      "reason": null,
+      "dispatched": 1,
+      "completed": 1,
+      "settled": 1,
+      "pending": 0,
+      "observation_still_running": false,
+      "errors": [],
+      "blocking": [
+        {
+          "observation": 1,
+          "reason": "RESOURCE_THRESHOLD_VIOLATION",
+          "gpu_used_mib": 23552,
+          "available_ram_mib": 8000
+        }
+      ]
+    },
+    "authorization_terminal": "RESERVATION_RETAINED"
+  },
+  {
+    "case": "case02",
+    "test": "test_09_5_a_claim_that_cannot_0",
+    "status": "FAIL_OR_BLOCKED",
+    "model_actions": 0,
+    "known_terminal": false,
+    "drain": null,
+    "authorization_terminal": "RESERVATION_RETAINED"
+  },
+  {
+    "case": "case03",
+    "test": "test_09_5_the_production_run_r0",
+    "status": "FAIL_OR_BLOCKED",
+    "model_actions": 2,
+    "known_terminal": false,
+    "drain": {
+      "state": "DRAINED",
+      "reason": null,
+      "dispatched": 8,
+      "completed": 8,
+      "settled": 8,
+      "pending": 0,
+      "observation_still_running": false,
+      "errors": [],
+      "blocking": []
+    },
+    "authorization_terminal": "RESERVATION_RETAINED"
+  },
+  {
+    "case": "case04",
+    "test": "test_09_5_the_production_run_r1",
+    "status": "FAIL_OR_BLOCKED",
+    "model_actions": 2,
+    "known_terminal": false,
+    "drain": {
+      "state": "DRAINED",
+      "reason": null,
+      "dispatched": 5,
+      "completed": 5,
+      "settled": 5,
+      "pending": 0,
+      "observation_still_running": false,
+      "errors": [],
+      "blocking": []
+    },
+    "authorization_terminal": "RESERVATION_RETAINED"
+  },
+  {
+    "case": "case05",
+    "test": "test_09_5_the_production_run_r2",
+    "status": "FAIL_OR_BLOCKED",
+    "model_actions": 2,
+    "known_terminal": false,
+    "drain": {
+      "state": "DRAINED",
+      "reason": null,
+      "dispatched": 7,
+      "completed": 7,
+      "settled": 7,
+      "pending": 0,
+      "observation_still_running": false,
+      "errors": [],
+      "blocking": []
+    },
+    "authorization_terminal": "RESERVATION_RETAINED"
+  },
+  {
+    "case": "case06",
+    "test": "test_09_5_the_production_run_r3",
+    "status": "FAIL_OR_BLOCKED",
+    "model_actions": 2,
+    "known_terminal": false,
+    "drain": {
+      "state": "DRAINED",
+      "reason": null,
+      "dispatched": 7,
+      "completed": 7,
+      "settled": 7,
+      "pending": 0,
+      "observation_still_running": false,
+      "errors": [],
+      "blocking": []
+    },
+    "authorization_terminal": "RESERVATION_RETAINED"
+  },
+  {
+    "case": "case07",
+    "test": "test_09_5_the_production_run_s0",
+    "status": "PASS_REAL_LOADED_RESTART_IMAGE",
+    "model_actions": 2,
+    "known_terminal": true,
+    "drain": {
+      "state": "DRAINED",
+      "reason": null,
+      "dispatched": 7,
+      "completed": 7,
+      "settled": 7,
+      "pending": 0,
+      "observation_still_running": false,
+      "errors": [],
+      "blocking": []
+    },
+    "authorization_terminal": {
+      "run_id": "review09-run",
+      "actual_model_actions": 2,
+      "effective_full_checkpoint": false,
+      "zero_model_startup": false,
+      "elapsed_seconds": 10,
+      "program_still_active": true
+    }
+  },
+  {
+    "case": "case08",
+    "test": "test_10_4_a_claim_that_cannot_0",
+    "status": "FAIL_OR_BLOCKED",
+    "model_actions": 0,
+    "known_terminal": false,
+    "drain": null,
+    "authorization_terminal": "RESERVATION_RETAINED"
+  },
+  {
+    "case": "case09",
+    "test": "test_10_4_the_production_run_k0",
+    "status": "PASS_REAL_LOADED_RESTART_IMAGE",
+    "model_actions": 2,
+    "known_terminal": true,
+    "drain": {
+      "state": "DRAINED",
+      "reason": null,
+      "dispatched": 1,
+      "completed": 1,
+      "settled": 1,
+      "pending": 0,
+      "observation_still_running": false,
+      "errors": [],
+      "blocking": []
+    },
+    "authorization_terminal": {
+      "run_id": "review09-run",
+      "actual_model_actions": 2,
+      "effective_full_checkpoint": false,
+      "zero_model_startup": false,
+      "elapsed_seconds": 10,
+      "program_still_active": true
+    }
+  },
+  {
+    "case": "case10",
+    "test": "test_10_4_the_production_run_r0",
+    "status": "FAIL_OR_BLOCKED",
+    "model_actions": 2,
+    "known_terminal": false,
+    "drain": {
+      "state": "DRAINED",
+      "reason": null,
+      "dispatched": 8,
+      "completed": 8,
+      "settled": 8,
+      "pending": 0,
+      "observation_still_running": false,
+      "errors": [],
+      "blocking": []
+    },
+    "authorization_terminal": "RESERVATION_RETAINED"
+  },
+  {
+    "case": "case11",
+    "test": "test_10_4_the_production_run_r1",
+    "status": "FAIL_OR_BLOCKED",
+    "model_actions": 2,
+    "known_terminal": false,
+    "drain": {
+      "state": "UNKNOWN",
+      "reason": "DRAIN_TIMEOUT",
+      "dispatched": 1,
+      "completed": 0,
+      "settled": 0,
+      "pending": 1,
+      "observation_still_running": true,
+      "errors": [],
+      "blocking": []
+    },
+    "authorization_terminal": "RESERVATION_RETAINED"
+  },
+  {
+    "case": "case12",
+    "test": "test_10_4_the_production_run_r2",
+    "status": "FAIL_OR_BLOCKED",
+    "model_actions": 2,
+    "known_terminal": false,
+    "drain": {
+      "state": "DRAINED",
+      "reason": null,
+      "dispatched": 8,
+      "completed": 8,
+      "settled": 8,
+      "pending": 0,
+      "observation_still_running": false,
+      "errors": [],
+      "blocking": []
+    },
+    "authorization_terminal": "RESERVATION_RETAINED"
+  },
+  {
+    "case": "case13",
+    "test": "test_10_4_the_production_run_r3",
+    "status": "FAIL_OR_BLOCKED",
+    "model_actions": 2,
+    "known_terminal": false,
+    "drain": {
+      "state": "DRAINED",
+      "reason": null,
+      "dispatched": 7,
+      "completed": 7,
+      "settled": 7,
+      "pending": 0,
+      "observation_still_running": false,
+      "errors": [],
+      "blocking": []
+    },
+    "authorization_terminal": "RESERVATION_RETAINED"
+  },
+  {
+    "case": "case14",
+    "test": "test_10_4_the_production_run_r4",
+    "status": "FAIL_OR_BLOCKED",
+    "model_actions": 2,
+    "known_terminal": false,
+    "drain": {
+      "state": "DRAINED",
+      "reason": null,
+      "dispatched": 8,
+      "completed": 8,
+      "settled": 8,
+      "pending": 0,
+      "observation_still_running": false,
+      "errors": [],
+      "blocking": []
+    },
+    "authorization_terminal": "RESERVATION_RETAINED"
+  }
+]

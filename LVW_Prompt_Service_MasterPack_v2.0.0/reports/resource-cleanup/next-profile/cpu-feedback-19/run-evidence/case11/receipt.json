@@ -1,0 +1,60 @@
+{
+  "status": "FAIL_OR_BLOCKED",
+  "known_terminal": false,
+  "drain": {
+    "state": "UNKNOWN",
+    "reason": "DRAIN_TIMEOUT",
+    "dispatched": 1,
+    "completed": 0,
+    "settled": 0,
+    "pending": 1,
+    "observation_still_running": true,
+    "errors": [],
+    "blocking": []
+  },
+  "observations": [],
+  "errors": [
+    {
+      "step": "evidence.assembly",
+      "error": "ValueError"
+    }
+  ],
+  "blocking": [],
+  "final_samples": [
+    {
+      "sample": {
+        "gpu_used_mib": 1000,
+        "gpu_free_mib": 20000,
+        "gpu_total_mib": 24000,
+        "available_ram_mib": 8000
+      },
+      "accepted": true
+    },
+    {
+      "sample": {
+        "gpu_used_mib": 1000,
+        "gpu_free_mib": 20000,
+        "gpu_total_mib": 24000,
+        "available_ram_mib": 8000
+      },
+      "accepted": true
+    },
+    {
+      "sample": {
+        "gpu_used_mib": 1000,
+        "gpu_free_mib": 20000,
+        "gpu_total_mib": 24000,
+        "available_ram_mib": 8000
+      },
+      "accepted": true
+    }
+  ],
+  "terminal_facts": {
+    "runtime_process": null,
+    "runtime_native_cleared": true,
+    "runtime_cleanup_pending_cleared": true,
+    "provider_lease": null
+  },
+  "model_actions": 2,
+  "authorization_terminal": "RESERVATION_RETAINED"
+}
