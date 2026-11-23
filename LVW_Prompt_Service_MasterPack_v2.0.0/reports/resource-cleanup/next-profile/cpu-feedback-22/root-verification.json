@@ -1,0 +1,45 @@
+{
+  "candidate_sha": "437578eedc05fe793b6f3dd63bd9f215d3b39d8c",
+  "decision": "TWO_CPU_ORACLES_PASS_ONLY",
+  "counts": {
+    "PASS": 2,
+    "FAIL": 0,
+    "SKIPPED": 0,
+    "NOT_RUN": 0
+  },
+  "children": 98,
+  "forced_cleanup": 0,
+  "stderr_bytes": 0,
+  "original_models_used": 0,
+  "fixture_runs": [
+    {
+      "path": "reports/resource-cleanup/next-profile/cpu-feedback-22/archived-fixture-runs/test_10_6_the_production_run_r0",
+      "status": "FAIL_OR_BLOCKED",
+      "known_terminal": false,
+      "blocking": [
+        {
+          "reason": "GENERATION_ROOT_EVIDENCE_MISSING",
+          "nonce": "0484e5c22b16450f96ebbbe899463090",
+          "root_proof_reason": "IDENTITY_MISMATCH"
+        }
+      ],
+      "authorization_terminal": "RESERVATION_RETAINED"
+    },
+    {
+      "path": "reports/resource-cleanup/next-profile/cpu-feedback-22/archived-fixture-runs/test_09_5_the_production_run_s0",
+      "status": "PASS_REAL_LOADED_RESTART_IMAGE",
+      "known_terminal": true,
+      "blocking": [],
+      "authorization_terminal": {
+        "run_id": "review09-run",
+        "actual_model_actions": 2,
+        "effective_full_checkpoint": false,
+        "zero_model_startup": false,
+        "elapsed_seconds": 11,
+        "program_still_active": true
+      }
+    }
+  ],
+  "stage_pass": false,
+  "independent_majors_closed": false
+}
