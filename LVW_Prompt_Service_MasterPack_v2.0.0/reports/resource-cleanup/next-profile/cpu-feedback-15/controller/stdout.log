@@ -1,0 +1,20 @@
+.FF.....                                                                 [100%]
+=================================== FAILURES ===================================
+_ test_10_4_the_production_run_keeps_the_late_healthy_sample_in_the_prepared_evidence _
+lvw/tests/test_cleanup_review07.py:5205: in test_10_4_the_production_run_keeps_the_late_healthy_sample_in_the_prepared_evidence
+    assert result["exit_code"] == 0, (
+E   AssertionError: 10-4 DEFECT: the production run did not settle although every observation of the run was a healthy one: [{'step': 'run', 'error': 'AssertionError'}, {'step': 'evidence.assembly', 'error': 'ValueError'}]
+E   assert 1 == 0
+----------------------------- Captured stdout call -----------------------------
+{"status": "FAIL_OR_BLOCKED", "checks": 14, "known_terminal": false, "model_actions": 1}
+_ test_10_4_the_production_run_retains_the_reservation_for_its_own_final_fact[drain_unknown] _
+lvw/tests/test_cleanup_review07.py:5237: in test_10_4_the_production_run_retains_the_reservation_for_its_own_final_fact
+    assert result["exit_code"] == 1, (
+E   AssertionError: 10-4 DEFECT: the production run reported a pass although its final fact was missing. (drain_unknown)
+E   assert 0 == 1
+----------------------------- Captured stdout call -----------------------------
+{"status": "PASS_REAL_LOADED_RESTART_IMAGE", "checks": 22, "known_terminal": true, "model_actions": 2}
+=========================== short test summary info ============================
+FAILED lvw/tests/test_cleanup_review07.py::test_10_4_the_production_run_keeps_the_late_healthy_sample_in_the_prepared_evidence
+FAILED lvw/tests/test_cleanup_review07.py::test_10_4_the_production_run_retains_the_reservation_for_its_own_final_fact[drain_unknown]
+2 failed, 6 passed in 60.58s (0:01:00)
