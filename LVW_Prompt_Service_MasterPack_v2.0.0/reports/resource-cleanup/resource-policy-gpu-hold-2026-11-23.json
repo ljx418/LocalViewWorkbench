@@ -1,0 +1,23 @@
+{
+  "kind": "USER_GPU_RESOURCE_HOLD",
+  "status": "ACTIVE",
+  "recorded_at": "2026-11-23T09:37:32.661300+00:00",
+  "source": "user explicit chat",
+  "statement": "GPU currently used by other projects; prioritize low resource tests until user confirms GPU idle",
+  "allowed_now": [
+    "static source/AST/JSON/hash/Git consistency",
+    "sequential bounded CPU fixtures with isolated SQLite/Python peers/offline Git",
+    "read-only source independent review"
+  ],
+  "defer": [
+    "GPU/model load/inference benchmarks",
+    "loaded restart/public image real-model tests",
+    "real browser and heavy media decode acceptance"
+  ],
+  "gpu_probe_or_reclaim": false,
+  "touch_other_project_processes": false,
+  "automatic_resume": false,
+  "release_condition": "explicit new project-owner notice that GPU is idle",
+  "supersedes_during_hold": "prior automatic GPU reclaim and GPU/real-load continuation permissions; original overall budgets remain unchanged",
+  "not_blanket_project_pause": true
+}
