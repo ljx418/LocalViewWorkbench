@@ -1,0 +1,240 @@
+F..F....F..F.........FFF.F....F.F.FF..                                   [100%]
+=================================== FAILURES ===================================
+__________ test_09_5_the_production_run_settles_after_two_real_debits __________
+lvw/tests/test_cleanup_review07.py:4921: in test_09_5_the_production_run_settles_after_two_real_debits
+    result = _drive_production_run(tmp_path, monkeypatch)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+lvw/tests/test_cleanup_review07.py:4904: in _drive_production_run
+    exit_code = asyncio.run(run_the_profile())
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/usr/lib/python3.12/asyncio/runners.py:194: in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+/usr/lib/python3.12/asyncio/runners.py:118: in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/usr/lib/python3.12/asyncio/base_events.py:687: in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+lvw/tests/test_cleanup_review07.py:4901: in run_the_profile
+    for item in custody:
+                ^^^^^^^
+E   NameError: name 'custody' is not defined
+----------------------------- Captured stdout call -----------------------------
+{"status": "PASS_REAL_LOADED_RESTART_IMAGE", "checks": 22, "known_terminal": true, "model_actions": 2}
+------------------------------ Captured log call -------------------------------
+WARNING  asyncio:base_events.py:1982 Executing <Task pending name='Task-1' coro=<_drive_production_run.<locals>.run_the_profile() running at /tmp/lvw-rc07-cpu20-_sm9ncm4/source/LVW_Prompt_Service_MasterPack_v2.0.0/lvw/tests/test_cleanup_review07.py:4866> wait_for=<Future pending cb=[Task.task_wakeup()] created at /usr/lib/python3.12/asyncio/base_events.py:449> cb=[_run_until_complete_cb() at /usr/lib/python3.12/asyncio/base_events.py:182] created at /usr/lib/python3.12/asyncio/runners.py:100> took 1.730 seconds
+WARNING  asyncio:base_events.py:1982 Executing <Task pending name='Task-1' coro=<_drive_production_run.<locals>.run_the_profile() running at /tmp/lvw-rc07-cpu20-_sm9ncm4/source/LVW_Prompt_Service_MasterPack_v2.0.0/lvw/tests/test_cleanup_review07.py:4866> cb=[_run_until_complete_cb() at /usr/lib/python3.12/asyncio/base_events.py:182] created at /usr/lib/python3.12/asyncio/runners.py:100> took 1.023 seconds
+WARNING  asyncio:base_events.py:1982 Executing <Task pending name='Task-1' coro=<_drive_production_run.<locals>.run_the_profile() running at /tmp/lvw-rc07-cpu20-_sm9ncm4/source/LVW_Prompt_Service_MasterPack_v2.0.0/lvw/tests/test_cleanup_review07.py:4866> cb=[_run_until_complete_cb() at /usr/lib/python3.12/asyncio/base_events.py:182, WorkerThread.stop()] created at /usr/lib/python3.12/asyncio/runners.py:100> took 0.823 seconds
+WARNING  asyncio:base_events.py:1982 Executing <Task pending name='Task-1' coro=<_drive_production_run.<locals>.run_the_profile() running at /tmp/lvw-rc07-cpu20-_sm9ncm4/source/LVW_Prompt_Service_MasterPack_v2.0.0/lvw/tests/test_cleanup_review07.py:4866> cb=[_run_until_complete_cb() at /usr/lib/python3.12/asyncio/base_events.py:182, WorkerThread.stop()] created at /usr/lib/python3.12/asyncio/runners.py:100> took 0.844 seconds
+WARNING  asyncio:base_events.py:1982 Executing <Task pending name='Task-1' coro=<_drive_production_run.<locals>.run_the_profile() running at /tmp/lvw-rc07-cpu20-_sm9ncm4/source/LVW_Prompt_Service_MasterPack_v2.0.0/lvw/tests/test_cleanup_review07.py:4866> cb=[_run_until_complete_cb() at /usr/lib/python3.12/asyncio/base_events.py:182, WorkerThread.stop()] created at /usr/lib/python3.12/asyncio/runners.py:100> took 0.835 seconds
+WARNING  asyncio:base_events.py:1982 Executing <Task finished name='Task-39' coro=<OllamaProvider.analyze() done, defined at /tmp/lvw-rc07-cpu20-_sm9ncm4/source/LVW_Prompt_Service_MasterPack_v2.0.0/lvw/backend/app/provider.py:470> result=('{"done":true...gs\\": []}"}}', PromptSpec(sc...rsion='1.1.0')) created at /usr/lib/python3.12/asyncio/tasks.py:420> took 0.139 seconds
+_ test_10_4_a_claim_that_cannot_be_closed_keeps_the_reservation_and_leaks_nothing _
+lvw/tests/test_cleanup_review07.py:5752: in test_10_4_a_claim_that_cannot_be_closed_keeps_the_reservation_and_leaks_nothing
+    result = _drive_production_run(tmp_path, monkeypatch, fault="claim_close")
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+lvw/tests/test_cleanup_review07.py:4904: in _drive_production_run
+    exit_code = asyncio.run(run_the_profile())
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/usr/lib/python3.12/asyncio/runners.py:194: in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+/usr/lib/python3.12/asyncio/runners.py:118: in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/usr/lib/python3.12/asyncio/base_events.py:687: in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+lvw/tests/test_cleanup_review07.py:4901: in run_the_profile
+    for item in custody:
+                ^^^^^^^
+E   NameError: name 'custody' is not defined
+----------------------------- Captured stdout call -----------------------------
+{"status": "TERMINAL_RECEIPT_WRITE_FAILED", "error": "OSError"}
+------------------------------ Captured log call -------------------------------
+WARNING  asyncio:base_events.py:1982 Executing <Task finished name='Task-80' coro=<_drive_production_run.<locals>.run_the_profile() done, defined at /tmp/lvw-rc07-cpu20-_sm9ncm4/source/LVW_Prompt_Service_MasterPack_v2.0.0/lvw/tests/test_cleanup_review07.py:4861> exception=NameError("name 'custody' is not defined") created at /usr/lib/python3.12/asyncio/runners.py:100> took 0.827 seconds
+_____ test_10_3_the_profile_run_refuses_before_the_claim[child_malformed] ______
+lvw/tests/test_cleanup_review07.py:6230: in test_10_3_the_profile_run_refuses_before_the_claim
+    assert expected_reason in message, (
+E   AssertionError: 10-3 DEFECT: the profile run refused for another reason than the one under test: (child_malformed -> Expecting property name enclosed in double quotes: line 1 column 3 (char 2))
+E   assert 'JSONDecodeError' in 'Expecting property name enclosed in double quotes: line 1 column 3 (char 2)'
+_____ test_10_3_the_profile_run_refuses_before_the_claim[ledger_structure] _____
+lvw/tests/test_cleanup_review07.py:6243: in test_10_3_the_profile_run_refuses_before_the_claim
+    row = db.execute("SELECT calls, active FROM children WHERE run=?",
+E   sqlite3.OperationalError: no such column: active
+_ test_10_6_the_production_run_retains_the_reservation_when_the_root_was_replaced _
+lvw/tests/test_cleanup_review07.py:6342: in test_10_6_the_production_run_retains_the_reservation_when_the_root_was_replaced
+    result = _drive_production_run(tmp_path, monkeypatch, fault="root_replaced")
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+lvw/tests/test_cleanup_review07.py:4904: in _drive_production_run
+    exit_code = asyncio.run(run_the_profile())
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/usr/lib/python3.12/asyncio/runners.py:194: in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+/usr/lib/python3.12/asyncio/runners.py:118: in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/usr/lib/python3.12/asyncio/base_events.py:687: in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+lvw/tests/test_cleanup_review07.py:4901: in run_the_profile
+    for item in custody:
+                ^^^^^^^
+E   NameError: name 'custody' is not defined
+----------------------------- Captured stdout call -----------------------------
+{"status": "FAIL_OR_BLOCKED", "checks": 22, "known_terminal": false, "model_actions": 2}
+------------------------------ Captured log call -------------------------------
+WARNING  asyncio:base_events.py:1982 Executing <Task pending name='Task-132' coro=<_drive_production_run.<locals>.run_the_profile() running at /tmp/lvw-rc07-cpu20-_sm9ncm4/source/LVW_Prompt_Service_MasterPack_v2.0.0/lvw/tests/test_cleanup_review07.py:4866> wait_for=<Future pending cb=[Task.task_wakeup()] created at /usr/lib/python3.12/asyncio/base_events.py:449> cb=[_run_until_complete_cb() at /usr/lib/python3.12/asyncio/base_events.py:182] created at /usr/lib/python3.12/asyncio/runners.py:100> took 1.706 seconds
+WARNING  asyncio:base_events.py:1982 Executing <Task pending name='Task-132' coro=<_drive_production_run.<locals>.run_the_profile() running at /tmp/lvw-rc07-cpu20-_sm9ncm4/source/LVW_Prompt_Service_MasterPack_v2.0.0/lvw/tests/test_cleanup_review07.py:4866> cb=[_run_until_complete_cb() at /usr/lib/python3.12/asyncio/base_events.py:182] created at /usr/lib/python3.12/asyncio/runners.py:100> took 1.026 seconds
+WARNING  asyncio:base_events.py:1982 Executing <Task pending name='Task-132' coro=<_drive_production_run.<locals>.run_the_profile() running at /tmp/lvw-rc07-cpu20-_sm9ncm4/source/LVW_Prompt_Service_MasterPack_v2.0.0/lvw/tests/test_cleanup_review07.py:4866> cb=[_run_until_complete_cb() at /usr/lib/python3.12/asyncio/base_events.py:182, WorkerThread.stop()] created at /usr/lib/python3.12/asyncio/runners.py:100> took 0.817 seconds
+WARNING  asyncio:base_events.py:1982 Executing <Task pending name='Task-132' coro=<_drive_production_run.<locals>.run_the_profile() running at /tmp/lvw-rc07-cpu20-_sm9ncm4/source/LVW_Prompt_Service_MasterPack_v2.0.0/lvw/tests/test_cleanup_review07.py:4866> cb=[_run_until_complete_cb() at /usr/lib/python3.12/asyncio/base_events.py:182, WorkerThread.stop()] created at /usr/lib/python3.12/asyncio/runners.py:100> took 0.813 seconds
+WARNING  asyncio:base_events.py:1982 Executing <Task pending name='Task-132' coro=<_drive_production_run.<locals>.run_the_profile() running at /tmp/lvw-rc07-cpu20-_sm9ncm4/source/LVW_Prompt_Service_MasterPack_v2.0.0/lvw/tests/test_cleanup_review07.py:4866> cb=[_run_until_complete_cb() at /usr/lib/python3.12/asyncio/base_events.py:182, WorkerThread.stop()] created at /usr/lib/python3.12/asyncio/runners.py:100> took 0.808 seconds
+WARNING  asyncio:base_events.py:1982 Executing <Task finished name='Task-171' coro=<OllamaProvider.analyze() done, defined at /tmp/lvw-rc07-cpu20-_sm9ncm4/source/LVW_Prompt_Service_MasterPack_v2.0.0/lvw/backend/app/provider.py:470> result=('{"done":true...gs\\": []}"}}', PromptSpec(sc...rsion='1.1.0')) created at /usr/lib/python3.12/asyncio/tasks.py:420> took 0.138 seconds
+_ test_10_6_the_public_analysis_never_publishes_a_lease_at_the_inventory_wait_point[occupied_lease] _
+lvw/tests/test_cleanup_review07.py:6380: in test_10_6_the_public_analysis_never_publishes_a_lease_at_the_inventory_wait_point
+    result = _public_analysis_race(tmp_path, monkeypatch, png_bytes,
+lvw/tests/test_cleanup_review07.py:5359: in _public_analysis_race
+    terminal = asyncio.run(scenario())
+               ^^^^^^^^^^^^^^^^^^^^^^^
+/usr/lib/python3.12/asyncio/runners.py:194: in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+/usr/lib/python3.12/asyncio/runners.py:118: in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/usr/lib/python3.12/asyncio/base_events.py:687: in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+lvw/tests/test_cleanup_review07.py:5212: in scenario
+    assert holds[point], (
+E   AssertionError: 09-5 DEFECT: the acquire of the public analysis never reached its awaited inventory
+E   assert 0
+_ test_10_6_the_public_analysis_never_publishes_a_lease_at_the_inventory_wait_point[reader_cancel] _
+lvw/tests/test_cleanup_review07.py:6380: in test_10_6_the_public_analysis_never_publishes_a_lease_at_the_inventory_wait_point
+    result = _public_analysis_race(tmp_path, monkeypatch, png_bytes,
+lvw/tests/test_cleanup_review07.py:5359: in _public_analysis_race
+    terminal = asyncio.run(scenario())
+               ^^^^^^^^^^^^^^^^^^^^^^^
+/usr/lib/python3.12/asyncio/runners.py:194: in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+/usr/lib/python3.12/asyncio/runners.py:118: in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/usr/lib/python3.12/asyncio/base_events.py:687: in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+lvw/tests/test_cleanup_review07.py:5212: in scenario
+    assert holds[point], (
+E   AssertionError: 09-5 DEFECT: the acquire of the public analysis never reached its awaited inventory
+E   assert 0
+_ test_10_6_the_public_analysis_never_publishes_a_lease_at_the_inventory_wait_point[reader_error] _
+lvw/tests/test_cleanup_review07.py:6380: in test_10_6_the_public_analysis_never_publishes_a_lease_at_the_inventory_wait_point
+    result = _public_analysis_race(tmp_path, monkeypatch, png_bytes,
+lvw/tests/test_cleanup_review07.py:5359: in _public_analysis_race
+    terminal = asyncio.run(scenario())
+               ^^^^^^^^^^^^^^^^^^^^^^^
+/usr/lib/python3.12/asyncio/runners.py:194: in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+/usr/lib/python3.12/asyncio/runners.py:118: in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/usr/lib/python3.12/asyncio/base_events.py:687: in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+lvw/tests/test_cleanup_review07.py:5212: in scenario
+    assert holds[point], (
+E   AssertionError: 09-5 DEFECT: the acquire of the public analysis never reached its awaited inventory
+E   assert 0
+_ test_10_6_the_public_analysis_never_publishes_a_lease_at_the_snapshot_wait_point[occupied_lease] _
+lvw/tests/test_cleanup_review07.py:6304: in test_10_6_the_public_analysis_never_publishes_a_lease_at_the_snapshot_wait_point
+    result = _public_analysis_race(tmp_path, monkeypatch, png_bytes,
+lvw/tests/test_cleanup_review07.py:5359: in _public_analysis_race
+    terminal = asyncio.run(scenario())
+               ^^^^^^^^^^^^^^^^^^^^^^^
+/usr/lib/python3.12/asyncio/runners.py:194: in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+/usr/lib/python3.12/asyncio/runners.py:118: in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/usr/lib/python3.12/asyncio/base_events.py:687: in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+lvw/tests/test_cleanup_review07.py:5212: in scenario
+    assert holds[point], (
+E   AssertionError: 09-5 DEFECT: the acquire of the public analysis never reached its awaited snapshot
+E   assert 0
+_ test_10_6_the_public_analysis_never_publishes_a_lease_at_the_snapshot_wait_point[reader_cancel] _
+lvw/tests/test_cleanup_review07.py:6304: in test_10_6_the_public_analysis_never_publishes_a_lease_at_the_snapshot_wait_point
+    result = _public_analysis_race(tmp_path, monkeypatch, png_bytes,
+lvw/tests/test_cleanup_review07.py:5359: in _public_analysis_race
+    terminal = asyncio.run(scenario())
+               ^^^^^^^^^^^^^^^^^^^^^^^
+/usr/lib/python3.12/asyncio/runners.py:194: in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+/usr/lib/python3.12/asyncio/runners.py:118: in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/usr/lib/python3.12/asyncio/base_events.py:687: in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+lvw/tests/test_cleanup_review07.py:5212: in scenario
+    assert holds[point], (
+E   AssertionError: 09-5 DEFECT: the acquire of the public analysis never reached its awaited snapshot
+E   assert 0
+_ test_10_6_the_public_analysis_never_publishes_a_lease_at_the_snapshot_wait_point[reader_error] _
+lvw/tests/test_cleanup_review07.py:6304: in test_10_6_the_public_analysis_never_publishes_a_lease_at_the_snapshot_wait_point
+    result = _public_analysis_race(tmp_path, monkeypatch, png_bytes,
+lvw/tests/test_cleanup_review07.py:5359: in _public_analysis_race
+    terminal = asyncio.run(scenario())
+               ^^^^^^^^^^^^^^^^^^^^^^^
+/usr/lib/python3.12/asyncio/runners.py:194: in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+/usr/lib/python3.12/asyncio/runners.py:118: in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/usr/lib/python3.12/asyncio/base_events.py:687: in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+lvw/tests/test_cleanup_review07.py:5212: in scenario
+    assert holds[point], (
+E   AssertionError: 09-5 DEFECT: the acquire of the public analysis never reached its awaited snapshot
+E   assert 0
+_ test_10_6_the_public_analysis_never_publishes_a_lease_at_the_snapshot_wait_point[stop_intent] _
+lvw/tests/test_cleanup_review07.py:6304: in test_10_6_the_public_analysis_never_publishes_a_lease_at_the_snapshot_wait_point
+    result = _public_analysis_race(tmp_path, monkeypatch, png_bytes,
+lvw/tests/test_cleanup_review07.py:5359: in _public_analysis_race
+    terminal = asyncio.run(scenario())
+               ^^^^^^^^^^^^^^^^^^^^^^^
+/usr/lib/python3.12/asyncio/runners.py:194: in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+/usr/lib/python3.12/asyncio/runners.py:118: in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/usr/lib/python3.12/asyncio/base_events.py:687: in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+lvw/tests/test_cleanup_review07.py:5309: in scenario
+    if row.get("stage") == "STOP_REQUESTED"]
+       ^^^^^^^
+E   AttributeError: 'str' object has no attribute 'get'
+=========================== short test summary info ============================
+FAILED lvw/tests/test_cleanup_review07.py::test_09_5_the_production_run_settles_after_two_real_debits
+FAILED lvw/tests/test_cleanup_review07.py::test_10_4_a_claim_that_cannot_be_closed_keeps_the_reservation_and_leaks_nothing
+FAILED lvw/tests/test_cleanup_review07.py::test_10_3_the_profile_run_refuses_before_the_claim[child_malformed]
+FAILED lvw/tests/test_cleanup_review07.py::test_10_3_the_profile_run_refuses_before_the_claim[ledger_structure]
+FAILED lvw/tests/test_cleanup_review07.py::test_10_6_the_production_run_retains_the_reservation_when_the_root_was_replaced
+FAILED lvw/tests/test_cleanup_review07.py::test_10_6_the_public_analysis_never_publishes_a_lease_at_the_inventory_wait_point[occupied_lease]
+FAILED lvw/tests/test_cleanup_review07.py::test_10_6_the_public_analysis_never_publishes_a_lease_at_the_inventory_wait_point[reader_cancel]
+FAILED lvw/tests/test_cleanup_review07.py::test_10_6_the_public_analysis_never_publishes_a_lease_at_the_inventory_wait_point[reader_error]
+FAILED lvw/tests/test_cleanup_review07.py::test_10_6_the_public_analysis_never_publishes_a_lease_at_the_snapshot_wait_point[occupied_lease]
+FAILED lvw/tests/test_cleanup_review07.py::test_10_6_the_public_analysis_never_publishes_a_lease_at_the_snapshot_wait_point[reader_cancel]
+FAILED lvw/tests/test_cleanup_review07.py::test_10_6_the_public_analysis_never_publishes_a_lease_at_the_snapshot_wait_point[reader_error]
+FAILED lvw/tests/test_cleanup_review07.py::test_10_6_the_public_analysis_never_publishes_a_lease_at_the_snapshot_wait_point[stop_intent]
+12 failed, 26 passed in 113.84s (0:01:53)

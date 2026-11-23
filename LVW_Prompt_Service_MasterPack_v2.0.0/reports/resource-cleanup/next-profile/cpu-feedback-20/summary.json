@@ -1,0 +1,46 @@
+{
+  "kind": "CPU20_TARGET38_FAILED_FIXTURE_CONTROL_BEFORE_ORACLES",
+  "candidate": "f2c121a5aa09aa5c693def1f725d94a78acc9474",
+  "counts": {
+    "PASS": 26,
+    "FAIL": 12,
+    "SKIPPED": 0,
+    "NOT_RUN": 0
+  },
+  "controller_exit": 1,
+  "elapsed_seconds": 114.59348768999917,
+  "children": 268,
+  "all_reaped": true,
+  "guard_forced_cleanup": 0,
+  "recorded_pids_present": [],
+  "stderr_bytes": 0,
+  "failed_nodes": [
+    "lvw/tests/test_cleanup_review07.py::test_09_5_the_production_run_settles_after_two_real_debits",
+    "lvw/tests/test_cleanup_review07.py::test_10_4_a_claim_that_cannot_be_closed_keeps_the_reservation_and_leaks_nothing",
+    "lvw/tests/test_cleanup_review07.py::test_10_3_the_profile_run_refuses_before_the_claim[child_malformed]",
+    "lvw/tests/test_cleanup_review07.py::test_10_3_the_profile_run_refuses_before_the_claim[ledger_structure]",
+    "lvw/tests/test_cleanup_review07.py::test_10_6_the_production_run_retains_the_reservation_when_the_root_was_replaced",
+    "lvw/tests/test_cleanup_review07.py::test_10_6_the_public_analysis_never_publishes_a_lease_at_the_inventory_wait_point[occupied_lease]",
+    "lvw/tests/test_cleanup_review07.py::test_10_6_the_public_analysis_never_publishes_a_lease_at_the_inventory_wait_point[reader_cancel]",
+    "lvw/tests/test_cleanup_review07.py::test_10_6_the_public_analysis_never_publishes_a_lease_at_the_inventory_wait_point[reader_error]",
+    "lvw/tests/test_cleanup_review07.py::test_10_6_the_public_analysis_never_publishes_a_lease_at_the_snapshot_wait_point[occupied_lease]",
+    "lvw/tests/test_cleanup_review07.py::test_10_6_the_public_analysis_never_publishes_a_lease_at_the_snapshot_wait_point[reader_cancel]",
+    "lvw/tests/test_cleanup_review07.py::test_10_6_the_public_analysis_never_publishes_a_lease_at_the_snapshot_wait_point[reader_error]",
+    "lvw/tests/test_cleanup_review07.py::test_10_6_the_public_analysis_never_publishes_a_lease_at_the_snapshot_wait_point[stop_intent]"
+  ],
+  "root_diff_triage": [
+    "undefined custody variable in production-run fixture finally",
+    "stop-intent records dict iteration rather than values",
+    "exception class versus text in malformed-child assertion",
+    "wrong-schema fixture dropped row and queried nonexistent active",
+    "early reader/lease injection masked post-await test path"
+  ],
+  "all_owner_contracts_passed": "NOT_ESTABLISHED; target oracles of failed cases unproved",
+  "reported_fix_candidate": "dd149002a9eb5572bfba853cb056c79af787a020",
+  "fix_execution": "NOT_RUN",
+  "source_change_after_frozen_execution": "new source submitted before root feedback; old isolated run candidate remained sealed; root separately reviews/adopts next candidate without retroactive PASS",
+  "historical_transport_warning": "current selected set stderr empty; independent closure still pending",
+  "gpu_hold_active": true,
+  "formal_progress_changed": false,
+  "stage_pass": false
+}
