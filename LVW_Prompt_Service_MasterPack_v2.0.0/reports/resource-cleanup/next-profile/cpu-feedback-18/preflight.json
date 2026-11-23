@@ -1,0 +1,19 @@
+{
+  "candidate": "1efbb1ef31fee9b7f6a29762fc713d13c194a333",
+  "expected_nodes": 4,
+  "source_diff_review": "three legacy audit facts read by production root_privacy_facts from real private tmp_path; assertions/nodes unchanged",
+  "source_delivery": "msg_f65e1e54192a",
+  "transport_source_diagnosis": "suspected runtime pipe close path; specific peer/observed leak origin unproven",
+  "diagnostic_env": {
+    "PYTHONASYNCIODEBUG": "1",
+    "PYTHONWARNINGS": "always::ResourceWarning",
+    "PYTHONTRACEMALLOC": "1"
+  },
+  "candidate_files": 989,
+  "peer_from_current_ast": "8c6c3e9abe67121a8980d08b609b720d8b1f1e99bae8358af47a4a2712260f7a",
+  "gpu_hold_active": true,
+  "formal_checkpoint": false,
+  "full387_not_run_on_current_candidate": true,
+  "peer_diagnostic_node": "lvw/tests/test_cleanup_review07.py::test_07_2_pipe_stop_produces_a_known_terminal",
+  "diagnostic_reason": "actual runtime.start/close lifecycle, no delayed protocol-fault injection"
+}
