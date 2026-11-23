@@ -1,0 +1,22 @@
+{
+  "kind": "SOURCE_DIFF_PREFLIGHT_NO_EXECUTION",
+  "candidate": "7480c39b7515ccc3b5aca3bf466f30c8b499ba1c",
+  "source_commits": [
+    "98e16059",
+    "7480c39b"
+  ],
+  "delivery": "msg_90288ed7e280",
+  "improvement": "explicit real monitor installation/sampling role and entered/release events; no production owner changes",
+  "open_gaps": [
+    "service_alive falls back to reader_state after runtime.process becomes None on cleanup",
+    "finally does not await actual monitor loop/inflight tasks when helper task list empty"
+  ],
+  "decision": "CHANGES_REQUIRED_BEFORE_CPU_ACK",
+  "feedback": "plans/packets/rc-review07/source-feedback-cpu15-static.md",
+  "message": "msg_8b64d6a7d7bf",
+  "new_candidate_execution": "NOT_RUN",
+  "new_ack_issued": false,
+  "next_target_expected_nodes": 3,
+  "gpu_hold_active": true,
+  "formal_progress_changed": false
+}
