@@ -1,0 +1,123 @@
+{
+  "kind": "CPU16_THREE_TARGETS_PASS_NOT_STAGE_ACCEPTANCE",
+  "candidate": "339314f4dcdbf06f207a1ff7038b0c067b3af932",
+  "counts": {
+    "PASS": 3,
+    "FAIL": 0,
+    "SKIPPED": 0,
+    "NOT_RUN": 0
+  },
+  "controller_exit": 0,
+  "elapsed_seconds": 43.83405944500191,
+  "children": 147,
+  "all_reaped": true,
+  "forced_cleanup": 0,
+  "recorded_pids_present": [],
+  "cases": [
+    {
+      "case": "case01",
+      "test": "test_09_5_the_production_run_s0",
+      "status": "PASS_REAL_LOADED_RESTART_IMAGE",
+      "error_type": null,
+      "drain": {
+        "state": "DRAINED",
+        "reason": null,
+        "dispatched": 7,
+        "completed": 7,
+        "settled": 7,
+        "pending": 0,
+        "observation_still_running": false,
+        "errors": [],
+        "blocking": []
+      },
+      "model_actions": 2,
+      "authorization_terminal": {
+        "run_id": "review09-run",
+        "actual_model_actions": 2,
+        "effective_full_checkpoint": false,
+        "zero_model_startup": false,
+        "elapsed_seconds": 10,
+        "program_still_active": true
+      },
+      "ledger": {
+        "run": "review09-run",
+        "calls": 2,
+        "active": 0,
+        "cap": 2
+      },
+      "monitor_peak": {
+        "source": "outer_monitor",
+        "gpu_used_mib": 1000,
+        "samples": 7
+      }
+    },
+    {
+      "case": "case02",
+      "test": "test_10_4_the_production_run_k0",
+      "status": "PASS_REAL_LOADED_RESTART_IMAGE",
+      "error_type": null,
+      "drain": {
+        "state": "DRAINED",
+        "reason": null,
+        "dispatched": 1,
+        "completed": 1,
+        "settled": 1,
+        "pending": 0,
+        "observation_still_running": false,
+        "errors": [],
+        "blocking": []
+      },
+      "model_actions": 2,
+      "authorization_terminal": {
+        "run_id": "review09-run",
+        "actual_model_actions": 2,
+        "effective_full_checkpoint": false,
+        "zero_model_startup": false,
+        "elapsed_seconds": 10,
+        "program_still_active": true
+      },
+      "ledger": {
+        "run": "review09-run",
+        "calls": 2,
+        "active": 0,
+        "cap": 2
+      },
+      "monitor_peak": {
+        "source": "outer_monitor",
+        "gpu_used_mib": 20000,
+        "samples": 1
+      }
+    },
+    {
+      "case": "case03",
+      "test": "test_10_4_the_production_run_r0",
+      "status": "FAIL_OR_BLOCKED",
+      "error_type": null,
+      "drain": {
+        "state": "UNKNOWN",
+        "reason": "DRAIN_TIMEOUT",
+        "dispatched": 1,
+        "completed": 0,
+        "settled": 0,
+        "pending": 1,
+        "observation_still_running": true,
+        "errors": [],
+        "blocking": []
+      },
+      "model_actions": 2,
+      "authorization_terminal": "RESERVATION_RETAINED",
+      "ledger": {
+        "run": "review09-run",
+        "calls": 2,
+        "active": 2,
+        "cap": 2
+      },
+      "monitor_peak": null
+    }
+  ],
+  "actual_gpu_model_native_browser_actions": 0,
+  "gpu_hold_active": true,
+  "full387": "NOT_RUN",
+  "independent_findings_closed": false,
+  "formal_progress_changed": false
+}

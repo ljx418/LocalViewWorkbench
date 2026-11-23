@@ -1,0 +1,356 @@
+{
+  "status": "PASS_REAL_LOADED_RESTART_IMAGE",
+  "known_terminal": true,
+  "drain": {
+    "state": "DRAINED",
+    "reason": null,
+    "dispatched": 1,
+    "completed": 1,
+    "settled": 1,
+    "pending": 0,
+    "observation_still_running": false,
+    "errors": [],
+    "blocking": []
+  },
+  "observations": [
+    {
+      "observation": 1,
+      "at_monotonic": 25029.987752929,
+      "gpu_used_mib": 20000,
+      "gpu_free_mib": 4000,
+      "gpu_total_mib": 24000,
+      "available_ram_mib": 8000
+    }
+  ],
+  "errors": [],
+  "blocking": [],
+  "final_samples": [
+    {
+      "sample": {
+        "gpu_used_mib": 1000,
+        "gpu_free_mib": 20000,
+        "gpu_total_mib": 24000,
+        "available_ram_mib": 8000
+      },
+      "accepted": true
+    },
+    {
+      "sample": {
+        "gpu_used_mib": 1000,
+        "gpu_free_mib": 20000,
+        "gpu_total_mib": 24000,
+        "available_ram_mib": 8000
+      },
+      "accepted": true
+    },
+    {
+      "sample": {
+        "gpu_used_mib": 1000,
+        "gpu_free_mib": 20000,
+        "gpu_total_mib": 24000,
+        "available_ram_mib": 8000
+      },
+      "accepted": true
+    }
+  ],
+  "terminal_facts": {
+    "runtime_process": null,
+    "runtime_native_cleared": true,
+    "runtime_cleanup_pending_cleared": true,
+    "provider_lease": null
+  },
+  "final_listener": {
+    "state": "absent",
+    "reason": "CONNECTION_REFUSED"
+  },
+  "provider_ledger": {
+    "path": "provider-ledger.jsonl",
+    "sha256": "5d8095cd97b654792659f8190cbecf8bae2b5c52b7fba2ac0c57614efa538957",
+    "bytes": 3221,
+    "source": "provider_ledger"
+  },
+  "generation_audit": [
+    {
+      "nonce": "a005293404a14c6283ac49beb3f96c33",
+      "root": "/tmp/lvw-rc07-cpu16-j4h7uds7/lvw-native-a005293404a14c6283ac49beb3f96c33-2kcg2gxm",
+      "root_identity": {
+        "privacy": "posix_private_dir",
+        "device": 2096,
+        "inode": 4280748,
+        "uid": 1000,
+        "mode": 448,
+        "alias": false,
+        "current_uid": 1000,
+        "owner_is_current_user": true,
+        "private_mode": true
+      },
+      "prior_identity": {
+        "privacy": "posix_private_dir",
+        "device": 2096,
+        "inode": 4280748,
+        "uid": 1000,
+        "mode": 448,
+        "alias": false,
+        "current_uid": 1000,
+        "owner_is_current_user": true,
+        "private_mode": true
+      },
+      "root_removed": false,
+      "root_missing": false,
+      "early": {
+        "nonce": "a005293404a14c6283ac49beb3f96c33",
+        "state": "listening",
+        "pid": 4321,
+        "birth_ticks": 99,
+        "listener_owned": true,
+        "job_owned": true,
+        "job_empty": false
+      },
+      "final": {
+        "nonce": "a005293404a14c6283ac49beb3f96c33",
+        "state": "exited",
+        "pid": 4321,
+        "birth_ticks": 99,
+        "listener_owned": false,
+        "job_owned": true,
+        "job_empty": true
+      }
+    },
+    {
+      "nonce": "b105cabca03348e8b7c3f5d734a16dea",
+      "root": "/tmp/lvw-rc07-cpu16-j4h7uds7/lvw-native-b105cabca03348e8b7c3f5d734a16dea-s_vd7q6d",
+      "root_identity": {
+        "privacy": "posix_private_dir",
+        "device": 2096,
+        "inode": 4280610,
+        "uid": 1000,
+        "mode": 448,
+        "alias": false,
+        "current_uid": 1000,
+        "owner_is_current_user": true,
+        "private_mode": true
+      },
+      "prior_identity": {
+        "privacy": "posix_private_dir",
+        "device": 2096,
+        "inode": 4280610,
+        "uid": 1000,
+        "mode": 448,
+        "alias": false,
+        "current_uid": 1000,
+        "owner_is_current_user": true,
+        "private_mode": true
+      },
+      "root_removed": false,
+      "root_missing": false,
+      "early": {
+        "nonce": "b105cabca03348e8b7c3f5d734a16dea",
+        "state": "listening",
+        "pid": 4321,
+        "birth_ticks": 99,
+        "listener_owned": true,
+        "job_owned": true,
+        "job_empty": false
+      },
+      "final": {
+        "nonce": "b105cabca03348e8b7c3f5d734a16dea",
+        "state": "exited",
+        "pid": 4321,
+        "birth_ticks": 99,
+        "listener_owned": false,
+        "job_owned": true,
+        "job_empty": true
+      }
+    }
+  ],
+  "monitor_series": {
+    "source": "outer_monitor",
+    "samples": [
+      {
+        "observation": 1,
+        "at_monotonic": 25029.987752929,
+        "gpu_used_mib": 20000,
+        "gpu_free_mib": 4000,
+        "gpu_total_mib": 24000,
+        "available_ram_mib": 8000
+      }
+    ]
+  },
+  "provider_series": {
+    "source": "provider_ledger",
+    "samples": [
+      {
+        "available_ram_mib": 8000,
+        "call_id": "job_02cce3016ce7441785061e2ecd0fe311",
+        "event": "running_resource_sample",
+        "gpu_free_mib": 20000,
+        "gpu_total_mib": 24000,
+        "gpu_used_mib": 1000,
+        "lease_job_id": "job_02cce3016ce7441785061e2ecd0fe311",
+        "model": "gemma4:26b",
+        "time_ns": 1795428408502548908
+      },
+      {
+        "available_ram_mib": 8000,
+        "call_id": "job_02cce3016ce7441785061e2ecd0fe311",
+        "event": "lease_release_sample",
+        "gpu_free_mib": 20000,
+        "gpu_total_mib": 24000,
+        "gpu_used_mib": 1000,
+        "inventory_empty": true,
+        "lease_job_id": "job_02cce3016ce7441785061e2ecd0fe311",
+        "model": "gemma4:26b",
+        "time_ns": 1795428408660571268
+      },
+      {
+        "available_ram_mib": 8000,
+        "call_id": "job_02cce3016ce7441785061e2ecd0fe311",
+        "event": "lease_release_sample",
+        "gpu_free_mib": 20000,
+        "gpu_total_mib": 24000,
+        "gpu_used_mib": 1000,
+        "inventory_empty": true,
+        "lease_job_id": "job_02cce3016ce7441785061e2ecd0fe311",
+        "model": "gemma4:26b",
+        "time_ns": 1795428409661258747
+      },
+      {
+        "available_ram_mib": 8000,
+        "call_id": "job_02cce3016ce7441785061e2ecd0fe311",
+        "event": "lease_release_sample",
+        "gpu_free_mib": 20000,
+        "gpu_total_mib": 24000,
+        "gpu_used_mib": 1000,
+        "inventory_empty": true,
+        "lease_job_id": "job_02cce3016ce7441785061e2ecd0fe311",
+        "model": "gemma4:26b",
+        "time_ns": 1795428410663004185
+      }
+    ]
+  },
+  "peaks": {
+    "monitor": {
+      "source": "outer_monitor",
+      "gpu_used_mib": 20000,
+      "samples": 1
+    },
+    "provider": {
+      "source": "provider_ledger",
+      "gpu_used_mib": 1000,
+      "samples": 4
+    }
+  },
+  "baseline": {
+    "gpu_used_mib": 1000,
+    "gpu_free_mib": 20000,
+    "gpu_total_mib": 24000,
+    "available_ram_mib": 8000
+  },
+  "extra": {
+    "candidate_sha": "339314f4dcdbf06f207a1ff7038b0c067b3af932",
+    "checks": [
+      {
+        "name": "no external listener before start",
+        "passed": true
+      },
+      {
+        "name": "unchanged GPU and RAM admission",
+        "passed": true
+      },
+      {
+        "name": "generation-a independent live owner captured",
+        "passed": true
+      },
+      {
+        "name": "generation-a unique generation",
+        "passed": true
+      },
+      {
+        "name": "installed model digest matches seal",
+        "passed": true
+      },
+      {
+        "name": "own fresh service inventory empty",
+        "passed": true
+      },
+      {
+        "name": "target really resident before cleanup",
+        "passed": true
+      },
+      {
+        "name": "isolated public API started",
+        "passed": true
+      },
+      {
+        "name": "loaded public cleanup actually verified",
+        "passed": true
+      },
+      {
+        "name": "first service exited and no retained cleanup",
+        "passed": true
+      },
+      {
+        "name": "cleanup retained manual draft",
+        "passed": true
+      },
+      {
+        "name": "explicit UI restart ready and owned",
+        "passed": true
+      },
+      {
+        "name": "generation-b independent live owner captured",
+        "passed": true
+      },
+      {
+        "name": "generation-b unique generation",
+        "passed": true
+      },
+      {
+        "name": "real image suggestion returned through public UI",
+        "passed": true
+      },
+      {
+        "name": "analysis leaves manual draft unchanged",
+        "passed": true
+      },
+      {
+        "name": "job terminal succeeded and physical resource released",
+        "passed": true
+      },
+      {
+        "name": "only explicit adoption changes draft",
+        "passed": true
+      },
+      {
+        "name": "export source matches actual run",
+        "passed": true
+      },
+      {
+        "name": "mobile layout contained",
+        "passed": true
+      },
+      {
+        "name": "no page errors or nonlocal browser requests",
+        "passed": true
+      },
+      {
+        "name": "exact two model actions, two native generations",
+        "passed": true
+      }
+    ],
+    "cleanup_errors": [],
+    "native_generations": 2,
+    "native_reconciled": true,
+    "aborted_by_monitor": false,
+    "result_kind": "synthetic_cpu_fixture"
+  },
+  "model_actions": 2,
+  "authorization_terminal": {
+    "run_id": "review09-run",
+    "actual_model_actions": 2,
+    "effective_full_checkpoint": false,
+    "zero_model_startup": false,
+    "elapsed_seconds": 10,
+    "program_still_active": true
+  }
+}
