@@ -1,0 +1,54 @@
+{
+  "candidate_sha": "1eabee71c4a6aef378bba624eabe78b0c092342a",
+  "scope": "OFFLINE_SOURCE_AND_EXACT_42_KEY_RECOMPUTATION",
+  "verdict": "CHANGES_REQUIRED",
+  "counts": {
+    "Fatal": 0,
+    "Major": 1,
+    "Minor": 0
+  },
+  "stage_pass": false,
+  "findings": [
+    {
+      "id": "09-5",
+      "severity": "Major",
+      "disposition": "OPEN_PUBLIC_TERMINAL_ORACLE",
+      "trigger": "Publish an earlier lease during a held snapshot or inventory acquire in the real ASGI analysis. The real guard declines post-await while that exact lease remains.",
+      "expected": "The public job terminal reflects the real refusal: failed, RESOURCE_RELEASE_PENDING, resource_state unknown while the earlier lease remains. Other post-wait cases carry their matching terminal and early submit refusal cases match their HTTP error envelope.",
+      "actual": "The scenario reads the real public terminal before fixture aftercare. The common assertion only accepts a generic failed or denied status. Guard cases check the internal refusal separately. The public error code and resource state are unasserted.",
+      "impact": "A service regression that publishes resource_state released with the earlier lease still present passes the occupied-lease assertions and falsely reports resource release. Mapping an exact acquire refusal to MODEL_UNAVAILABLE can also pass the other generic failed-terminal assertions. The present service code implements the expected mapping. This is an oracle defect.",
+      "source": [
+        "lvw/tests/test_cleanup_review07.py:5710-5716",
+        "lvw/tests/test_cleanup_review07.py:5797-5807",
+        "lvw/tests/test_cleanup_review07.py:5861-5894",
+        "lvw/tests/test_cleanup_review07.py:5909-5952",
+        "lvw/backend/app/main.py:153-169",
+        "lvw/backend/app/service.py:187-197",
+        "lvw/backend/app/service.py:213-244"
+      ],
+      "closed_subtriggers": [
+        "Typed float and bool record exact PROTOCOL_IDENTITY_MALFORMED and never accept the injected STOP_REQUESTED.",
+        "Reader EOF, cancellation and error match their respective state and reason. Stop intent is present at the real refusal before ACK.",
+        "Reconciled stop checks admitted-to-None, external-scope guard admission and exact provider generation-change refusal. Replacement checks distinct admitted identities and exact provider refusal.",
+        "Earlier lease survives by object identity. Fixture sees no lease-acquired record or send.",
+        "Claim fallback proves immediate EBADF after delegated real close. Claim injection is scoped to descriptor identity and lifetime. Independent and archived current-candidate claim receipts establish the durable failure and retain with zero model actions and false product/native starts.",
+        "Exact independent coverage includes all 31 prior omissions and the affected 27."
+      ]
+    }
+  ],
+  "retained_offline_closures": [
+    "09-1",
+    "09-2",
+    "09-3",
+    "09-4",
+    "11-1"
+  ],
+  "real_checks": {
+    "real_models": "NOT_RUN",
+    "windows_native_ntfs": "NOT_RUN",
+    "real_public_image": "NOT_RUN",
+    "browser_ui": "NOT_RUN",
+    "human_signoff": "NOT_RUN"
+  },
+  "gpu_hold_active": true
+}

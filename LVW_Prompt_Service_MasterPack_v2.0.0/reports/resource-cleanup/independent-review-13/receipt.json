@@ -1,0 +1,258 @@
+{
+  "kind": "RC_FINAL_ISOLATED_INDEPENDENT_REVIEW_13",
+  "task_id": "task_b7072bc2da47",
+  "dispatch_id": "ctx_c1460ca53a3a",
+  "candidate_sha": "1eabee71c4a6aef378bba624eabe78b0c092342a",
+  "prior_review_candidate": "9873e5f761b65dfe5d87f03af9569bc2d8863485",
+  "canonical_pack": "/mnt/c/workspace/videoworkline/localviewworkbench/LVW_Prompt_Service_MasterPack_v2.0.0",
+  "immutable_pack": "/tmp/lvw-rc07-review13-nh9tih3w/source/LVW_Prompt_Service_MasterPack_v2.0.0",
+  "git_dir": "/tmp/lvw-rc07-review13-nh9tih3w/source/.git",
+  "verdict": "CHANGES_REQUIRED",
+  "findings_counts": {
+    "Fatal": 0,
+    "Major": 1,
+    "Minor": 0
+  },
+  "stage_pass": false,
+  "authority": {
+    "original_packet": "plans/packets/rc-review07/contract.json",
+    "fault_plan": "plans/packets/rc-review07/interface-and-fault-plan.md",
+    "governance": [
+      "AGENTS.md",
+      ".agent-governance/README.md",
+      "docs/37_DELIVERY_EFFICIENCY_SPEC.md",
+      "docs/38_EXECUTION_PLAN_REFRESH.md"
+    ],
+    "prior_independent": [
+      "reports/resource-cleanup/independent-review-12/review.md",
+      "reports/resource-cleanup/independent-review-12/findings.json",
+      "reports/resource-cleanup/independent-review-12/root-disposition.json"
+    ],
+    "obligations": {
+      "07-1": "DRAIN_OR_EXPLICIT_UNKNOWN_AND_RETAIN",
+      "07-2": "PIPE_CONTROL_WITH_NO_WRITES_TO_UNVERIFIED_ROOT",
+      "07-3": "EXACT_NAMED_GIT_MEMBERSHIP_BEFORE_RESERVATION"
+    },
+    "retained_offline_closures": [
+      "09-1",
+      "09-2",
+      "09-3",
+      "09-4",
+      "11-1"
+    ]
+  },
+  "preflight": {
+    "seal": {
+      "candidate_sha": "1eabee71c4a6aef378bba624eabe78b0c092342a",
+      "request_sha256": "b9fba81f89889ed25a58fb5b729d611469c8dbe6a72e539aa275a35d3b46e525",
+      "ack_sha256": "6874e3d1794461495805db73b2a160571e2106b5e4736be3bd9daba338e65103",
+      "controller_sha256": "e3b18a954084c5c89ff1cf7f35e719d4669c8e6df21e652b4d6d54014ff48ba1",
+      "state": "SEALED_NOT_RUN",
+      "selected_nodes": 42
+    },
+    "ack_expiry": "2026-11-23T15:34:07.342528+00:00",
+    "ack_expiry_checked_before_import": true,
+    "ack_granted": true,
+    "invocations_authorized": 1,
+    "candidate_files_verified_against_ack_and_git": 989,
+    "supplemental_gate_files_verified_against_ack_and_original_git_blob": 1,
+    "verified_runner_sha256": "213398cee835b12cbb52fd5878790752eb87d4f5207f395b12cbb58f5d819500",
+    "tools_sha256": {
+      "/usr/bin/python3": "e50d468e8b0adfb05733f5b87b3cff34829c4a8c1aea50c865aa8bdfe4bb150f",
+      "/usr/bin/git": "eb54b535467e0975c1284d4c4d08eea779aeb248a5d34b02e2ee171382e22201"
+    },
+    "gpu_policy": {
+      "path": "/mnt/c/workspace/videoworkline/localviewworkbench/LVW_Prompt_Service_MasterPack_v2.0.0/reports/resource-cleanup/resource-policy-gpu-hold-2026-11-23.json",
+      "sha256": "d54955d308b6fe886ebb1023e4a67b41ed1cd453d60b495cf7aca874bbf18065",
+      "gpu_allowed": false,
+      "gpu_resume_requires_explicit_user_notice": true
+    },
+    "isolated_source_and_ledger_roots": true
+  },
+  "scope": {
+    "path": "/mnt/c/workspace/videoworkline/localviewworkbench/LVW_Prompt_Service_MasterPack_v2.0.0/reports/resource-cleanup/independent-review-13/scope.json",
+    "actual_cpu25_minus_cpu19": 31,
+    "affected_cpu26_actual": 27,
+    "intersection": 16,
+    "exact_union": 42,
+    "union_matches_scope_ack_argv_actual_collection_and_outcome_keys": true,
+    "formal_189_29_denominator_changed": false
+  },
+  "execution": {
+    "argv": [
+      "/usr/bin/python3",
+      "-B",
+      "/mnt/c/workspace/videoworkline/localviewworkbench/LVW_Prompt_Service_MasterPack_v2.0.0/reports/workflow-rebaseline-2026-11-15/opt-b-14-trusted-stop-cancel/bounded_exec.py",
+      "/mnt/c/workspace/videoworkline/localviewworkbench/LVW_Prompt_Service_MasterPack_v2.0.0/reports/resource-cleanup/independent-review-13/cpu/request.json"
+    ],
+    "invocations": 1,
+    "cwd": "/tmp/lvw-rc07-review13-nh9tih3w/source/LVW_Prompt_Service_MasterPack_v2.0.0",
+    "wall_seconds": 240,
+    "thread_limits": {
+      "OPENBLAS_NUM_THREADS": 1,
+      "OMP_NUM_THREADS": 1,
+      "MKL_NUM_THREADS": 1
+    },
+    "command_exit": 0,
+    "pytest_exit": 0,
+    "counts": {
+      "PASS": 42,
+      "FAIL": 0,
+      "SKIPPED": 0,
+      "NOT_RUN": 0
+    },
+    "pytest_seconds": 56.05,
+    "controller_seconds": 57.04003562899743,
+    "controller_status": "EXITED_ZERO",
+    "controller_child_pid": 650514,
+    "controller_child_birth": "4209307",
+    "controller_reaped": true,
+    "controller_signals": [],
+    "cancel_signals": [],
+    "timed_out": false,
+    "fixture_children": 218,
+    "all_fixture_children_reaped": true,
+    "forced_fixture_cleanup": 0,
+    "recorded_pids_present_at_inspection": [],
+    "stderr_bytes": 0,
+    "model_actions": 0,
+    "native_model_starts": 0,
+    "native_windows_probe": "NOT_RUN",
+    "gpu_probe": "NOT_RUN",
+    "browser": "NOT_RUN",
+    "standalone_product_service": "NOT_RUN",
+    "network_allowed": false,
+    "download": "NOT_RUN",
+    "original_ledger": "UNTOUCHED",
+    "os_sandbox_claim": false
+  },
+  "actual_claim_close_receipt": {
+    "independent_private_path": "/tmp/lvw-rc07-review13-nh9tih3w/pytest-of-administrator/pytest-0/test_10_4_a_claim_that_cannot_0/run/receipt.json",
+    "cpu27_archive_path": "/mnt/c/workspace/videoworkline/localviewworkbench/LVW_Prompt_Service_MasterPack_v2.0.0/reports/resource-cleanup/next-profile/cpu-feedback-27/archived-fixture-runs/test_10_4_a_claim_that_cannot_0/receipt.json",
+    "sha256": "4e49bc07f34963c5f0243e84bfcedb1cc8ad960c85af7661b1336b977dcba393",
+    "fields": {
+      "status": "FAIL_OR_BLOCKED",
+      "cleanup_errors": [
+        {
+          "step": "claim.close",
+          "error": "OSError"
+        }
+      ],
+      "model_actions": 0,
+      "product_imported": false,
+      "native_started": false,
+      "authorization_terminal": "RESERVATION_RETAINED",
+      "known_terminal": false
+    },
+    "spy_evidence_location": "In-memory assertions of the executed fixture nodes. The accounting receipts record node outcomes."
+  },
+  "historical": {
+    "cpu26": {
+      "candidate_sha": "7b0d41b3ca9d9c8d90404fc53d0db70a30208c2f",
+      "counts": {
+        "PASS": 24,
+        "FAIL": 3,
+        "SKIPPED": 0,
+        "NOT_RUN": 0
+      },
+      "exit": 1,
+      "children": 45,
+      "all_reaped": true,
+      "forced": 0,
+      "stderr_bytes": 0,
+      "raw_accounting": "/mnt/c/workspace/videoworkline/localviewworkbench/LVW_Prompt_Service_MasterPack_v2.0.0/reports/resource-cleanup/next-profile/cpu-feedback-26/fixture-children.json",
+      "adjudication": "/mnt/c/workspace/videoworkline/localviewworkbench/LVW_Prompt_Service_MasterPack_v2.0.0/reports/resource-cleanup/next-profile/cpu-feedback-26/root-disposition.json",
+      "fixture_causes": [
+        "Fully reconciled stop reaches provider generation comparison after guard admission of external scope",
+        "FD number reuse let the old injection break terminal receipt close"
+      ]
+    },
+    "cpu27": {
+      "candidate_sha": "1eabee71c4a6aef378bba624eabe78b0c092342a",
+      "counts": {
+        "PASS": 5,
+        "FAIL": 0,
+        "SKIPPED": 0,
+        "NOT_RUN": 0
+      },
+      "exit": 0,
+      "children": 23,
+      "all_reaped": true,
+      "forced": 0,
+      "stderr_bytes": 0,
+      "raw_accounting": "/mnt/c/workspace/videoworkline/localviewworkbench/LVW_Prompt_Service_MasterPack_v2.0.0/reports/resource-cleanup/next-profile/cpu-feedback-27/fixture-children.json"
+    },
+    "cpu25": {
+      "candidate_sha": "9873e5f761b65dfe5d87f03af9569bc2d8863485",
+      "counts": {
+        "PASS": 418,
+        "FAIL": 0,
+        "SKIPPED": 0,
+        "NOT_RUN": 0
+      },
+      "exit": 0,
+      "children": 1116,
+      "all_reaped": true,
+      "forced": 0,
+      "stderr_bytes": 0,
+      "raw_accounting": "/mnt/c/workspace/videoworkline/localviewworkbench/LVW_Prompt_Service_MasterPack_v2.0.0/reports/resource-cleanup/next-profile/cpu-feedback-25/fixture-children.json"
+    },
+    "independent12": {
+      "candidate_sha": "9873e5f761b65dfe5d87f03af9569bc2d8863485",
+      "counts": {
+        "PASS": 127,
+        "FAIL": 0,
+        "SKIPPED": 0,
+        "NOT_RUN": 0
+      },
+      "exit": 0,
+      "children": 784,
+      "all_reaped": true,
+      "forced": 0,
+      "stderr_bytes": 0,
+      "raw_accounting": "/mnt/c/workspace/videoworkline/localviewworkbench/LVW_Prompt_Service_MasterPack_v2.0.0/reports/resource-cleanup/independent-review-12/cpu/fixture-children.json"
+    }
+  },
+  "impact_reuse": {
+    "decision": "REUSE_UNCHANGED_OFFLINE_PATH_EVIDENCE",
+    "exact_changed_paths": [
+      "lvw/tests/test_cleanup_review07.py",
+      "reports/resource-cleanup/next-profile/baseline-reproduction.md",
+      "reports/resource-cleanup/next-profile/source-receipt.json"
+    ],
+    "same_historical_runner_controller_tool_and_peer_digests": true,
+    "unchanged_production_and_contract_blobs": true,
+    "historical_full_418_candidate": "9873e5f761b65dfe5d87f03af9569bc2d8863485",
+    "current_candidate_full_run": "NOT_RUN",
+    "review12_127_repeat": "NOT_RUN"
+  },
+  "workspace_preservation": {
+    "record": "/mnt/c/workspace/videoworkline/localviewworkbench/LVW_Prompt_Service_MasterPack_v2.0.0/reports/resource-cleanup/independent-review-13/workspace-preservation.json",
+    "verified_before_and_after": true,
+    "tracked_status": " M LVW_Prompt_Service_MasterPack_v2.0.0/tools/test_v0_s3_integration.py\nMM LVW_Prompt_Service_MasterPack_v2.0.0/tools/test_v0_s3_supervisor.py\n M LVW_Prompt_Service_MasterPack_v2.0.0/tools/v0_s3_coordinator.py\n M LVW_Prompt_Service_MasterPack_v2.0.0/tools/v0_s3_quality_worker.py\nMM LVW_Prompt_Service_MasterPack_v2.0.0/tools/v0_s3_supervisor.py\n",
+    "unstaged_diff_sha256": "9e4b0dbe6437fd55d6c074fa3f0f8a9e1753684b604d37ea91d1b034441ffc26",
+    "staged_diff_sha256": "daf5a434a41c7251ce19a90c44c6fffa34f9b269ff3869844df5cd3cd95b5a2a"
+  },
+  "raw_artifact_sha256": {
+    "scope.json": "b3acb2495020719e8bd38af8a88aff30b5d2ff338cabe78ff21e47bfa8b7f553",
+    "workspace-preservation.json": "db3b8c16c167c258f9ac3fd6cbaea1313be40f0624e2538caba44d9c0bd659a5",
+    "cpu/seal.json": "4c57ccf64fc112594926ccc1097cbef59aa53446e31380eb64d9c9e077a2edce",
+    "cpu/request.json": "b9fba81f89889ed25a58fb5b729d611469c8dbe6a72e539aa275a35d3b46e525",
+    "cpu/root-ack.json": "6874e3d1794461495805db73b2a160571e2106b5e4736be3bd9daba338e65103",
+    "cpu/controller/intent.json": "b9fba81f89889ed25a58fb5b729d611469c8dbe6a72e539aa275a35d3b46e525",
+    "cpu/controller/receipt.json": "66ce23f364b088e3340077d21af4a885a9d06032cf3ffca6d65d05c6909cd718",
+    "cpu/controller/stdout.log": "748c816c362549038d6d3b2e8e1a7e7629ff68f190853f82af1361fb39378018",
+    "cpu/controller/stderr.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "cpu/fixture-children.json": "0156dcfc143907536e0ef6d11ddeb724e90a81bbfdaab9ffa9e5a7adda750cd7"
+  },
+  "limits": {
+    "real_models": "NOT_RUN",
+    "windows_native_ntfs": "NOT_RUN",
+    "real_public_image": "NOT_RUN",
+    "browser_ui": "NOT_RUN",
+    "human_signoff": "NOT_RUN",
+    "gpu_hold_active": true,
+    "additional_executable_proof_requires_root_ack": true,
+    "authority": "Independent offline review only. Coordinator owns gate disposition."
+  }
+}
