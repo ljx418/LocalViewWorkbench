@@ -75,5 +75,58 @@
     "configuration_restored": false,
     "resume_packet": "plans/packets/rc-review07/resume-correction05.md",
     "next": "Orca terminal agent recognition must be repaired before any same-task recovery; no further unchanged start"
+  },
+  "parent_tree_repair_2026_11_23": {
+    "user_instruction": "我当前把LVW的工作空间都收纳为你的工作树子项 你顺着这个重新进行寻找和修复",
+    "parent_identity": "wt2:local:c18e6efe-a216-4919-a882-75d2ee1dd253",
+    "implementation_identity": "wt2:local:f13777f2-a886-441c-b8a2-11987d5242b1",
+    "children": [
+      "lvw-rc-final-implement",
+      "lvw-v1-d0-implement",
+      "lvw-v1-d0-review"
+    ],
+    "lineage_verified": true,
+    "source_candidate_unchanged": "aaf413f6c6e78a2bb8dc47327a0ffa3a83f4f514",
+    "process_observation": {
+      "pid": 10095,
+      "parent_pid": 10035,
+      "birth_ticks": 39685,
+      "exe": "/home/administrator/.npm-global/lib/node_modules/@anthropic-ai/claude-code/bin/claude.exe",
+      "cwd": "/home/administrator/orca/workspaces/LocalViewWorkbench/lvw-rc-final-implement",
+      "state": "S",
+      "signals_sent": 0
+    },
+    "message_refresh": {
+      "request": "msg_3aa221206c44",
+      "reply": "msg_a1d00c6292b8",
+      "normal_readonly_tool_response": true,
+      "quota429_observed": false,
+      "approval_rejection_observed": false,
+      "product_execution": false
+    },
+    "fresh_status_reuse": {
+      "request_id": "da468b92-b48a-4400-9e66-39f78ab8a569",
+      "result": "agent_unconfigured",
+      "dispatch_created": false
+    },
+    "title_diagnostic": {
+      "cleared_custom_pane_and_tab": true,
+      "accurate_Claude_Code_label_tried": true,
+      "request_id": "3351bca0-ddaa-428a-9f42-70ac19baf204",
+      "result": "agent_unconfigured",
+      "pane_title_restored": "RC-FINAL 源码集中实现",
+      "tab_title_restored": "worker-task_8a1f96ceb8f3",
+      "hypothesis": "Display title alone did not repair recognition; no further title/start attempts"
+    },
+    "safe_release": {
+      "dispatch": "ctx_0055916fcc11",
+      "result": "release_unknown",
+      "processAction": "none",
+      "reason": "The recorded terminal no longer resolves; whether its process is gone cannot be proven.",
+      "worker_show_after": "settled/succeeded/unverifiable/release_unknown; still old handle",
+      "no_broad_terminal_close": true
+    },
+    "conclusion": "Parent tree and actual Claude communication proved, but official reuse classifier and old Dispatch custody remain inconsistent. No source implementation resumed, no reset/new Task/route switch or raw PTY prompt.",
+    "next": "Orca must reconcile restored terminal custody, or user ends the exact idle Claude pane so coordinator can verify exit before managed same-Task recovery. Preserve WIP/config/history."
   }
 }
