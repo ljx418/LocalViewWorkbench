@@ -1,0 +1,20 @@
+{
+  "candidate_sha": "84e411069bec6904c737ed9c685f245628fef729",
+  "decision": "CHANGES_REQUIRED_STATIC_ONLY",
+  "tests_run": false,
+  "findings": [
+    {
+      "id": "ORACLE_AFTER_FIXTURE_CLEANUP",
+      "location": "test_07_2_stop_path_closes_the_retained_pipe_inside_its_own_event_loop",
+      "impact": "fixture cleanup may satisfy production stop assertions"
+    },
+    {
+      "id": "PUBLIC_DRIVER_CAPTURE_WITHOUT_RELEASE",
+      "location": "_public_analysis_race.scenario.finally",
+      "impact": "custody captured but not released; duplicate replacement capture"
+    }
+  ],
+  "message_id": "msg_ae0fa98e3380",
+  "gpu_allowed": false,
+  "stage_pass": false
+}
