@@ -1,0 +1,41 @@
+{
+  "state": "SOURCE_PREPARATION_ONLY_NO_RUNTIME_ACK",
+  "candidate_sha": "2ccb7f943de5c67e58469eb34c7e7835feebda6c",
+  "observed_on": "2026-11-24",
+  "budget_snapshot": {
+    "access": "SQLite mode=ro; no candidate imports, no reservation or counter mutation",
+    "ledger": "/mnt/c/workspace/videoworkline/.lvw-runtime/lvw-prompt-service/program02.sqlite",
+    "device": 73,
+    "inode": 15199648747065102,
+    "rows": 62,
+    "charged_model_actions": 39,
+    "charged_effective_full_checkpoints": 8,
+    "charged_production_seconds": 3551,
+    "active_reservations": 7,
+    "limits": {"model_actions": 1024, "effective_full_checkpoints": 24, "production_seconds": 172800},
+    "conclusion": "Remaining mother capacity is not the current blocker. Snapshot is not a fresh child grant and must be rechecked atomically by existing reserve before execution. Existing seven active reservations remain charged; none was reset or reclaimed."
+  },
+  "provider_binding_requirements": {
+    "endpoint": "http://127.0.0.1:11434/api/chat",
+    "model_tag": "gemma4:26b",
+    "expected_digest_from_previous_verified_local_run": "5571076f3d70050487b26b341705799e0ab29b808164f90d20d4cf84f699d251",
+    "digest_status": "Must verify actual tags/digest after owned startup BEFORE inference; previous run is not current model availability evidence",
+    "budget_owner": "existing tools/local_program_authority.py and real program02.sqlite; LVW_REQUIRE_BUDGET=1, LVW_AUTHORIZATION_CHILD, LVW_PROVIDER_LEDGER",
+    "runtime_owner": "existing RuntimeController/native original-handle protocol and public runtime controls; no new launcher/proxy/native owner",
+    "process_local_network": "OLLAMA_HOST loopback, OLLAMA_NO_CLOUD true, existing WSLENV forwarding, no permanent configuration",
+    "proposed_maxima_not_yet_reserved": {"model_calls": 1, "provider_calls": 1, "api_starts": 2, "ollama_starts": 1, "headless_browser_starts": 2, "full_checkpoints": 0},
+    "no_model_actions_for": ["template rendering", "manual editing", "saving", "reopening", "exporting"]
+  },
+  "resource_snapshot": {
+    "evidence": "reports/r1-persistence/source-model-reclaim-02/root-verification.json",
+    "gpu_free_MiB": 21696,
+    "state": "Known idle Comfy cache unloaded; no process terminated. Runtime admission and monitoring still required; this snapshot can stale."
+  },
+  "implementation_task": "task_ac873d7aa063",
+  "implementation_dispatch": "ctx_84598ddd63d2",
+  "composition_source_packet": "plans/packets/r1-workbench-save-01/source-composition-01.md",
+  "execution_authorized": false,
+  "stage_pass": false,
+  "independent_review": "PENDING",
+  "human_signoff": "PENDING"
+}
