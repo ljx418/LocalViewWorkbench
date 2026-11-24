@@ -1,0 +1,38 @@
+{
+  "job_id": null,
+  "cancel": null,
+  "job_after_cancel": null,
+  "job_terminal_released": null,
+  "attempted": false,
+  "state": "NOT_CREATED",
+  "known_terminal": true,
+  "released": true,
+  "failure": null,
+  "runtime_status": {
+    "status": 200,
+    "body": "{\"data\":{\"protocol\":\"lvw.runtime/1\",\"lvw\":{\"state\":\"ready\"},\"ollama\":{\"state\":\"stopped\",\"reachable\":false,\"model\":\"gemma4:26b\",\"model_ready\":false,\"model_loaded\":false,\"managed\":false,\"pid\":null,\"reason\":\"OLLAMA_UNAVAILABLE\",\"last_error\":null},\"actions\":{\"can_start\":true,\"can_reset\":false,\"can_stop\":false}},\"request_id\":\"fa4ca1aaa57e4504a58c1bab9a2b795a\",\"schema_version\":\"lvw.api/1\"}"
+  },
+  "runtime_state": {
+    "protocol": "lvw.runtime/1",
+    "lvw": {
+      "state": "ready"
+    },
+    "ollama": {
+      "state": "stopped",
+      "reachable": false,
+      "model": "gemma4:26b",
+      "model_ready": false,
+      "model_loaded": false,
+      "managed": false,
+      "pid": null,
+      "reason": "OLLAMA_UNAVAILABLE",
+      "last_error": null
+    },
+    "actions": {
+      "can_start": true,
+      "can_reset": false,
+      "can_stop": false
+    }
+  },
+  "reason": "no owned provider generation was created, so there is no release to ask for; the actual runtime state is the evidence"
+}
