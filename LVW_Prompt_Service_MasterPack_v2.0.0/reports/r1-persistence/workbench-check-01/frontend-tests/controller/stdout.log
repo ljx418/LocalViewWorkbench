@@ -1,0 +1,124 @@
+TAP version 13
+# Subtest: readiness uses the public same-origin endpoint
+ok 1 - readiness uses the public same-origin endpoint
+  ---
+  duration_ms: 15.559723
+  type: 'test'
+  ...
+# Subtest: runtime controls use only fixed actions and the local control header
+ok 2 - runtime controls use only fixed actions and the local control header
+  ---
+  duration_ms: 0.764622
+  type: 'test'
+  ...
+# Subtest: analysis sends visual mode, bounded content profile, and custom guidance
+ok 3 - analysis sends visual mode, bounded content profile, and custom guidance
+  ---
+  duration_ms: 0.912522
+  type: 'test'
+  ...
+# Subtest: the workbench lists the documents of the local database
+ok 4 - the workbench lists the documents of the local database
+  ---
+  duration_ms: 0.345618
+  type: 'test'
+  ...
+# Subtest: a workbench save carries the idempotency key, the local control header and the token
+ok 5 - a workbench save carries the idempotency key, the local control header and the token
+  ---
+  duration_ms: 0.722415
+  type: 'test'
+  ...
+# Subtest: a new workbench document is a post without a token
+ok 6 - a new workbench document is a post without a token
+  ---
+  duration_ms: 0.329112
+  type: 'test'
+  ...
+# Subtest: cleanup verdict requires proof; missing telemetry is never zero
+ok 7 - cleanup verdict requires proof; missing telemetry is never zero
+  ---
+  duration_ms: 0.670114
+  type: 'test'
+  ...
+# Subtest: cleanup uses fixed POST endpoint, control header, no arbitrary parameters
+ok 8 - cleanup uses fixed POST endpoint, control header, no arbitrary parameters
+  ---
+  duration_ms: 11.95549
+  type: 'test'
+  ...
+# Subtest: only HTTP404 means a missing backend endpoint
+ok 9 - only HTTP404 means a missing backend endpoint
+  ---
+  duration_ms: 0.794972
+  type: 'test'
+  ...
+# Subtest: adopt is explicit and creates a new draft
+ok 10 - adopt is explicit and creates a new draft
+  ---
+  duration_ms: 0.522193
+  type: 'test'
+  ...
+# Subtest: manual export remains valid without a model run
+ok 11 - manual export remains valid without a model run
+  ---
+  duration_ms: 0.247132
+  type: 'test'
+  ...
+# Subtest: tags are normalized only at export
+ok 12 - tags are normalized only at export
+  ---
+  duration_ms: 0.395453
+  type: 'test'
+  ...
+# Subtest: analysis is gated by file, idle phase, and model readiness
+ok 13 - analysis is gated by file, idle phase, and model readiness
+  ---
+  duration_ms: 0.070424
+  type: 'test'
+  ...
+# Subtest: video target compiles observed joint motion without another analysis
+ok 14 - video target compiles observed joint motion without another analysis
+  ---
+  duration_ms: 0.134837
+  type: 'test'
+  ...
+# Subtest: cancel wait cannot start overlapping inference
+ok 15 - cancel wait cannot start overlapping inference
+  ---
+  duration_ms: 0.102688
+  type: 'test'
+  ...
+# Subtest: the canonical specification of a manual draft is complete and empty
+ok 16 - the canonical specification of a manual draft is complete and empty
+  ---
+  duration_ms: 0.085816
+  type: 'test'
+  ...
+# Subtest: the saved specification keeps the technical block, the locks and the evidence domain
+ok 17 - the saved specification keeps the technical block, the locks and the evidence domain
+  ---
+  duration_ms: 0.141434
+  type: 'test'
+  ...
+# Subtest: the independent image and video prompts are not fields of the canonical specification
+ok 18 - the independent image and video prompts are not fields of the canonical specification
+  ---
+  duration_ms: 0.142528
+  type: 'test'
+  ...
+# Subtest: the saved export tells the current revision apart from the original model source
+ok 19 - the saved export tells the current revision apart from the original model source
+  ---
+  duration_ms: 0.218962
+  type: 'test'
+  ...
+1..19
+# tests 19
+# suites 0
+# pass 19
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 2244.61683

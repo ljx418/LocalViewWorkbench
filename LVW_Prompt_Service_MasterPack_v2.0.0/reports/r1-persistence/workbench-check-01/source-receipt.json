@@ -1,504 +1,504 @@
 {
-  "kind": "R1_WORKBENCH_SAVE_01_SOURCE_CANDIDATE_RECEIPT",
-  "state": "READY_FOR_RUNTIME_SEAL",
-  "stage_pass_claimed": false,
-  "gate0_claimed": false,
-  "product_acceptance_claimed": false,
-  "independent_review_claimed": false,
-  "human_signoff_claimed": false,
-  "coordinate": {
-    "stage_id": "R1",
-    "parent_workpack": "WP-R1-U3",
-    "workpack": "WP-R1-U3-WORKBENCH-SAVE-01"
+ "kind": "R1_WORKBENCH_SAVE_01_SOURCE_CANDIDATE_RECEIPT",
+ "state": "READY_FOR_RUNTIME_SEAL",
+ "stage_pass_claimed": false,
+ "gate0_claimed": false,
+ "product_acceptance_claimed": false,
+ "independent_review_claimed": false,
+ "human_signoff_claimed": false,
+ "coordinate": {
+  "stage_id": "R1",
+  "parent_workpack": "WP-R1-U3",
+  "workpack": "WP-R1-U3-WORKBENCH-SAVE-01"
+ },
+ "authority": {
+  "packet": "plans/packets/r1-workbench-save-01/architecture.md",
+  "adr": "docs/adr/ADR-20-R1-WORKBENCH-SAVE-REOPEN.md",
+  "overlay": "contracts/candidates/r1-workbench-save/overlay.json",
+  "ddl": "contracts/candidates/r1-workbench-save/storage.sql",
+  "root_gate0": "plans/packets/r1-workbench-save-01/root-gate0-decision.json",
+  "integration_base": "382bb929e1583d0ff021b3fab55f7266b51eaac6",
+  "baseline_root_sha": "3d65a79291e065954bccd86542c2a65786a65633",
+  "persistent_code_candidate": "fc14cc3d333139d8bed70095856ee93b2d4ca572",
+  "persistent_receipt_candidate": "56d24c32cf85bb7dca0f5a10c286e447997d36f6"
+ },
+ "source_candidate_workspace": "07bad726",
+ "workspace_commits": [
+  {
+   "sha": "07bad726",
+   "content": "the source candidate of the workbench save path"
   },
-  "authority": {
-    "packet": "plans/packets/r1-workbench-save-01/architecture.md",
-    "adr": "docs/adr/ADR-20-R1-WORKBENCH-SAVE-REOPEN.md",
-    "overlay": "contracts/candidates/r1-workbench-save/overlay.json",
-    "ddl": "contracts/candidates/r1-workbench-save/storage.sql",
-    "root_gate0": "plans/packets/r1-workbench-save-01/root-gate0-decision.json",
-    "integration_base": "382bb929e1583d0ff021b3fab55f7266b51eaac6",
-    "baseline_root_sha": "3d65a79291e065954bccd86542c2a65786a65633",
-    "persistent_code_candidate": "fc14cc3d333139d8bed70095856ee93b2d4ca572",
-    "persistent_receipt_candidate": "56d24c32cf85bb7dca0f5a10c286e447997d36f6"
+  {
+   "sha": "e2192945",
+   "content": "the pinned frontend tree of the baseline, byte for byte"
+  }
+ ],
+ "changed_paths": [
+  {
+   "path": "lvw/backend/app/main.py",
+   "sha256": "2ce53684ce6d1213e4f2df086d4040472e675893ab2931dce14e3217aaa25a62",
+   "ast_parse": "OK",
+   "functions": 35,
+   "classes": []
   },
-  "source_candidate_workspace": "07bad726",
-  "workspace_commits": [
-    {
-      "sha": "07bad726",
-      "content": "the source candidate of the workbench save path"
-    },
-    {
-      "sha": "e2192945",
-      "content": "the pinned frontend tree of the baseline, byte for byte"
-    }
+  {
+   "path": "lvw/backend/app/repositories.py",
+   "sha256": "83b0b85920d593963fd1aed9a768c5acc89400e0120145a856cade4d95643a27",
+   "ast_parse": "OK",
+   "functions": 22,
+   "classes": [
+    "Repository"
+   ]
+  },
+  {
+   "path": "lvw/backend/app/revisions.py",
+   "sha256": "9c422ebb5e73a3c2f25a4046cda529dc948e5e087a7c6439382f129e1a35b038",
+   "ast_parse": "OK",
+   "functions": 7,
+   "classes": []
+  },
+  {
+   "path": "lvw/backend/app/shots.py",
+   "sha256": "0ec89f70e8e13ea21d3e8fb389bc279c10c09ea0f298960786cee4c75980c659",
+   "ast_parse": "OK",
+   "functions": 18,
+   "classes": [
+    "ShotService"
+   ]
+  },
+  {
+   "path": "lvw/backend/app/storage.py",
+   "sha256": "bde0f418426d01891e832ea280b7a54229ccf3cf317971d6733e2a154e821bde",
+   "ast_parse": "OK",
+   "functions": 15,
+   "classes": [
+    "Database"
+   ]
+  },
+  {
+   "path": "lvw/backend/app/workbench.py",
+   "sha256": "9d61256b15a2f7029f4c38bf1096e298c1f50e15a98f0e7a2c8bbb53d2662611",
+   "ast_parse": "OK",
+   "functions": 24,
+   "classes": [
+    "WorkbenchService"
+   ]
+  },
+  {
+   "path": "lvw/backend/app/workbench_models.py",
+   "sha256": "71b849957308c2f83d622ab6f004f97ed4cb57f0c29cb8261d6a68f9de11c5a4",
+   "ast_parse": "OK",
+   "functions": 1,
+   "classes": [
+    "EditorFields",
+    "SaveSource",
+    "SourceCapture",
+    "SaveRequest",
+    "Document",
+    "DocumentPage"
+   ]
+  },
+  {
+   "path": "lvw/tests/test_workbench_save.py",
+   "sha256": "0c402df4e5d6f813925ecc480149fd65a321c653d51281499dba5e87e7ef5b77",
+   "ast_parse": "OK",
+   "functions": 28,
+   "classes": [
+    "ForbiddenProvider",
+    "ForbiddenRuntime",
+    "AuthorizerDatabase"
+   ],
+   "test_functions": [
+    "test_uw01_six_editor_fields_survive_a_real_save",
+    "test_uw02_a_restart_lists_and_reloads_the_same_document",
+    "test_uw03_the_history_is_immutable_and_a_restore_creates_a_new_revision",
+    "test_uw04_a_failed_write_a_stale_token_and_a_replay",
+    "test_uw05_the_model_source_is_verified_and_kept",
+    "test_uw06_the_independent_fields_survive_the_round_trip",
+    "test_uw07_the_canonical_surface_is_unchanged",
+    "test_uw08_the_feature_installs_and_fails_closed"
+   ]
+  },
+  {
+   "path": "lvw/frontend/src/App.tsx",
+   "sha256": "a617a7d4c3f677bc1a4dc5be4ee75834f638aaaa3fd2e0815c4bbd5f645c237d"
+  },
+  {
+   "path": "lvw/frontend/src/api.test.ts",
+   "sha256": "55b379832b0bf604f29bd18060e21aedee59b4ed2230b270e26da7443e8dc6ea"
+  },
+  {
+   "path": "lvw/frontend/src/api.ts",
+   "sha256": "ebcc8c94a2e31679dcdcf0709d0afa0dd9a20ce233b17e2f97454e4fd1579375"
+  },
+  {
+   "path": "lvw/frontend/src/domain.test.ts",
+   "sha256": "eba352d7c286afbb1e89271cb0630496baa4e99d0677743b4a0e997d1207eee6"
+  },
+  {
+   "path": "lvw/frontend/src/domain.ts",
+   "sha256": "86e9bdab2a98d3066407a54833a3816c6ac48656c9e1200e563afa4d4bd3eaf3"
+  },
+  {
+   "path": "lvw/frontend/src/styles.css",
+   "sha256": "20717a8cb6b238bd308477fa85d3a07e64c9a2cfb85810a1e53cfa15fcfab6ae"
+  },
+  {
+   "path": "lvw/frontend/src/types.ts",
+   "sha256": "f1560721859a260fa0f7d27e8d386ac8067be0f302bc3789af8678ae5c5656c3"
+  }
+ ],
+ "execution": {
+  "imports": 0,
+  "compiles": 0,
+  "collections": 0,
+  "pytest": 0,
+  "node_build": 0,
+  "model": 0,
+  "gpu": 0,
+  "native": 0,
+  "network": 0,
+  "database_open": 0,
+  "source_only": true
+ },
+ "ast_results": {
+  "method": "ast.parse only, on the python files of the candidate",
+  "files": [
+   {
+    "path": "lvw/backend/app/main.py",
+    "ast_parse": "OK",
+    "functions": 35,
+    "classes": []
+   },
+   {
+    "path": "lvw/backend/app/repositories.py",
+    "ast_parse": "OK",
+    "functions": 22,
+    "classes": [
+     "Repository"
+    ]
+   },
+   {
+    "path": "lvw/backend/app/revisions.py",
+    "ast_parse": "OK",
+    "functions": 7,
+    "classes": []
+   },
+   {
+    "path": "lvw/backend/app/shots.py",
+    "ast_parse": "OK",
+    "functions": 18,
+    "classes": [
+     "ShotService"
+    ]
+   },
+   {
+    "path": "lvw/backend/app/storage.py",
+    "ast_parse": "OK",
+    "functions": 15,
+    "classes": [
+     "Database"
+    ]
+   },
+   {
+    "path": "lvw/backend/app/workbench.py",
+    "ast_parse": "OK",
+    "functions": 24,
+    "classes": [
+     "WorkbenchService"
+    ]
+   },
+   {
+    "path": "lvw/backend/app/workbench_models.py",
+    "ast_parse": "OK",
+    "functions": 1,
+    "classes": [
+     "EditorFields",
+     "SaveSource",
+     "SourceCapture",
+     "SaveRequest",
+     "Document",
+     "DocumentPage"
+    ]
+   },
+   {
+    "path": "lvw/tests/test_workbench_save.py",
+    "ast_parse": "OK",
+    "functions": 28,
+    "classes": [
+     "ForbiddenProvider",
+     "ForbiddenRuntime",
+     "AuthorizerDatabase"
+    ]
+   }
   ],
-  "changed_paths": [
-    {
-      "path": "lvw/backend/app/main.py",
-      "sha256": "2ce53684ce6d1213e4f2df086d4040472e675893ab2931dce14e3217aaa25a62",
-      "ast_parse": "OK",
-      "functions": 35,
-      "classes": []
-    },
-    {
-      "path": "lvw/backend/app/repositories.py",
-      "sha256": "83b0b85920d593963fd1aed9a768c5acc89400e0120145a856cade4d95643a27",
-      "ast_parse": "OK",
-      "functions": 22,
-      "classes": [
-        "Repository"
-      ]
-    },
-    {
-      "path": "lvw/backend/app/revisions.py",
-      "sha256": "9c422ebb5e73a3c2f25a4046cda529dc948e5e087a7c6439382f129e1a35b038",
-      "ast_parse": "OK",
-      "functions": 7,
-      "classes": []
-    },
-    {
-      "path": "lvw/backend/app/shots.py",
-      "sha256": "0ec89f70e8e13ea21d3e8fb389bc279c10c09ea0f298960786cee4c75980c659",
-      "ast_parse": "OK",
-      "functions": 18,
-      "classes": [
-        "ShotService"
-      ]
-    },
-    {
-      "path": "lvw/backend/app/storage.py",
-      "sha256": "bde0f418426d01891e832ea280b7a54229ccf3cf317971d6733e2a154e821bde",
-      "ast_parse": "OK",
-      "functions": 15,
-      "classes": [
-        "Database"
-      ]
-    },
-    {
-      "path": "lvw/backend/app/workbench.py",
-      "sha256": "9d61256b15a2f7029f4c38bf1096e298c1f50e15a98f0e7a2c8bbb53d2662611",
-      "ast_parse": "OK",
-      "functions": 24,
-      "classes": [
-        "WorkbenchService"
-      ]
-    },
-    {
-      "path": "lvw/backend/app/workbench_models.py",
-      "sha256": "71b849957308c2f83d622ab6f004f97ed4cb57f0c29cb8261d6a68f9de11c5a4",
-      "ast_parse": "OK",
-      "functions": 1,
-      "classes": [
-        "EditorFields",
-        "SaveSource",
-        "SourceCapture",
-        "SaveRequest",
-        "Document",
-        "DocumentPage"
-      ]
-    },
-    {
-      "path": "lvw/tests/test_workbench_save.py",
-      "sha256": "0c402df4e5d6f813925ecc480149fd65a321c653d51281499dba5e87e7ef5b77",
-      "ast_parse": "OK",
-      "functions": 28,
-      "classes": [
-        "ForbiddenProvider",
-        "ForbiddenRuntime",
-        "AuthorizerDatabase"
-      ],
-      "test_functions": [
-        "test_uw01_six_editor_fields_survive_a_real_save",
-        "test_uw02_a_restart_lists_and_reloads_the_same_document",
-        "test_uw03_the_history_is_immutable_and_a_restore_creates_a_new_revision",
-        "test_uw04_a_failed_write_a_stale_token_and_a_replay",
-        "test_uw05_the_model_source_is_verified_and_kept",
-        "test_uw06_the_independent_fields_survive_the_round_trip",
-        "test_uw07_the_canonical_surface_is_unchanged",
-        "test_uw08_the_feature_installs_and_fails_closed"
-      ]
-    },
-    {
-      "path": "lvw/frontend/src/App.tsx",
-      "sha256": "a617a7d4c3f677bc1a4dc5be4ee75834f638aaaa3fd2e0815c4bbd5f645c237d"
-    },
-    {
-      "path": "lvw/frontend/src/api.test.ts",
-      "sha256": "55b379832b0bf604f29bd18060e21aedee59b4ed2230b270e26da7443e8dc6ea"
-    },
-    {
-      "path": "lvw/frontend/src/api.ts",
-      "sha256": "ebcc8c94a2e31679dcdcf0709d0afa0dd9a20ce233b17e2f97454e4fd1579375"
-    },
-    {
-      "path": "lvw/frontend/src/domain.test.ts",
-      "sha256": "eba352d7c286afbb1e89271cb0630496baa4e99d0677743b4a0e997d1207eee6"
-    },
-    {
-      "path": "lvw/frontend/src/domain.ts",
-      "sha256": "86e9bdab2a98d3066407a54833a3816c6ac48656c9e1200e563afa4d4bd3eaf3"
-    },
-    {
-      "path": "lvw/frontend/src/styles.css",
-      "sha256": "20717a8cb6b238bd308477fa85d3a07e64c9a2cfb85810a1e53cfa15fcfab6ae"
-    },
-    {
-      "path": "lvw/frontend/src/types.ts",
-      "sha256": "f1560721859a260fa0f7d27e8d386ac8067be0f302bc3789af8678ae5c5656c3"
-    }
+  "typescript": "not compiled: the type check and the build belong to the execution ACK"
+ },
+ "production_call_path": {
+  "routes": [
+   "GET /api/v1/workbench/documents",
+   "POST /api/v1/workbench/documents",
+   "GET /api/v1/workbench/documents/{id}",
+   "PUT /api/v1/workbench/documents/{id}",
+   "GET /api/v1/workbench/documents/{id}/revisions",
+   "GET /api/v1/workbench/documents/{id}/revisions/{revision_id}"
   ],
-  "execution": {
-    "imports": 0,
-    "compiles": 0,
-    "collections": 0,
-    "pytest": 0,
-    "node_build": 0,
-    "model": 0,
-    "gpu": 0,
-    "native": 0,
-    "network": 0,
-    "database_open": 0,
-    "source_only": true
+  "orchestration": "workbench.WorkbenchService",
+  "dto": "workbench.workbench_models (the frozen overlay)",
+  "sql_owner": "repositories",
+  "schema_owner": "storage",
+  "canonical_owner": "shots and revisions",
+  "frontend": "lvw/frontend/src/{App.tsx,api.ts,domain.ts,types.ts}",
+  "one_write_transaction": true,
+  "second_job_engine": false
+ },
+ "user_path_obligations": [
+  {
+   "id": "UW01",
+   "name": "full six-field manual save",
+   "oracle": "Public API and UI persist distinct six markers/full spec in real SQLite, model unavailable still works",
+   "status": "NOT_RUN"
   },
-  "ast_results": {
-    "method": "ast.parse only, on the python files of the candidate",
-    "files": [
-      {
-        "path": "lvw/backend/app/main.py",
-        "ast_parse": "OK",
-        "functions": 35,
-        "classes": []
-      },
-      {
-        "path": "lvw/backend/app/repositories.py",
-        "ast_parse": "OK",
-        "functions": 22,
-        "classes": [
-          "Repository"
-        ]
-      },
-      {
-        "path": "lvw/backend/app/revisions.py",
-        "ast_parse": "OK",
-        "functions": 7,
-        "classes": []
-      },
-      {
-        "path": "lvw/backend/app/shots.py",
-        "ast_parse": "OK",
-        "functions": 18,
-        "classes": [
-          "ShotService"
-        ]
-      },
-      {
-        "path": "lvw/backend/app/storage.py",
-        "ast_parse": "OK",
-        "functions": 15,
-        "classes": [
-          "Database"
-        ]
-      },
-      {
-        "path": "lvw/backend/app/workbench.py",
-        "ast_parse": "OK",
-        "functions": 24,
-        "classes": [
-          "WorkbenchService"
-        ]
-      },
-      {
-        "path": "lvw/backend/app/workbench_models.py",
-        "ast_parse": "OK",
-        "functions": 1,
-        "classes": [
-          "EditorFields",
-          "SaveSource",
-          "SourceCapture",
-          "SaveRequest",
-          "Document",
-          "DocumentPage"
-        ]
-      },
-      {
-        "path": "lvw/tests/test_workbench_save.py",
-        "ast_parse": "OK",
-        "functions": 28,
-        "classes": [
-          "ForbiddenProvider",
-          "ForbiddenRuntime",
-          "AuthorizerDatabase"
-        ]
-      }
-    ],
-    "typescript": "not compiled: the type check and the build belong to the execution ACK"
+  {
+   "id": "UW02",
+   "name": "browser and API restart",
+   "oracle": "Close both; fresh browser lists/loads same private data root without localStorage; fields/locks/media/head remain",
+   "status": "NOT_RUN"
   },
-  "production_call_path": {
-    "routes": [
-      "GET /api/v1/workbench/documents",
-      "POST /api/v1/workbench/documents",
-      "GET /api/v1/workbench/documents/{id}",
-      "PUT /api/v1/workbench/documents/{id}",
-      "GET /api/v1/workbench/documents/{id}/revisions",
-      "GET /api/v1/workbench/documents/{id}/revisions/{revision_id}"
-    ],
-    "orchestration": "workbench.WorkbenchService",
-    "dto": "workbench.workbench_models (the frozen overlay)",
-    "sql_owner": "repositories",
-    "schema_owner": "storage",
-    "canonical_owner": "shots and revisions",
-    "frontend": "lvw/frontend/src/{App.tsx,api.ts,domain.ts,types.ts}",
-    "one_write_transaction": true,
-    "second_job_engine": false
+  {
+   "id": "UW03",
+   "name": "immutable history",
+   "oracle": "A then B, reopen both; historical bytes/hash unchanged and explicit restore creates a new revision",
+   "status": "NOT_RUN"
   },
-  "user_path_obligations": [
-    {
-      "id": "UW01",
-      "name": "full six-field manual save",
-      "oracle": "Public API and UI persist distinct six markers/full spec in real SQLite, model unavailable still works",
-      "status": "NOT_RUN"
-    },
-    {
-      "id": "UW02",
-      "name": "browser and API restart",
-      "oracle": "Close both; fresh browser lists/loads same private data root without localStorage; fields/locks/media/head remain",
-      "status": "NOT_RUN"
-    },
-    {
-      "id": "UW03",
-      "name": "immutable history",
-      "oracle": "A then B, reopen both; historical bytes/hash unchanged and explicit restore creates a new revision",
-      "status": "NOT_RUN"
-    },
-    {
-      "id": "UW04",
-      "name": "failed write/CAS/idempotency",
-      "oracle": "Real SQL rollback, stale token and replay preserve old head/history and local dirty draft; exact original replay response",
-      "status": "NOT_RUN"
-    },
-    {
-      "id": "UW05",
-      "name": "truthful model source",
-      "oracle": "Validate real server Run/Job/media or stored capture; no caller raw/status; adopted base then human lineage; reopen/edit offline; invalid source no write",
-      "status": "NOT_RUN"
-    },
-    {
-      "id": "UW06",
-      "name": "lossless export",
-      "oracle": "Independent image/video edits and original tags text survive; export contents/source/current revision correct; render/save/export no extra model call",
-      "status": "NOT_RUN"
-    },
-    {
-      "id": "UW07",
-      "name": "late results and compatibility",
-      "oracle": "Switch/cancel/late save or analysis never overwrite another document; old canonical strict DTO/security and runtime hooks retained; PP16 unmodified regression",
-      "status": "NOT_RUN"
-    },
-    {
-      "id": "UW08",
-      "name": "schema and usable frontend",
-      "oracle": "Fresh/core-existing DB addon and partial/bad shape rollback, pagination, actual frontend types/tests/build and headless screenshots, stale header corrected; complete manual acceptance packet",
-      "status": "NOT_RUN"
-    }
-  ],
-  "test_sources": [
-    "lvw/tests/test_workbench_save.py::test_uw01_six_editor_fields_survive_a_real_save",
-    "lvw/tests/test_workbench_save.py::test_uw02_a_restart_lists_and_reloads_the_same_document",
-    "lvw/tests/test_workbench_save.py::test_uw03_the_history_is_immutable_and_a_restore_creates_a_new_revision",
-    "lvw/tests/test_workbench_save.py::test_uw04_a_failed_write_a_stale_token_and_a_replay",
-    "lvw/tests/test_workbench_save.py::test_uw05_the_model_source_is_verified_and_kept",
-    "lvw/tests/test_workbench_save.py::test_uw06_the_independent_fields_survive_the_round_trip",
-    "lvw/tests/test_workbench_save.py::test_uw07_the_canonical_surface_is_unchanged",
-    "lvw/tests/test_workbench_save.py::test_uw08_the_feature_installs_and_fails_closed"
-  ],
-  "baseline_and_pin_proof": {
-    "readonly_contract_pins": {
-      "contracts/openapi.json": {
-        "pin": "cd9df1bd94a3c4c27476608e4616e9d73e0b64da653973b1225efd902e0eef31",
-        "current": "cd9df1bd94a3c4c27476608e4616e9d73e0b64da653973b1225efd902e0eef31",
-        "state": "OK"
-      },
-      "contracts/lvw.schema.json": {
-        "pin": "4c0e3383bfa8aa69dfabd323ecb0697ee4d4ddfa51c154eb15baf7107750f718",
-        "current": "4c0e3383bfa8aa69dfabd323ecb0697ee4d4ddfa51c154eb15baf7107750f718",
-        "state": "OK"
-      },
-      "contracts/revision.schema.json": {
-        "pin": "c12bbd3bc5565a79781fff7e5cd44fe5cf0b07f0bfc1ee0b6acc77f649df8fd6",
-        "current": "c12bbd3bc5565a79781fff7e5cd44fe5cf0b07f0bfc1ee0b6acc77f649df8fd6",
-        "state": "OK"
-      },
-      "contracts/scene.schema.json": {
-        "pin": "1c0560271691562cd35a78a4597b2216787c143a534cb94880a31435fedcef0f",
-        "current": "1c0560271691562cd35a78a4597b2216787c143a534cb94880a31435fedcef0f",
-        "state": "OK"
-      },
-      "contracts/storage.sql": {
-        "pin": "a2204821fe77225dacb515e761bccfdcb42e42d3296ec8ba26354b60f17029f8",
-        "current": "a2204821fe77225dacb515e761bccfdcb42e42d3296ec8ba26354b60f17029f8",
-        "state": "OK"
-      },
-      "contracts/v1-multishot-migration.sql": {
-        "pin": "44f19c8b17b055ad71450e26dd45efe489ede3d0db368614f270921d548a6509",
-        "current": "44f19c8b17b055ad71450e26dd45efe489ede3d0db368614f270921d548a6509",
-        "state": "OK"
-      },
-      "contracts/v1-multishot.openapi-overlay.json": {
-        "pin": "a95f7285e9353307ee2289ab894227ab70f694fbac13ddde32e180b0a144a583",
-        "current": "a95f7285e9353307ee2289ab894227ab70f694fbac13ddde32e180b0a144a583",
-        "state": "OK"
-      },
-      "plans/v1-multishot-contract.json": {
-        "pin": "61338be990366d995e8b3814b2e49b136475b669378ead4c2f421c4c386070f8",
-        "current": "61338be990366d995e8b3814b2e49b136475b669378ead4c2f421c4c386070f8",
-        "state": "OK"
-      },
-      "plans/v1-revised-plan.json": {
-        "pin": "5677a11bbf5b61759bd1f98181bee3bd43211c402f39a7f514fda55a679bb3ef",
-        "current": "5677a11bbf5b61759bd1f98181bee3bd43211c402f39a7f514fda55a679bb3ef",
-        "state": "OK"
-      }
-    },
-    "root_frontend_pins": {
-      "lvw/frontend/src/api.test.ts": {
-        "pin": "f6f3e155e86e03fcceb6cd47ac69e745e4aad4cc7dbd887db32bf650f3802f43",
-        "current": "55b379832b0bf604f29bd18060e21aedee59b4ed2230b270e26da7443e8dc6ea",
-        "state": "CANDIDATE_MODIFICATION",
-        "note": "the baseline pin is the state before the candidate; the candidate changes this file"
-      },
-      "lvw/frontend/src/api.ts": {
-        "pin": "cf3b79c644278c496b2ecfa56403d829943c0278622c7a6eb01b558290f7f4f1",
-        "current": "ebcc8c94a2e31679dcdcf0709d0afa0dd9a20ce233b17e2f97454e4fd1579375",
-        "state": "CANDIDATE_MODIFICATION",
-        "note": "the baseline pin is the state before the candidate; the candidate changes this file"
-      },
-      "lvw/frontend/src/App.tsx": {
-        "pin": "27f6b3d71745193010a06121b790e2c61f2fe6167d90af23fcda1562f41cc61f",
-        "current": "a617a7d4c3f677bc1a4dc5be4ee75834f638aaaa3fd2e0815c4bbd5f645c237d",
-        "state": "CANDIDATE_MODIFICATION",
-        "note": "the baseline pin is the state before the candidate; the candidate changes this file"
-      },
-      "lvw/frontend/src/cleanup.test.ts": {
-        "pin": "c191c4a64e816aa4d13bbe8c1dcceda3bcc70e97fd56ab0c5944a54d81b9561c",
-        "current": "c191c4a64e816aa4d13bbe8c1dcceda3bcc70e97fd56ab0c5944a54d81b9561c",
-        "state": "OK"
-      },
-      "lvw/frontend/src/cleanup.ts": {
-        "pin": "1838c2d0deffc5ff4e8cdcef16868ab32e3965e871440ec59e13493fb2a7aa66",
-        "current": "1838c2d0deffc5ff4e8cdcef16868ab32e3965e871440ec59e13493fb2a7aa66",
-        "state": "OK"
-      },
-      "lvw/frontend/src/domain.test.ts": {
-        "pin": "d508fe2eec1efc96a234476cd0ff9b1bb2b975b45411097c269c0488daec4fee",
-        "current": "eba352d7c286afbb1e89271cb0630496baa4e99d0677743b4a0e997d1207eee6",
-        "state": "CANDIDATE_MODIFICATION",
-        "note": "the baseline pin is the state before the candidate; the candidate changes this file"
-      },
-      "lvw/frontend/src/domain.ts": {
-        "pin": "927f05854ff459217d342ea0a66e043c61cb1ca07337883ee19337e5e1745b99",
-        "current": "86e9bdab2a98d3066407a54833a3816c6ac48656c9e1200e563afa4d4bd3eaf3",
-        "state": "CANDIDATE_MODIFICATION",
-        "note": "the baseline pin is the state before the candidate; the candidate changes this file"
-      },
-      "lvw/frontend/src/main.tsx": {
-        "pin": "111aab7927233b0d936c86c898984e247e866f89cc122a6ea8ee678aa74f669f",
-        "current": "111aab7927233b0d936c86c898984e247e866f89cc122a6ea8ee678aa74f669f",
-        "state": "OK"
-      },
-      "lvw/frontend/src/styles.css": {
-        "pin": "1e5a9ff53422cfd0a6ff11c15611c3b1dd2b6b88573cf6831351e8ea7bea1f10",
-        "current": "20717a8cb6b238bd308477fa85d3a07e64c9a2cfb85810a1e53cfa15fcfab6ae",
-        "state": "CANDIDATE_MODIFICATION",
-        "note": "the baseline pin is the state before the candidate; the candidate changes this file"
-      },
-      "lvw/frontend/src/types.ts": {
-        "pin": "90ba80877226b532b18aee561e8588e397efc157a00e610eaf28f516744eb148",
-        "current": "f1560721859a260fa0f7d27e8d386ac8067be0f302bc3789af8678ae5c5656c3",
-        "state": "CANDIDATE_MODIFICATION",
-        "note": "the baseline pin is the state before the candidate; the candidate changes this file"
-      },
-      "lvw/frontend/src/vite-env.d.ts": {
-        "pin": "65996936fbb042915f7b74a200fcdde7e410f32a669b1ab9597cfaa4b0faddb5",
-        "current": "65996936fbb042915f7b74a200fcdde7e410f32a669b1ab9597cfaa4b0faddb5",
-        "state": "OK"
-      },
-      "lvw/frontend/dist/index.html": {
-        "pin": "32b4ca36814048b246ebb6f6869c086581b12de5329061a234e37a60b5efaacf",
-        "current": "32b4ca36814048b246ebb6f6869c086581b12de5329061a234e37a60b5efaacf",
-        "state": "OK"
-      },
-      "lvw/frontend/dist/assets/index-CwySFDTd.css": {
-        "pin": "27587c402d8beaaa96402bce255aad8e17956d62cf617e81042e54eac73c8525",
-        "current": "27587c402d8beaaa96402bce255aad8e17956d62cf617e81042e54eac73c8525",
-        "state": "OK"
-      },
-      "lvw/frontend/dist/assets/index-DDp9AhhT.js": {
-        "pin": "8a7748cfc2857ad2e059509496b9773a3a4999274466340acd212da7ebbf5f7c",
-        "current": "8a7748cfc2857ad2e059509496b9773a3a4999274466340acd212da7ebbf5f7c",
-        "state": "OK"
-      },
-      "lvw/frontend/index.html": {
-        "pin": "62bb810af770ac64cfde043e577fc0233992b293789988481fd79cf334c2b32e",
-        "current": "62bb810af770ac64cfde043e577fc0233992b293789988481fd79cf334c2b32e",
-        "state": "OK"
-      },
-      "lvw/frontend/package-lock.json": {
-        "pin": "505126b90831790364b933c8822a0725aaab7fa8a78335f0270c54eeaa687be9",
-        "current": "505126b90831790364b933c8822a0725aaab7fa8a78335f0270c54eeaa687be9",
-        "state": "OK"
-      },
-      "lvw/frontend/package.json": {
-        "pin": "5f2e584f501c7b2d8e1776a0c13303750db44a3280ca0cc93ca7de99536490d7",
-        "current": "5f2e584f501c7b2d8e1776a0c13303750db44a3280ca0cc93ca7de99536490d7",
-        "state": "OK"
-      },
-      "lvw/frontend/tsconfig.json": {
-        "pin": "8387fd250ed97525999c0e08965f72d705d7d8cc9c33dacf7458804602794565",
-        "current": "8387fd250ed97525999c0e08965f72d705d7d8cc9c33dacf7458804602794565",
-        "state": "OK"
-      },
-      "lvw/frontend/tsconfig.tsbuildinfo": {
-        "pin": "6d4a8a1da2ba6623698b1e4539b45b0102e5cbfcd84967d3a3355ced2881fb90",
-        "current": "MISSING",
-        "state": "GENERATED_UNTRACKED",
-        "note": "a generated build artefact; it is not tracked by git and the candidate does not carry it"
-      },
-      "lvw/frontend/vite.config.ts": {
-        "pin": "008935b40ec6007c6a27f641cdde514b2e2ef756ff63c436a37d45e4343bffe0",
-        "current": "008935b40ec6007c6a27f641cdde514b2e2ef756ff63c436a37d45e4343bffe0",
-        "state": "OK"
-      }
-    },
-    "new_contract_pins": {
-      "contracts/candidates/r1-workbench-save/overlay.json": {
-        "pin": "22e43407878527ad3398136a76cf8eb2f78dfc8aa62b580520f0a554d91235f7",
-        "current": "22e43407878527ad3398136a76cf8eb2f78dfc8aa62b580520f0a554d91235f7",
-        "state": "OK"
-      },
-      "contracts/candidates/r1-workbench-save/storage.sql": {
-        "pin": "88a338cde4582b4083c9a217a451aefc6ea811f5e4b20c81c4ea4022e860daa6",
-        "current": "88a338cde4582b4083c9a217a451aefc6ea811f5e4b20c81c4ea4022e860daa6",
-        "state": "OK"
-      }
-    }
+  {
+   "id": "UW04",
+   "name": "failed write/CAS/idempotency",
+   "oracle": "Real SQL rollback, stale token and replay preserve old head/history and local dirty draft; exact original replay response",
+   "status": "NOT_RUN"
   },
-  "protected_dirty_report": {
-    "path": "reports/v0-s3/product-gate0/implementation-integration-01/report.md",
-    "sha256": "afc8425781d9cde06a72b691829ec5f71166242ceb3c28a16a8c4f0ffd0fa6eb",
-    "expected": "afc8425781d9cde06a72b691829ec5f71166242ceb3c28a16a8c4f0ffd0fa6eb",
-    "staged": false,
-    "changed": false
+  {
+   "id": "UW05",
+   "name": "truthful model source",
+   "oracle": "Validate real server Run/Job/media or stored capture; no caller raw/status; adopted base then human lineage; reopen/edit offline; invalid source no write",
+   "status": "NOT_RUN"
   },
-  "known_risks": [
-    "the eight obligations are NOT_RUN: the behaviour is a static argument until the sealed batch runs",
-    "the common text of the canonical specification follows the editor fields, and the independent image prompt, the video prompt and the original text of the tags are stored verbatim",
-    "the derived editor of a parsed specification is mirrored in the frontend and in the backend; a divergence would only add a human descendant revision, it never relabels a machine suggestion",
-    "the source capture of an adoption lives in the private snapshot; the canonical table carries no source column and none is added to it",
-    "the record list is shot bound; a cross shot record view is a contract question for the next package and it is not implemented here",
-    "the frontend type, its test and its build are not executed here: the type check and the build belong to the execution ACK",
-    "the built assets of the frontend are the ones of the baseline and they are stale for the new source until the build ACK",
-    "the record list is ordered by the creation of the document and it shows the time of the last change; a reordering of the list is not implemented"
-  ],
-  "next_action": "root freezes a candidate bound execution ACK for the integrated candidate; the type check, the frontend tests, the build, the backend batch and the headless dual restart follow it"
+  {
+   "id": "UW06",
+   "name": "lossless export",
+   "oracle": "Independent image/video edits and original tags text survive; export contents/source/current revision correct; render/save/export no extra model call",
+   "status": "NOT_RUN"
+  },
+  {
+   "id": "UW07",
+   "name": "late results and compatibility",
+   "oracle": "Switch/cancel/late save or analysis never overwrite another document; old canonical strict DTO/security and runtime hooks retained; PP16 unmodified regression",
+   "status": "NOT_RUN"
+  },
+  {
+   "id": "UW08",
+   "name": "schema and usable frontend",
+   "oracle": "Fresh/core-existing DB addon and partial/bad shape rollback, pagination, actual frontend types/tests/build and headless screenshots, stale header corrected; complete manual acceptance packet",
+   "status": "NOT_RUN"
+  }
+ ],
+ "test_sources": [
+  "lvw/tests/test_workbench_save.py::test_uw01_six_editor_fields_survive_a_real_save",
+  "lvw/tests/test_workbench_save.py::test_uw02_a_restart_lists_and_reloads_the_same_document",
+  "lvw/tests/test_workbench_save.py::test_uw03_the_history_is_immutable_and_a_restore_creates_a_new_revision",
+  "lvw/tests/test_workbench_save.py::test_uw04_a_failed_write_a_stale_token_and_a_replay",
+  "lvw/tests/test_workbench_save.py::test_uw05_the_model_source_is_verified_and_kept",
+  "lvw/tests/test_workbench_save.py::test_uw06_the_independent_fields_survive_the_round_trip",
+  "lvw/tests/test_workbench_save.py::test_uw07_the_canonical_surface_is_unchanged",
+  "lvw/tests/test_workbench_save.py::test_uw08_the_feature_installs_and_fails_closed"
+ ],
+ "baseline_and_pin_proof": {
+  "readonly_contract_pins": {
+   "contracts/openapi.json": {
+    "pin": "cd9df1bd94a3c4c27476608e4616e9d73e0b64da653973b1225efd902e0eef31",
+    "current": "cd9df1bd94a3c4c27476608e4616e9d73e0b64da653973b1225efd902e0eef31",
+    "state": "OK"
+   },
+   "contracts/lvw.schema.json": {
+    "pin": "4c0e3383bfa8aa69dfabd323ecb0697ee4d4ddfa51c154eb15baf7107750f718",
+    "current": "4c0e3383bfa8aa69dfabd323ecb0697ee4d4ddfa51c154eb15baf7107750f718",
+    "state": "OK"
+   },
+   "contracts/revision.schema.json": {
+    "pin": "c12bbd3bc5565a79781fff7e5cd44fe5cf0b07f0bfc1ee0b6acc77f649df8fd6",
+    "current": "c12bbd3bc5565a79781fff7e5cd44fe5cf0b07f0bfc1ee0b6acc77f649df8fd6",
+    "state": "OK"
+   },
+   "contracts/scene.schema.json": {
+    "pin": "1c0560271691562cd35a78a4597b2216787c143a534cb94880a31435fedcef0f",
+    "current": "1c0560271691562cd35a78a4597b2216787c143a534cb94880a31435fedcef0f",
+    "state": "OK"
+   },
+   "contracts/storage.sql": {
+    "pin": "a2204821fe77225dacb515e761bccfdcb42e42d3296ec8ba26354b60f17029f8",
+    "current": "a2204821fe77225dacb515e761bccfdcb42e42d3296ec8ba26354b60f17029f8",
+    "state": "OK"
+   },
+   "contracts/v1-multishot-migration.sql": {
+    "pin": "44f19c8b17b055ad71450e26dd45efe489ede3d0db368614f270921d548a6509",
+    "current": "44f19c8b17b055ad71450e26dd45efe489ede3d0db368614f270921d548a6509",
+    "state": "OK"
+   },
+   "contracts/v1-multishot.openapi-overlay.json": {
+    "pin": "a95f7285e9353307ee2289ab894227ab70f694fbac13ddde32e180b0a144a583",
+    "current": "a95f7285e9353307ee2289ab894227ab70f694fbac13ddde32e180b0a144a583",
+    "state": "OK"
+   },
+   "plans/v1-multishot-contract.json": {
+    "pin": "61338be990366d995e8b3814b2e49b136475b669378ead4c2f421c4c386070f8",
+    "current": "61338be990366d995e8b3814b2e49b136475b669378ead4c2f421c4c386070f8",
+    "state": "OK"
+   },
+   "plans/v1-revised-plan.json": {
+    "pin": "5677a11bbf5b61759bd1f98181bee3bd43211c402f39a7f514fda55a679bb3ef",
+    "current": "5677a11bbf5b61759bd1f98181bee3bd43211c402f39a7f514fda55a679bb3ef",
+    "state": "OK"
+   }
+  },
+  "root_frontend_pins": {
+   "lvw/frontend/src/api.test.ts": {
+    "pin": "f6f3e155e86e03fcceb6cd47ac69e745e4aad4cc7dbd887db32bf650f3802f43",
+    "current": "55b379832b0bf604f29bd18060e21aedee59b4ed2230b270e26da7443e8dc6ea",
+    "state": "CANDIDATE_MODIFICATION",
+    "note": "the baseline pin is the state before the candidate; the candidate changes this file"
+   },
+   "lvw/frontend/src/api.ts": {
+    "pin": "cf3b79c644278c496b2ecfa56403d829943c0278622c7a6eb01b558290f7f4f1",
+    "current": "ebcc8c94a2e31679dcdcf0709d0afa0dd9a20ce233b17e2f97454e4fd1579375",
+    "state": "CANDIDATE_MODIFICATION",
+    "note": "the baseline pin is the state before the candidate; the candidate changes this file"
+   },
+   "lvw/frontend/src/App.tsx": {
+    "pin": "27f6b3d71745193010a06121b790e2c61f2fe6167d90af23fcda1562f41cc61f",
+    "current": "a617a7d4c3f677bc1a4dc5be4ee75834f638aaaa3fd2e0815c4bbd5f645c237d",
+    "state": "CANDIDATE_MODIFICATION",
+    "note": "the baseline pin is the state before the candidate; the candidate changes this file"
+   },
+   "lvw/frontend/src/cleanup.test.ts": {
+    "pin": "c191c4a64e816aa4d13bbe8c1dcceda3bcc70e97fd56ab0c5944a54d81b9561c",
+    "current": "c191c4a64e816aa4d13bbe8c1dcceda3bcc70e97fd56ab0c5944a54d81b9561c",
+    "state": "OK"
+   },
+   "lvw/frontend/src/cleanup.ts": {
+    "pin": "1838c2d0deffc5ff4e8cdcef16868ab32e3965e871440ec59e13493fb2a7aa66",
+    "current": "1838c2d0deffc5ff4e8cdcef16868ab32e3965e871440ec59e13493fb2a7aa66",
+    "state": "OK"
+   },
+   "lvw/frontend/src/domain.test.ts": {
+    "pin": "d508fe2eec1efc96a234476cd0ff9b1bb2b975b45411097c269c0488daec4fee",
+    "current": "eba352d7c286afbb1e89271cb0630496baa4e99d0677743b4a0e997d1207eee6",
+    "state": "CANDIDATE_MODIFICATION",
+    "note": "the baseline pin is the state before the candidate; the candidate changes this file"
+   },
+   "lvw/frontend/src/domain.ts": {
+    "pin": "927f05854ff459217d342ea0a66e043c61cb1ca07337883ee19337e5e1745b99",
+    "current": "86e9bdab2a98d3066407a54833a3816c6ac48656c9e1200e563afa4d4bd3eaf3",
+    "state": "CANDIDATE_MODIFICATION",
+    "note": "the baseline pin is the state before the candidate; the candidate changes this file"
+   },
+   "lvw/frontend/src/main.tsx": {
+    "pin": "111aab7927233b0d936c86c898984e247e866f89cc122a6ea8ee678aa74f669f",
+    "current": "111aab7927233b0d936c86c898984e247e866f89cc122a6ea8ee678aa74f669f",
+    "state": "OK"
+   },
+   "lvw/frontend/src/styles.css": {
+    "pin": "1e5a9ff53422cfd0a6ff11c15611c3b1dd2b6b88573cf6831351e8ea7bea1f10",
+    "current": "20717a8cb6b238bd308477fa85d3a07e64c9a2cfb85810a1e53cfa15fcfab6ae",
+    "state": "CANDIDATE_MODIFICATION",
+    "note": "the baseline pin is the state before the candidate; the candidate changes this file"
+   },
+   "lvw/frontend/src/types.ts": {
+    "pin": "90ba80877226b532b18aee561e8588e397efc157a00e610eaf28f516744eb148",
+    "current": "f1560721859a260fa0f7d27e8d386ac8067be0f302bc3789af8678ae5c5656c3",
+    "state": "CANDIDATE_MODIFICATION",
+    "note": "the baseline pin is the state before the candidate; the candidate changes this file"
+   },
+   "lvw/frontend/src/vite-env.d.ts": {
+    "pin": "65996936fbb042915f7b74a200fcdde7e410f32a669b1ab9597cfaa4b0faddb5",
+    "current": "65996936fbb042915f7b74a200fcdde7e410f32a669b1ab9597cfaa4b0faddb5",
+    "state": "OK"
+   },
+   "lvw/frontend/dist/index.html": {
+    "pin": "32b4ca36814048b246ebb6f6869c086581b12de5329061a234e37a60b5efaacf",
+    "current": "32b4ca36814048b246ebb6f6869c086581b12de5329061a234e37a60b5efaacf",
+    "state": "OK"
+   },
+   "lvw/frontend/dist/assets/index-CwySFDTd.css": {
+    "pin": "27587c402d8beaaa96402bce255aad8e17956d62cf617e81042e54eac73c8525",
+    "current": "27587c402d8beaaa96402bce255aad8e17956d62cf617e81042e54eac73c8525",
+    "state": "OK"
+   },
+   "lvw/frontend/dist/assets/index-DDp9AhhT.js": {
+    "pin": "8a7748cfc2857ad2e059509496b9773a3a4999274466340acd212da7ebbf5f7c",
+    "current": "8a7748cfc2857ad2e059509496b9773a3a4999274466340acd212da7ebbf5f7c",
+    "state": "OK"
+   },
+   "lvw/frontend/index.html": {
+    "pin": "62bb810af770ac64cfde043e577fc0233992b293789988481fd79cf334c2b32e",
+    "current": "62bb810af770ac64cfde043e577fc0233992b293789988481fd79cf334c2b32e",
+    "state": "OK"
+   },
+   "lvw/frontend/package-lock.json": {
+    "pin": "505126b90831790364b933c8822a0725aaab7fa8a78335f0270c54eeaa687be9",
+    "current": "505126b90831790364b933c8822a0725aaab7fa8a78335f0270c54eeaa687be9",
+    "state": "OK"
+   },
+   "lvw/frontend/package.json": {
+    "pin": "5f2e584f501c7b2d8e1776a0c13303750db44a3280ca0cc93ca7de99536490d7",
+    "current": "5f2e584f501c7b2d8e1776a0c13303750db44a3280ca0cc93ca7de99536490d7",
+    "state": "OK"
+   },
+   "lvw/frontend/tsconfig.json": {
+    "pin": "8387fd250ed97525999c0e08965f72d705d7d8cc9c33dacf7458804602794565",
+    "current": "8387fd250ed97525999c0e08965f72d705d7d8cc9c33dacf7458804602794565",
+    "state": "OK"
+   },
+   "lvw/frontend/tsconfig.tsbuildinfo": {
+    "pin": "6d4a8a1da2ba6623698b1e4539b45b0102e5cbfcd84967d3a3355ced2881fb90",
+    "current": "MISSING",
+    "state": "GENERATED_UNTRACKED",
+    "note": "a generated build artefact; it is not tracked by git and the candidate does not carry it"
+   },
+   "lvw/frontend/vite.config.ts": {
+    "pin": "008935b40ec6007c6a27f641cdde514b2e2ef756ff63c436a37d45e4343bffe0",
+    "current": "008935b40ec6007c6a27f641cdde514b2e2ef756ff63c436a37d45e4343bffe0",
+    "state": "OK"
+   }
+  },
+  "new_contract_pins": {
+   "contracts/candidates/r1-workbench-save/overlay.json": {
+    "pin": "22e43407878527ad3398136a76cf8eb2f78dfc8aa62b580520f0a554d91235f7",
+    "current": "22e43407878527ad3398136a76cf8eb2f78dfc8aa62b580520f0a554d91235f7",
+    "state": "OK"
+   },
+   "contracts/candidates/r1-workbench-save/storage.sql": {
+    "pin": "88a338cde4582b4083c9a217a451aefc6ea811f5e4b20c81c4ea4022e860daa6",
+    "current": "88a338cde4582b4083c9a217a451aefc6ea811f5e4b20c81c4ea4022e860daa6",
+    "state": "OK"
+   }
+  }
+ },
+ "protected_dirty_report": {
+  "path": "reports/v0-s3/product-gate0/implementation-integration-01/report.md",
+  "sha256": "afc8425781d9cde06a72b691829ec5f71166242ceb3c28a16a8c4f0ffd0fa6eb",
+  "expected": "afc8425781d9cde06a72b691829ec5f71166242ceb3c28a16a8c4f0ffd0fa6eb",
+  "staged": false,
+  "changed": false
+ },
+ "known_risks": [
+  "the eight obligations are NOT_RUN: the behaviour is a static argument until the sealed batch runs",
+  "the common text of the canonical specification follows the editor fields, and the independent image prompt, the video prompt and the original text of the tags are stored verbatim",
+  "the derived editor of a parsed specification is mirrored in the frontend and in the backend; a divergence would only add a human descendant revision, it never relabels a machine suggestion",
+  "the source capture of an adoption lives in the private snapshot; the canonical table carries no source column and none is added to it",
+  "the record list is shot bound; a cross shot record view is a contract question for the next package and it is not implemented here",
+  "the frontend type, its test and its build are not executed here: the type check and the build belong to the execution ACK",
+  "the built assets of the frontend are the ones of the baseline and they are stale for the new source until the build ACK",
+  "the record list is ordered by the creation of the document and it shows the time of the last change; a reordering of the list is not implemented"
+ ],
+ "next_action": "root freezes a candidate bound execution ACK for the integrated candidate; the type check, the frontend tests, the build, the backend batch and the headless dual restart follow it"
 }
