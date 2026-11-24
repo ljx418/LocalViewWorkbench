@@ -8,7 +8,7 @@
   "coordinate": {
     "stage_id": "R1",
     "workpack_id": "WP-R1-U3",
-    "gate": "GATE1_R1_WORKBENCH_CORRECTION03_BROWSER_SOURCE_PREFLIGHT",
+    "gate": "GATE1_R1_WORKBENCH_SYNTHETIC03_BOUNDED_UI",
     "state": "RUNNING"
   },
   "last_passed_gate": {
@@ -35,7 +35,7 @@
     "TARGET_HARDWARE_TESTED"
   ],
   "next_owner": "original visible ClaudeCode implementation owner",
-  "next_action": "Original Claude completes one acceptance-only correction retaining delayed-save coverage and proper history/full-copy oracles from browser-source-preflight-02. No browser trial-run, model/GPU, CPU rerun, rebuild or product edits. Root then exact-binds zero-model cases and concentrated review.",
+  "next_action": "Original Claude runs exactly one synthetic03 bounded UI composition under root ACK, source6b953932 plus exact check10 build materialization. No actual writes/model/GPU/native/resource/ledger action, no CPU/build rerun. Root recomputes raw oracles/cleanup before separate controlled stored-source public-API case ACK.",
   "required_authorization": "No new human approval. Acceptance source-only correction msg_383b7882542b; browser/service remains pending precise root ACK. First429/approval refusal stops.",
   "authorization_request": "reports/authorization-program-v1-complete-03.request.json",
   "authorization_record": "reports/authorization-program-v1-complete-03.approval.json",
@@ -4108,14 +4108,22 @@
       "root_verification": "reports/r1-persistence/workbench-check-11/root-verification.json"
     },
     "browser_source_correction": {
-      "state": "SOURCE_PREFLIGHT02_CHANGES_REQUIRED_NO_BROWSER_RUN",
+      "state": "STATIC_ACCEPTED_FOR_EXACT_SYNTHETIC03_ONLY",
       "message": "msg_383b7882542b",
       "preflight": "reports/r1-persistence/workbench-check-11/browser-source-preflight.md",
-      "candidate": "ad325d5dbfcc3df4aaf97b28d4cd774287610e5d",
+      "candidate": "6b953932e9e07f8e25e81994f498a8103d040710",
       "preflight02": "reports/r1-persistence/workbench-check-11/browser-source-preflight-02.md",
       "message02": "msg_ebd7c5fda559",
       "structural_fixture_checks": 14,
-      "production_bytes_changed": false
+      "production_bytes_changed": false,
+      "preflight03": "reports/r1-persistence/workbench-check-11/browser-source-preflight-03.md",
+      "message03": "msg_ed943e236787"
+    },
+    "synthetic03": {
+      "state": "ACK_DELIVERED_RESULT_PENDING",
+      "ack": "reports/r1-persistence/synthetic-composition-03/root-ack.json",
+      "message": "msg_eab6c39b246a",
+      "model_actions": 0
     }
   }
 }
