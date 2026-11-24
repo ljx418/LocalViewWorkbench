@@ -1,0 +1,10 @@
+Traceback (most recent call last):
+  File "<string>", line 1, in <module>
+  File "/tmp/lvw-synthetic02-dan7v_v7/source/LVW_Prompt_Service_MasterPack_v2.0.0/lvw/backend/app/main.py", line 46, in create_app
+    provider = provider or OllamaProvider(settings.ollama_endpoint, settings.model,
+                           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/lvw-synthetic02-dan7v_v7/source/LVW_Prompt_Service_MasterPack_v2.0.0/lvw/backend/app/provider.py", line 299, in __init__
+    validate_endpoint(endpoint)
+  File "/tmp/lvw-synthetic02-dan7v_v7/source/LVW_Prompt_Service_MasterPack_v2.0.0/lvw/backend/app/provider.py", line 245, in validate_endpoint
+    raise AppError("ORIGIN_FORBIDDEN", "Ollama 只能使用本机 11434 端口", status_code=503)
+app.errors.AppError: Ollama 只能使用本机 11434 端口
