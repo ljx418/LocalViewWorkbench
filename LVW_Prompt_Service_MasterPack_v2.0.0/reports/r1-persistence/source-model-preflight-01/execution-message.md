@@ -1,0 +1,7 @@
+Root verified native02 actual entry/manual context PASS, source unchanged and normal cleanup. Original independent findings await reassessment; no StagePASS. Next only read-only resource metadata, NOT inference:
+
+/usr/bin/python3.12 -B /mnt/c/workspace/videoworkline/localviewworkbench/LVW_Prompt_Service_MasterPack_v2.0.0/reports/workflow-rebaseline-2026-11-15/opt-b-14-trusted-stop-cancel/bounded_exec.py /mnt/c/workspace/videoworkline/localviewworkbench/LVW_Prompt_Service_MasterPack_v2.0.0/reports/r1-persistence/source-model-preflight-01/gpu-request.json
+
+/usr/bin/python3.12 -B /mnt/c/workspace/videoworkline/localviewworkbench/LVW_Prompt_Service_MasterPack_v2.0.0/reports/workflow-rebaseline-2026-11-15/opt-b-14-trusted-stop-cancel/bounded_exec.py /mnt/c/workspace/videoworkline/localviewworkbench/LVW_Prompt_Service_MasterPack_v2.0.0/reports/r1-persistence/source-model-preflight-01/ram-request.json
+
+Execute each once, no edits/retry/new tests. Read raw results/exit/reap for both; report measured total/used/free GPU MiB and Windows free RAM KiB, not a model-readiness PASS. No model/GPU allocation, service/browser, reclaim/stop, config, downloads/network or original user DB. Same Task/Run/budget; first429/approval refusal STOP. Hold for separate candidate/model/port/budget/cleanup-bound source composition child, at most one existing non-private image inference, never the closed RC matrix.

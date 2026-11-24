@@ -1,0 +1,31 @@
+{
+  "candidate_sha": "2d7595d3cbdbf2ad987d5af12a67e48c01d99242",
+  "program": "AUTH-PROGRAM-V1-COMPLETE-03",
+  "program_sha256": "cd919c7fd24c24e2740366ef11998fee1b3302f16700598a3a5f75c6ef1b0821",
+  "scope": "Two read-only GPU/RAM metadata queries only; no service/model/browser start, no process stop or reclaim, no configuration or original user DB",
+  "sample_sha256": "b0303b157ecb6e9f07ae83c460813a743ad4f18e9be83b92abd6ecf4c919e817",
+  "commands": {
+    "gpu": [
+      "/usr/lib/wsl/lib/nvidia-smi",
+      "--query-gpu=memory.total,memory.used,memory.free",
+      "--format=csv,noheader,nounits"
+    ],
+    "ram": [
+      "/mnt/c/Windows/System32/WindowsPowerShell/v1.0/powershell.exe",
+      "-NoProfile",
+      "-NonInteractive",
+      "-Command",
+      "(Get-CimInstance Win32_OperatingSystem).FreePhysicalMemory"
+    ]
+  },
+  "tool_hashes": {
+    "/usr/lib/wsl/lib/nvidia-smi": "2053db04fbdb0862d099dd24828c7196a16ff00a722360d5d6b2a5d74044fdcb",
+    "/mnt/c/Windows/System32/WindowsPowerShell/v1.0/powershell.exe": "0ff6f2c94bc7e2833a5f7e16de1622e5dba70396f31c7d5f56381870317e8c46"
+  },
+  "controller_sha256": "e3b18a954084c5c89ff1cf7f35e719d4669c8e6df21e652b4d6d54014ff48ba1",
+  "issued_at": 1795501622.6209805,
+  "expires_at": 1795502222.620981,
+  "model_actions": 0,
+  "GPU_allocations": 0,
+  "required_for": "Later at-most-one real image provenance composition; NOT authorized by this preflight"
+}
