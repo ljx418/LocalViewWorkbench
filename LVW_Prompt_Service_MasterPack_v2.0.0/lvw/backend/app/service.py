@@ -35,6 +35,16 @@ class AnalysisService:
         retained = lease is not None and (not isinstance(lease, tuple) or not lease or lease[0] != self._active)
         if retained or self.runtime is not None and getattr(self.runtime, "_cleanup_pending", None) is not None:
             raise AppError("RESOURCE_RELEASE_PENDING", "请先完成资源清理终态核对", status_code=409)
+        # The managed native generation is judged by the same internal
+        # criterion the runtime status uses. An untrustworthy generation is
+        # never treated as an external service and never carries a new
+        # analysis. The public Job contract and the public DTO are unchanged.
+        criterion = getattr(self.runtime, "native_admission", None)
+        if criterion is not None:
+            verdict = criterion()
+            if not verdict.get("admitted", True):
+                raise AppError("RESOURCE_RELEASE_PENDING", "本机模型进程未通过准入核对", status_code=409,
+                               details={"reason": verdict.get("reason")})
 
     def submit(self, request: AnalyzeRequest, key: str) -> Job:
         self.ensure_resource_admission()

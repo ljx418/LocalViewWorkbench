@@ -12,6 +12,7 @@ from app import resource_cleanup as owner
 from app.config import Settings
 from app.errors import AppError
 from app.main import create_app
+from app.native_runtime import ProtocolState, encode_frame
 from app.runtime import OllamaRuntime
 
 
@@ -38,6 +39,16 @@ class Provider:
         raise AssertionError("Cleanup must not call unbound HTTP lease release")
 
 
+class Pipe:
+    """The retained original stdin of the fake original wrapper."""
+    def __init__(self):
+        self.written = []
+    def write(self, data):
+        self.written.append(data)
+    async def drain(self):
+        return None
+
+
 class NativeProcess:
     pid = 321
     returncode = None
@@ -45,11 +56,26 @@ class NativeProcess:
         self.native, self.provider = native, provider
         self.write_exit = True
         self.stop_calls = 0
+        self.stdin = Pipe()
+        # A real original wrapper proves its terminal exactly once on the
+        # retained pipe. A repeated wait of a process that already exited
+        # returns the same exit code and never emits a second frame, so the
+        # completion frame of this fake is consumed exactly once.
+        self.terminal_proved = False
     async def wait(self):
         self.stop_calls += 1
-        assert self.native["stop"].read_text() == self.native["nonce"]
+        # The stop request travels on the original wrapper pipe, and the
+        # original wrapper proves its terminal on that same pipe.
+        assert self.stdin.written and self.stdin.written[-1] == self.native["nonce"].encode() + b"\n"
         self.returncode = 0
-        if self.write_exit:
+        if self.write_exit and not self.terminal_proved:
+            # The terminal frame carries the identity of the original process,
+            # exactly like the real wrapper does on the retained pipe, and it
+            # is emitted once.
+            self.terminal_proved = True
+            self.native["pipe_state"].feed_line(
+                encode_frame("JOB_EXITED", self.native["nonce"], job_empty=True,
+                             pid=987, birth_ticks=12345))
             self.native["owner"].write_text(json.dumps(dict(nonce=self.native["nonce"], pid=987,
                 birth_ticks=12345, state="exited", listener_owned=False)))
         self.provider.online = False
@@ -64,7 +90,19 @@ def setup(tmp_path, monkeypatch):
     monkeypatch.setattr(owner.resources, "snapshot", snapshot)
     provider = Provider()
     runtime = OllamaRuntime(provider, None, tmp_path)
-    native = dict(nonce="fixture_nonce", owner=tmp_path / "owner.json", stop=tmp_path / "stop")
+    native = dict(nonce="fixture_nonce", owner=tmp_path / "owner.json")
+    # The fake original wrapper consumed its retained pipe to the end. The
+    # record of that consumption is explicit, so the drain of the production
+    # runtime is proven and never guessed.
+    native["reader_consumed"] = True
+    state = ProtocolState(native["nonce"])
+    state.feed_line(encode_frame("ROOT_READY", native["nonce"]))
+    state.feed_line(encode_frame("JOB_STARTED", native["nonce"], pid=987, birth_ticks=12345))
+    # The original wrapper proves its listener on the same retained pipe before
+    # it owns the listener. The fake wrapper of this fixture speaks the same
+    # protocol, so the generation identity of the lease is the same one.
+    state.feed_line(encode_frame("LISTENING", native["nonce"], pid=987, birth_ticks=12345))
+    native["pipe_state"] = state
     native["owner"].write_text(json.dumps(dict(nonce=native["nonce"], pid=987, birth_ticks=12345,
                                                 state="listening", listener_owned=True)))
     runtime._native = native

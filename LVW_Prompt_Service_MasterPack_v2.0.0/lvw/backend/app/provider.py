@@ -339,9 +339,15 @@ class OllamaProvider:
         return value["models"]
 
     async def acquire(self, job_id: str):
+        # The admission guard of the caller judges the managed generation. It
+        # runs before the first await and once more after the last one, so a
+        # generation that changed while the inventory and the snapshot were
+        # awaited never receives a lease. A legal external service has no
+        # generation of this project and stays in its existing scope.
         self._admission_guard()
         if self._lease is not None:
             raise AppError("RESOURCE_RELEASE_PENDING", "上一任务资源释放未确认", status_code=503)
+        generation = self._generation_getter()
         try:
             if await self._inventory():
                 raise AppError("RESOURCE_BUSY", "已有模型占用；不会卸载外部工作", status_code=503)
@@ -353,7 +359,16 @@ class OllamaProvider:
                 or baseline["available_ram_mib"] < 2048):
             raise AppError("RESOURCE_BUSY", "可用GPU/RAM容量不足，未启动本轮模型", status_code=503,
                            details=baseline)
-        generation = self._generation_getter()
+        # The lease is published in one region without an await. The guard, the
+        # existing lease and the identity of the generation are checked again
+        # right before the publication, so another concurrent acquire can never
+        # overwrite a lease that is already held.
+        self._admission_guard()
+        if self._lease is not None:
+            raise AppError("RESOURCE_RELEASE_PENDING", "上一任务资源释放未确认", status_code=503)
+        current = self._generation_getter()
+        if current != generation:
+            raise AppError("RESOURCE_RELEASE_PENDING", "本机模型代际在准入期间改变", status_code=503)
         self._lease = (job_id, baseline)
         self._lease_generation = generation
         self._sent = False

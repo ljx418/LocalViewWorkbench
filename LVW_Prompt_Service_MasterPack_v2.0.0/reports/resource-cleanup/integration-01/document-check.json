@@ -1,0 +1,22 @@
+{
+  "kind": "INTEGRATION_DOCUMENT_CHECK_NOT_NEW_RUNTIME_TEST",
+  "checks": [
+    "All14 changed files equal named reviewed Git payload",
+    "All58 runtime/sample/harness members matched after integration",
+    "Protected reviewer staged/unstaged WIP hashes preserved",
+    "Implementation worktree HEAD unchanged and tracked clean",
+    "Review20 raw deliverable hashes matched before copy",
+    "Original source worker and independent reviewer released by exact dispatch",
+    "Temporary owned config lease restored after verified exit",
+    "Current control preserves R1/V1 and main-feature pause"
+  ],
+  "workflow_check": {
+    "command": "python3 -B tools/verify_delivery_efficiency.py --self-test",
+    "exit_code": 0,
+    "negative_cases": 23,
+    "errors": []
+  },
+  "result": "PASS_DOCUMENT_AND_BINDING_ONLY",
+  "new_model_calls": 0,
+  "new_full_checkpoints": 0
+}

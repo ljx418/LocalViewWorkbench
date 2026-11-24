@@ -1,0 +1,91 @@
+{
+  "kind": "EXACT_REVIEWED_PAYLOAD_INTEGRATION_NOT_NEW_RUNTIME_RUN",
+  "candidate_sha": "7392ac1dbe99e72d284efc7310f52f51e451c4cd",
+  "root_before": "bf31cf876e6392ed0230e16a3714fca7e35f941e",
+  "merge_base": "b1364ccd9c9576c9463d6663fa89646f44b08525",
+  "changed_files": [
+    {
+      "path": "lvw/backend/app/native_runtime.py",
+      "before_sha256": "63097da9210b37db2d539bf6af3ee4d310147f120c80e501cf958fb11c54f0ca",
+      "after_sha256": "951410b9558623c120777f4e4738e1d2027373a8e64962147566b36db665e689"
+    },
+    {
+      "path": "lvw/backend/app/provider.py",
+      "before_sha256": "b6f6fff04babb88a9eb92d454819d4f04693c3ee77307170a087a4a7d5f94fb6",
+      "after_sha256": "30bda4245594dbc3966d1d58ef40b0d4e44c50102afd65384386dc8b572486dd"
+    },
+    {
+      "path": "lvw/backend/app/runtime.py",
+      "before_sha256": "d89b7245f2db4d2edb6e5631f6720ee6b4b4d2f539726798830dc64453067113",
+      "after_sha256": "b61db5c818c4a6cc37e09d1f9f72ea6f5c74b000df16eeb1a2519ae592417213"
+    },
+    {
+      "path": "lvw/backend/app/service.py",
+      "before_sha256": "8fac8424d4338aa6d50ebb06b76eb5ab924e49db7aa8e743b96f8bc616147074",
+      "after_sha256": "6bc48ec33468452aa890764968c5cfb112d99f0ef10a02e328cb56c79f422b20"
+    },
+    {
+      "path": "lvw/tests/test_cleanup_review07.py",
+      "before_sha256": null,
+      "after_sha256": "3cce690e8bde9fb20783c9de45dda4cce8d4902a3e50a5ecd35daa1394f494b3"
+    },
+    {
+      "path": "lvw/tests/test_resource_cleanup.py",
+      "before_sha256": "92ed3fc34c2d4012b4d4f5206915725bd0d0701dbaf13ab33d7683eb2b85b3ff",
+      "after_sha256": "cabe21df83eae211c6a969e98f251fa1ab0d20d15ce2f396def995b85475f9a0"
+    },
+    {
+      "path": "lvw/tests/test_runtime.py",
+      "before_sha256": "0e5a3557594ff148ce61fa594fd501065fd5684c8832c360c79d5b6860adef2f",
+      "after_sha256": "536e4b8385d490f0819c55cf4bcdb060a548d044c370b43cb8a66b045ca9a4f6"
+    },
+    {
+      "path": "reports/resource-cleanup/next-profile/live_harness_next.py",
+      "before_sha256": null,
+      "after_sha256": "d5666468c27793786fa2dfbb74f34e46b573d64b4f988d7fd043e02d7734c229"
+    },
+    {
+      "path": "reports/resource-cleanup/next-profile/profile.md",
+      "before_sha256": null,
+      "after_sha256": "038a9be9220dc351a0f073ad702a03f97fcc7262376718b3e1c9fc92a0e21b5d"
+    },
+    {
+      "path": "reports/resource-cleanup/next-profile/seal_next01.py",
+      "before_sha256": null,
+      "after_sha256": "3b9fc4cd0450a37b0c47ea3ff4903a6d6ad5459da338637eaeb4bbd3e3042c01"
+    },
+    {
+      "path": "tools/execution/__init__.py",
+      "before_sha256": null,
+      "after_sha256": "c1d5bf178673087ee08f84254fc7ce5d44f6ac15a9f14bba2a0210fd5aadefe7"
+    },
+    {
+      "path": "tools/execution/candidate_membership.py",
+      "before_sha256": null,
+      "after_sha256": "736fb34ff76d8ed6ad693784cdfa882c16b07d8edcd3bf3bb111babc94868711"
+    },
+    {
+      "path": "tools/execution/cleanup_terminal.py",
+      "before_sha256": null,
+      "after_sha256": "45a2797c273d43d8e0b1c700ac6be3e7930334f8c9e9f00eaf151aeb9dfa2236"
+    },
+    {
+      "path": "tools/execution/monitor_drain.py",
+      "before_sha256": null,
+      "after_sha256": "ca5fa3458174b289c4859b1262176044ef5ea40db7408ed67d6f9cd7d5c37030"
+    }
+  ],
+  "production_members_verified": 58,
+  "production_payload": "byte-for-byte identical to independently reviewed real run",
+  "compatibility": "No root changes in selected implementation paths since common base. Current plans/governance/history preserved; no persistence23bd8da imported.",
+  "root_gate_decision": "RC_COMPONENT_ACCEPTED_WITH_ONE_NONBLOCKING_COPY_ISSUE",
+  "full_stage_pass": false,
+  "new_model_calls": 0,
+  "evidence_reuse": "Review19 offline closure + review20 actual22; exact runtime/sample/tool/harness member equality after integration",
+  "reviewer_wip_preserved": {
+    "tracked_status": " M LVW_Prompt_Service_MasterPack_v2.0.0/tools/test_v0_s3_integration.py\nMM LVW_Prompt_Service_MasterPack_v2.0.0/tools/test_v0_s3_supervisor.py\n M LVW_Prompt_Service_MasterPack_v2.0.0/tools/v0_s3_coordinator.py\n M LVW_Prompt_Service_MasterPack_v2.0.0/tools/v0_s3_quality_worker.py\nMM LVW_Prompt_Service_MasterPack_v2.0.0/tools/v0_s3_supervisor.py\n",
+    "unstaged_diff_sha256": "9e4b0dbe6437fd55d6c074fa3f0f8a9e1753684b604d37ea91d1b034441ffc26",
+    "staged_diff_sha256": "daf5a434a41c7251ce19a90c44c6fffa34f9b269ff3869844df5cd3cd95b5a2a"
+  },
+  "rollback_source_commit": "bf31cf876e6392ed0230e16a3714fca7e35f941e"
+}

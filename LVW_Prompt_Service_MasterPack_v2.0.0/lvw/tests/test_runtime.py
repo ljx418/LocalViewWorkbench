@@ -5,6 +5,7 @@ import asyncio
 import pytest
 
 from app.errors import AppError
+from app.native_runtime import ProtocolState, encode_frame
 from app.runtime import OllamaRuntime
 
 
@@ -20,12 +21,31 @@ class Provider:
                 "reason": None if self.ready else self.reason, "loaded": False}
 
 
+class Pipe:
+    """The retained original stdin of the fake original wrapper."""
+
+    def __init__(self):
+        self.written = []
+
+    def write(self, data):
+        self.written.append(data)
+
+    async def drain(self):
+        return None
+
+
 class Process:
     pid = 321
 
-    def __init__(self, provider):
+    def __init__(self, provider, native=None):
         self.provider = provider
         self.returncode = None
+        self.native = native
+        self.stdin = Pipe()
+        # A real original wrapper proves its terminal exactly once on the
+        # retained pipe. A repeated wait of a process that already exited
+        # returns the same exit code and never emits a second frame.
+        self.terminal_proved = False
 
     def terminate(self):
         self.returncode = 0
@@ -35,6 +55,15 @@ class Process:
         self.terminate()
 
     async def wait(self):
+        if (self.native is not None and self.native.get("prove_terminal")
+                and not self.terminal_proved):
+            # The original wrapper proves its terminal on the retained pipe.
+            # The frame carries the identity of the original process, exactly
+            # like the real wrapper does, and it is emitted once.
+            self.terminal_proved = True
+            self.native["pipe_state"].feed_line(
+                encode_frame("JOB_EXITED", self.native["nonce"], job_empty=True,
+                             pid=123, birth_ticks=456))
         return self.returncode
 
 
@@ -101,13 +130,27 @@ def test_dead_wrapper_never_clears_unproven_native_process(tmp_path):
     owner = tmp_path / "owner.json"
     owner.write_text(json.dumps({"nonce":"n", "pid":123, "birth_ticks":456,
                                  "state":"starting", "listener_owned":False}))
-    runtime._native = {"nonce":"n", "owner":owner, "stop":tmp_path / "stop"}
+    native = {"nonce":"n", "owner":owner}
+    # The fake original wrapper consumed its retained pipe to the end. The
+    # record of that consumption is explicit, so the drain of the production
+    # runtime is proven and never guessed.
+    native["reader_consumed"] = True
+    state = ProtocolState("n")
+    state.feed_line(encode_frame("ROOT_READY", "n"))
+    state.feed_line(encode_frame("JOB_STARTED", "n", pid=123, birth_ticks=456))
+    native["pipe_state"] = state
+    process.native = native
+    runtime._native = native
     assert asyncio.run(runtime.status())["actions"]["can_start"] is False
     for action in (runtime.close, runtime.start, runtime.stop):
         with pytest.raises(AppError) as raised:
             asyncio.run(action())
         assert raised.value.code == "RESOURCE_RELEASE_PENDING"
         assert runtime.process is process and runtime._native is not None
+    # The stop request travelled on the original wrapper pipe, bounded and
+    # carrying only the nonce of this generation.
+    assert process.stdin.written and all(item == b"n\n" for item in process.stdin.written)
+    native["prove_terminal"] = True
     owner.write_text(json.dumps({"nonce":"n", "pid":123, "birth_ticks":456,
                                  "state":"exited", "listener_owned":False}))
     asyncio.run(runtime.close())

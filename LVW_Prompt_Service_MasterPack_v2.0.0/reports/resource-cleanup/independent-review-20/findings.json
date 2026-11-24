@@ -1,0 +1,37 @@
+{
+  "review": 20,
+  "run_id": "rc07-live02",
+  "candidate_sha": "7392ac1dbe99e72d284efc7310f52f51e451c4cd",
+  "verdict": "VERIFIED_REAL_RUN",
+  "obligation_counts": {
+    "denominator": 22,
+    "pass": 22,
+    "fail": 0,
+    "blocked": 0,
+    "skipped": 0,
+    "not_run": 0
+  },
+  "finding_counts": {
+    "fatal": 0,
+    "major": 0,
+    "minor": 1,
+    "blocking": 0
+  },
+  "findings": [
+    {
+      "id": "RC20-UI-01",
+      "severity": "minor",
+      "blocking": false,
+      "position": "lvw/frontend/dist/assets/index-DDp9AhhT.js [header line 12, adoption handler line 12]",
+      "trigger": "Inspect the desktop or mobile result after explicit adoption and JSON export.",
+      "expected": "The header and draft panel agree that adoption already occurred.",
+      "actual": "The header says “分析完成，等待你采纳” while the draft panel says “已采纳，可继续编辑”. The handler updates the draft and adopted run, while the header still uses the ready analysis phase.",
+      "raw_proof": {
+        "run/analysis-desktop.png": "e2ad39024c14091bb89e29ccc105974360bdbb5f817050d2dabde93be1a20e97",
+        "run/analysis-mobile.png": "96078f3f8fd504f211f21a8ab04369ad44621625bbf949683a35b0e241fdd991",
+        "run/export.json": "0295748ab0e6121329aa359e564710ee893683a01a291693f8ad649f6fe8678b"
+      },
+      "effect": "Display copy only. The original draft was preserved before adoption, the adopted fields match the ModelRun, and the export identifies the adopted run. All 22 scoped obligations pass."
+    }
+  ]
+}

@@ -1,0 +1,686 @@
+{
+  "kind": "INDEPENDENT_REAL_RUN_EVIDENCE_REVIEW",
+  "review": 20,
+  "run_id": "rc07-live02",
+  "candidate_sha": "7392ac1dbe99e72d284efc7310f52f51e451c4cd",
+  "verdict": "VERIFIED_REAL_RUN",
+  "known_terminal": true,
+  "task": "task_144fdf7bd631",
+  "dispatch": "ctx_7436cdc38b3a",
+  "terminal": "term_a046286c-9a99-4fcb-8f1e-afb046703c72",
+  "obligation_counts": {
+    "denominator": 22,
+    "pass": 22,
+    "fail": 0,
+    "blocked": 0,
+    "skipped": 0,
+    "not_run": 0
+  },
+  "finding_counts": {
+    "fatal": 0,
+    "major": 0,
+    "minor": 1,
+    "blocking": 0
+  },
+  "obligations": [
+    {
+      "id": 1,
+      "profile_lines": "1612–1614",
+      "obligation": "Initial listener absent",
+      "result": "PASS",
+      "actual": "Initial observation is CONNECTION_REFUSED on the provider’s loopback 11434.",
+      "evidence": [
+        "run/initial-listener.json"
+      ]
+    },
+    {
+      "id": 2,
+      "profile_lines": "1615–1619",
+      "obligation": "Admission in bounds",
+      "result": "PASS",
+      "actual": "Actual in-run baseline uses 4,586 MiB GPU, has 19,553 MiB free (minimum 19,047) and 10,136 MiB RAM available.",
+      "evidence": [
+        "run/preflight.json"
+      ]
+    },
+    {
+      "id": 3,
+      "profile_lines": "1576–1583, 1628–1629",
+      "obligation": "Generation A live, owned",
+      "result": "PASS",
+      "actual": "The captured listening identity has positive PID and birth ticks, with both listener and Job owned.",
+      "evidence": [
+        "run/generation-a-start.json"
+      ]
+    },
+    {
+      "id": 4,
+      "profile_lines": "1584–1594, 1629",
+      "obligation": "Generation A unique",
+      "result": "PASS",
+      "actual": "A is the first captured nonce and maps one-to-one to its own wrapper and retained terminal owner.",
+      "evidence": [
+        "run/generation-a-start.json",
+        "run/native-final.json"
+      ]
+    },
+    {
+      "id": 5,
+      "profile_lines": "1630–1637",
+      "obligation": "Installed model digest",
+      "result": "PASS",
+      "actual": "Exactly one matching gemma4:26b entry has the full ACK digest.",
+      "evidence": [
+        "run/model-tags.json",
+        "root-ack.json"
+      ]
+    },
+    {
+      "id": 6,
+      "profile_lines": "1638–1645",
+      "obligation": "Fresh owned service inventory empty",
+      "result": "PASS",
+      "actual": "The blocking live inventory equality precedes authorization debit and preload. The retained A service log records loopback /api/ps before /api/generate, and the bound controller completed through the later checks. The empty response body was asserted in-process.",
+      "evidence": [
+        "run/receipt.json",
+        "run/preload-response.json",
+        "retained A stdout"
+      ]
+    },
+    {
+      "id": 7,
+      "profile_lines": "1646–1651",
+      "obligation": "Target physically resident",
+      "result": "PASS",
+      "actual": "One resident row matches name and digest and has 17,345,030,389 bytes of VRAM.",
+      "evidence": [
+        "run/loaded-inventory.json"
+      ]
+    },
+    {
+      "id": 8,
+      "profile_lines": "1652–1682",
+      "obligation": "Isolated public API started",
+      "result": "PASS",
+      "actual": "One Uvicorn loopback socket on 18899 served the sealed frontend and subsequent public API responses, with one headless Chromium launch.",
+      "evidence": [
+        "run/cleanup-desktop.png",
+        "run/controller/receipt.json"
+      ]
+    },
+    {
+      "id": 9,
+      "profile_lines": "1686–1699",
+      "obligation": "Public loaded cleanup verified",
+      "result": "PASS",
+      "actual": "The response reports one complete inventory row, stop of the original service, released, verified and listener absent.",
+      "evidence": [
+        "run/cleanup-response.json",
+        "run/loaded-inventory.json"
+      ]
+    },
+    {
+      "id": 10,
+      "profile_lines": "1700–1703",
+      "obligation": "Generation A exited before restart",
+      "result": "PASS",
+      "actual": "The original A proof is required to be exited and runtime native ownership, pending cleanup and lease cleared before the restart action. The terminal A tuple equals the live capture.",
+      "evidence": [
+        "run/native-final.json",
+        "run/cleanup-response.json",
+        "run/receipt.json"
+      ]
+    },
+    {
+      "id": 11,
+      "profile_lines": "1704–1705",
+      "obligation": "Cleanup preserved the original draft",
+      "result": "PASS",
+      "actual": "The post-cleanup DOM equality is mandatory and the original Chinese sentinel is visible in the draft field.",
+      "evidence": [
+        "run/cleanup-desktop.png",
+        "run/receipt.json"
+      ]
+    },
+    {
+      "id": 12,
+      "profile_lines": "1706–1722",
+      "obligation": "Explicit public restart",
+      "result": "PASS",
+      "actual": "The response reports ready, reachable and managed at PID 32784, the live B PID.",
+      "evidence": [
+        "run/restart-response.json",
+        "run/generation-b-start.json"
+      ]
+    },
+    {
+      "id": 13,
+      "profile_lines": "1576–1583, 1723",
+      "obligation": "Generation B live, owned",
+      "result": "PASS",
+      "actual": "The captured listening B identity has positive PID and birth ticks, with both listener and Job owned.",
+      "evidence": [
+        "run/generation-b-start.json"
+      ]
+    },
+    {
+      "id": 14,
+      "profile_lines": "1584–1594, 1723",
+      "obligation": "Generation B distinct",
+      "result": "PASS",
+      "actual": "B differs from A in nonce, PID, birth ticks and wrapper PID.",
+      "evidence": [
+        "run/generation-a-start.json",
+        "run/generation-b-start.json"
+      ]
+    },
+    {
+      "id": 15,
+      "profile_lines": "1724–1744",
+      "obligation": "Public image analysis produced real content",
+      "result": "PASS",
+      "actual": "The returned successful ModelRun and provider payload match the fixed PNG hash. Wire response hash, parsed observation, Chinese and English text corroborate one chat completion.",
+      "evidence": [
+        "run/model-run.json",
+        "run/provider-ledger.jsonl"
+      ]
+    },
+    {
+      "id": 16,
+      "profile_lines": "1745",
+      "obligation": "Analysis preserved the original draft",
+      "result": "PASS",
+      "actual": "A fail-fast input-value equality checks the exact original sentinel after the ModelRun arrives and before any adoption click. The intermediate DOM string is asserted in-process.",
+      "evidence": [
+        "run/receipt.json",
+        "run/cleanup-desktop.png",
+        "run/controller/stdout.log"
+      ]
+    },
+    {
+      "id": 17,
+      "profile_lines": "1746–1752",
+      "obligation": "Job terminal and physical release",
+      "result": "PASS",
+      "actual": "Succeeded, progress 1/1, no error, exact result_ref and matching attempt. Three empty-inventory release samples preceded lease_released.",
+      "evidence": [
+        "run/job-terminal.json",
+        "run/model-run.json",
+        "run/provider-ledger.jsonl"
+      ]
+    },
+    {
+      "id": 18,
+      "profile_lines": "1753–1756",
+      "obligation": "Explicit adoption changes the draft",
+      "result": "PASS",
+      "actual": "The adoption click and confirmation are followed by exact equality to the parsed Chinese text. Both result captures show the adopted draft.",
+      "evidence": [
+        "run/analysis-desktop.png",
+        "run/analysis-mobile.png",
+        "run/receipt.json"
+      ]
+    },
+    {
+      "id": 19,
+      "profile_lines": "1757–1764",
+      "obligation": "Export binds actual adopted output",
+      "result": "PASS",
+      "actual": "The downloaded JSON matches run ID, Job, input hash, model tag, Chinese and English output, negative, and tags.",
+      "evidence": [
+        "run/export.json",
+        "run/model-run.json"
+      ]
+    },
+    {
+      "id": 20,
+      "profile_lines": "1765–1769",
+      "obligation": "Mobile content contained",
+      "result": "PASS",
+      "actual": "The verified profile requires scrollWidth <= innerWidth after changing to a 390-pixel viewport. Both captures show the same preview, dimensions, input hash prefix and result.",
+      "evidence": [
+        "run/analysis-desktop.png",
+        "run/analysis-mobile.png",
+        "run/receipt.json"
+      ]
+    },
+    {
+      "id": 21,
+      "profile_lines": "1670–1681, 1770",
+      "obligation": "Page error and network checks",
+      "result": "PASS",
+      "actual": "The context routes requests only to the exact loopback origin and aborts and records other routed requests. Page errors are captured, and either array being nonempty fails the run. The empty arrays are asserted in-process.",
+      "evidence": [
+        "run/receipt.json",
+        "run/controller/stdout.log"
+      ]
+    },
+    {
+      "id": 22,
+      "profile_lines": "1771–1772",
+      "obligation": "Exact bounded model and native counts",
+      "result": "PASS",
+      "actual": "The original authority row records two debits and the captures and terminal native proofs reconcile exactly two generations. B’s extra /api/generate is the unload control.",
+      "evidence": [
+        "run/authorization.json",
+        "run/native-final.json",
+        "original SQLite and retained native stdout"
+      ]
+    }
+  ],
+  "candidate_binding": {
+    "source_pack": "/mnt/c/workspace/videoworkline/.lvw-rc07-live02-j01e4xuy/LVW_Prompt_Service_MasterPack_v2.0.0",
+    "original_git_dir": "/mnt/c/workspace/videoworkline/localviewworkbench/.git",
+    "pack_tree": "b5166657801ad4320e5db0ad3b8a64648261e0e8",
+    "transport_files_verified": 989,
+    "profile_frozen_files_verified": 57,
+    "fixed_sample_verified": {
+      "path": "reports/unified-media/dev-image.png",
+      "sha256": "b0303b157ecb6e9f07ae83c460813a743ad4f18e9be83b92abd6ecf4c919e817"
+    },
+    "tool_hashes_verified": 7,
+    "harness_sha256": "d5666468c27793786fa2dfbb74f34e46b573d64b4f988d7fd043e02d7734c229",
+    "controller_sha256": "e3b18a954084c5c89ff1cf7f35e719d4669c8e6df21e652b4d6d54014ff48ba1"
+  },
+  "evidence": {
+    "prepared": {
+      "path": "/mnt/c/workspace/videoworkline/localviewworkbench/LVW_Prompt_Service_MasterPack_v2.0.0/reports/resource-cleanup/independent-review-20/prepared.json",
+      "sha256": "31bcf76cda10594d3fb836c495993979b23dc3200e376f8351463bede9286be2"
+    },
+    "raw_root": "/mnt/c/workspace/videoworkline/localviewworkbench/LVW_Prompt_Service_MasterPack_v2.0.0/reports/resource-cleanup/next-profile/real-run-02",
+    "raw_hashes_verified": {
+      "preflight.json": "c84c6d6e232fb707ae48566ef6fd7fe6c7fce0a845ceafd2c3e0e94b55c418a0",
+      "request.json": "b06232c79b28886811100477bd87b95c6eaf8b55a28bad32b57c8ed17a8ebb2a",
+      "root-ack.json": "0aa789a2ae7516f1aa2fc8582ce0826cf82a00583326b6b8a2c9f3dcaf8d722a",
+      "seal-result.json": "f79f8053852556f291c50bf2e598057ba504dfcf4465a2f98a971edaca7e199f",
+      "seal.stderr.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "seal.stdout.log": "f0202047c410a75e5b577a964d8f9f5c91d8e8c029c8a5e1ebd5147422387b1a",
+      "run/analysis-desktop.png": "e2ad39024c14091bb89e29ccc105974360bdbb5f817050d2dabde93be1a20e97",
+      "run/analysis-mobile.png": "96078f3f8fd504f211f21a8ab04369ad44621625bbf949683a35b0e241fdd991",
+      "run/authorization.json": "2fc9707a58db26e746d77210fdf470c6653643dd7d30c4a0fc967de2d2e7a94b",
+      "run/cleanup-desktop.png": "29ff1f0001f37d6a7a83ffcb79ec9e1c0faa5d3ba64e14331d9ec84325e6baea",
+      "run/cleanup-response.json": "3091f4df5bafeb97643420511e3c38e25e748be0a6fa486d26f99c4fdc7fc494",
+      "run/export.json": "0295748ab0e6121329aa359e564710ee893683a01a291693f8ad649f6fe8678b",
+      "run/generation-a-start.json": "d591f2f83de0df1f109215ac32c23c5d55027c420d22651f69f71e582d5ae10f",
+      "run/generation-b-start.json": "d6a69be361e01290ff51d5e530dfb4e33eaa03042d5616a080475d3509b4d5c6",
+      "run/initial-listener.json": "b0ad93c0b66221254e47e0c315f3c3382b7fd73846a001be625cef54ddd4ff89",
+      "run/job-terminal.json": "b606dac14ae22d0844fe4eefc9390abc96d7f1e2ed86a7af8176aeda3341be2b",
+      "run/loaded-inventory.json": "5576dacb07fa4aa01e54060e256e217b556218df39dfbfad72e4060aed4889e6",
+      "run/model-run.json": "4c43de42cae162bd1bc0fce4803aecc6d671d33038b1489afc5532fe597344ec",
+      "run/model-tags.json": "d42c39f34b45c0a885fec417b061a2dd624f2c6b3e3f97767d70b90255908c5b",
+      "run/native-final.json": "70839fa76b4aca230ea76c36ed8f58946cb3dece9ecfd99ba0cea30570539d27",
+      "run/preflight.json": "5a1776c0d916b48e8672ec7ce530c4c326bbe8da3e95696866858a53a62e870b",
+      "run/preload-response.json": "8dcfa47bf8ea49843abfe401f992d41cf1d4c8133e2362fd5061fe6f74b2250e",
+      "run/provider-ledger.jsonl": "cbe7930f8e24cf89a1bafda308601015b27048208d0f3f57744443d9404901e4",
+      "run/receipt.json": "956d94e90d2ed981c134d9257dc8a1cd182bd982816dad175559480bf831abbe",
+      "run/receipt.prepared.json": "ba53f992aeb9667a3fd0eb2dca157e1ffc06143d6fcb7648ce9d04eb4c5e3a3b",
+      "run/restart-response.json": "e725712abc9441f7960524e45bd08ad4758ba4f7a563e3482f89cf14ad306827",
+      "run/run.claim": "51eb182259858cbf07de83e682768881aca5a2d50ec185bc2d648071c74cbf37",
+      "run/tool-bindings.json": "cfeb2f71ce38a552dd1da5f3c35040d25713d0b471f06669036f055d1855de75",
+      "run/controller/child.json": "b195766fe7bdee5af19cc8cc07f9cf918a42e5983ebbb669eb7003e98b93a9e5",
+      "run/controller/intent.json": "b06232c79b28886811100477bd87b95c6eaf8b55a28bad32b57c8ed17a8ebb2a",
+      "run/controller/receipt.json": "bb3dbb75ddb312babe5fd9940d6b6d96981e5e09ebd98c7b13ff17b9c2bf0170",
+      "run/controller/stderr.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "run/controller/stdout.log": "1e13eabcdd2b98fab5f554d76883b12b45ca1b382ccf855ad8dc57a84a1f46c4"
+    },
+    "original_run_files_cross_checked": 27,
+    "retained_original_native_evidence": {
+      "/tmp/lvw-cleanup-next-4uxj8vg9/lvw-native-2ce47c1267654bdea6917f188ed58d67-4hqp_28u/2ce47c1267654bdea6917f188ed58d67.owner.json": "6977d8d899a0cb77877817f7fa5078113fdd4ae1faad56ca8e3c2ae238c1d8c6",
+      "/tmp/lvw-cleanup-next-4uxj8vg9/lvw-native-2ce47c1267654bdea6917f188ed58d67-4hqp_28u/2ce47c1267654bdea6917f188ed58d67.stdout.log": "b064fc375e55cfdcadd01c9bed2175f68906a8fbcc8f9162c86a4ee11a880bd1",
+      "/tmp/lvw-cleanup-next-4uxj8vg9/lvw-native-7bf90a034b064e548cc4f62ea3cd05c8-c6gqksl6/7bf90a034b064e548cc4f62ea3cd05c8.owner.json": "7fdbe03731cd2bdac6fe3fd5eea76ae26519bdcbcfbd60a48ed6d82b6aff5422",
+      "/tmp/lvw-cleanup-next-4uxj8vg9/lvw-native-7bf90a034b064e548cc4f62ea3cd05c8-c6gqksl6/7bf90a034b064e548cc4f62ea3cd05c8.stdout.log": "e1490c5a6ec7a67f47e9ea180c0bbc29422241e192be29bb764518ab2a56c641"
+    },
+    "retained_original_provider_ledger": {
+      "path": "/tmp/lvw-cleanup-next-4uxj8vg9/data/provider.jsonl",
+      "sha256": "cbe7930f8e24cf89a1bafda308601015b27048208d0f3f57744443d9404901e4"
+    },
+    "prior_review19": {
+      "path": "/mnt/c/workspace/videoworkline/localviewworkbench/LVW_Prompt_Service_MasterPack_v2.0.0/reports/resource-cleanup/independent-review-19/receipt.json",
+      "sha256": "8099fd28047eea35b014f842773280fa7a624483c62278b0b67d60ce6eea3943",
+      "prior_cpu_pass": 26,
+      "prior_native02_pass": 6
+    }
+  },
+  "actual": {
+    "controller": {
+      "pid": 941138,
+      "birth": "8579830",
+      "session": 941138,
+      "process_group": 941138,
+      "returncode": 0,
+      "reaped": true,
+      "timed_out": false,
+      "stderr_bytes": 0,
+      "elapsed_seconds": 66.76834402199893
+    },
+    "model": {
+      "tag": "gemma4:26b",
+      "installed_and_loaded_digest": "5571076f3d70050487b26b341705799e0ab29b808164f90d20d4cf84f699d251",
+      "loaded_bytes_vram": 17345030389,
+      "model_run_id": "run_190eb02106bb4f94aafd64f9b82ef21c",
+      "job_id": "job_d2a96f9aca6b455e88adbabf194e9267",
+      "model_run_digest_field": null
+    },
+    "drain": {
+      "state": "DRAINED",
+      "reason": null,
+      "dispatched": 52,
+      "completed": 52,
+      "settled": 52,
+      "pending": 0,
+      "observation_still_running": false,
+      "errors": [],
+      "blocking": []
+    },
+    "raw_provider_entries": 23,
+    "monitor_and_provider_peaks": {
+      "monitor": {
+        "source": "outer_monitor",
+        "gpu_used_mib": 22098,
+        "samples": 52
+      },
+      "provider": {
+        "source": "provider_ledger",
+        "gpu_used_mib": 22092,
+        "samples": 17
+      }
+    },
+    "minimum_ram_mib": {
+      "monitor": 9630,
+      "provider": 9691
+    },
+    "hard_limits": {
+      "exclusive_gpu_max_mib": 23552,
+      "minimum_available_ram_mib": 2048
+    },
+    "baseline": {
+      "gpu_used_mib": 4586,
+      "gpu_free_mib": 19553,
+      "gpu_total_mib": 24564,
+      "available_ram_mib": 10136
+    },
+    "baseline_plus_1024_mib": 5610,
+    "final_samples": [
+      {
+        "sample": {
+          "gpu_used_mib": 3912,
+          "gpu_free_mib": 20227,
+          "gpu_total_mib": 24564,
+          "available_ram_mib": 10011
+        },
+        "accepted": true
+      },
+      {
+        "sample": {
+          "gpu_used_mib": 3912,
+          "gpu_free_mib": 20227,
+          "gpu_total_mib": 24564,
+          "available_ram_mib": 10011
+        },
+        "accepted": true
+      },
+      {
+        "sample": {
+          "gpu_used_mib": 3918,
+          "gpu_free_mib": 20221,
+          "gpu_total_mib": 24564,
+          "available_ram_mib": 10012
+        },
+        "accepted": true
+      }
+    ],
+    "final_listener": {
+      "state": "absent",
+      "reason": "CONNECTION_REFUSED"
+    },
+    "terminal_facts": {
+      "runtime_process": null,
+      "runtime_native_cleared": true,
+      "runtime_cleanup_pending_cleared": true,
+      "provider_lease": null
+    },
+    "posix_generation_roots": [
+      {
+        "nonce": "2ce47c1267654bdea6917f188ed58d67",
+        "root": "/tmp/lvw-cleanup-next-4uxj8vg9/lvw-native-2ce47c1267654bdea6917f188ed58d67-4hqp_28u",
+        "root_identity": {
+          "privacy": "posix_private_dir",
+          "device": 2096,
+          "inode": 4382874,
+          "uid": 1000,
+          "mode": 448,
+          "alias": false,
+          "current_uid": 1000,
+          "owner_is_current_user": true,
+          "private_mode": true
+        },
+        "prior_identity": {
+          "privacy": "posix_private_dir",
+          "device": 2096,
+          "inode": 4382874,
+          "uid": 1000,
+          "mode": 448,
+          "alias": false,
+          "current_uid": 1000,
+          "owner_is_current_user": true,
+          "private_mode": true
+        },
+        "root_removed": false,
+        "root_missing": false,
+        "root_removal_observed": false,
+        "early": {
+          "nonce": "2ce47c1267654bdea6917f188ed58d67",
+          "state": "listening",
+          "pid": 32784,
+          "birth_ticks": 639310869295931444,
+          "listener_owned": true,
+          "job_owned": true,
+          "job_empty": false
+        },
+        "final": {
+          "nonce": "2ce47c1267654bdea6917f188ed58d67",
+          "state": "exited",
+          "pid": 32784,
+          "birth_ticks": 639310869295931444,
+          "listener_owned": false,
+          "job_owned": true,
+          "job_empty": true
+        }
+      },
+      {
+        "nonce": "7bf90a034b064e548cc4f62ea3cd05c8",
+        "root": "/tmp/lvw-cleanup-next-4uxj8vg9/lvw-native-7bf90a034b064e548cc4f62ea3cd05c8-c6gqksl6",
+        "root_identity": {
+          "privacy": "posix_private_dir",
+          "device": 2096,
+          "inode": 4382689,
+          "uid": 1000,
+          "mode": 448,
+          "alias": false,
+          "current_uid": 1000,
+          "owner_is_current_user": true,
+          "private_mode": true
+        },
+        "prior_identity": {
+          "privacy": "posix_private_dir",
+          "device": 2096,
+          "inode": 4382689,
+          "uid": 1000,
+          "mode": 448,
+          "alias": false,
+          "current_uid": 1000,
+          "owner_is_current_user": true,
+          "private_mode": true
+        },
+        "root_removed": false,
+        "root_missing": false,
+        "root_removal_observed": false,
+        "early": {
+          "nonce": "7bf90a034b064e548cc4f62ea3cd05c8",
+          "state": "listening",
+          "pid": 29056,
+          "birth_ticks": 639310868924240382,
+          "listener_owned": true,
+          "job_owned": true,
+          "job_empty": false
+        },
+        "final": {
+          "nonce": "7bf90a034b064e548cc4f62ea3cd05c8",
+          "state": "exited",
+          "pid": 29056,
+          "birth_ticks": 639310868924240382,
+          "listener_owned": false,
+          "job_owned": true,
+          "job_empty": true
+        }
+      }
+    ],
+    "authorization_terminal": {
+      "run_id": "rc07-live02",
+      "actual_model_actions": 2,
+      "effective_full_checkpoint": false,
+      "zero_model_startup": false,
+      "elapsed_seconds": 79,
+      "program_still_active": true
+    },
+    "original_ledger_read_only": {
+      "path": "/mnt/c/workspace/videoworkline/.lvw-runtime/lvw-prompt-service/program02.sqlite",
+      "sha256": "e52f49f5f3d024f0cc15ab061a6a2cb2bcb5f9b1beebba02cb1c3020d9b9beb7",
+      "device": 73,
+      "inode": 15199648747065102,
+      "row": {
+        "run": "rc07-live02",
+        "stage": "R1",
+        "cap": 2,
+        "calls": 2,
+        "full": 0,
+        "checkpoint": 0,
+        "active": 0,
+        "elapsed": 79,
+        "starts": {
+          "api_starts": 1,
+          "ollama_starts": 2,
+          "comfy_starts": 0,
+          "headless_browser_starts": 1
+        },
+        "child_sha256": "2fc9707a58db26e746d77210fdf470c6653643dd7d30c4a0fc967de2d2e7a94b",
+        "bindings_sha256": "cfeb2f71ce38a552dd1da5f3c35040d25713d0b471f06669036f055d1855de75"
+      }
+    }
+  },
+  "workspace_preservation": {
+    "worktree": "/home/administrator/orca/workspaces/LocalViewWorkbench/lvw-v1-d0-review",
+    "manifest_path": "/mnt/c/workspace/videoworkline/localviewworkbench/LVW_Prompt_Service_MasterPack_v2.0.0/reports/resource-cleanup/independent-review-20/workspace-preservation.json",
+    "manifest_sha256": "db3b8c16c167c258f9ac3fd6cbaea1313be40f0624e2538caba44d9c0bd659a5",
+    "before": {
+      "tracked_status": " M LVW_Prompt_Service_MasterPack_v2.0.0/tools/test_v0_s3_integration.py\nMM LVW_Prompt_Service_MasterPack_v2.0.0/tools/test_v0_s3_supervisor.py\n M LVW_Prompt_Service_MasterPack_v2.0.0/tools/v0_s3_coordinator.py\n M LVW_Prompt_Service_MasterPack_v2.0.0/tools/v0_s3_quality_worker.py\nMM LVW_Prompt_Service_MasterPack_v2.0.0/tools/v0_s3_supervisor.py\n",
+      "unstaged_diff_sha256": "9e4b0dbe6437fd55d6c074fa3f0f8a9e1753684b604d37ea91d1b034441ffc26",
+      "staged_diff_sha256": "daf5a434a41c7251ce19a90c44c6fffa34f9b269ff3869844df5cd3cd95b5a2a"
+    },
+    "tracked_paths_modified": 5,
+    "tracked_paths_also_staged": 2,
+    "after": {
+      "tracked_status": " M LVW_Prompt_Service_MasterPack_v2.0.0/tools/test_v0_s3_integration.py\nMM LVW_Prompt_Service_MasterPack_v2.0.0/tools/test_v0_s3_supervisor.py\n M LVW_Prompt_Service_MasterPack_v2.0.0/tools/v0_s3_coordinator.py\n M LVW_Prompt_Service_MasterPack_v2.0.0/tools/v0_s3_quality_worker.py\nMM LVW_Prompt_Service_MasterPack_v2.0.0/tools/v0_s3_supervisor.py\n",
+      "unstaged_diff_sha256": "9e4b0dbe6437fd55d6c074fa3f0f8a9e1753684b604d37ea91d1b034441ffc26",
+      "staged_diff_sha256": "daf5a434a41c7251ce19a90c44c6fffa34f9b269ff3869844df5cd3cd95b5a2a"
+    },
+    "final_match": true
+  },
+  "review_actions": {
+    "candidate_executions_or_imports": 0,
+    "test_invocations": 0,
+    "model_actions": 0,
+    "runtime_or_resource_probes": 0,
+    "original_ledger_writes": 0,
+    "git_index_or_checkout_changes": 0
+  },
+  "authority": {
+    "stage_pass": false,
+    "human_signoff": false,
+    "merge": false,
+    "release": false,
+    "full_checkpoints": 0
+  },
+  "execution_coordinate": {
+    "stage_id": "R1",
+    "workpack_id": "WP-R1-U3",
+    "gate": "GATE1_R1_PERSISTENCE_SOURCE_IMPLEMENTATION",
+    "state": "BLOCKED"
+  },
+  "formal_outline": [
+    [
+      "V0-S0",
+      1,
+      2
+    ],
+    [
+      "V0-S1",
+      5,
+      5
+    ],
+    [
+      "R0",
+      1,
+      2
+    ],
+    [
+      "R1a",
+      5,
+      5
+    ],
+    [
+      "V0-S2",
+      7,
+      8
+    ],
+    [
+      "V0-S3",
+      0,
+      6
+    ],
+    [
+      "R1",
+      0,
+      4
+    ],
+    [
+      "V1-M1",
+      0,
+      3
+    ],
+    [
+      "R2",
+      0,
+      4
+    ],
+    [
+      "R3",
+      0,
+      4
+    ],
+    [
+      "R4",
+      0,
+      4
+    ],
+    [
+      "R5a",
+      0,
+      4
+    ],
+    [
+      "R5b",
+      0,
+      4
+    ],
+    [
+      "R5c",
+      0,
+      4
+    ]
+  ],
+  "deliverable_sha256": {
+    "review.md": "6459dcaec5c8981897e4da0a34564e04fdb2d2647f9638a59bce2b97493f148c",
+    "findings.json": "69a8bb1c47cd6077e1fde804465ad317d433d1b020a41602cfaa18681488b826"
+  }
+}
