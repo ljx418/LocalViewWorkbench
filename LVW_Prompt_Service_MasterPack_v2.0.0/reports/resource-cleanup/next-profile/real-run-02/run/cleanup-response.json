@@ -1,0 +1,63 @@
+{
+  "data": {
+    "operation_id": "cleanup_986e93fc2f874bb983d5c31464a3d876",
+    "status": "released",
+    "actions": [
+      "stop_original_lvw_model_service"
+    ],
+    "before": {
+      "values": {
+        "gpu_used_mib": 22073,
+        "gpu_free_mib": 2066,
+        "gpu_total_mib": 24564,
+        "available_ram_mib": 9832
+      },
+      "error": null
+    },
+    "after": {
+      "values": {
+        "gpu_used_mib": 3957,
+        "gpu_free_mib": 20182,
+        "gpu_total_mib": 24564,
+        "available_ram_mib": 9812
+      },
+      "error": null
+    },
+    "verified": true,
+    "reason": null,
+    "runtime": {
+      "protocol": "lvw.runtime/1",
+      "lvw": {
+        "state": "ready"
+      },
+      "ollama": {
+        "state": "stopped",
+        "reachable": false,
+        "model": "gemma4:26b",
+        "model_ready": false,
+        "model_loaded": false,
+        "managed": false,
+        "pid": null,
+        "reason": "OLLAMA_UNAVAILABLE",
+        "last_error": null
+      },
+      "actions": {
+        "can_start": true,
+        "can_reset": false,
+        "can_stop": false
+      }
+    },
+    "runtime_error": null,
+    "listener_observation": {
+      "state": "absent",
+      "reason": "CONNECTION_REFUSED"
+    },
+    "inventory_observation": {
+      "state": "complete",
+      "model_count": 1
+    },
+    "verification_scope": "original_service_exit_and_resource_bound"
+  },
+  "request_id": "a53219dd7a3a4b1983180fb1de681878",
+  "schema_version": "lvw.api/1"
+}
