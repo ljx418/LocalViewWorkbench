@@ -1,0 +1,37 @@
+{
+  "kind": "FINITE_KNOWN_IDLE_COMFY_CACHE_UNLOAD_ACK/1",
+  "candidate_sha": "2ccb7f943de5c67e58469eb34c7e7835feebda6c",
+  "mother": "AUTH-PROGRAM-V1-COMPLETE-03",
+  "reclaim_authorization": "AUTH-V1-GPU-RECLAIM-01",
+  "owner": "root",
+  "expires_at": 1795503530.3897562,
+  "requests": {
+    "free": "f092e7d63050df815fc7c708a25afa14a299fa4b790616762719d62ba07a973f",
+    "after-gpu": "c1fe8c12baf5da85286eeba265d4d0148994b43ea7be18a3a82bc3dc5295ed37"
+  },
+  "tools": {
+    "/mnt/c/Windows/System32/WindowsPowerShell/v1.0/powershell.exe": "0ff6f2c94bc7e2833a5f7e16de1622e5dba70396f31c7d5f56381870317e8c46",
+    "/usr/lib/wsl/lib/nvidia-smi": "2053db04fbdb0862d099dd24828c7196a16ff00a722360d5d6b2a5d74044fdcb"
+  },
+  "controller_sha256": "e3b18a954084c5c89ff1cf7f35e719d4669c8e6df21e652b4d6d54014ff48ba1",
+  "local_code_evidence": {
+    "/mnt/c/ComfyUI-aki-v2/ComfyUI/server.py": "52618f91c663dc6524a028162212e0434fc9239618ddc0efbf7c605027081c8c",
+    "/mnt/c/ComfyUI-aki-v2/ComfyUI/main.py": "c5f62e0f6a5a792b25dd5a812e326eed9289ce748a7de970dd47547a820a4fe0"
+  },
+  "exact_process": {
+    "pid": 21592,
+    "birth_utc": "2026-11-23T03:12:29.8219320Z",
+    "loopback_port": 8188
+  },
+  "budget": {
+    "each_command_once": true,
+    "metadata_queue_gets": 1,
+    "idle_free_posts_max": 1,
+    "gpu_observations_after": 1,
+    "model_inferences": 0,
+    "process_kills": 0
+  },
+  "scope": "Recheck exact known Comfy process birth/exe/main/listener; GET queue counts only without payload logging; if and only if running and pending are both zero, recheck identity then POST official /free unload_models/free_memory. No interrupt, queue/history deletion, process kill, config, new model or service. Busy/unknown returns no mutation. Local source verified free sets worker flags processed outside prompt execution. Queue race not claimed atomic; no interrupt/running-job termination.",
+  "limits": "HTTP200 proves request only, not GPU freed. One subsequent measured GPU observation, no loop/retry. First refusal STOP.",
+  "correction": "Prior root guard used a regex with literal plus after Python string escaping, rejecting observed normalized executable path before HTTP. New child, same cumulative mother budget, one attempt only. No approval refusal occurred. Every birth/main/listener/queue check retained. No retry of old request."
+}

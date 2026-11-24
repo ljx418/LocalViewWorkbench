@@ -1,0 +1,50 @@
+{
+  "kind": "FINITE_READONLY_RESOURCE_IDENTITY_ACK/1",
+  "candidate_sha": "b447a1222003095179cb27b9be0f10fa9830517e",
+  "mother": "AUTH-PROGRAM-V1-COMPLETE-03",
+  "reclaim_authorization": "AUTH-V1-GPU-RECLAIM-01",
+  "owner": "root",
+  "expires_at": 1795503308.60743,
+  "commands": {
+    "gpu-apps": [
+      "/usr/lib/wsl/lib/nvidia-smi",
+      "--query-compute-apps=pid,process_name,used_memory",
+      "--format=csv,noheader"
+    ],
+    "windows-workers": [
+      "/mnt/c/Windows/System32/WindowsPowerShell/v1.0/powershell.exe",
+      "-NoProfile",
+      "-NonInteractive",
+      "-Command",
+      "Get-CimInstance Win32_Process -Filter \"Name = 'ollama.exe' OR Name = 'ollama runner.exe' OR Name = 'llama-server.exe' OR Name = 'python.exe' OR Name = 'pythonw.exe'\" | Select-Object ProcessId,ParentProcessId,Name,CreationDate,ExecutablePath | ConvertTo-Json -Compress"
+    ],
+    "windows-resident": [
+      "/mnt/c/Windows/System32/WindowsPowerShell/v1.0/powershell.exe",
+      "-NoProfile",
+      "-NonInteractive",
+      "-Command",
+      "$ErrorActionPreference='Stop'; Invoke-RestMethod -Uri 'http://127.0.0.1:11434/api/ps' -TimeoutSec 2 | ConvertTo-Json -Depth 8 -Compress"
+    ]
+  },
+  "requests": {
+    "gpu-apps": "5bdc4b070c833a5160cdd24a83e97a4abf982c51d300dd3e3e07f7cfd6f9f033",
+    "windows-workers": "b870b6b9e0fab127bed52a1b8fc192565a6180323746f5d655704600e16ad901",
+    "windows-resident": "c2934633b26aba83ad61b083e5e71819d2e8d5e361616da5e882cc9837fa52eb"
+  },
+  "tools": {
+    "/usr/lib/wsl/lib/nvidia-smi": "2053db04fbdb0862d099dd24828c7196a16ff00a722360d5d6b2a5d74044fdcb",
+    "/mnt/c/Windows/System32/WindowsPowerShell/v1.0/powershell.exe": "0ff6f2c94bc7e2833a5f7e16de1622e5dba70396f31c7d5f56381870317e8c46"
+  },
+  "controller_sha256": "e3b18a954084c5c89ff1cf7f35e719d4669c8e6df21e652b4d6d54014ff48ba1",
+  "budget": {
+    "attempts_each": 1,
+    "wall_seconds_each": 15,
+    "model_actions": 0,
+    "gpu_allocations": 0,
+    "service_starts": 0,
+    "process_kills": 0,
+    "windows_loopback_metadata_gets": 1
+  },
+  "scope": "Only exact metadata commands. No process command lines, private media, broad file scans, inference, unloading, stopping or proxy/config changes. Names/paths/PID/birth alone do not prove idleness. Windows resident query does not prove WSL provider connectivity.",
+  "stop": "First approval refusal STOP, no retry or alternate wrapper. Unknown evidence remains unknown."
+}

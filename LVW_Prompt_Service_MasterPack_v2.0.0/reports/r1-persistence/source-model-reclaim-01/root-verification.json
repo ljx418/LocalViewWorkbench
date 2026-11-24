@@ -1,0 +1,11 @@
+{
+  "state": "FAIL_CLOSED_BEFORE_QUEUE_OR_FREE",
+  "mutation": false,
+  "exit_code": 1,
+  "after_gpu": "NOT_RUN_SUPERSEDED_BEFORE_EXECUTION",
+  "guard_issue": "$lvwProcess.ExecutablePath -notmatch '^C:\\+ComfyUI-aki-v2\\+python\\+python\\.exe$'",
+  "guard_correction": "$lvwProcess.ExecutablePath.Replace('\\\\','\\') -ine 'C:\\ComfyUI-aki-v2\\python\\python.exe'",
+  "history_preserved": true,
+  "next_child": "source-model-reclaim-02",
+  "not_an_approval_refusal": true
+}
