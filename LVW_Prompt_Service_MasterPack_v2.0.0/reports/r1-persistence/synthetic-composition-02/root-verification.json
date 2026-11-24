@@ -1,0 +1,71 @@
+{
+  "candidate": "7204c97518c35d88bbd8e6e6676cded2dc2bc758",
+  "result": "PASS_SYNTHETIC_FRONTEND_BRANCHES_ONLY",
+  "phase_checks": {
+    "A": 9,
+    "B": 2
+  },
+  "oracles": {
+    "unadopted_export_byte_content_unchanged": true,
+    "active_source_job_hash_consistent": true,
+    "late_typing_and_full_spec_preserved": true,
+    "manual_history_has_no_model_origin": true,
+    "three_requests_checked": true
+  },
+  "model_actions": 0,
+  "real_api_writes": 0,
+  "api_generations": [
+    {
+      "phase": "A",
+      "pid": 1333965,
+      "birth": "10405674",
+      "reaped": true,
+      "listener_absent": true,
+      "returncode": -15,
+      "graceful_shutdown_observed": true
+    },
+    {
+      "phase": "B",
+      "pid": 1334144,
+      "birth": "10405900",
+      "reaped": true,
+      "listener_absent": true,
+      "returncode": -15,
+      "graceful_shutdown_observed": true
+    }
+  ],
+  "browser_active_after_close": 0,
+  "limits": [
+    "All Job/Run/document responses are explicitly synthetic; no inference or SQLite persistence proved",
+    "Canonical save request spec.tags retains comma tag; export outputs.tags still splits display commas, tags_text retained. Forward this exact observation for independent scope/severity assessment, no hidden closure.",
+    "No Stage/independent/human PASS"
+  ],
+  "raw_hashes": {
+    "run01/A-api.stderr.log": "6b42376d09690f12dec30b1b36ee2331bd1de6af4172b1116359a23aca246582",
+    "run01/A-api.stdout.log": "050e16b5796989dc835ab728d512cacae1ec60ad810e200f8bf5c2613b071440",
+    "run01/A-export-adopted-b.json": "edc0018e04cff320559d06e5ce8f8e17405f6adfbe4c093e2bd911a42c4ed516",
+    "run01/A-export-after-b-unadopted.json": "35cb1a412d2432e4362022fa107e73182fa711167ed99c2416ed54309498970b",
+    "run01/A-export-after-the-pending-save.json": "fa8ffb81e5b92433fd28cf2bbf696a2e63605c8fbb49198a8b5f7064bf2b6a96",
+    "run01/A-export-manual-history.json": "9d6b636102dde5807308a61bfde5b190c3c67cf101008a4015eea2649a81698d",
+    "run01/A-export-saved-a.json": "35cb1a412d2432e4362022fa107e73182fa711167ed99c2416ed54309498970b",
+    "run01/A-synthetic-requests.json": "79e6a1c5558e926c8aea8ed2a95ab5641caaa97f228e42065eae5dd4c2362c5c",
+    "run01/A-synthetic-result.json": "e28ed4acbd0d8117fcd4c9132a96be846fde5418a4476adb6e3ec5b3d62407b9",
+    "run01/A-synthetic.png": "2f5a296a7d0bc5e6951f5ba0b0218a382f165847cb16b20af066d7cb5622f836",
+    "run01/B-api.stderr.log": "5aa10b67ce9179ce7bea48a7ea816cb468cb3e919dfc018f0c0c8f325100cb35",
+    "run01/B-api.stdout.log": "f8205c9261cc0169682217c6f8c4d472f26a248dc73b036632b178acdb08ea20",
+    "run01/B-export-reopened.json": "9e4a46fe6a52c794fef9fab169ae8c2081551749e0da8007b7bd7fb1116f3e57",
+    "run01/B-model-listener.json": "debbc921101f448cbe94b8adf52d572762228067cf804c251fdea52468f0b8eb",
+    "run01/B-synthetic-result.json": "7911fd2538b5f649d396c0e6b873ea86a5485936fd3e5ad1520fb4e01b6e1bae",
+    "run01/B-synthetic.png": "844547023d056fe7e00064a0145a452813c8dbdbfd494f2e535f39b2f5ef212b",
+    "run01/execution.claim": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "run01/lifecycle-result.json": "61093b3a6435befdbbcdaa54e6dbc08ddd74ce7c630a81e6cb00f4cac3fbaa0f",
+    "run01/provider-release.json": "d771dec8d9cdaaca4ecf271b011711b9a231e014e8194d113aea4dafa9db60cc",
+    "run01/synthetic-A-browser-processes.json": "7fd6fd137b087bcf9a5a329c419480329bea3b48d17524fa1a3f68fe6ff444dc",
+    "run01/synthetic-B-browser-processes.json": "03e96c86127b108dae0543f8154c57e98478a05610afb2f9133702c901c00b1a",
+    "controller/child.json": "63a4234dd4368e16f68b7d0d6938513f675698884fb1c58b6400dd5479f66893",
+    "controller/intent.json": "de21962eaecbcc6cc5f719a274b1d552d13a75f1d88122ce62ad43e2d00d4517",
+    "controller/receipt.json": "6d7675f56b3c46ffc234d646066cdd1b1674ae310b0d5a4314eb1500dae39c49",
+    "controller/stderr.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "controller/stdout.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  }
+}
