@@ -1,0 +1,175 @@
+{
+ "kind": "R1_WORKBENCH_SAVE_01_CORRECTION_05_OUTCOME",
+ "state": "READY_FOR_REVIEW",
+ "stage_pass_claimed": false,
+ "gate0_claimed": false,
+ "product_acceptance_claimed": false,
+ "independent_review_claimed": false,
+ "human_signoff_claimed": false,
+ "browser_acceptance_claimed": false,
+ "corrects": {
+  "candidate": "1afe44b530fec0cc3b9c21ca97b17dfa66ce1435",
+  "disposition": "21 PASS and 3 FAIL of the sealed batch workbench-check-04",
+  "batch": "reports/r1-persistence/workbench-check-04",
+  "production_source_changed": false,
+  "frontend_changed": false,
+  "dist_changed": false,
+  "launcher_changed": false,
+  "contracts_changed": false,
+  "pp16_changed": false,
+  "prior_evidence_preserved": true
+ },
+ "fixes": [
+  {
+   "n": 1,
+   "case": "UW04",
+   "where": [
+    "lvw/tests/test_workbench_save.py"
+   ],
+   "change": "the state of the database before the denied write is captured and the rows after the failed transaction are compared with it, instead of hardcoded one row totals; after the explicit head advance the history is the prior count plus one and the replay and the conflict add no row at all.  The crossed METHOD case is now a real PUT to the first document with the key of the creation, the original body and a valid token, and it conflicts; the valid identical POST replay of the original operation keeps answering 201 with its own snapshot.",
+   "addresses": "the stale counts of the oracle and the false expectation of the replay"
+  },
+  {
+   "n": 2,
+   "case": "UW05",
+   "where": [
+    "lvw/tests/test_workbench_save.py"
+   ],
+   "change": "the job of the run is restored BEFORE the second document, and that positive foreign adoption binds the media of the run, because an adoption without a saved media is refused by the production source.  The wrong media, the wrong result, the wrong attempt and the cross document origin oracles, the row preservation checks and the explicit offline reuse of the stored capture stay.",
+   "addresses": "the ordering of the fixture and the absent media of the positive case"
+  },
+  {
+   "n": 3,
+   "case": "UW08",
+   "where": [
+    "lvw/tests/test_workbench_save.py"
+   ],
+   "change": "SQLITE_CREATE_TABLE passes the name of the table in arg1 and not in arg2.  The DDL rollback fixture denies the creation of workbench_snapshot SPECIFICALLY, after the marker table was created, so the rollback of the prior DDL is proven; it uses a real supported core with a preexisting row and it asserts that no workbench_schema_version, workbench_snapshot or workbench_head survives and that the core rows, the schema and the journal are preserved.  The malformed full, the first write and the partial admission oracles and their no mutation checks stay.",
+   "addresses": "the wrong argument of the authorizer and the proof of the rollback of the prior DDL"
+  }
+ ],
+ "changed_files": [
+  {
+   "path": "lvw/tests/test_workbench_save.py",
+   "sha256": "8af83326faeb580fe333ea6f26992fd367990967ed0ee854e7864567d3ed8a55",
+   "ast_parse": "OK",
+   "functions": 32,
+   "classes": [
+    "ForbiddenProvider",
+    "ForbiddenRuntime",
+    "AuthorizerDatabase"
+   ],
+   "test_functions": [
+    "test_uw01_six_editor_fields_survive_a_real_save",
+    "test_uw02_a_restart_lists_and_reloads_the_same_document",
+    "test_uw03_the_history_is_immutable_and_a_restore_creates_a_new_revision",
+    "test_uw04_a_failed_write_a_stale_token_and_a_replay",
+    "test_uw05_the_model_source_is_verified_and_kept",
+    "test_uw06_the_independent_fields_survive_the_round_trip",
+    "test_uw07_the_canonical_surface_is_unchanged",
+    "test_uw08_the_feature_installs_and_fails_closed"
+   ]
+  }
+ ],
+ "batch_result": {
+  "backend": {
+   "collected": 24,
+   "pass": 21,
+   "fail": 3,
+   "skipped": 0,
+   "not_run": 0,
+   "returncode": 1,
+   "status": "EXITED_NONZERO",
+   "reaped": true,
+   "timed_out": false,
+   "elapsed_seconds": 12.88774189799733,
+   "deadline_seconds": 120,
+   "boundary_runtime_denials": [],
+   "children": [],
+   "model_actions": 0,
+   "native_model_starts": 0,
+   "network_allowed": false,
+   "all_pp16_passed": true,
+   "pp07_thread_warning": "gone",
+   "failed": [
+    "UW04",
+    "UW05",
+    "UW08"
+   ],
+   "passed": [
+    "PP01",
+    "PP02",
+    "PP03",
+    "PP04",
+    "PP05",
+    "PP06",
+    "PP07",
+    "PP08",
+    "PP09",
+    "PP10",
+    "PP11",
+    "PP12",
+    "PP13",
+    "PP14",
+    "PP15",
+    "PP16",
+    "UW01",
+    "UW02",
+    "UW03",
+    "UW06",
+    "UW07"
+   ]
+  },
+  "frontend": "not rerun: the seventeen inputs are byte identical and the type check, the twenty four unit tests and the build of ca96c304 stand, with their private artefacts"
+ },
+ "test_node_inventory": {
+  "backend": "lvw/tests/test_workbench_save.py",
+  "status": "NOT_RUN",
+  "obligations": [
+   "test_uw01_six_editor_fields_survive_a_real_save",
+   "test_uw02_a_restart_lists_and_reloads_the_same_document",
+   "test_uw03_the_history_is_immutable_and_a_restore_creates_a_new_revision",
+   "test_uw04_a_failed_write_a_stale_token_and_a_replay",
+   "test_uw05_the_model_source_is_verified_and_kept",
+   "test_uw06_the_independent_fields_survive_the_round_trip",
+   "test_uw07_the_canonical_surface_is_unchanged",
+   "test_uw08_the_feature_installs_and_fails_closed"
+  ],
+  "pp16": "READ ONLY and unchanged, and it passed on the unchanged production bytes"
+ },
+ "execution": {
+  "imports": 0,
+  "compiles": 0,
+  "collections": 0,
+  "tests": 0,
+  "database_open": 0,
+  "builds": 0,
+  "browser": 0,
+  "model": 0,
+  "gpu": 0,
+  "network": 0,
+  "source_only": true
+ },
+ "unresolved_risks": [
+  "the three fixes are NOT executed: the ACK of workbench-check-04 is spent and a fresh candidate bound recheck is needed",
+  "the recheck is the UW8 only: the sixteen PP nodes and the frontend results are reused from the unchanged bytes, and no new single run backend 24 PASS is claimed from that reuse",
+  "the launcher obligations are unchanged and still unbound: the stable data root, the locking of SQLite on the DrvFs mount, the exclusive scratch and the two owned starts of the supported Windows entry",
+  "the browser acceptance, the concentrated independent review and the human gate of the complete user path are untouched and open"
+ ],
+ "protected_wip": {
+  "path": "reports/v0-s3/product-gate0/implementation-integration-01/report.md",
+  "sha256": "afc8425781d9cde06a72b691829ec5f71166242ceb3c28a16a8c4f0ffd0fa6eb",
+  "staged": false,
+  "changed": false
+ },
+ "preserved": [
+  "the production source",
+  "the frontend",
+  "the built assets",
+  "the launcher",
+  "the contracts",
+  "PP01 to PP16",
+  "the prior failed candidates and their evidence"
+ ],
+ "next_action": "root binds a fresh candidate bound UW8 recheck for the corrected test source"
+}
