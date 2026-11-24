@@ -1,0 +1,63 @@
+{
+  "candidate_sha": "b447a1222003095179cb27b9be0f10fa9830517e",
+  "state": "NO_MODEL_ADMISSION_PROVIDER_LOOPBACK_UNAVAILABLE",
+  "gpu_total_MiB": 24564,
+  "gpu_used_MiB": 22766,
+  "gpu_free_MiB": 1373,
+  "windows_free_RAM_KiB": 4295828,
+  "resident_metadata": "127.0.0.1:11434 unreachable; curl exit7, no inference",
+  "not_proven": [
+    "Windows host provider state",
+    "GPU process identity or idleness",
+    "cold load headroom",
+    "shared model usability"
+  ],
+  "model_actions": 0,
+  "gpu_allocations": 0,
+  "services_started": 0,
+  "commands": {
+    "gpu": {
+      "returncode": 0,
+      "reaped": true,
+      "pid": 1183460,
+      "birth": "9780880",
+      "elapsed_seconds": 0.06431829099892639
+    },
+    "ram": {
+      "returncode": 0,
+      "reaped": true,
+      "pid": 1183481,
+      "birth": "9780900",
+      "elapsed_seconds": 0.5576999979966786
+    },
+    "resident": {
+      "returncode": 7,
+      "reaped": true,
+      "pid": 1183506,
+      "birth": "9780968",
+      "elapsed_seconds": 0.03799008100759238
+    }
+  },
+  "hashes": {
+    "authorization.json": "904ab8856e3763ba7a01ea62954a11905abc51705ecb1fd32378ac572a2bea5c",
+    "gpu-request.json": "3a4d0cb401387d79f3056b3f3ec951d625809709fbc81a0e67f2bb451ca53ac5",
+    "ram-request.json": "36147a6d6eef634b52e9b62dc4b5d32f66038a68aff3c10ecdb82a4eb96615f7",
+    "resident-request.json": "d0ca29392d6e556ab2e84fa76768ed07444954154ffc76c889a579d618e0aa05",
+    "gpu-controller/child.json": "ac7e57846f23f81faa31a7aa090900c0ce73187205c68821880d7a813f850638",
+    "gpu-controller/intent.json": "3a4d0cb401387d79f3056b3f3ec951d625809709fbc81a0e67f2bb451ca53ac5",
+    "gpu-controller/receipt.json": "ca1ece70ff6ad32749a0c7a87573e9b4a56900c812e97f5acf88c152703ebd81",
+    "gpu-controller/stderr.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "gpu-controller/stdout.log": "10a8241609ea5b9e4b58e375d64884e0e7180cb990fee9a2e84d8dbdcd21a463",
+    "ram-controller/child.json": "151577bcb7aac38902869ac6738d64f174c413599b542381f706bbc59fb21c12",
+    "ram-controller/intent.json": "36147a6d6eef634b52e9b62dc4b5d32f66038a68aff3c10ecdb82a4eb96615f7",
+    "ram-controller/receipt.json": "988c569debf4098a80ed1f06f9b3690bf9e879b06228494fcb69163f8a284223",
+    "ram-controller/stderr.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "ram-controller/stdout.log": "eaa4e160c3f012d18bbf9ad90aa561f0c6e3460524f80543faf1d580a38d415f",
+    "resident-controller/child.json": "2d56b96ea09abf00be452dbba20e6a63d4396d7baa53ef978271c45a301cf9fa",
+    "resident-controller/intent.json": "d0ca29392d6e556ab2e84fa76768ed07444954154ffc76c889a579d618e0aa05",
+    "resident-controller/receipt.json": "4445300b411dad92312e10a793e778e35e0abae215df0b1a729df49af328d702",
+    "resident-controller/stderr.log": "3efa9cc043a26904d3b3dc503ee0afbd9d7cca8a69baada765f9a2e7f8328725",
+    "resident-controller/stdout.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "next": "Continue offline build integration and focused composition design. Any resource identification/reclaim requires separately bounded exact action and identity checks, no unknown process kill."
+}

@@ -1,0 +1,190 @@
+TAP version 13
+# Subtest: readiness uses the public same-origin endpoint
+ok 1 - readiness uses the public same-origin endpoint
+  ---
+  duration_ms: 13.668719
+  type: 'test'
+  ...
+# Subtest: runtime controls use only fixed actions and the local control header
+ok 2 - runtime controls use only fixed actions and the local control header
+  ---
+  duration_ms: 0.369403
+  type: 'test'
+  ...
+# Subtest: analysis sends visual mode, bounded content profile, and custom guidance
+ok 3 - analysis sends visual mode, bounded content profile, and custom guidance
+  ---
+  duration_ms: 0.666933
+  type: 'test'
+  ...
+# Subtest: the workbench lists the documents of the local database
+ok 4 - the workbench lists the documents of the local database
+  ---
+  duration_ms: 0.318419
+  type: 'test'
+  ...
+# Subtest: a workbench save carries the idempotency key, the local control header and the token
+ok 5 - a workbench save carries the idempotency key, the local control header and the token
+  ---
+  duration_ms: 0.45903
+  type: 'test'
+  ...
+# Subtest: a new workbench document is a post without a token
+ok 6 - a new workbench document is a post without a token
+  ---
+  duration_ms: 0.328208
+  type: 'test'
+  ...
+# Subtest: a dropped answer is an ambiguous transport failure with its own code
+ok 7 - a dropped answer is an ambiguous transport failure with its own code
+  ---
+  duration_ms: 0.461859
+  type: 'test'
+  ...
+# Subtest: a cancelled request stays a cancellation and not an ambiguous answer
+ok 8 - a cancelled request stays a cancellation and not an ambiguous answer
+  ---
+  duration_ms: 0.154296
+  type: 'test'
+  ...
+# Subtest: cleanup verdict requires proof; missing telemetry is never zero
+ok 9 - cleanup verdict requires proof; missing telemetry is never zero
+  ---
+  duration_ms: 0.477744
+  type: 'test'
+  ...
+# Subtest: cleanup uses fixed POST endpoint, control header, no arbitrary parameters
+ok 10 - cleanup uses fixed POST endpoint, control header, no arbitrary parameters
+  ---
+  duration_ms: 13.424989
+  type: 'test'
+  ...
+# Subtest: only HTTP404 means a missing backend endpoint
+ok 11 - only HTTP404 means a missing backend endpoint
+  ---
+  duration_ms: 1.036697
+  type: 'test'
+  ...
+# Subtest: adopt is explicit and creates a new draft
+ok 12 - adopt is explicit and creates a new draft
+  ---
+  duration_ms: 0.59253
+  type: 'test'
+  ...
+# Subtest: manual export remains valid without a model run
+ok 13 - manual export remains valid without a model run
+  ---
+  duration_ms: 0.220671
+  type: 'test'
+  ...
+# Subtest: tags are normalized only at export
+ok 14 - tags are normalized only at export
+  ---
+  duration_ms: 0.36177
+  type: 'test'
+  ...
+# Subtest: analysis is gated by file, idle phase, and model readiness
+ok 15 - analysis is gated by file, idle phase, and model readiness
+  ---
+  duration_ms: 0.065412
+  type: 'test'
+  ...
+# Subtest: video target compiles observed joint motion without another analysis
+ok 16 - video target compiles observed joint motion without another analysis
+  ---
+  duration_ms: 0.083179
+  type: 'test'
+  ...
+# Subtest: cancel wait cannot start overlapping inference
+ok 17 - cancel wait cannot start overlapping inference
+  ---
+  duration_ms: 0.045624
+  type: 'test'
+  ...
+# Subtest: the canonical specification of a manual draft is complete and empty
+ok 18 - the canonical specification of a manual draft is complete and empty
+  ---
+  duration_ms: 0.072928
+  type: 'test'
+  ...
+# Subtest: the saved specification keeps the technical block, the locks and the evidence domain
+ok 19 - the saved specification keeps the technical block, the locks and the evidence domain
+  ---
+  duration_ms: 0.124316
+  type: 'test'
+  ...
+# Subtest: the independent image and video prompts are not fields of the canonical specification
+ok 20 - the independent image and video prompts are not fields of the canonical specification
+  ---
+  duration_ms: 0.134338
+  type: 'test'
+  ...
+# Subtest: the mode of the document is preserved and the global mode never rewrites it
+ok 21 - the mode of the document is preserved and the global mode never rewrites it
+  ---
+  duration_ms: 0.201248
+  type: 'test'
+  ...
+# Subtest: the saved export tells the current revision apart from the original model source
+ok 22 - the saved export tells the current revision apart from the original model source
+  ---
+  duration_ms: 0.113579
+  type: 'test'
+  ...
+# Subtest: the export of an unsaved draft claims no revision and keeps the original tags
+ok 23 - the export of an unsaved draft claims no revision and keeps the original tags
+  ---
+  duration_ms: 0.079482
+  type: 'test'
+  ...
+# Subtest: the identity of a save binds its target and its original request
+ok 24 - the identity of a save binds its target and its original request
+  ---
+  duration_ms: 0.464014
+  type: 'test'
+  ...
+# Subtest: a successful save binds the origin that the server actually returned
+ok 25 - a successful save binds the origin that the server actually returned
+  ---
+  duration_ms: 0.17491
+  type: 'test'
+  ...
+# Subtest: text that was typed while the save was pending keeps the draft dirty
+ok 26 - text that was typed while the save was pending keeps the draft dirty
+  ---
+  duration_ms: 0.093343
+  type: 'test'
+  ...
+# Subtest: a manual source stays manual and never gains an origin
+ok 27 - a manual source stays manual and never gains an origin
+  ---
+  duration_ms: 0.066733
+  type: 'test'
+  ...
+# Subtest: a newer adoption of another run is never replaced by an earlier save
+ok 28 - a newer adoption of another run is never replaced by an earlier save
+  ---
+  duration_ms: 0.044006
+  type: 'test'
+  ...
+# Subtest: a newer adoption of the SAME run is never replaced by an earlier save
+ok 29 - a newer adoption of the SAME run is never replaced by an earlier save
+  ---
+  duration_ms: 0.078812
+  type: 'test'
+  ...
+# Subtest: a restored historical version carries the origin of its own capture
+ok 30 - a restored historical version carries the origin of its own capture
+  ---
+  duration_ms: 0.154749
+  type: 'test'
+  ...
+1..30
+# tests 30
+# suites 0
+# pass 30
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 5932.616418

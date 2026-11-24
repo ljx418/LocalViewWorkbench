@@ -1,0 +1,30 @@
+{
+  "kind": "FINITE_READONLY_RESOURCE_METADATA_ACK/1",
+  "candidate_sha": "b447a1222003095179cb27b9be0f10fa9830517e",
+  "mother": "AUTH-PROGRAM-V1-COMPLETE-03",
+  "owner": "root",
+  "expires_at": 1795503195.950838,
+  "requests": {
+    "gpu": "3a4d0cb401387d79f3056b3f3ec951d625809709fbc81a0e67f2bb451ca53ac5",
+    "ram": "36147a6d6eef634b52e9b62dc4b5d32f66038a68aff3c10ecdb82a4eb96615f7",
+    "resident": "d0ca29392d6e556ab2e84fa76768ed07444954154ffc76c889a579d618e0aa05"
+  },
+  "tools": {
+    "/usr/lib/wsl/lib/nvidia-smi": "2053db04fbdb0862d099dd24828c7196a16ff00a722360d5d6b2a5d74044fdcb",
+    "/mnt/c/Windows/System32/WindowsPowerShell/v1.0/powershell.exe": "0ff6f2c94bc7e2833a5f7e16de1622e5dba70396f31c7d5f56381870317e8c46",
+    "/usr/bin/curl": "1ccbd3dae948374ba8eef1ebda26c64b783ede50b463196e53666e0880bdac60"
+  },
+  "controller_sha256": "e3b18a954084c5c89ff1cf7f35e719d4669c8e6df21e652b4d6d54014ff48ba1",
+  "budget": {
+    "each_command_once": true,
+    "wall_seconds_each": 15,
+    "model_actions": 0,
+    "gpu_allocations": 0,
+    "service_starts": 0,
+    "process_kills": 0,
+    "loopback_metadata_gets": 1
+  },
+  "allowed": "Only the exact three requests. Memory and resident metadata, not inference/readiness/admission. curl connection failure is truthful diagnostic evidence, not product failure. No application/model startup, warmup, unload, arbitrary process discovery or reclaim.",
+  "cleanup": "Single bounded diagnostic children exit/reap; no listener/service is started. Unknown exit never invented. No retry.",
+  "first_approval_refusal": "STOP"
+}
