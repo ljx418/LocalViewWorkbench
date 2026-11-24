@@ -87,7 +87,7 @@ def main(ack_path):
             native_env.update(overrides)
             native_env["WSLENV"] = ":".join(key + "/w" for key in overrides)
             probe = subprocess.run([ack["cmd"], "/d", "/c",
-                "echo LVW_NO_BROWSER=%LVW_NO_BROWSER% & echo LVW_NO_PAUSE=%LVW_NO_PAUSE% & echo LVW_PORT_OVERRIDE=%LVW_PORT_OVERRIDE%"],
+                "echo LVW_NO_BROWSER=%LVW_NO_BROWSER% & echo LVW_NO_PAUSE=%LVW_NO_PAUSE% & echo LVW_PORT_OVERRIDE=%LVW_PORT_OVERRIDE% & echo LVW_CASE_CWD=%CD%"],
                 env=native_env, cwd=ack["pack_root"], stdin=subprocess.DEVNULL,
                 stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=5)
             probe_text = probe.stdout.decode("ascii", errors="replace")
@@ -99,7 +99,9 @@ def main(ack_path):
             assert f"LVW_PORT_OVERRIDE={ack['port']}" in probe_text
             windows_pack = ack["windows_pack_root"]
             assert not any(char in windows_pack for char in '\r\n"%&|<>')
-            command = f'cd /d "{windows_pack}" && call "{windows_pack}\\START_LVW.cmd"'
+            cwd_lines = [line.strip() for line in probe_text.splitlines() if line.startswith("LVW_CASE_CWD=")]
+            assert len(cwd_lines) == 1 and cwd_lines[0].split("=", 1)[1].casefold() == windows_pack.casefold()
+            command = ".\\START_LVW.cmd"
             with stdout_path.open("xb") as stdout, stderr_path.open("xb") as stderr:
                 entry = subprocess.Popen([ack["cmd"], "/d", "/c", command],
                     env=native_env, stdout=stdout, stderr=stderr,
