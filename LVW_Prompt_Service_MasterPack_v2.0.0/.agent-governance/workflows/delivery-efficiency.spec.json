@@ -236,7 +236,16 @@
         ],
         "passing_batch_next": "isolated independent review, not another owner rerun",
         "same_root_cause_recurs": "root dependency and cause decision before further repair expansion",
-        "safety_contract_denominator_independence_unchanged": true
+        "safety_contract_denominator_independence_unchanged": true,
+        "closed_component_reentry": {
+          "requires": [
+            "specific_change_or_new_failure_or_material_evidence_gap",
+            "affected_owner_and_obligation",
+            "necessary_verification_and_valid_evidence_reuse"
+          ],
+          "conversation_or_commit_change_alone_requires_full_rerun": false,
+          "affected_safety_regression_may_be_skipped": false
+        }
       }
     },
     "handoff": {
@@ -244,7 +253,8 @@
       "one_unresolved_obligation_table": true,
       "history_read_on_demand": true,
       "hardcoded_historical_finding_count": false,
-      "scope_expansion_requires_gate_owner_disposition": true
+      "scope_expansion_requires_gate_owner_disposition": true,
+      "user_path_delivery": "Backend persistence and frontend save/reopen are separate obligations batched within R1; a backend-only packet cannot close the user-path milestone. Freeze necessary UI scope before execution."
     },
     "forecast": {
       "kind": "ROUGH_ESTIMATE_NOT_CALENDAR_COMMITMENT",

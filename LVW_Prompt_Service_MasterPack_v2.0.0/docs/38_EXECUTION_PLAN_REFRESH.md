@@ -2,6 +2,8 @@
 
 状态：已批准的执行优先级overlay；原产品PRD、公共合同、Stage DAG、固定分母和签署仍保留。机器路线：[v1-execution-roadmap.json](../plans/v1-execution-roadmap.json)。当前坐标只读[execution-control](../plans/execution-control.json)，分工按[新流程spec](37_DELIVERY_EFFICIENCY_SPEC.md)。
 
+2026-11-24接续核验：RC资源清理组件已经完成实际22/22及隔离独审（Fatal0/Major0/Minor1），并以精确候选字节集成到当前目录，见[交付说明](../reports/resource-cleanup/delivery-ready-01.md)。本章旧纠偏、七Major和额度描述均为历史快照，不能当作当前阻塞。主干仍保持用户原暂停；下一实现目标是R1保存重开。后端候选已有16项PP测试源码，尚未运行，原包明确不含前端；接续须在同R1内补薄UI闭环，不将API通过等同用户交付。详细[进展/Gap/复盘](../reports/development-status-2026-11-24.md)，[下一goal](../plans/packets/r1-persistence-reentry-2026-11-24/next-goal.md)。本轮文档不自动恢复业务、不激活M1或修改原冻结包。
+
 2026-11-22新增[个人MVP交付ADR-19](adr/ADR-19-PERSONAL-MVP-DELIVERY.md)：优先交付统一页面的安全资源控制、保存重开、短片多镜头时间轴与逐镜头分析/编辑/导出，再完成完整V1。CLI扩展、便携包完善及无直接依赖扩展不进入首个MVP体验；原完整义务保留。下表为原完整路线，不能将每一出门项自动变成MVP前置；Codex须在对应packet先完成精确依赖映射/必要重冻和准入，当前Stage不因此切换。当前额度耗尽、用户暂停仍有效。
 
 个人MVP预测只读取机器路线的`personal_mvp_overlay`：T0恢复入口0–1日；资源可用2–3日；保存重开4–6日；三镜头代表性闭环7–11日；统一人工体验8–13有效开发日。全部为计划，非已完成/固定日期；等待单列，资源与持久化闭环后重估。三镜头体验不缩小正式M1范围。完整V1尚无承诺日期。
@@ -20,7 +22,7 @@
 
 R1-PERSIST表示先做持久化再完成R1必要收口；R2对R1-C/D的映射是累计回归，不把M1前置实现拖到R2。最小持久化完成只允许下一Stage文档准备。此表是开发优先级，不允许跳过正式Stage退出/人签，不同时启动两个业务Stage。单个大阶段未正式完成不表示已有代码全部未实现。V0-S0/S1、R0/R1a、旧S2/S3历史范围和已签统一切片保持；完整V0–V3完成数以当前控制文件为准。
 
-## 当前纠偏包
+## 已完成资源纠偏包（历史合同导航）
 
 [RC-FINAL合同](../plans/packets/rc-review07/contract.json)：
 
