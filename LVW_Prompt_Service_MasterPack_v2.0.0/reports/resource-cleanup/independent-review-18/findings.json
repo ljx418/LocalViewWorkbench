@@ -1,0 +1,38 @@
+{
+  "candidate_sha": "f1f3774480b311313f5816e646cbf33f828c52d4",
+  "compared_candidate_sha": "3bffd71cec287fc825e580a7a966d8515768fe15",
+  "scope": "Effective parent and leaf mount selection, known Windows mount recognition, and native02 evidence reuse",
+  "verdict": "CHANGES_REQUIRED",
+  "counts": {
+    "Fatal": 0,
+    "Major": 1,
+    "Minor": 0
+  },
+  "findings": [
+    {
+      "id": "RC-NATIVE-ID01-2",
+      "severity": "Major",
+      "layer": "NTFS evidence profile mount-rule recognition",
+      "title": "An unrecognized 9p aname beginning with drvfs is accepted as a mapping rule",
+      "locations": [
+        "reports/resource-cleanup/next-profile/live_harness_next.py:725",
+        "reports/resource-cleanup/next-profile/live_harness_next.py:770",
+        "reports/resource-cleanup/next-profile/live_harness_next.py:872",
+        "lvw/tests/test_cleanup_review07.py:7126"
+      ],
+      "configured_root": "/mnt/c/Windows/Temp/lvw-root",
+      "covering_row": "none /mnt/c 9p rw,aname=drvfs-other;path=C:\\ 0 0",
+      "converter_answer": "C:\\Windows\\Temp",
+      "expected": "Unknown mapping, no native collection for the unsupported winning rule",
+      "source_derived_actual": "The broad prefix check accepts the option and the parser supplies only the options field. Parent and leaf both select the same rule with prefix C:\\, the lexical comparison succeeds for the stated converter answer, and the collector receives C:\\Windows\\Temp\\lvw-root.",
+      "effect": "The profile can request genuine Windows ACL and identity facts for a Windows path whose correspondence to the configured WSL root is unproven. Matching captured facts can satisfy the current proof.",
+      "evidence_scope": "Static source and branch analysis. Neither the stated mount nor a false settlement was executed or observed.",
+      "correction": "Recognize the observed 9p DrvFs rule using the filesystem field and exact aname token with an unambiguous supported path. Extend the existing local mount-text driver fixture to reject a lookalike while keeping the observed C: control."
+    }
+  ],
+  "review17_unsupported_covering_row_selection_corrected": true,
+  "native02_reuse": "Accepted for the original six checks on the observed direct C: DrvFs path at the historical candidate",
+  "new_native_execution": false,
+  "prior_offline_closures_retained": true,
+  "stage_pass": false
+}
