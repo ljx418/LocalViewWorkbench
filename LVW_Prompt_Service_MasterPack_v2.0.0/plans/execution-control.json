@@ -8,7 +8,7 @@
   "coordinate": {
     "stage_id": "R1",
     "workpack_id": "WP-R1-U3",
-    "gate": "GATE1_R1_WORKBENCH_CORRECTION03_BOUNDED_CHECK10",
+    "gate": "GATE1_R1_WORKBENCH_CORRECTION03_FIXTURE_ONLY",
     "state": "RUNNING"
   },
   "last_passed_gate": {
@@ -35,7 +35,7 @@
     "TARGET_HARDWARE_TESTED"
   ],
   "next_owner": "original visible ClaudeCode implementation owner",
-  "next_action": "Original Claude executes candidate878924e6 exact49 backend nodes plus four frontend unit files and types once, build only after frontend green, under workbench-check-10 ACK. Consolidate results; no browser, model, source edits, reruns or main integration in this ACK.",
+  "next_action": "Original Claude corrects only four new test fixture bodies, source-only, one candidate. Root verifies AST/owner invariance then binds only four failed nodes; retain45 backend passes and40 frontend/types/build without rebuilding. Browser cases and concentrated independent review still pending.",
   "required_authorization": "No new human approval. Bounded check10 root ACK msg_ef4c9e688f43; same Task/Run and cumulative budget. First429/approval refusal stops.",
   "authorization_request": "reports/authorization-program-v1-complete-03.request.json",
   "authorization_record": "reports/authorization-program-v1-complete-03.approval.json",
@@ -4096,6 +4096,11 @@
     "source_candidate": "878924e6e7bcd2755850dcb80407532e18b59c6c",
     "cpu_ack": "reports/r1-persistence/workbench-check-10/source-preflight.json",
     "cpu_ack_message": "msg_ef4c9e688f43",
-    "runtime_browser_model_authorized": false
+    "runtime_browser_model_authorized": false,
+    "check10": {
+      "state": "BACKEND45PASS4FIXTURE_FAIL_FRONTEND40_TYPES_BUILD_PASS",
+      "root_verification": "reports/r1-persistence/workbench-check-10/root-verification.json",
+      "correction_message": "msg_819bd00c70e9"
+    }
   }
 }
