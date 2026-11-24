@@ -1,0 +1,101 @@
+{
+ "kind": "R1_WORKBENCH_SOURCE_COMPOSITION_ACK_REQUIREMENTS/1",
+ "note": "SOURCE ONLY. This is the exact contract that the frozen root ACK must satisfy. A key that is missing, empty or contradictory makes the case STOP with a NOT_RUN reason BEFORE any browser, any upload, any analysis and any model. The root issues the ACK; the implementation never issues it. The budget is NOT re-implemented: the real reservation of the existing budget owner pays for the ONE model action.",
+ "required": {
+  "kind": "the literal R1_WORKBENCH_SOURCE_COMPOSITION_ACK",
+  "expires_at": "a unix instant in the future; the lifecycle refuses an expired ACK",
+  "candidate_sha": "the immutable SHA of the product candidate that is exercised",
+  "file_bindings": "a map of absolute file path to sha256: the candidate source files, the built assets, this case, this lifecycle, the accepted accounting source, the plan and the image",
+  "evidence_root": "a fresh existing directory, not a symlink; it holds every artefact of the run. The case reads the facts of the generation A from it",
+  "pack_root": "the root of the candidate checkout that the API serves; the private NTFS source of the root staging is the natural one",
+  "static_root": "the BUILT frontend of the candidate; it must contain the built assets of the candidate",
+  "data_root": "a path that does NOT exist yet; it is the private SQLite and media root of the run",
+  "scratch_root": "a fresh private scratch directory; it holds the two browser profiles and the temporary files",
+  "api_port": "a free loopback TCP port for the two API generations",
+  "model_port": "the loopback port of the provider: 11434, the only port that the provider contract allows",
+  "python": "the interpreter of the API child",
+  "chromium": "the already installed headless chromium of the machine",
+  "browser_case": "the absolute path of composition-case.py",
+  "browser_plan": "the absolute path of composition-plan.json",
+  "accounting_source": "the absolute path of the accepted ui-correction-02/browser-case.py; its browser_accounting is borrowed and not re-implemented",
+  "environment": "the environment of the API child and of the case",
+  "image_path": "the absolute path of the non private image reports/unified-media/dev-image.png",
+  "image_sha256": "the sha256 of that image; the case refuses the image when the digest does not match",
+  "expected_script_name": "the file name of the built script of the candidate, for example index-CewXPZLf.js; the case refuses a page that does not serve it",
+  "navigation_timeout_seconds": "the budget of the navigation and of the rendering of the workbench",
+  "readiness_timeout_seconds": "the budget of the wait for the real readiness of the model",
+  "provider_start_timeout_seconds": "the budget of the start of the provider through the public runtime control",
+  "analysis_timeout_seconds": "the budget of the ONE analysis, from the click to the terminal job",
+  "generation_b_model_policy": "one of require_listener_absent, require_not_ready or no_calls_only; the case proves exactly the one that is bound and it never claims the others",
+  "provider": "the binding of the provider: the model, the endpoint, the ownership, the executable, the action ledger and the fresh digest verification. It is REQUIRED and the case refuses to run without it",
+  "budget": "the binding of the real reservation of the existing budget owner. It is REQUIRED when the ACK claims a model action"
+ },
+ "optional": {
+  "api_environment": "OPTIONAL: a map of environment variables that is merged ONLY into the Popen environment of the API child.  The environment of the CASE and of the browser is the environment of the ACK and it is not changed.  The reason is the temporary directory: the headless browser needs a fresh Linux temporary directory and the Windows original handle generation of the provider needs the fresh native NTFS scratch.  The budget and the ledger environment of the provider is passed to the API child unchanged.",
+  "case_temporary_directory": "the TMPDIR, TMP and TEMP of the environment of the ACK are the ones of the CASE and of the browser; the root binds them to a fresh Linux scratch.  The API child may carry its own temporary directory through api_environment",
+  "provider.model": "the model of the API.  When the provider block is absent the default of the production settings is used, and the readiness then needs that default to be the model that is really installed"
+ },
+ "provider_block": {
+  "model": "the model tag that the API must use, for example gemma4:26b. The readiness of the provider needs exactly ONE installed model whose name matches it",
+  "endpoint": "http://127.0.0.1:11434/api/chat, the default legal loopback provider",
+  "executable": "the absolute path of the ollama.exe that the runtime of the product uses. The runtime of the product refuses any other name and any symbolic link",
+  "ownership": "external or lvw_runtime. An external service is never stopped",
+  "action_ledger": "the ACTION LEDGER of the provider: a file of JSON lines that the provider appends its own events to. It is NOT the sqlite ledger of the budget owner and it must never point at it",
+  "digest_verification": "the FRESH verification of the digest of the model that is really installed, with the instant and the method. The previous run is NOT the evidence of the current availability of the model. The product does not carry the digest in the run, so this block is the digest evidence",
+  "expected_digest": "the digest that the installed model must really have, without the sha256 prefix, for example 5571076f3d70050487b26b341705799e0ab29b808164f90d20d4cf84f699d251. The case observes the digest ITSELF, after the public runtime start and before the one analysis, with ONE explicitly bound read only GET of the tags of the provider, and it compares the observation against this binding. It is metadata: there is no preload, no chat, no show and no inference",
+  "tags_endpoint": "OPTIONAL: the read only tags endpoint of the provider, http://127.0.0.1:11434/api/tags by default. It is read ONCE, from the test executor and not from the product",
+  "start": "true when the ACK binds the start of the owned provider. The start happens ONLY through the PUBLIC runtime control of the product, used by the case through the user interface, and the runtime of the product stays the owner of that generation",
+  "release": "true when the ACK binds the release of the provider generation. The CASE releases it at the end of the generation A, BEFORE the browser accounting of that phase closes, through the SAME public runtime control, and it writes the raw proof of the terminal.  The lifecycle REUSES and verifies that proof and it never issues a redundant stop of an already released generation; it asks the production owner for its cleanup only when the proof is missing or its terminal is unknown.  The known terminal is mandatory before the second generation and before any PASS"
+ },
+ "budget_block": {
+  "required": "true",
+  "ledger": "the real program02.sqlite of the existing budget owner, for example /mnt/c/workspace/videoworkline/.lvw-runtime/lvw-prompt-service/program02.sqlite",
+  "child": "the path of the FROZEN CHILD DOCUMENT of the existing budget owner: the file that the product reads through LVW_AUTHORIZATION_CHILD and that the budget owner debits against",
+  "run": "the run identity of that reservation, for example the child of the composition",
+  "maxima": {
+   "model_calls": 1,
+   "provider_calls": 1,
+   "api_starts": 2,
+   "ollama_starts": 1,
+   "headless_browser_starts": 2,
+   "full_checkpoints": 0
+  },
+  "environment_of_the_budget": {
+   "LVW_REQUIRE_BUDGET": "1; the product refuses a model action without a bound child",
+   "LVW_AUTHORIZATION_CHILD": "the frozen child document; the product debits the model action against it through tools/local_program_authority.py",
+   "LVW_PROVIDER_LEDGER": "the ACTION LEDGER of the provider, a file of JSON lines. It is NOT the sqlite ledger"
+  },
+  "note": "the lifecycle only READS the sqlite ledger, in the read only mode, and it records the reserved child and the delta of its debit. It never reserves, never settles and never closes a reservation: that is the work of the existing budget owner under the root. The seven active reservations that are already charged stay untouched"
+ },
+ "fail_closed": [
+  "NOT_RUN:IMAGE_BINDING_MISSING - the image or its digest is not bound",
+  "NOT_RUN:IMAGE_MISSING - the bound image does not exist",
+  "NOT_RUN:IMAGE_HASH_MISMATCH - the image is not the one that was bound",
+  "NOT_RUN:EXPECTED_SCRIPT_MISSING - the built script of the candidate is not bound",
+  "NOT_RUN:PROVIDER_BINDING_MISSING - the provider is not bound",
+  "NOT_RUN:PROVIDER_DIGEST_BINDING_MISSING - the expected digest of the model is not bound",
+  "NOT_RUN:GENERATION_B_MODEL_POLICY_MISSING - the model state of the second generation is not bound",
+  "NOT_RUN:TIMEOUT_BINDING_MISSING - one of the four timeouts is not bound",
+  "THE_AUTHORIZATION_IS_NOT_THE_BOUND_ONE - the kind of the ACK is not the one of this case",
+  "THE_AUTHORIZATION_EXPIRED - the ACK is no longer valid",
+  "THE_API_PORT_IS_ALREADY_BUSY - another service owns the port",
+  "THE_DATA_ROOT_IS_NOT_FRESH - the private data root is not fresh",
+  "THE_BUDGET_LEDGER_IS_NOT_BOUND / THE_BUDGET_CHILD_IS_NOT_BOUND / THE_BUDGET_LEDGER_IS_MISSING / THE_BUDGET_CHILD_DOCUMENT_IS_MISSING / THE_BUDGET_RESERVATION_IS_NOT_THE_BOUND_ONE - the real reservation is absent or it is not the bound one",
+  "THE_MODEL_PORT_IS_NOT_THE_ONE_OF_THE_PROVIDER_CONTRACT - the provider contract allows only 127.0.0.1:11434",
+  "THE_PROVIDER_START_WAS_REFUSED - the public runtime control refused the start that the ACK bound",
+  "THE_TERMINAL_OF_THE_PROVIDER_GENERATION_IS_UNKNOWN - the production owner did not prove a known terminal of its own generation",
+  "THE_OBSERVED_DIGEST_IS_NOT_THE_BOUND_ONE - the digest that is really installed is not the bound one",
+  "THE_EXPECTED_MODEL_IS_NOT_UNIQUE - the tags of the provider do not hold exactly one model with the bound name",
+  "THE_TERMINAL_OF_THE_PROVIDER_GENERATION_IS_UNKNOWN - the production owner did not prove a known terminal of its own generation; it is mandatory before the second generation and before any PASS"
+ ],
+ "never": [
+  "no fixture, no sample and no fabricated job is ever substituted for a real model",
+  "a model that is unavailable, a refusal, a partial parse and a resource denial are FAILURES and they are reported as such",
+  "the provider is never started and never stopped outside the public runtime controls of the product and never without a bound ownership",
+  "no PID of a provider is ever signalled by the case or by the lifecycle",
+  "no database, no provider and no private service is mocked and no private service is called",
+  "the real ledger of the budget owner is never mutated by the case and the case never re-implements the budget owner",
+  "no process other than the two owned API children and the browser children is reclaimed",
+  "the cleanup of a provider generation is never inferred from the closing of the API or of the browser"
+ ]
+}
