@@ -1,0 +1,57 @@
+{
+  "candidate_sha": "3bffd71cec287fc825e580a7a966d8515768fe15",
+  "scope": "RC-NATIVE-ID01-1 junction path conversion",
+  "verdict": "CHANGES_REQUIRED",
+  "counts": {
+    "Fatal": 0,
+    "Major": 1,
+    "Minor": 0
+  },
+  "findings": [
+    {
+      "id": "RC-NATIVE-ID01-1",
+      "severity": "Major",
+      "layer": "NTFS evidence profile collector path mapping",
+      "title": "Unsupported covering mount is skipped before selecting the effective mount",
+      "locations": [
+        "reports/resource-cleanup/next-profile/live_harness_next.py:747–778",
+        "reports/resource-cleanup/next-profile/live_harness_next.py:811–840",
+        "reports/resource-cleanup/next-profile/live_harness_next.py:945–964",
+        "lvw/tests/test_cleanup_review07.py:6486–6500"
+      ],
+      "trigger": "The leaf is an ordinary directory on an unsupported covering mount inside the known DrvFs tree. A mount at the leaf leaves the parent conversion equal to its genuine lexical Windows path.",
+      "expected": "The effective mount for both parent and leaf establishes the supported lexical rule, or the mapping stays unknown and produces no Windows facts.",
+      "actual": "Source skips the unsupported covering row before comparing mountpoints and checks the valid parent against the outer Windows rule. It can append the leaf into the Windows directory underneath the mount and read that directory's genuine facts. Given matching captured identity and private ACL, those facts can satisfy the existing proof.",
+      "evidence_scope": "Deterministic source branch finding. No covering mount or false settlement was executed or observed. The real direct DrvFs route and prior junction trigger passed.",
+      "raw_facts": {
+        "observed_mount": {
+          "point": "/mnt/c",
+          "device": "C:\\134",
+          "type": "9p",
+          "drvfs_option": "aname=drvfs;path=C:\\"
+        },
+        "cpu_mapping_oracle": "Unknown mount case replaces the mount lookup with None and therefore does not exercise mount selection.",
+        "native_junction": {
+          "collector_reparse": true,
+          "collector_alias": true,
+          "collector_identity": null,
+          "collector_status": "reparse_refused",
+          "wrapper": {
+            "privacy": "refused_alias",
+            "alias": true
+          },
+          "target_current_identity": [
+            2060874852,
+            5629499536455347
+          ],
+          "collector_proof": false,
+          "wrapper_proof": false
+        }
+      },
+      "correction": "Select the actual covering mount before accepting its mapping, check parent and leaf, and return unknown when unsupported or ambiguous. Keep only the parent in host conversion and keep the internal diagnostic equal to the real probe input. Use a local mount-table fixture for the parser boundary and retain the observed DrvFs controls with any fresh exact ACK."
+    }
+  ],
+  "acceptance_runner_fault_observed": false,
+  "prior_offline_closures_retained": true,
+  "stage_pass": false
+}

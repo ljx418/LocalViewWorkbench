@@ -1,0 +1,200 @@
+{
+  "task": "task_a2e670b9f230",
+  "dispatch": "ctx_8521b6a7b1bf",
+  "candidate_sha": "3bffd71cec287fc825e580a7a966d8515768fe15",
+  "tree_sha": "2ee0eac71aa990b4ffef66681fb474e5088f52a5",
+  "compared_candidate_sha": "481f3c71c51627de7097c275c39432d522a67365",
+  "immutable_private_pack": "/tmp/lvw-rc07-cpu31-h3arxads/source/LVW_Prompt_Service_MasterPack_v2.0.0",
+  "verdict": "CHANGES_REQUIRED",
+  "preflight": {
+    "request_ack_controller_runner_tool_hashes_verified": true,
+    "both_candidate_manifests_identical": true,
+    "named_pack_files_sha256_and_commit_blob_verified": 989,
+    "supplemental_cpu_file_hash_verified": true,
+    "private_pack_file_set_verified": true,
+    "private_git_index_note": "The copy uses named-tree metadata and does not materialize the full Git index. Byte binding was checked against both ACK manifests and the pinned commit blob IDs.",
+    "expires_at": "2026-11-24T02:01:18.687832+00:00",
+    "cpu_started_before_expiry": true,
+    "native_runner_source_inspected": true,
+    "controller_sha256": "e3b18a954084c5c89ff1cf7f35e719d4669c8e6df21e652b4d6d54014ff48ba1",
+    "cpu_runner_sha256": "213398cee835b12cbb52fd5878790752eb87d4f5207f395b12cbb58f5d819500",
+    "native_runner_sha256": "0d22cfbea5341a638cbd2cf09d7ecc91fa0568c4c8b7f1fd3e48f0bf31aa117e",
+    "cpu_tools": {
+      "/usr/bin/python3": "e50d468e8b0adfb05733f5b87b3cff34829c4a8c1aea50c865aa8bdfe4bb150f",
+      "/usr/bin/git": "eb54b535467e0975c1284d4c4d08eea779aeb248a5d34b02e2ee171382e22201"
+    },
+    "native_tools": {
+      "powershell": {
+        "path": "/mnt/c/Windows/System32/WindowsPowerShell/v1.0/powershell.exe",
+        "sha256": "0ff6f2c94bc7e2833a5f7e16de1622e5dba70396f31c7d5f56381870317e8c46"
+      },
+      "wslpath": {
+        "path": "/usr/bin/wslpath",
+        "sha256": "294113e9adf4194ff8d10825b913bcc57f97f91504126083a7658d41f6536459"
+      },
+      "python": {
+        "path": "/usr/bin/python3",
+        "sha256": "e50d468e8b0adfb05733f5b87b3cff34829c4a8c1aea50c865aa8bdfe4bb150f"
+      },
+      "controller": {
+        "path": "/mnt/c/workspace/videoworkline/localviewworkbench/LVW_Prompt_Service_MasterPack_v2.0.0/reports/workflow-rebaseline-2026-11-15/opt-b-14-trusted-stop-cancel/bounded_exec.py",
+        "sha256": "e3b18a954084c5c89ff1cf7f35e719d4669c8e6df21e652b4d6d54014ff48ba1"
+      },
+      "runner": {
+        "path": "/mnt/c/workspace/videoworkline/localviewworkbench/LVW_Prompt_Service_MasterPack_v2.0.0/reports/resource-cleanup/next-profile/native-identity-02/check.py",
+        "sha256": "0d22cfbea5341a638cbd2cf09d7ecc91fa0568c4c8b7f1fd3e48f0bf31aa117e"
+      },
+      "profile": {
+        "path": "/tmp/lvw-rc07-cpu31-h3arxads/source/LVW_Prompt_Service_MasterPack_v2.0.0/reports/resource-cleanup/next-profile/live_harness_next.py",
+        "sha256": "84670051dbf22693b089501689c8729869cfbe85f3da5fd0bccaa9db3c5c9571"
+      },
+      "authority": {
+        "path": "/mnt/c/workspace/videoworkline/localviewworkbench/LVW_Prompt_Service_MasterPack_v2.0.0/tools/local_program_authority.py",
+        "sha256": "677998fa2ab5b51017b5437fecd07d6ca31c26473a7ac0acede4637f6470f787"
+      }
+    }
+  },
+  "cpu": {
+    "command": [
+      "/usr/bin/python3",
+      "-B",
+      "/mnt/c/workspace/videoworkline/localviewworkbench/LVW_Prompt_Service_MasterPack_v2.0.0/reports/workflow-rebaseline-2026-11-15/opt-b-14-trusted-stop-cancel/bounded_exec.py",
+      "/mnt/c/workspace/videoworkline/localviewworkbench/LVW_Prompt_Service_MasterPack_v2.0.0/reports/resource-cleanup/next-profile/cpu-feedback-31/request.json"
+    ],
+    "invocation_count": 1,
+    "controller_status": "EXITED_ZERO",
+    "returncode": 0,
+    "elapsed_seconds": 5.615953801010619,
+    "controller_child_reaped": true,
+    "fixture_children": 0,
+    "counts": {
+      "PASS": 34,
+      "FAIL": 0,
+      "SKIPPED": 0,
+      "NOT_RUN": 0
+    },
+    "scope": {
+      "cpu": 34,
+      "new": 9,
+      "identity": 22,
+      "legacy": 3
+    },
+    "original_ledger_used": false,
+    "cleanup_known": true,
+    "evidence_sha256": {
+      "reports/resource-cleanup/next-profile/cpu-feedback-31/request.json": "6209a641e0fd3e298846885543b783d3bb2f629bb502640e57be16d372027893",
+      "reports/resource-cleanup/next-profile/cpu-feedback-31/seal.json": "f10df654c65a6d41cedd9b70bc77e9da8f0eb2f21f112f2271854b568ef13dca",
+      "reports/resource-cleanup/next-profile/cpu-feedback-31/root-ack.json": "919d14c83ab50afd542c308eba90bfde167a26bc299457ffb16959cf541fa223",
+      "reports/resource-cleanup/next-profile/cpu-feedback-31/controller/intent.json": "6209a641e0fd3e298846885543b783d3bb2f629bb502640e57be16d372027893",
+      "reports/resource-cleanup/next-profile/cpu-feedback-31/controller/child.json": "0a10a911e01fa75039a53e74a9e800ee4a4a332aa0770f0be62a47680e5877ca",
+      "reports/resource-cleanup/next-profile/cpu-feedback-31/controller/receipt.json": "17778805338c6a6fce7c9ed7ee2fa8d112204097cc513e7fddea96a0e07474cb",
+      "reports/resource-cleanup/next-profile/cpu-feedback-31/controller/stdout.log": "2b99a2b96d14cb4cc38415f3d07c5be638b25e4ac54ca009c2b0bc7902ae83f6",
+      "reports/resource-cleanup/next-profile/cpu-feedback-31/controller/stderr.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "reports/resource-cleanup/next-profile/cpu-feedback-31/fixture-children.json": "e59667bc533e5aad50079e297cd69c2982cf6b92b001d3d491d7dc6e07981de0"
+    }
+  },
+  "native": {
+    "command": [
+      "/usr/bin/python3",
+      "-B",
+      "/mnt/c/workspace/videoworkline/localviewworkbench/LVW_Prompt_Service_MasterPack_v2.0.0/reports/workflow-rebaseline-2026-11-15/opt-b-14-trusted-stop-cancel/bounded_exec.py",
+      "/mnt/c/workspace/videoworkline/localviewworkbench/LVW_Prompt_Service_MasterPack_v2.0.0/reports/resource-cleanup/next-profile/native-identity-02/run/request.json"
+    ],
+    "invocation_count": 1,
+    "controller_status": "EXITED_ZERO",
+    "returncode": 0,
+    "elapsed_seconds": 4.598999687994365,
+    "controller_child_reaped": true,
+    "tracked_children": 22,
+    "all_tracked_children_reaped": true,
+    "check_outcomes": {
+      "same_actual_directory_repeats_identity": "PASS",
+      "acl_alone_stays_insufficient": "PASS",
+      "same_path_replacement_rejected": "PASS",
+      "real_junction_refused_by_collector_and_wrapper": "PASS",
+      "junction_target_unchanged": "PASS",
+      "owned_root_removed_handles_released": "PASS"
+    },
+    "actual_probe_path": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lvw-ntfs-identity-26c99921c9f84f48991fc66c9f1b8425\\link",
+    "expected_probe_path": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lvw-ntfs-identity-26c99921c9f84f48991fc66c9f1b8425\\link",
+    "collector_proof": false,
+    "wrapper_proof": false,
+    "owned_parent_absence_verified": true,
+    "cleanup_known": true,
+    "budget_terminal": {
+      "run_id": "rc07-ntfs-identity02-native",
+      "actual_model_actions": 0,
+      "effective_full_checkpoint": false,
+      "zero_model_startup": true,
+      "elapsed_seconds": 5,
+      "program_still_active": true
+    },
+    "only_authorized_runner_ledger_access": true,
+    "evidence_sha256": {
+      "reports/resource-cleanup/next-profile/native-identity-02/run/request.json": "4ad11655291a8cd47cbc15ec2220a33fd3fafea2fc0560a1f4b41eed0bab21b9",
+      "reports/resource-cleanup/next-profile/native-identity-02/run/seal.json": "81d7b9272de8b487b90431e54eda512c74f6cc5e2af9a10f11f497e76cbf5b7e",
+      "reports/resource-cleanup/next-profile/native-identity-02/run/root-ack.json": "8fa7038a9deb5d6f0fb866b8ae64f53ceaa0c302a6ddbac43deabdca126f7cc9",
+      "reports/resource-cleanup/next-profile/native-identity-02/run/controller/intent.json": "4ad11655291a8cd47cbc15ec2220a33fd3fafea2fc0560a1f4b41eed0bab21b9",
+      "reports/resource-cleanup/next-profile/native-identity-02/run/controller/child.json": "ebb98f63de7329569ecba3a1bd2b84c8d9ddaf467caf40dcdf511f3a9538dc5e",
+      "reports/resource-cleanup/next-profile/native-identity-02/run/controller/receipt.json": "c0c88b62badf4ab67552f76c7fdd789a61666379922db392c6eef43713b17f06",
+      "reports/resource-cleanup/next-profile/native-identity-02/run/controller/stdout.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "reports/resource-cleanup/next-profile/native-identity-02/run/controller/stderr.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "reports/resource-cleanup/next-profile/native-identity-02/run/observations.json": "f808f6b565d0bf090bee403e7854c1ac2a4ec3df5d4ba0bffbcf970b77a9c4b0",
+      "reports/resource-cleanup/next-profile/native-identity-02/run/result.json": "994d6808971ae927c076fc7919820c50df93443171c0300266febd20ad96f3f4",
+      "reports/resource-cleanup/next-profile/native-identity-02/run/tool-bindings.json": "57b515d9afd0329097720128f0eca78cc7ce8ec9178c726dc22b12ccbc757d54"
+    }
+  },
+  "historical_native01": {
+    "status": "FAIL",
+    "budget_terminal": "RESERVATION_RETAINED",
+    "evidence_sha256": {
+      "reports/resource-cleanup/next-profile/native-identity-01/run/result.json": "9e331dc2430c96ba09c9083aa7b0c5d03f43b433ad57cc447f1b9163914a6f6c",
+      "reports/resource-cleanup/next-profile/native-identity-01/run/observations.json": "7d17aedf0cc993c9a8af522de9fc5d7413cc28816efca24b2ff521a389aba25e",
+      "reports/resource-cleanup/next-profile/native-identity-01/run/controller/receipt.json": "38bc19140403da16899a6f067c268b5b0216651193901d2ff59f122ce2971424"
+    }
+  },
+  "attempts": {
+    "unsealed_reproductions": 0,
+    "additional_tests": 0,
+    "full_449_reruns": 0,
+    "n1_n6_reruns": 0
+  },
+  "review_actions": {
+    "gpu": 0,
+    "model": 0,
+    "browser": 0,
+    "service": 0,
+    "download": 0,
+    "network": 0
+  },
+  "acceptance": {
+    "stage_pass": false,
+    "public_image": "NOT_RUN",
+    "model": "NOT_RUN",
+    "ui": "NOT_RUN",
+    "human": "NOT_RUN",
+    "merge_or_release_authorization": false
+  },
+  "workspace-preservation.json": {
+    "baseline": {
+      "tracked_status": " M LVW_Prompt_Service_MasterPack_v2.0.0/tools/test_v0_s3_integration.py\nMM LVW_Prompt_Service_MasterPack_v2.0.0/tools/test_v0_s3_supervisor.py\n M LVW_Prompt_Service_MasterPack_v2.0.0/tools/v0_s3_coordinator.py\n M LVW_Prompt_Service_MasterPack_v2.0.0/tools/v0_s3_quality_worker.py\nMM LVW_Prompt_Service_MasterPack_v2.0.0/tools/v0_s3_supervisor.py\n",
+      "unstaged_diff_sha256": "9e4b0dbe6437fd55d6c074fa3f0f8a9e1753684b604d37ea91d1b034441ffc26",
+      "staged_diff_sha256": "daf5a434a41c7251ce19a90c44c6fffa34f9b269ff3869844df5cd3cd95b5a2a"
+    },
+    "before": {
+      "tracked_status": " M LVW_Prompt_Service_MasterPack_v2.0.0/tools/test_v0_s3_integration.py\nMM LVW_Prompt_Service_MasterPack_v2.0.0/tools/test_v0_s3_supervisor.py\n M LVW_Prompt_Service_MasterPack_v2.0.0/tools/v0_s3_coordinator.py\n M LVW_Prompt_Service_MasterPack_v2.0.0/tools/v0_s3_quality_worker.py\nMM LVW_Prompt_Service_MasterPack_v2.0.0/tools/v0_s3_supervisor.py\n",
+      "unstaged_diff_sha256": "9e4b0dbe6437fd55d6c074fa3f0f8a9e1753684b604d37ea91d1b034441ffc26",
+      "staged_diff_sha256": "daf5a434a41c7251ce19a90c44c6fffa34f9b269ff3869844df5cd3cd95b5a2a"
+    },
+    "after": {
+      "tracked_status": " M LVW_Prompt_Service_MasterPack_v2.0.0/tools/test_v0_s3_integration.py\nMM LVW_Prompt_Service_MasterPack_v2.0.0/tools/test_v0_s3_supervisor.py\n M LVW_Prompt_Service_MasterPack_v2.0.0/tools/v0_s3_coordinator.py\n M LVW_Prompt_Service_MasterPack_v2.0.0/tools/v0_s3_quality_worker.py\nMM LVW_Prompt_Service_MasterPack_v2.0.0/tools/v0_s3_supervisor.py\n",
+      "unstaged_diff_sha256": "9e4b0dbe6437fd55d6c074fa3f0f8a9e1753684b604d37ea91d1b034441ffc26",
+      "staged_diff_sha256": "daf5a434a41c7251ce19a90c44c6fffa34f9b269ff3869844df5cd3cd95b5a2a"
+    },
+    "preserved": true
+  },
+  "deliverable_sha256": {
+    "review.md": "a5f61ae888dccac8dc4b00dba111b0626eaecbeccc566012cfc25a165ad58c38",
+    "findings.json": "578b3b2b302511466aa5f0eac2ec0a9dd736f1fa7b4399422c64ba0114ce8b47"
+  }
+}

@@ -1,0 +1,13 @@
+# Review17：保守挂载判定的局部纠偏
+
+原Run/任务ctx64/母预算不变。CPU34与真实native02六项均PASS，junctioncollector和root_privacy_facts均拒绝目标当前identity，正常/替换/ACL不足/清理通过，预算settled。此真实成功保留。唯一Major来自源代码_mount选择跳过unsupported覆盖行；未执行特殊挂载或观察到false settlement。不能宣称整个真实链失败，也不静默豁免声明的unknown-mapping拒绝义务。
+
+只改profile的有效挂载选择和必要定向测试/导航，不改native句柄/ACL/叶拼接/模型业务/API/预算。先在全部覆盖行中确定最具体有效挂载，再判断其是否受支持；不能先过滤为Windows行后选最长。父目录和leaf各自均应验证真实覆盖规则，任一unsupported或无法唯一核对即None。只保留当前已知Windows驱动规则（实际本机9p的drvfs配置或既有明确支持项），不能凭设备名像C盘便接受任意驱动，也不扩跨平台/网络挂载支持。保留父转换+字面leaf和probe_path实际输入。
+
+用本地/proc/mounts文本夹具驱动真实parser，而非mock查找函数返回None：父路径被unsupported覆盖、leaf本身被unsupported覆盖均拒绝；普通已观测9p/DrvFs C盘父leaf仍映射不变。覆盖同点歧义/驱动识别只在实现确实涉及处做最小负例，不扩平台。给修改后的实际控制流与精确影响节点。
+
+收束：source-only交付，AST/JSON/hash即可，不pytest/import/collect/repro/PowerShell/native/model/GPU/API/browser/network/原账。root下轮把当前挂载parser影响节点与旧11_2映射节点合并做一次独审CPU执行，不习惯性重复22identity/34整包、六项真实native、449全矩阵。原实际C盘路径生成/nativeidentityowner没有改变时，独审以差异和实际mount行核验接受native02证据复用；若明确发现证据失效再提出精确重跑理由。通过后应直接进入新候选真实模型准入。
+
+该项是新parser代码未完整拒绝unsupported的逻辑修正，不再建设更泛化mount平台。若再次同根因无新进展，先暂停作范围/门禁适用性裁决，不无限堆测试。第一429/审批拒绝停，不循环或换路线；原Task开放不worker_done；候选冻结后等rootACK，不改已执行收据或历史。
+
+Placement: this machine (local), current visible ClaudeCode follow-up workspace.

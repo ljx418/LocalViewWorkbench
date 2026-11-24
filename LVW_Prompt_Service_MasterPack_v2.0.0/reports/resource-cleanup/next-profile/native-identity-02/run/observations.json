@@ -1,0 +1,305 @@
+[
+  {
+    "name": "same_actual_directory_repeats_identity",
+    "result": "PASS",
+    "facts": {
+      "capture": {
+        "privacy": "ntfs_acl",
+        "owner_sid": "S-1-5-21-3423080174-3564750404-757169132-500",
+        "dacl_protected": true,
+        "rules": [
+          {
+            "identity": "S-1-5-18",
+            "type": "Allow"
+          },
+          {
+            "identity": "S-1-5-21-3423080174-3564750404-757169132-500",
+            "type": "Allow"
+          }
+        ],
+        "allowed_sids": [
+          "S-1-5-18",
+          "S-1-5-21-3423080174-3564750404-757169132-500"
+        ],
+        "other_rule_sids": [],
+        "no_other_ace": true,
+        "reparse": false,
+        "current_sid": "S-1-5-21-3423080174-3564750404-757169132-500",
+        "system_sid": "S-1-5-18",
+        "owner_is_current_user": true,
+        "allowed_are_current_and_system": true,
+        "stable_identity": [
+          2060874852,
+          7881299350126553
+        ],
+        "stable_identity_status": "observed",
+        "probe_path": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lvw-ntfs-identity-26c99921c9f84f48991fc66c9f1b8425\\subject",
+        "alias": false
+      },
+      "repeated": {
+        "privacy": "ntfs_acl",
+        "owner_sid": "S-1-5-21-3423080174-3564750404-757169132-500",
+        "dacl_protected": true,
+        "rules": [
+          {
+            "identity": "S-1-5-18",
+            "type": "Allow"
+          },
+          {
+            "identity": "S-1-5-21-3423080174-3564750404-757169132-500",
+            "type": "Allow"
+          }
+        ],
+        "allowed_sids": [
+          "S-1-5-18",
+          "S-1-5-21-3423080174-3564750404-757169132-500"
+        ],
+        "other_rule_sids": [],
+        "no_other_ace": true,
+        "reparse": false,
+        "current_sid": "S-1-5-21-3423080174-3564750404-757169132-500",
+        "system_sid": "S-1-5-18",
+        "owner_is_current_user": true,
+        "allowed_are_current_and_system": true,
+        "stable_identity": [
+          2060874852,
+          7881299350126553
+        ],
+        "stable_identity_status": "observed",
+        "probe_path": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lvw-ntfs-identity-26c99921c9f84f48991fc66c9f1b8425\\subject",
+        "alias": false
+      }
+    }
+  },
+  {
+    "name": "acl_alone_stays_insufficient",
+    "result": "PASS",
+    "facts": {
+      "reason": "NTFS_STABLE_IDENTITY_MISSING"
+    }
+  },
+  {
+    "name": "same_path_replacement_rejected",
+    "result": "PASS",
+    "facts": {
+      "original": {
+        "privacy": "ntfs_acl",
+        "owner_sid": "S-1-5-21-3423080174-3564750404-757169132-500",
+        "dacl_protected": true,
+        "rules": [
+          {
+            "identity": "S-1-5-18",
+            "type": "Allow"
+          },
+          {
+            "identity": "S-1-5-21-3423080174-3564750404-757169132-500",
+            "type": "Allow"
+          }
+        ],
+        "allowed_sids": [
+          "S-1-5-18",
+          "S-1-5-21-3423080174-3564750404-757169132-500"
+        ],
+        "other_rule_sids": [],
+        "no_other_ace": true,
+        "reparse": false,
+        "current_sid": "S-1-5-21-3423080174-3564750404-757169132-500",
+        "system_sid": "S-1-5-18",
+        "owner_is_current_user": true,
+        "allowed_are_current_and_system": true,
+        "stable_identity": [
+          2060874852,
+          7881299350126553
+        ],
+        "stable_identity_status": "observed",
+        "probe_path": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lvw-ntfs-identity-26c99921c9f84f48991fc66c9f1b8425\\subject",
+        "alias": false
+      },
+      "replacement": {
+        "privacy": "ntfs_acl",
+        "owner_sid": "S-1-5-21-3423080174-3564750404-757169132-500",
+        "dacl_protected": true,
+        "rules": [
+          {
+            "identity": "S-1-5-18",
+            "type": "Allow"
+          },
+          {
+            "identity": "S-1-5-21-3423080174-3564750404-757169132-500",
+            "type": "Allow"
+          }
+        ],
+        "allowed_sids": [
+          "S-1-5-18",
+          "S-1-5-21-3423080174-3564750404-757169132-500"
+        ],
+        "other_rule_sids": [],
+        "no_other_ace": true,
+        "reparse": false,
+        "current_sid": "S-1-5-21-3423080174-3564750404-757169132-500",
+        "system_sid": "S-1-5-18",
+        "owner_is_current_user": true,
+        "allowed_are_current_and_system": true,
+        "stable_identity": [
+          2060874852,
+          5629499536455347
+        ],
+        "stable_identity_status": "observed",
+        "probe_path": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lvw-ntfs-identity-26c99921c9f84f48991fc66c9f1b8425\\subject",
+        "alias": false
+      },
+      "reason": "NTFS_FILE_IDENTITY_MISMATCH"
+    }
+  },
+  {
+    "name": "real_junction_refused_by_collector_and_wrapper",
+    "result": "PASS",
+    "facts": {
+      "target": {
+        "privacy": "ntfs_acl",
+        "owner_sid": "S-1-5-21-3423080174-3564750404-757169132-500",
+        "dacl_protected": true,
+        "rules": [
+          {
+            "identity": "S-1-5-18",
+            "type": "Allow"
+          },
+          {
+            "identity": "S-1-5-21-3423080174-3564750404-757169132-500",
+            "type": "Allow"
+          }
+        ],
+        "allowed_sids": [
+          "S-1-5-18",
+          "S-1-5-21-3423080174-3564750404-757169132-500"
+        ],
+        "other_rule_sids": [],
+        "no_other_ace": true,
+        "reparse": false,
+        "current_sid": "S-1-5-21-3423080174-3564750404-757169132-500",
+        "system_sid": "S-1-5-18",
+        "owner_is_current_user": true,
+        "allowed_are_current_and_system": true,
+        "stable_identity": [
+          2060874852,
+          5629499536455347
+        ],
+        "stable_identity_status": "observed",
+        "probe_path": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lvw-ntfs-identity-26c99921c9f84f48991fc66c9f1b8425\\subject",
+        "alias": false
+      },
+      "collector": {
+        "privacy": "ntfs_acl",
+        "owner_sid": "S-1-5-21-3423080174-3564750404-757169132-500",
+        "dacl_protected": false,
+        "rules": [
+          {
+            "identity": "S-1-5-18",
+            "type": "Allow"
+          },
+          {
+            "identity": "S-1-5-21-3423080174-3564750404-757169132-500",
+            "type": "Allow"
+          }
+        ],
+        "allowed_sids": [
+          "S-1-5-18",
+          "S-1-5-21-3423080174-3564750404-757169132-500"
+        ],
+        "other_rule_sids": [],
+        "no_other_ace": true,
+        "reparse": true,
+        "current_sid": "S-1-5-21-3423080174-3564750404-757169132-500",
+        "system_sid": "S-1-5-18",
+        "owner_is_current_user": true,
+        "allowed_are_current_and_system": true,
+        "stable_identity": null,
+        "stable_identity_status": "reparse_refused",
+        "probe_path": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lvw-ntfs-identity-26c99921c9f84f48991fc66c9f1b8425\\link",
+        "alias": true
+      },
+      "wrapper": {
+        "privacy": "refused_alias",
+        "alias": true
+      },
+      "collector_proof": false,
+      "wrapper_proof": false,
+      "actual_probe_path": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lvw-ntfs-identity-26c99921c9f84f48991fc66c9f1b8425\\link",
+      "expected_probe_path": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lvw-ntfs-identity-26c99921c9f84f48991fc66c9f1b8425\\link"
+    }
+  },
+  {
+    "name": "junction_target_unchanged",
+    "result": "PASS",
+    "facts": {
+      "target_before": {
+        "privacy": "ntfs_acl",
+        "owner_sid": "S-1-5-21-3423080174-3564750404-757169132-500",
+        "dacl_protected": true,
+        "rules": [
+          {
+            "identity": "S-1-5-18",
+            "type": "Allow"
+          },
+          {
+            "identity": "S-1-5-21-3423080174-3564750404-757169132-500",
+            "type": "Allow"
+          }
+        ],
+        "allowed_sids": [
+          "S-1-5-18",
+          "S-1-5-21-3423080174-3564750404-757169132-500"
+        ],
+        "other_rule_sids": [],
+        "no_other_ace": true,
+        "reparse": false,
+        "current_sid": "S-1-5-21-3423080174-3564750404-757169132-500",
+        "system_sid": "S-1-5-18",
+        "owner_is_current_user": true,
+        "allowed_are_current_and_system": true,
+        "stable_identity": [
+          2060874852,
+          5629499536455347
+        ],
+        "stable_identity_status": "observed",
+        "probe_path": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lvw-ntfs-identity-26c99921c9f84f48991fc66c9f1b8425\\subject",
+        "alias": false
+      },
+      "target_after": {
+        "privacy": "ntfs_acl",
+        "owner_sid": "S-1-5-21-3423080174-3564750404-757169132-500",
+        "dacl_protected": true,
+        "rules": [
+          {
+            "identity": "S-1-5-18",
+            "type": "Allow"
+          },
+          {
+            "identity": "S-1-5-21-3423080174-3564750404-757169132-500",
+            "type": "Allow"
+          }
+        ],
+        "allowed_sids": [
+          "S-1-5-18",
+          "S-1-5-21-3423080174-3564750404-757169132-500"
+        ],
+        "other_rule_sids": [],
+        "no_other_ace": true,
+        "reparse": false,
+        "current_sid": "S-1-5-21-3423080174-3564750404-757169132-500",
+        "system_sid": "S-1-5-18",
+        "owner_is_current_user": true,
+        "allowed_are_current_and_system": true,
+        "stable_identity": [
+          2060874852,
+          5629499536455347
+        ],
+        "stable_identity_status": "observed",
+        "probe_path": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lvw-ntfs-identity-26c99921c9f84f48991fc66c9f1b8425\\subject",
+        "alias": false
+      },
+      "listing_before": "",
+      "listing_after": ""
+    }
+  }
+]
