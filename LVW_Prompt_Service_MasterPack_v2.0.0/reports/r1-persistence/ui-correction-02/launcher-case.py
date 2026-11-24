@@ -140,6 +140,11 @@ def main(ack_path):
                         assert saved["shot"]["media_ref_id"] == media["id"]
                         (evidence / "B-api-media-fixture.json").write_text(json.dumps({
                             "media": media, "document": saved}, ensure_ascii=False, indent=2) + "\n")
+                        if ack.get("context_case"):
+                            sys.argv = [ack["context_case"], "--url", f"http://127.0.0.1:{ack['port']}",
+                                "--evidence", str(evidence), "--plan", ack["browser_plan"],
+                                "--chromium", ack["chromium"], "--accounting-source", ack["browser_case"]]
+                            runpy.run_path(ack["context_case"], run_name="__main__")
                 finally:
                     owned = record["api_identity"]
                     if owned is not None:
