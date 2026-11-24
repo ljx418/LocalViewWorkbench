@@ -1,0 +1,108 @@
+{
+  "candidate": "19c79628af3f9ff022c2b5ad5614aa94445dc1cc",
+  "disposition": "changes_required",
+  "findings": [
+    {
+      "id": "R1-WB-01",
+      "severity": "fatal",
+      "verification": "exact candidate source, deterministic data-root and shutdown trace",
+      "obligations": ["UW01", "UW02", "UW03", "UW08"],
+      "locations": ["launcher/Launcher.cs:32", "START_LVW.cmd:11", "START_LVW.cmd:27-39", "lvw/backend/app/config.py:19", "lvw/backend/app/main.py:42", "lvw/frontend/src/App.tsx:520"],
+      "trigger": "Launch through the supported Windows workbench entry, save, stop the API and launch again.",
+      "expected": "The same local workbench and its revisions reopen via the documented entry.",
+      "actual": "Every new service launch gets a random temp database/media root. After the server exits, the script recursively removes the root and unconditionally reports cleanup. Even if deletion fails or the launcher is interrupted, the next fresh launch chooses a different root.",
+      "evidence": "Browser02 starts the factory directly with the same deliberately retained data root and therefore does not traverse this entry. The documented launcher delegates to this exact batch file.",
+      "bounded_check": "After an approved launcher-scope correction, use the supported entry twice with an isolated persistent user-data root and owned scratch root, save and reopen across verified shutdowns, compare document and media identities, and independently check which directories remain."
+    },
+    {
+      "id": "R1-WB-02",
+      "severity": "major",
+      "verification": "exact source plus raw oracle inspection",
+      "obligations": ["UW03", "UW04", "UW05"],
+      "locations": ["lvw/backend/app/workbench.py:138-171", "lvw/backend/app/workbench.py:221-257", "lvw/backend/app/shots.py:229-239", "lvw/tests/test_workbench_save.py:260-291", "lvw/tests/test_workbench_save.py:402-434"],
+      "trigger": "Rename an existing document or submit a different media reference on PUT. For example, save an adoption from the second image into a document attached to the first image.",
+      "expected": "Validated title/media, canonical spec and revision, workbench snapshot and head move atomically. Attached media agrees with the provenance policy.",
+      "actual": "Only the create branch uses submitted title and media. PUT uses the old Shot row, and append_revision_in preserves its title and media. It returns success with the old values even when the newly captured run was verified against the new image. In the unchanged-adopted-base shortcut, the requested title/media do not participate in the no-op decision.",
+      "evidence": "UW03 and UW05 submit changed titles but never assert returned titles. The browser keeps one title and null media throughout.",
+      "bounded_check": "Assert exact saved and reopened title/media plus raw/parsed provenance before and after changing media. Exercise invalid media and snapshot-insert failure against an existing head."
+    },
+    {
+      "id": "R1-WB-03",
+      "severity": "major",
+      "verification": "exact source, deterministic request routing and transaction trace",
+      "obligations": ["UW04", "UW07"],
+      "locations": ["lvw/backend/app/main.py:230-250", "lvw/backend/app/workbench.py:112-136", "lvw/backend/app/workbench.py:224-256", "lvw/backend/app/storage.py:51-54", "lvw/backend/app/shots.py:271-278", "lvw/frontend/src/App.tsx:358-362"],
+      "trigger": "Reuse the same save key and body across document IDs or across create and update, or repeat an update with its If-Match header absent. Separately, an ambiguous committed save followed by a UI retry uses a fresh key.",
+      "expected": "Replay is bound to the original operation and document, requires the mandatory update precondition, and returns the original snapshot after the head advances. Retrying an ambiguous operation can recover the original result.",
+      "actual": "The global workbench key compares only the serialized DTO and returns the old snapshot before requiring If-Match or verifying route identity. A different route can return the first document. UI retry cannot replay a committed request because it generates a new key, permitting duplicate creates or false update conflicts. Derived string keys for workbench revisions also share a global UNIQUE column with caller-controlled canonical revision keys and can collide across distinct operations.",
+      "evidence": "UW04 checks same-POST replay and fresh-key missing If-Match only. It does not advance the head before replay. Its rollback does not assert the idempotency table.",
+      "bounded_check": "Use two documents to test wrong-target and cross-method requests, missing precondition on replay, after-head-moved replay and CAS contention. Simulate one lost response after commit and verify a retry does not duplicate the document. Assert canonical and workbench operation identifiers cannot collide."
+    },
+    {
+      "id": "R1-WB-04",
+      "severity": "major",
+      "verification": "exact source, deterministic resolver return and validation trace",
+      "obligations": ["UW03", "UW05"],
+      "locations": ["lvw/backend/app/main.py:54-67", "lvw/backend/app/workbench.py:220-252", "lvw/backend/app/workbench.py:275-369", "lvw/tests/test_workbench_save.py:366-434"],
+      "trigger": "After API restart, save with a known origin revision and its model run ID. Also inspect source validation for a live run without attached media or with a supplied unrelated origin.",
+      "expected": "A valid stored capture can establish provenance offline. Live captures bind terminal job/result, attempt and media, and the origin must match the saved document lineage.",
+      "actual": "Production lookup returns (None, None) on a miss. _resolve_source treats that tuple as present, raises 422, and never reaches the valid stored capture. The live path skips null media, accepts a null job attempt, never checks job.result_ref, and ignores unknown/unrelated origins or reuses a different document's origin for a matching live run.",
+      "evidence": "UW05 restarts with source.kind=manual, which exercises inherited capture only. Its only failing source is a missing run, and it does not compare whole raw run/job or source hash.",
+      "bounded_check": "Use two owned media fixtures and a real app restart to test raw, parsed spec, origin, run/job/hash, explicit offline source, and no writes for wrong media, run/job/attempt or cross-document origin. Separately use one existing non-private image through actual adoption and restart under a fresh finite ACK if needed for the frozen provenance path."
+    },
+    {
+      "id": "R1-WB-05",
+      "severity": "major",
+      "verification": "exact candidate frontend source, deterministic state traces",
+      "obligations": ["UW02", "UW04", "UW05", "UW06", "UW07"],
+      "locations": ["lvw/frontend/src/App.tsx:164-221", "lvw/frontend/src/App.tsx:255-288", "lvw/frontend/src/App.tsx:330-356", "lvw/frontend/src/App.tsx:508", "lvw/frontend/src/domain.ts:46-59"],
+      "trigger": "Adopt in document A, then open or create B and save or export. Reopen a non-realistic draft in a new context and make one text edit. Save an existing draft after analyzing new media, before or after adoption.",
+      "expected": "Each editor owns its saved/selected media, PromptSpec and adoption context. An unadopted suggestion contributes no spec or source. Reopening and editing preserves the saved mode, locks, technical fields and domains.",
+      "actual": "Open/new leave adoptedRun and analysis state active. Save/export can borrow A's adoption for B. Save uses the transient upload as media and the last saved spec ahead of a newly adopted spec, or uses a ready but unadopted spec on a new manual draft. specFor overwrites the draft's mode with the global analysis selection. New analysis can update media mid-document without explicit adoption.",
+      "evidence": "The build input hashes bind these branches. Browser02 uses only realistic, no media, no model and one document. Domain tests check pure functions, without the document lifecycle.",
+      "bounded_check": "In an owned headless case cover two documents, different modes and different media, open/new while analysis is pending, a ready unadopted run, explicit adoption with a previous saved spec, offline reopen/edit and JSON/TXT."
+    },
+    {
+      "id": "R1-WB-06",
+      "severity": "major",
+      "verification": "exact frontend source, deterministic response ordering",
+      "obligations": ["UW03", "UW04", "UW07"],
+      "locations": ["lvw/frontend/src/App.tsx:79-83", "lvw/frontend/src/App.tsx:218-248", "lvw/frontend/src/App.tsx:254-279", "lvw/frontend/src/App.tsx:301-375", "lvw/frontend/src/App.tsx:457-487", "lvw/frontend/src/App.tsx:510-516"],
+      "trigger": "Edit while Save or Open is in flight, click history on a dirty draft, close a dirty tab, or let an earlier history request finish after switching documents. A cancellation response or late result fetch can also arrive after state advances.",
+      "expected": "Newer draft edits survive delayed responses. Explicit discard is required, and history/results are scoped to the active document and request.",
+      "actual": "Typing and history selection do not advance an edit generation and remain enabled. A pending save/load can reset freshly entered text and clear dirty. Restore overwrites the dirty editor without confirmation and there is no unload protection. loadHistory applies responses without any document guard, so a delayed A response can expose A's revisions under B and apply A's editor to B. cancelAnalysis publishes the awaited response without checking its analysis epoch. A cancel during getModelRun can be followed by a ready result because cancel intent is only checked before that await.",
+      "evidence": "Browser02 waits for each response, accepts every dialog and never initiates cancel, switch, unsaved close or concurrent typing.",
+      "bounded_check": "Delay public responses in one headless case, assert edits survive newer local actions, verify decline/confirm and reload warning, and exercise both stale history and cancellation while the pending result is delivered."
+    },
+    {
+      "id": "R1-WB-07",
+      "severity": "major",
+      "verification": "exact source and raw browser screenshots",
+      "obligations": ["UW03", "UW05", "UW06", "UW07"],
+      "locations": ["lvw/backend/app/workbench.py:187-203", "lvw/backend/app/workbench.py:220-237", "lvw/backend/app/workbench.py:450-479", "lvw/frontend/src/App.tsx:313-345", "lvw/frontend/src/App.tsx:479-487", "lvw/frontend/src/App.tsx:508-517", "lvw/frontend/src/domain.ts:84-112"],
+      "trigger": "Save a model adoption with a human adjustment in its first save, restore across successive sources, export modified fields before saving, or open a stale document from a fresh browser after a canonical update.",
+      "expected": "History exposes the actual versions and sources, restores complete selected content with a new revision, and preserves a usable stale recovery path. Export identifies the content being exported and preserves the original tags string.",
+      "actual": "An edited first adoption creates two canonical revisions but only a workbench snapshot for the final human revision. The adopted base is inaccessible through workbench history/detail. Restore takes only editor/spec and retains the current title/media/source/metadata. Dirty or restored outputs can carry the head's saved ID/author and a different live run. First unsaved JSON export omits verbatim tags. A fresh stale GET never loads history and New discards the draft, so neither advertised recovery path is offered directly. History rows only show author and second-resolution time, with no version or source identity.",
+      "evidence": "A desktop/mobile show identical labels for alpha and beta, and the case chooses by index with API knowledge. Downloads were only taken after save, with no model source. UW05 starts with an unedited adoption.",
+      "bounded_check": "Cover initial edited adoption, two distinct sources, model-base history, older restore metadata, dirty exports and stale document recovery from a fresh context. Assert the selected version and displayed/exported revision identity."
+    },
+    {
+      "id": "R1-WB-08",
+      "severity": "major",
+      "verification": "exact storage/runtime source, deterministic acceptance of mismatched shape",
+      "obligations": ["UW03", "UW08"],
+      "locations": ["lvw/backend/app/storage.py:189-210", "lvw/backend/app/storage.py:264-315", "contracts/candidates/r1-workbench-save/storage.sql:3-8", "lvw/tests/test_workbench_save.py:484-546"],
+      "trigger": "Open a feature database containing all expected table/column/trigger names with missing or wrong constraints, index or trigger body. Also first-open a partial feature DB whose core is valid and journal mode is not WAL.",
+      "expected": "Validate the complete frozen feature shape and refuse bad shapes before persistent mutation.",
+      "actual": "Validation checks required names only, plus the first marker row, so it accepts a same-named no-op trigger and can lose snapshot immutability. It does not check FK/PK/UNIQUE/CHECK or index shape. Database.read/write initialize the core and can switch journal mode to WAL before feature validation refuses a partial DB.",
+      "evidence": "UW08 tests table absence and an unsupported cursor, using an empty homemade core that omits canonical revision triggers. It never checks a fully present malformed feature, unchanged preexisting rows or pre/post database state.",
+      "bounded_check": "Test frozen core with preexisting rows, real feature DDL failure, malformed full feature with no-op trigger/wrong constraints and marker, and byte/schema/data preservation on rejected migration."
+    }
+  ],
+  "evidence_gaps": [
+    {"obligations": ["UW01", "UW02", "UW03", "UW06", "UW08"], "verification": "raw manual Browser02 evidence and script inspection", "detail": "Browser case asserts field round trips and restart export equality. It does not assert spec/locks/media and uses null media and empty locks. The history preservation loop would pass if old rows disappeared; the raw copied DB and history responses independently establish both old snapshots survived this run. The browser case does not exercise New, failure, dirty close or documented launcher restart."},
+    {"obligations": ["UW05", "UW06"], "verification": "bounded check required", "detail": "UW05 is a synthetic Run/Job through real API and SQLite. Browser02 is a manual-only outage case. New save/adopt/restart/offline/export composition has no actual inference evidence. Earlier RC real-run evidence supports unchanged runtime owners only."},
+    {"obligations": ["UW06", "UW08"], "verification": "raw lifecycle and script inspection", "detail": "Lifecycle searches API stderr for absence of inference/runtime POSTs although access logs go to stdout. Both raw stdout logs independently show no such POSTs in this observed run. The scripts close Playwright context/browser and the raw API logs plus PID/birth show two normal shutdowns. The bounded controller does not inventory Chromium descendant processes, and a forced API kill could satisfy the current reap/listener assertions without proving graceful shutdown."},
+    {"obligations": ["UW07", "UW08"], "verification": "bounded check required", "detail": "Add focused public workbench wrong-document history/detail, pagination through actual valid cursors, stale canonical recovery, and write-header/Host/Origin negatives to corrected-path checks. Existing canonical and manual evidence does not exercise all these added routes."}
+  ]
+}

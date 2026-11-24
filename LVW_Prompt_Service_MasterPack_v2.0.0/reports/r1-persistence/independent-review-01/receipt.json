@@ -1,0 +1,612 @@
+{
+  "candidate_sha": "19c79628af3f9ff022c2b5ad5614aa94445dc1cc",
+  "pack_git_tree": "e7a3cf74de656faeb67a93b582d02ac2e08070e4",
+  "workpack": "WP-R1-U3-WORKBENCH-SAVE-01",
+  "decision": "changes_required",
+  "review_complete": true,
+  "stage_pass": false,
+  "human_signoff": false,
+  "formal_scope_unchanged": true,
+  "m1_v2_activated": false,
+  "specification_sha256": {
+    "AGENTS.md": "b6ea40c7c88615fa7168095dec3a92189907744dbb22ecf1edb93c41470a6d2a",
+    ".agent-governance/README.md": "f33afe6cbf75d8458e9ce2a1094c1e88d84216d9e417329d6630b51143bdadd0",
+    ".agent-governance/workflows/delivery-efficiency.spec.json": "7a98637aed9e50535b947ab5a2d3e99977dcd71b23b2dde0b862a16f81bcdec1",
+    "plans/execution-control.json": "aa08173bc8b402e8b1fe01078f09716a1dbe31e0ed46037621d09a56b6f5f4cd",
+    "plans/packets/r1-persistence-reentry-2026-11-24/next-goal.md": "012591dc3b2c094d69b4c5a3b168b2b35f3bbad7f23e267882350c0fefaf14d9",
+    "docs/adr/ADR-20-R1-WORKBENCH-SAVE-REOPEN.md": "2b72d7caf979a773290573007abf32ba26fe2be851e79b8cd0efea7e1a6d7cca",
+    "plans/packets/r1-workbench-save-01/architecture.md": "f2f74d453e529acf268c40632a8aaa54b112c505cc10cce2b264a359a09a106e",
+    "plans/packets/r1-workbench-save-01/acceptance.json": "e80ff9ba5998005352a669cefa81210cc5da8917f2b0ac2e38bbcf8b6e5cafe5",
+    "plans/packets/r1-workbench-save-01/baseline.json": "e196a1389964ef718913364062f0a8212749092e2b728d26fb584077b1fc7fbc",
+    "plans/packets/r1-workbench-save-01/root-gate0-decision.json": "6a4af2925a0f31e33fa952d8cc439b9f1696c02ed2bd58aa95ddef16a7da3351",
+    "plans/packets/r1-workbench-save-01/browser-check-plan.json": "3b61e3a08ceb072ff5ba8433f4ac2a2c4e2f9180ee4cc74dd94a10c840f13c49",
+    "plans/packets/r1-workbench-save-01/correction-01.md": "13646949398ecfbc337ce9492929ea7d4dc6c9fd23e90b84026ec74f46adaa15",
+    "plans/packets/r1-workbench-save-01/PAYLOAD_MANIFEST.sha256": "807df774064dfe0951cdc88416c465959f4a7e8f8b6645fd5748e1255a47fc52",
+    "contracts/candidates/r1-workbench-save/overlay.json": "22e43407878527ad3398136a76cf8eb2f78dfc8aa62b580520f0a554d91235f7",
+    "contracts/candidates/r1-workbench-save/storage.sql": "88a338cde4582b4083c9a217a451aefc6ea811f5e4b20c81c4ea4022e860daa6",
+    "contracts/lvw.schema.json": "4c0e3383bfa8aa69dfabd323ecb0697ee4d4ddfa51c154eb15baf7107750f718",
+    "contracts/openapi.json": "cd9df1bd94a3c4c27476608e4616e9d73e0b64da653973b1225efd902e0eef31",
+    "contracts/revision.schema.json": "c12bbd3bc5565a79781fff7e5cd44fe5cf0b07f0bfc1ee0b6acc77f649df8fd6",
+    "contracts/scene.schema.json": "1c0560271691562cd35a78a4597b2216787c143a534cb94880a31435fedcef0f",
+    "contracts/storage.sql": "a2204821fe77225dacb515e761bccfdcb42e42d3296ec8ba26354b60f17029f8",
+    "contracts/v1-multishot-migration.sql": "44f19c8b17b055ad71450e26dd45efe489ede3d0db368614f270921d548a6509",
+    "contracts/v1-multishot.openapi-overlay.json": "a95f7285e9353307ee2289ab894227ab70f694fbac13ddde32e180b0a144a583",
+    "plans/v1-multishot-contract.json": "61338be990366d995e8b3814b2e49b136475b669378ead4c2f421c4c386070f8",
+    "plans/v1-revised-plan.json": "5677a11bbf5b61759bd1f98181bee3bd43211c402f39a7f514fda55a679bb3ef"
+  },
+  "root_evidence_sha256": {
+    "reports/r1-persistence/independent-review-01/PAYLOAD_MANIFEST.sha256": "eedc9c79a5095be3201e88f8de828d79649df1f288167352b800fa3089f0185e",
+    "reports/r1-persistence/independent-review-01/RECOMPUTATION_MANIFEST.sha256": "32472a41b987f78836850413be0754716333eece8d9631aefdfca709d5c16649",
+    "reports/r1-persistence/independent-review-01/controller/child.json": "ef36a64f1703aa262bdc2cad1cf64409d88803494526eeffe31ce243473da072",
+    "reports/r1-persistence/independent-review-01/controller/intent.json": "11b7025441e98f0525fbe177ce273350a1aba2b1226eb53d7bb0051592b620c8",
+    "reports/r1-persistence/independent-review-01/controller/receipt.json": "92b7a3b816634fc51ecd619f57a5725be5e464a3865af7883a4287be76f57b6d",
+    "reports/r1-persistence/independent-review-01/controller/stderr.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "reports/r1-persistence/independent-review-01/controller/stdout.log": "30484170b9950a77e3fffbb2965be2d9d95febcc2a0f96b71fca80447e6057b4",
+    "reports/r1-persistence/independent-review-01/fixture-children.json": "daf59f1f5adc1b656289278e1216fb97a0bec814cbc0a70db418961f604cdda9",
+    "reports/r1-persistence/independent-review-01/prepared.json": "6e405fd691597ac41d3a18f0633944205ff9b05933e2869114a0ceaff439c3a5",
+    "reports/r1-persistence/independent-review-01/prompt.md": "5f852e1b387b18016650150ab5cbb3f905ceb67d575024d3e0fa1f8e4ac2a8cd",
+    "reports/r1-persistence/independent-review-01/request.json": "11b7025441e98f0525fbe177ce273350a1aba2b1226eb53d7bb0051592b620c8",
+    "reports/r1-persistence/independent-review-01/root-ack.json": "61ba55de03f27c8ea4af6766583acdb33ef33c372ec5e818a77c2540a02026c2",
+    "reports/r1-persistence/independent-review-01/root-execution-facts.json": "dfa01aa7dc9b8165e92ed8320bb207cc6d3af93da7f1aa13a6b7e205ddf8a11d",
+    "reports/r1-persistence/workbench-browser-01/PAYLOAD_MANIFEST.sha256": "07f01141f108e1870080ae7012e7f7a035691c95f633b95efa0cf96835413a41",
+    "reports/r1-persistence/workbench-browser-01/controller/child.json": "ae45e889ef90468c6bc98ec74e14a8817528f696779730860767509daaf9e03c",
+    "reports/r1-persistence/workbench-browser-01/controller/intent.json": "d7222bbd56d6867a3f12fdf33b85a09c76f638f30b3171800860c0c36a4da468",
+    "reports/r1-persistence/workbench-browser-01/controller/receipt.json": "1994c9813aeffd7347f79e430efc01740019b64c2e22a3bf7f7e8d6dd3013797",
+    "reports/r1-persistence/workbench-browser-01/controller/stderr.log": "d8aca9ea735bd3f225dd2b80d24a86968888a91d047784c68d64ff9296149621",
+    "reports/r1-persistence/workbench-browser-01/controller/stdout.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "reports/r1-persistence/workbench-browser-01/execution-message.md": "09eb7e9b50f9546f3692a7314b11866fbd5df76ddd747236c0cac2886087718f",
+    "reports/r1-persistence/workbench-browser-01/prepared.json": "cfc913eaf4ddaa9ea67fd623e611ba3b7189c3609b0209d17988b92b7db0d5b1",
+    "reports/r1-persistence/workbench-browser-01/received/A-api.stderr.log": "84ce7de39086c58feaceed433c380db9c724b8992def7751fd4873ac4a8cffd5",
+    "reports/r1-persistence/workbench-browser-01/received/A-api.stdout.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "reports/r1-persistence/workbench-browser-01/received/execution.claim": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "reports/r1-persistence/workbench-browser-01/received/lifecycle-result.json": "14710d5bd42f2eaa38d9767fab81446e4161c6ac9f4cda610f36d69a9e46ba4a",
+    "reports/r1-persistence/workbench-browser-01/request.json": "d7222bbd56d6867a3f12fdf33b85a09c76f638f30b3171800860c0c36a4da468",
+    "reports/r1-persistence/workbench-browser-01/root-ack.json": "371e7848cec27e0b5e6f67bed5661d0d8a5b3c8283d204cf6c2b1c59d1085db5",
+    "reports/r1-persistence/workbench-browser-02/PAYLOAD_MANIFEST.sha256": "e03b05161304ac0ec73bd524c565065f0d3cec27e7b11ffeda9dd31f042b9721",
+    "reports/r1-persistence/workbench-browser-02/controller/child.json": "89c709a45afd8ffab51ef4fdcb049b6c766e937eb63511db19430e6e283998de",
+    "reports/r1-persistence/workbench-browser-02/controller/intent.json": "8e1f341c158a35b0450b0f07b9934f2ef209285fbbfb77500afa18d3cada7157",
+    "reports/r1-persistence/workbench-browser-02/controller/receipt.json": "a8e9ca2aed275246540336f8b7dc6731468bb3f550607c6b6a807432f4f231b9",
+    "reports/r1-persistence/workbench-browser-02/controller/stderr.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "reports/r1-persistence/workbench-browser-02/controller/stdout.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "reports/r1-persistence/workbench-browser-02/execution-message.md": "1b20554481b499c5c85952ac93b68b1110bb373e79d577edd05f62b78f21b8d1",
+    "reports/r1-persistence/workbench-browser-02/prepared.json": "a21261fb332fb0d7da81d1cde7061cb00e1c643a6c79e54c211cc9c1ac7cd80d",
+    "reports/r1-persistence/workbench-browser-02/received/A-api.stderr.log": "d40bc46c98db67a1dd27b58fc4c6c31f528fc46bd81ca0eee6dc3195942175e7",
+    "reports/r1-persistence/workbench-browser-02/received/A-api.stdout.log": "5d16009cb680e428eb2e801a15668469820cd44aaac540c16dab13c2ca9104ec",
+    "reports/r1-persistence/workbench-browser-02/received/A-beta.json": "6ab42bbc45a18d44f5e9268318fbf70d082d301637a6ba4623f1e711c6a520fb",
+    "reports/r1-persistence/workbench-browser-02/received/A-beta.txt": "8020b55345e0c06c78014f690167f0d1d574e0451c2f6f0a3f8aa75470202dfb",
+    "reports/r1-persistence/workbench-browser-02/received/A-desktop.png": "c15e0a686c9469c2f1874b3fba706a1ae7007c4a4121efaada3d528459a81a1a",
+    "reports/r1-persistence/workbench-browser-02/received/A-history.json": "fb80c87e037da0530bb635e8a1f4be3a078f26a9c6434451a224dfdeb613ba79",
+    "reports/r1-persistence/workbench-browser-02/received/A-mobile.png": "89524b6de99c6bc80372855e41cc6ee29fcdbf80e95af56bb567711217e143d9",
+    "reports/r1-persistence/workbench-browser-02/received/A-save-alpha.json": "eac2f4a014511a70ec5fc05600c500a549d1ee72b4065fb237ccf99d30b4a838",
+    "reports/r1-persistence/workbench-browser-02/received/A-save-beta.json": "b0a261789bf28a8cc403515946b171f0335ac4d6b67713f8dd33ea0ae6fc2a74",
+    "reports/r1-persistence/workbench-browser-02/received/A-ui-result.json": "d90477cfc6ad50ae7bc1a55dbd13b8a84ea769c72d141530e7677cd5732f40ff",
+    "reports/r1-persistence/workbench-browser-02/received/B-api.stderr.log": "ce4f22a89ca840bb25ce7aed4aaa88cd2e9ade3455535219e92f4240427b434c",
+    "reports/r1-persistence/workbench-browser-02/received/B-api.stdout.log": "559884ed57bc8a33009b460ef41b341854f3ca032920d3f17afea31535dc1445",
+    "reports/r1-persistence/workbench-browser-02/received/B-beta.json": "6ab42bbc45a18d44f5e9268318fbf70d082d301637a6ba4623f1e711c6a520fb",
+    "reports/r1-persistence/workbench-browser-02/received/B-beta.txt": "8020b55345e0c06c78014f690167f0d1d574e0451c2f6f0a3f8aa75470202dfb",
+    "reports/r1-persistence/workbench-browser-02/received/B-desktop.png": "e873f849192d80f7717be65ac2dd4939cf68475b2684c5504d44cbf3d1244ff8",
+    "reports/r1-persistence/workbench-browser-02/received/B-history.json": "da913a9d0ba7fade8554275274ebee247500d6eb2fdbbdec6f9b6187683ced5e",
+    "reports/r1-persistence/workbench-browser-02/received/B-mobile.png": "21706d96c891518ac92438b0321e4365da949d17270812030b778889064160d2",
+    "reports/r1-persistence/workbench-browser-02/received/B-save-restored-alpha.json": "9d9a3c8f94bad2c832ad5911cfc79e7cfcbced2a561e71495074087fe4a543d8",
+    "reports/r1-persistence/workbench-browser-02/received/B-ui-result.json": "a229e02230b24c05f85bda937e94505ad8fbd5eedff15307ed85d615f77db94b",
+    "reports/r1-persistence/workbench-browser-02/received/execution.claim": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "reports/r1-persistence/workbench-browser-02/received/lifecycle-result.json": "db938b9ba5d33a8ff65869f371b5064e278adb8a7d6f239042fceb8a20e44848",
+    "reports/r1-persistence/workbench-browser-02/request.json": "8e1f341c158a35b0450b0f07b9934f2ef209285fbbfb77500afa18d3cada7157",
+    "reports/r1-persistence/workbench-browser-02/root-ack.json": "43063222c307c1a205c8c7965fa9385414fdde10ccc5d12856aff7b4ef3c5ff6",
+    "reports/r1-persistence/workbench-browser-02/root-verification.json": "bdc46e48e47ef9a151b6652185b7a663149e281013c088e9d8358a6c9760b2fd",
+    "reports/r1-persistence/workbench-browser-case.py": "494775526e12c388d201122952bd8351244ea8e17625ccc6a56c311e2d442ec6",
+    "reports/r1-persistence/workbench-browser-lifecycle.py": "10b8dc0349ad881d3d9c7c3c5d70f0c3a030ed54a53b6c516b95d908cb8ba342",
+    "reports/r1-persistence/workbench-check-01/RESULT_MANIFEST.sha256": "4c8a90a79433474674d350445bb8e38ba9670d48a26d3491ef7f3d231de01df2",
+    "reports/r1-persistence/workbench-check-01/ack-delivery.json": "d699e45f5518add8a0f1da0619b098deab95fe0b432fbae0c4af71731b1913ec",
+    "reports/r1-persistence/workbench-check-01/backend/controller/child.json": "122f829214bb1a7e074be641f2a71e4a6555a4dc3740db271a20b37f76b10ea8",
+    "reports/r1-persistence/workbench-check-01/backend/controller/intent.json": "701df73282e6f89a0c17c23e0695ddab2d893c4ba9a7eba78662295a07cd2dea",
+    "reports/r1-persistence/workbench-check-01/backend/controller/receipt.json": "df31228d2ab575b70475f133d980c2295f6ff27706f0dd67bc549d3580b661fc",
+    "reports/r1-persistence/workbench-check-01/backend/controller/stderr.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "reports/r1-persistence/workbench-check-01/backend/controller/stdout.log": "37fa682e9a7e65f6a9e126b4cade90d48c98616e008d9a6c88dc1ded0aa99006",
+    "reports/r1-persistence/workbench-check-01/backend/request.json": "701df73282e6f89a0c17c23e0695ddab2d893c4ba9a7eba78662295a07cd2dea",
+    "reports/r1-persistence/workbench-check-01/backend/root-ack.json": "15b151d01b00b15773e3a94d1397d2086f926bdc1556cd962415d57910c270b9",
+    "reports/r1-persistence/workbench-check-01/execution-ack-message.md": "cd504bc790367cb2c5901b375de23633415ae9d423ac8553f104cc458529da2a",
+    "reports/r1-persistence/workbench-check-01/fixture-children.json": "e1c46aa791f131c8a5a13140a977cb6053b30f1db3b86bca30eb3d6c179da849",
+    "reports/r1-persistence/workbench-check-01/frontend-artifact-binding.json": "410cdf27822222052ba2858553b9a52e0a31d3cbb7d781dcc036845741ee3f67",
+    "reports/r1-persistence/workbench-check-01/frontend-build/controller/child.json": "84d8f696be4a2f15d02ccaec428952c20be3b819487511c12f22a94a6ffbd041",
+    "reports/r1-persistence/workbench-check-01/frontend-build/controller/intent.json": "fb79304f82656081096f98ccb78e1916f6a4f0d9b35350c2cbc52b3247dec340",
+    "reports/r1-persistence/workbench-check-01/frontend-build/controller/receipt.json": "0e3d7f333247ac6b4edfd52cf6e0a9375afcfee8f5f1fa795617fdbed2d05f94",
+    "reports/r1-persistence/workbench-check-01/frontend-build/controller/stderr.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "reports/r1-persistence/workbench-check-01/frontend-build/controller/stdout.log": "0a79064879fcb17fba1599f64044fbcd370230bd5958977a01a5b3b2fbb16286",
+    "reports/r1-persistence/workbench-check-01/frontend-build/request.json": "fb79304f82656081096f98ccb78e1916f6a4f0d9b35350c2cbc52b3247dec340",
+    "reports/r1-persistence/workbench-check-01/frontend-tests/controller/child.json": "fe9a7a49a6187972b4b56bd2c6446382d9e03380ae3a44f8d7a9c2d302c368c7",
+    "reports/r1-persistence/workbench-check-01/frontend-tests/controller/intent.json": "08f12f59140183c63b24d7c5c4bde566ede17a6a2d37bbd694546338171e6c57",
+    "reports/r1-persistence/workbench-check-01/frontend-tests/controller/receipt.json": "7340615de0dd089b0e00fc2588c975c13f7a0ec2a69dfd2425cdecd00c748540",
+    "reports/r1-persistence/workbench-check-01/frontend-tests/controller/stderr.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "reports/r1-persistence/workbench-check-01/frontend-tests/controller/stdout.log": "b644412e46d07633f0a7f26954d8e9c9be31050fc099b4537f33594835d20302",
+    "reports/r1-persistence/workbench-check-01/frontend-tests/request.json": "08f12f59140183c63b24d7c5c4bde566ede17a6a2d37bbd694546338171e6c57",
+    "reports/r1-persistence/workbench-check-01/frontend-types/controller/child.json": "11c401538ea25b47455ed57f85de50e3f9c4089fece961af937dee50c272b366",
+    "reports/r1-persistence/workbench-check-01/frontend-types/controller/intent.json": "be3235d559acbee3cb0818a386650406dd16e3ea21f028e191f64c9ce3dcddca",
+    "reports/r1-persistence/workbench-check-01/frontend-types/controller/receipt.json": "313c282d55064f3c52b516baa9ed772d8af75f034357040c1c1b9583a0cef8ff",
+    "reports/r1-persistence/workbench-check-01/frontend-types/controller/stderr.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "reports/r1-persistence/workbench-check-01/frontend-types/controller/stdout.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "reports/r1-persistence/workbench-check-01/frontend-types/request.json": "be3235d559acbee3cb0818a386650406dd16e3ea21f028e191f64c9ce3dcddca",
+    "reports/r1-persistence/workbench-check-01/prepared.json": "c35e481da66efbbd94f384224d2b14e84f99b416610e9a90e548c1a6945409cf",
+    "reports/r1-persistence/workbench-check-01/root-verification.json": "abba0f0d965647828706cdab8ad8830ad0a5eb77aab669d53fee93a62dffb2ac",
+    "reports/r1-persistence/workbench-check-01/source-receipt.json": "2770e1176679b9c9e9679a783508a69414cdac633d4538b74cfa0822e5868c9e",
+    "reports/r1-persistence/workbench-check-02/PAYLOAD_MANIFEST.sha256": "be174cf8c391ac1de9b07322c33e01689b77176ea880bb6926263ed4bd9e9b6e",
+    "reports/r1-persistence/workbench-check-02/RESULT_MANIFEST.sha256": "a1c41beee4b9b614aaccce6a6762e21ae74c95e6434c2b150cf57d3b58bb9db3",
+    "reports/r1-persistence/workbench-check-02/backend/controller/child.json": "c93ffd4909f5c0fb02feb1a479b049be672176e9e688f8500e6465aa0b170080",
+    "reports/r1-persistence/workbench-check-02/backend/controller/intent.json": "395fa66934255cdf58032916849d8a049b9d521069b8972845623123ab44ef2e",
+    "reports/r1-persistence/workbench-check-02/backend/controller/receipt.json": "4977b7dcc747f0ed39a9a7479bce01054e90d47e931bb6da37f0e449869ed172",
+    "reports/r1-persistence/workbench-check-02/backend/controller/stderr.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "reports/r1-persistence/workbench-check-02/backend/controller/stdout.log": "40c3cac135b6b663692ba7a8f44ee554d5a8e5786ed3791c6a0c83e95ec97936",
+    "reports/r1-persistence/workbench-check-02/backend/request.json": "395fa66934255cdf58032916849d8a049b9d521069b8972845623123ab44ef2e",
+    "reports/r1-persistence/workbench-check-02/backend/root-ack.json": "c55a3842a02f7adcb118f37614e64b4a7dcb093e2b803881b30c0cabde911adb",
+    "reports/r1-persistence/workbench-check-02/build-integration-message.md": "053bcba49612e111b23e1f412b4a5c8385a31cf67f363e893ce83a2b61d7145e",
+    "reports/r1-persistence/workbench-check-02/execution-message.md": "a87ec28a4ea05f0eaa75800d42e20688d3c64904559457dc4ac00cfd241afa2f",
+    "reports/r1-persistence/workbench-check-02/fixture-children.json": "f85dc6839f6f6b846595ec4b97df001a279af48103b928fcf8a3aa8114f48891",
+    "reports/r1-persistence/workbench-check-02/frontend-impact-reuse.json": "fa5faa161147b01d995e4a9f56828f15964d088643cf1c4201afbbd17fdc3257",
+    "reports/r1-persistence/workbench-check-02/prepared.json": "91dfde7a005e1c4eea0c814242156649435a1d151fdf86cb9be2be5383ce4c77",
+    "reports/r1-persistence/workbench-check-02/root-verification.json": "9e26d4d0978c5341c424798735a8916bcd1c35abc027ed1368f02cb47e8883bb",
+    "reports/resource-cleanup/independent-review-20/dispatch.stderr.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "reports/resource-cleanup/independent-review-20/dispatch.stdout.json": "7a3c9bb07a15030e996165c913f22a8e3749268b824b792c0474b1e2aa1eb448",
+    "reports/resource-cleanup/independent-review-20/findings.json": "69a8bb1c47cd6077e1fde804465ad317d433d1b020a41602cfaa18681488b826",
+    "reports/resource-cleanup/independent-review-20/gate-owner-disposition.json": "f61bf5f4e33a00b146885e6158685278669ea6878dc5d6c34eecddb55884a9d1",
+    "reports/resource-cleanup/independent-review-20/prepared.json": "31bcf76cda10594d3fb836c495993979b23dc3200e376f8351463bede9286be2",
+    "reports/resource-cleanup/independent-review-20/prompt.md": "f2638a6b9f9cce0ee2189a18d6ec3cbde23e3098d01c185b841bcfc6a6fa5995",
+    "reports/resource-cleanup/independent-review-20/receipt.json": "4de83bbab1aed92518177d014503339045f0666a0183875c840562e4b16f725d",
+    "reports/resource-cleanup/independent-review-20/review.md": "6459dcaec5c8981897e4da0a34564e04fdb2d2647f9638a59bce2b97493f148c",
+    "reports/resource-cleanup/independent-review-20/source-owner-final-ack.delivery.json": "68e3f9c52b911d24492e773fe6f106b6b00fcc4a789a1ae9a309d68807655fda",
+    "reports/resource-cleanup/independent-review-20/source-owner-final-ack.md": "2cc8854bbdb9c885cc8a7d38f4fb6b80a0ab67df8e32c4a53445d176642acd0f",
+    "reports/resource-cleanup/independent-review-20/workspace-preservation.json": "db3b8c16c167c258f9ac3fd6cbaea1313be40f0624e2538caba44d9c0bd659a5",
+    "reports/resource-cleanup/integration-01/receipt.json": "1b9abc62710f2a7a84bb8b3d5eafe73194f000d09b4c75899949fe371702ccfd",
+    "reports/resource-cleanup/next-profile/cpu-admission-01.py": "fe12c2c18fe34b4e13c463aa8f5537246d5d9e6954863661a479d00415e1519e",
+    "reports/workflow-rebaseline-2026-11-15/opt-b-14-trusted-stop-cancel/bounded_exec.py": "e3b18a954084c5c89ff1cf7f35e719d4669c8e6df21e652b4d6d54014ff48ba1"
+  },
+  "source_sha256": {
+    "START_LVW.cmd": "e3d00196e72ad347ff51018bc863854c3b4e8cebbd85e3799e927e1472d248a9",
+    "launcher/Launcher.cs": "45d6e2ce74581e754d2f254cf1e621bcad43c5dafb956cc1b5d6e59dc277983c",
+    "lvw/run_local.py": "eb1b63c638330d8480f8946ccbedabd1c06aca0c168808b09e5edfad2d37a2eb",
+    "lvw/backend/app/main.py": "2ce53684ce6d1213e4f2df086d4040472e675893ab2931dce14e3217aaa25a62",
+    "lvw/backend/app/workbench.py": "1d9e36f27f8e13ae5f400d4ab689043e3581d068d0d218ddd79c8794155de157",
+    "lvw/backend/app/workbench_models.py": "71b849957308c2f83d622ab6f004f97ed4cb57f0c29cb8261d6a68f9de11c5a4",
+    "lvw/backend/app/repositories.py": "83b0b85920d593963fd1aed9a768c5acc89400e0120145a856cade4d95643a27",
+    "lvw/backend/app/revisions.py": "9c422ebb5e73a3c2f25a4046cda529dc948e5e087a7c6439382f129e1a35b038",
+    "lvw/backend/app/shots.py": "e5f79347b1fdb2a7e0ebdf14b7ab1274ba21c62b98830531155c217b340475a6",
+    "lvw/backend/app/storage.py": "bde0f418426d01891e832ea280b7a54229ccf3cf317971d6733e2a154e821bde",
+    "lvw/backend/app/media.py": "62c9e31b55ecfd85cea2b5c89ca731df9900475d8d74eced8c932c3302cc3b76",
+    "lvw/backend/app/config.py": "d5d22d5841b6488292dea305e481e5f89cd2e63e7858b50567e028208faa9daf",
+    "lvw/tests/test_r1_persistence_slice.py": "4dec6e1347483209b6153d36d3fc39c9ea3e11415f9081d616d419d7ab61bf5e",
+    "lvw/tests/test_workbench_save.py": "3d4b586debe022ec27180128f414f20228a25c18d4b836239383c82e4ded0762"
+  },
+  "frontend_binding": {
+    "build_sha": "88b80b32b7e39186f2e4ae0bc7cb706ff7bd8f30",
+    "backend24_owner_sha": "ed2648092dfab1d6eb58e971e1fc4c8392d8885d",
+    "input_hashes_matching_build_candidate_review_copy_and_browser_ack": {
+      "lvw/frontend/.gitignore": "292c5dd5d6c7f580e0dd9c3e894403810fbd78b331d2b80071a3be24dec495df",
+      "lvw/frontend/index.html": "62bb810af770ac64cfde043e577fc0233992b293789988481fd79cf334c2b32e",
+      "lvw/frontend/package-lock.json": "505126b90831790364b933c8822a0725aaab7fa8a78335f0270c54eeaa687be9",
+      "lvw/frontend/package.json": "5f2e584f501c7b2d8e1776a0c13303750db44a3280ca0cc93ca7de99536490d7",
+      "lvw/frontend/src/App.tsx": "a617a7d4c3f677bc1a4dc5be4ee75834f638aaaa3fd2e0815c4bbd5f645c237d",
+      "lvw/frontend/src/api.test.ts": "55b379832b0bf604f29bd18060e21aedee59b4ed2230b270e26da7443e8dc6ea",
+      "lvw/frontend/src/api.ts": "ebcc8c94a2e31679dcdcf0709d0afa0dd9a20ce233b17e2f97454e4fd1579375",
+      "lvw/frontend/src/cleanup.test.ts": "c191c4a64e816aa4d13bbe8c1dcceda3bcc70e97fd56ab0c5944a54d81b9561c",
+      "lvw/frontend/src/cleanup.ts": "1838c2d0deffc5ff4e8cdcef16868ab32e3965e871440ec59e13493fb2a7aa66",
+      "lvw/frontend/src/domain.test.ts": "eba352d7c286afbb1e89271cb0630496baa4e99d0677743b4a0e997d1207eee6",
+      "lvw/frontend/src/domain.ts": "86e9bdab2a98d3066407a54833a3816c6ac48656c9e1200e563afa4d4bd3eaf3",
+      "lvw/frontend/src/main.tsx": "111aab7927233b0d936c86c898984e247e866f89cc122a6ea8ee678aa74f669f",
+      "lvw/frontend/src/styles.css": "20717a8cb6b238bd308477fa85d3a07e64c9a2cfb85810a1e53cfa15fcfab6ae",
+      "lvw/frontend/src/types.ts": "f1560721859a260fa0f7d27e8d386ac8067be0f302bc3789af8678ae5c5656c3",
+      "lvw/frontend/src/vite-env.d.ts": "65996936fbb042915f7b74a200fcdde7e410f32a669b1ab9597cfaa4b0faddb5",
+      "lvw/frontend/tsconfig.json": "8387fd250ed97525999c0e08965f72d705d7d8cc9c33dacf7458804602794565",
+      "lvw/frontend/vite.config.ts": "008935b40ec6007c6a27f641cdde514b2e2ef756ff63c436a37d45e4343bffe0"
+    },
+    "dist_hashes_matching_build_capture_exact_git_blob_review_copy_browser_ack": {
+      "lvw/frontend/dist/assets/index-TyYIg8Hg.js": "1f65f5bfcabe42ad7e0257fba2795c4fee8a9bcfd06b55ff0e4a71ae6c1c36ad",
+      "lvw/frontend/dist/assets/index-xOZEGDsa.css": "8bb5567c1e86954f70355d457a73e60b214fb1a3384e02e90c64cfcd753ff2ce",
+      "lvw/frontend/dist/index.html": "0f3ca9e32ab8e151a10be941bd3c0754e7715cf289efff94b71e1c0a9b79ddf8"
+    },
+    "tool_hashes_recorded_at_build": {
+      "/usr/bin/node": "243fd8938011479f41b3de101842150fa990f33fbbb3f7aabd330857f2d79e1d",
+      "/mnt/c/workspace/videoworkline/localviewworkbench/LVW_Prompt_Service_MasterPack_v2.0.0/lvw/frontend/node_modules/typescript/bin/tsc": "2219f428a7e55aaf1f7ad85b9b0f0cf5078aeb76ccc9a7c6036c92d48f492ffd",
+      "/mnt/c/workspace/videoworkline/localviewworkbench/LVW_Prompt_Service_MasterPack_v2.0.0/lvw/frontend/node_modules/tsx/dist/cli.mjs": "ffe98893bb9cf6bf7107d1f3fc0d9dbb9f41414d49c3101bbfc880f07d9b38cd",
+      "/mnt/c/workspace/videoworkline/localviewworkbench/LVW_Prompt_Service_MasterPack_v2.0.0/lvw/frontend/node_modules/vite/bin/vite.js": "de5833362e640673962f16e255bf8738d4380a68601b9af26217eee4e1bac36d"
+    },
+    "dependency_manifests_recorded_at_build": {
+      "react": {
+        "installed": "19.3.0",
+        "declared": "19.3.0",
+        "manifest_sha256": "6e003e4e9ed25afa7fdd55613f8aa877cefa9b359d9c13f81ee704030248e24e"
+      },
+      "react-dom": {
+        "installed": "19.3.0",
+        "declared": "19.3.0",
+        "manifest_sha256": "136d4af63de473392ea79d6a21932b0ed9eb37fe518ce70f4621250f3d79e9bb"
+      },
+      "typescript": {
+        "installed": "7.0.2",
+        "declared": "7.0.2",
+        "manifest_sha256": "3722b30210616a13a3213ded11575ba6b2dbab10c32a5ef67afca8513e27017e"
+      },
+      "tsx": {
+        "installed": "4.21.1",
+        "declared": "4.21.1",
+        "manifest_sha256": "5b76f5b0a1afdc5a6518ee28597ee3bcb60d602e4dc20e8bdaad4d1e6c253703"
+      },
+      "vite": {
+        "installed": "8.3.5",
+        "declared": "8.3.5",
+        "manifest_sha256": "c9586ac07b42763a8a7f6aac6b4a805d70f057bd8c67c43da81c0cc4e5da8293"
+      }
+    },
+    "rebuild_performed": false
+  },
+  "independent_backend24": {
+    "command": [
+      "/usr/bin/python3.12",
+      "-B",
+      "/mnt/c/workspace/videoworkline/localviewworkbench/LVW_Prompt_Service_MasterPack_v2.0.0/reports/workflow-rebaseline-2026-11-15/opt-b-14-trusted-stop-cancel/bounded_exec.py",
+      "/mnt/c/workspace/videoworkline/localviewworkbench/LVW_Prompt_Service_MasterPack_v2.0.0/reports/r1-persistence/independent-review-01/request.json"
+    ],
+    "invocations": 1,
+    "outer_exit_code": 0,
+    "controller": {
+      "kind": "OWNED_SINGLE_CHILD_CONTROL_RECEIPT",
+      "argv": [
+        "/usr/bin/python3.12",
+        "-B",
+        "/mnt/c/workspace/videoworkline/localviewworkbench/LVW_Prompt_Service_MasterPack_v2.0.0/reports/resource-cleanup/next-profile/cpu-admission-01.py",
+        "/mnt/c/workspace/videoworkline/localviewworkbench/LVW_Prompt_Service_MasterPack_v2.0.0/reports/r1-persistence/independent-review-01/root-ack.json"
+      ],
+      "cwd": "/tmp/lvw-workbench-review01-gfav9t0t/source/LVW_Prompt_Service_MasterPack_v2.0.0",
+      "environment": {
+        "PATH": "/usr/bin:/bin",
+        "HOME": "/home/administrator",
+        "LANG": "C.UTF-8",
+        "PYTHONDONTWRITEBYTECODE": "1",
+        "PYTEST_DISABLE_PLUGIN_AUTOLOAD": "1",
+        "PYTHONPATH": "/tmp/lvw-workbench-review01-gfav9t0t/source/LVW_Prompt_Service_MasterPack_v2.0.0:/tmp/lvw-workbench-review01-gfav9t0t/source/LVW_Prompt_Service_MasterPack_v2.0.0/lvw/backend",
+        "LVW_DATA_ROOT": "/tmp/lvw-workbench-review01-gfav9t0t/scratch/data",
+        "TMPDIR": "/tmp/lvw-workbench-review01-gfav9t0t/scratch",
+        "OPENBLAS_NUM_THREADS": "1",
+        "OMP_NUM_THREADS": "1",
+        "MKL_NUM_THREADS": "1",
+        "PYTHONASYNCIODEBUG": "1",
+        "PYTHONWARNINGS": "always::ResourceWarning",
+        "PYTHONTRACEMALLOC": "1"
+      },
+      "signals": [],
+      "pid": 1037744,
+      "birth": "9268063",
+      "session": 1037744,
+      "process_group": 1037744,
+      "timed_out": false,
+      "reaped": true,
+      "returncode": 0,
+      "status": "EXITED_ZERO",
+      "errors": [],
+      "cancel_signals": [],
+      "descendant_tree_claim": false,
+      "parent_crash_claim": false,
+      "product_or_checkpoint_pass": false,
+      "elapsed_seconds": 12.435394624000764,
+      "deadline_seconds": 120,
+      "cleanup_grace_seconds": 1.5,
+      "limitations": "Single owned child only; no descendants, adversarial/native or parent-crash guarantee. OS scheduling/process-start latency is not a hard real-time guarantee. Unknown reap fails."
+    },
+    "fixture_accounting_sha256": "daf59f1f5adc1b656289278e1216fb97a0bec814cbc0a70db418961f604cdda9",
+    "fixture_accounting": {
+      "kind": "SEALED_CPU_FIXTURE_CHILD_ACCOUNTING",
+      "candidate_sha": "19c79628af3f9ff022c2b5ad5614aa94445dc1cc",
+      "pytest_returncode": 0,
+      "collected_nodes": [
+        "lvw/tests/test_r1_persistence_slice.py::test_pp01_unknown_schema_fails_closed",
+        "lvw/tests/test_r1_persistence_slice.py::test_pp02_core_bootstrap_reopen",
+        "lvw/tests/test_r1_persistence_slice.py::test_pp03_public_manual_restart",
+        "lvw/tests/test_r1_persistence_slice.py::test_pp04_upload_restart_copy_identity",
+        "lvw/tests/test_r1_persistence_slice.py::test_pp05_durable_idempotency",
+        "lvw/tests/test_r1_persistence_slice.py::test_pp06_cas_preconditions",
+        "lvw/tests/test_r1_persistence_slice.py::test_pp07_concurrent_cas_one_winner",
+        "lvw/tests/test_r1_persistence_slice.py::test_pp08_revision_atomic_head",
+        "lvw/tests/test_r1_persistence_slice.py::test_pp09_revision_immutable",
+        "lvw/tests/test_r1_persistence_slice.py::test_pp10_revision_pagination_boundaries",
+        "lvw/tests/test_r1_persistence_slice.py::test_pp11_head_transaction_rollback",
+        "lvw/tests/test_r1_persistence_slice.py::test_pp12_unicode_locks_and_injection",
+        "lvw/tests/test_r1_persistence_slice.py::test_pp13_upload_commit_failure_cleanup",
+        "lvw/tests/test_r1_persistence_slice.py::test_pp14_media_path_and_copy_failure",
+        "lvw/tests/test_r1_persistence_slice.py::test_pp15_database_busy_unavailable",
+        "lvw/tests/test_r1_persistence_slice.py::test_pp16_existing_api_compatibility",
+        "lvw/tests/test_workbench_save.py::test_uw01_six_editor_fields_survive_a_real_save",
+        "lvw/tests/test_workbench_save.py::test_uw02_a_restart_lists_and_reloads_the_same_document",
+        "lvw/tests/test_workbench_save.py::test_uw03_the_history_is_immutable_and_a_restore_creates_a_new_revision",
+        "lvw/tests/test_workbench_save.py::test_uw04_a_failed_write_a_stale_token_and_a_replay",
+        "lvw/tests/test_workbench_save.py::test_uw05_the_model_source_is_verified_and_kept",
+        "lvw/tests/test_workbench_save.py::test_uw06_the_independent_fields_survive_the_round_trip",
+        "lvw/tests/test_workbench_save.py::test_uw07_the_canonical_surface_is_unchanged",
+        "lvw/tests/test_workbench_save.py::test_uw08_the_feature_installs_and_fails_closed"
+      ],
+      "outcomes": {
+        "lvw/tests/test_r1_persistence_slice.py::test_pp01_unknown_schema_fails_closed": "PASS",
+        "lvw/tests/test_r1_persistence_slice.py::test_pp02_core_bootstrap_reopen": "PASS",
+        "lvw/tests/test_r1_persistence_slice.py::test_pp03_public_manual_restart": "PASS",
+        "lvw/tests/test_r1_persistence_slice.py::test_pp04_upload_restart_copy_identity": "PASS",
+        "lvw/tests/test_r1_persistence_slice.py::test_pp05_durable_idempotency": "PASS",
+        "lvw/tests/test_r1_persistence_slice.py::test_pp06_cas_preconditions": "PASS",
+        "lvw/tests/test_r1_persistence_slice.py::test_pp07_concurrent_cas_one_winner": "PASS",
+        "lvw/tests/test_r1_persistence_slice.py::test_pp08_revision_atomic_head": "PASS",
+        "lvw/tests/test_r1_persistence_slice.py::test_pp09_revision_immutable": "PASS",
+        "lvw/tests/test_r1_persistence_slice.py::test_pp10_revision_pagination_boundaries": "PASS",
+        "lvw/tests/test_r1_persistence_slice.py::test_pp11_head_transaction_rollback": "PASS",
+        "lvw/tests/test_r1_persistence_slice.py::test_pp12_unicode_locks_and_injection": "PASS",
+        "lvw/tests/test_r1_persistence_slice.py::test_pp13_upload_commit_failure_cleanup": "PASS",
+        "lvw/tests/test_r1_persistence_slice.py::test_pp14_media_path_and_copy_failure": "PASS",
+        "lvw/tests/test_r1_persistence_slice.py::test_pp15_database_busy_unavailable": "PASS",
+        "lvw/tests/test_r1_persistence_slice.py::test_pp16_existing_api_compatibility": "PASS",
+        "lvw/tests/test_workbench_save.py::test_uw01_six_editor_fields_survive_a_real_save": "PASS",
+        "lvw/tests/test_workbench_save.py::test_uw02_a_restart_lists_and_reloads_the_same_document": "PASS",
+        "lvw/tests/test_workbench_save.py::test_uw03_the_history_is_immutable_and_a_restore_creates_a_new_revision": "PASS",
+        "lvw/tests/test_workbench_save.py::test_uw04_a_failed_write_a_stale_token_and_a_replay": "PASS",
+        "lvw/tests/test_workbench_save.py::test_uw05_the_model_source_is_verified_and_kept": "PASS",
+        "lvw/tests/test_workbench_save.py::test_uw06_the_independent_fields_survive_the_round_trip": "PASS",
+        "lvw/tests/test_workbench_save.py::test_uw07_the_canonical_surface_is_unchanged": "PASS",
+        "lvw/tests/test_workbench_save.py::test_uw08_the_feature_installs_and_fails_closed": "PASS"
+      },
+      "counts": {
+        "PASS": 24,
+        "FAIL": 0,
+        "SKIPPED": 0,
+        "NOT_RUN": 0
+      },
+      "children": [],
+      "model_actions": 0,
+      "native_model_starts": 0,
+      "network_allowed": false,
+      "os_sandbox_claim": false,
+      "profile": "r1-persistence-cpu",
+      "boundary_selfchecks": [
+        "sqlite3.connect",
+        "sqlite3.connect",
+        "open",
+        "socket.__new__",
+        "subprocess.Popen"
+      ],
+      "boundary_runtime_denials": []
+    },
+    "stdout": "........................                                                 [100%]\n24 passed in 11.61s",
+    "stderr": ""
+  },
+  "historical_runs": {
+    "initial_backend": {
+      "candidate": "88b80b32b7e39186f2e4ae0bc7cb706ff7bd8f30",
+      "pass": 14,
+      "fail": 10,
+      "exit": 1
+    },
+    "initial_frontend": {
+      "typecheck_exit": 0,
+      "unit_pass": 19,
+      "unit_exit": 0,
+      "build_exit": 0
+    },
+    "corrected_backend": {
+      "candidate": "ed2648092dfab1d6eb58e971e1fc4c8392d8885d",
+      "pass": 24,
+      "exit": 0
+    },
+    "browser01": {
+      "result": "FAIL",
+      "generations": [
+        {
+          "phase": "A",
+          "pid": 1030416,
+          "birth": "9231873",
+          "reaped": true,
+          "listener_absent": true,
+          "returncode": 1
+        }
+      ],
+      "candidate_sha": "19c79628af3f9ff022c2b5ad5614aa94445dc1cc",
+      "model_actions": 0,
+      "native_model_starts": 0,
+      "stage_pass": false,
+      "error": "AssertionError('API_EXITED_BEFORE_READY')",
+      "api_listener_absent": true,
+      "model_listener_absent": true
+    },
+    "browser02": {
+      "result": "PASS_MANUAL_UI_TWO_GENERATIONS_ONLY",
+      "generations": [
+        {
+          "phase": "A",
+          "pid": 1032315,
+          "birth": "9243338",
+          "reaped": true,
+          "listener_absent": true,
+          "returncode": -15
+        },
+        {
+          "phase": "B",
+          "pid": 1032484,
+          "birth": "9243532",
+          "reaped": true,
+          "listener_absent": true,
+          "returncode": -15
+        }
+      ],
+      "candidate_sha": "19c79628af3f9ff022c2b5ad5614aa94445dc1cc",
+      "model_actions": 0,
+      "native_model_starts": 0,
+      "stage_pass": false,
+      "api_listener_absent": true,
+      "model_listener_absent": true
+    }
+  },
+  "copied_sqlite": {
+    "path": "/tmp/lvw-workbench-review01-gfav9t0t/evidence/manual-ui-sqlite-copy.sqlite3",
+    "open_mode": "mode=ro&immutable=1; query_only",
+    "sha256_before": "6a75f1a47aca77aa254cc354f736603a0490d96e7ad7dd5baa221b867f081b42",
+    "sha256_after": "6a75f1a47aca77aa254cc354f736603a0490d96e7ad7dd5baa221b867f081b42",
+    "integrity_check": "ok",
+    "foreign_key_check": [],
+    "table_counts": {
+      "shot": 1,
+      "prompt_revision": 3,
+      "workbench_head": 1,
+      "workbench_snapshot": 3,
+      "idempotency_record": 3,
+      "media_ref": 0,
+      "media_blob": 0
+    },
+    "timeline": [
+      {
+        "revision_id": "rev_02fe3d6eb769440b8a1547cd6d9b356f",
+        "parent_id": null,
+        "snapshot_sha256": "8bd79da2d82482b9d3f6f9090397a23cf2b6df2088af40c47c03a00bbebb47a9",
+        "spec_sha256": "28637116e1e40ca8dcf5575de4e02de097a16047b465a3cef787235dfa79130f",
+        "etag": "\"workbench:8bd79da2d82482b9d3f6f9090397a23cf2b6df2088af40c47c03a00bbebb47a9\""
+      },
+      {
+        "revision_id": "rev_f8adcc595b5b474589dcb05e061fafe8",
+        "parent_id": "rev_02fe3d6eb769440b8a1547cd6d9b356f",
+        "snapshot_sha256": "4aa2bea274d4af78b67a072678411aaba83e8fb03531aafd7e7e493e260c3011",
+        "spec_sha256": "f653d43dbd07652de6821c926c9286d840e1ddc8276db1f4605735fc9aacd8f2",
+        "etag": "\"workbench:4aa2bea274d4af78b67a072678411aaba83e8fb03531aafd7e7e493e260c3011\""
+      },
+      {
+        "revision_id": "rev_73c49606219f4e3c8164307a759fc72c",
+        "parent_id": "rev_f8adcc595b5b474589dcb05e061fafe8",
+        "snapshot_sha256": "832c20f0223bf619c45b42983d91884358dff0ec78d98fe61813df053e8fd0e5",
+        "spec_sha256": "28637116e1e40ca8dcf5575de4e02de097a16047b465a3cef787235dfa79130f",
+        "etag": "\"workbench:832c20f0223bf619c45b42983d91884358dff0ec78d98fe61813df053e8fd0e5\""
+      }
+    ]
+  },
+  "browser_manual_export_sha256": {
+    "A-beta.json": "6ab42bbc45a18d44f5e9268318fbf70d082d301637a6ba4623f1e711c6a520fb",
+    "A-beta.txt": "8020b55345e0c06c78014f690167f0d1d574e0451c2f6f0a3f8aa75470202dfb",
+    "B-beta.json": "6ab42bbc45a18d44f5e9268318fbf70d082d301637a6ba4623f1e711c6a520fb",
+    "B-beta.txt": "8020b55345e0c06c78014f690167f0d1d574e0451c2f6f0a3f8aa75470202dfb"
+  },
+  "rc_candidate": "7392ac1dbe99e72d284efc7310f52f51e451c4cd",
+  "rc_runtime_provider_native_service_equal": {
+    "lvw/backend/app/native_runtime.py": "951410b9558623c120777f4e4738e1d2027373a8e64962147566b36db665e689",
+    "lvw/backend/app/provider.py": "30bda4245594dbc3966d1d58ef40b0d4e44c50102afd65384386dc8b572486dd",
+    "lvw/backend/app/runtime.py": "b61db5c818c4a6cc37e09d1f9f72ea6f5c74b000df16eeb1a2519ae592417213",
+    "lvw/backend/app/service.py": "6bc48ec33468452aa890764968c5cfb112d99f0ef10a02e328cb56c79f422b20"
+  },
+  "protected_workspace": {
+    "unstaged_diff_sha256": "9e4b0dbe6437fd55d6c074fa3f0f8a9e1753684b604d37ea91d1b034441ffc26",
+    "staged_diff_sha256": "daf5a434a41c7251ce19a90c44c6fffa34f9b269ff3869844df5cd3cd95b5a2a",
+    "bodies_examined": false
+  },
+  "cleanup": {
+    "independent_cpu_child_reaped": true,
+    "fixture_children_reported": [],
+    "private_scratch_and_evidence_retained": true,
+    "browser02_api_children": [
+      {
+        "phase": "A",
+        "pid": 1032315,
+        "birth": "9243338",
+        "reaped": true,
+        "listener_absent": true,
+        "returncode": -15
+      },
+      {
+        "phase": "B",
+        "pid": 1032484,
+        "birth": "9243532",
+        "reaped": true,
+        "listener_absent": true,
+        "returncode": -15
+      }
+    ],
+    "browser_descendant_inventory_present": false,
+    "backend_python_guard_is_os_sandbox": false,
+    "original_ui_database_or_ledger_read": false,
+    "model_gpu_browser_native_or_network_actions_by_reviewer": 0
+  },
+  "coverage_gaps_and_proposed_checks_file": "findings.json",
+  "formal_progress": [
+    {
+      "stage_id": "V0-S0",
+      "delivery": "V0",
+      "completed_substeps": 1,
+      "total_substeps": 2
+    },
+    {
+      "stage_id": "V0-S1",
+      "delivery": "V0-Min",
+      "completed_substeps": 5,
+      "total_substeps": 5
+    },
+    {
+      "stage_id": "R0",
+      "delivery": "V1前置",
+      "completed_substeps": 1,
+      "total_substeps": 2
+    },
+    {
+      "stage_id": "R1a",
+      "delivery": "V1早期切片",
+      "completed_substeps": 5,
+      "total_substeps": 5
+    },
+    {
+      "stage_id": "V0-S2",
+      "delivery": "V0.1",
+      "completed_substeps": 7,
+      "total_substeps": 8
+    },
+    {
+      "stage_id": "V0-S3",
+      "delivery": "V0.2",
+      "completed_substeps": 0,
+      "total_substeps": 6
+    },
+    {
+      "stage_id": "R1",
+      "delivery": "V1",
+      "completed_substeps": 0,
+      "total_substeps": 4
+    },
+    {
+      "stage_id": "V1-M1",
+      "delivery": "V1",
+      "completed_substeps": 0,
+      "total_substeps": 3
+    },
+    {
+      "stage_id": "R2",
+      "delivery": "V1",
+      "completed_substeps": 0,
+      "total_substeps": 4
+    },
+    {
+      "stage_id": "R3",
+      "delivery": "V2",
+      "completed_substeps": 0,
+      "total_substeps": 4
+    },
+    {
+      "stage_id": "R4",
+      "delivery": "V2",
+      "completed_substeps": 0,
+      "total_substeps": 4
+    },
+    {
+      "stage_id": "R5a",
+      "delivery": "V3",
+      "completed_substeps": 0,
+      "total_substeps": 4
+    },
+    {
+      "stage_id": "R5b",
+      "delivery": "V3",
+      "completed_substeps": 0,
+      "total_substeps": 4
+    },
+    {
+      "stage_id": "R5c",
+      "delivery": "V3",
+      "completed_substeps": 0,
+      "total_substeps": 4
+    }
+  ]
+}
