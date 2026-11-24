@@ -1,0 +1,28 @@
+Traceback (most recent call last):
+  File "/tmp/lvw-synthetic03-84hj8k09/source/LVW_Prompt_Service_MasterPack_v2.0.0/reports/r1-persistence/source-composition-01/composition-lifecycle.py", line 530, in <module>
+    main(Path(sys.argv[1]))
+  File "/tmp/lvw-synthetic03-84hj8k09/source/LVW_Prompt_Service_MasterPack_v2.0.0/reports/r1-persistence/source-composition-01/composition-lifecycle.py", line 286, in main
+    namespace = runpy.run_path(auth["browser_case"], run_name="__main__")
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "<frozen runpy>", line 286, in run_path
+  File "<frozen runpy>", line 98, in _run_module_code
+  File "<frozen runpy>", line 88, in _run_code
+  File "/tmp/lvw-synthetic03-84hj8k09/source/LVW_Prompt_Service_MasterPack_v2.0.0/reports/r1-persistence/source-composition-01/synthetic-case.py", line 828, in <module>
+    main()
+  File "/tmp/lvw-synthetic03-84hj8k09/source/LVW_Prompt_Service_MasterPack_v2.0.0/reports/r1-persistence/source-composition-01/synthetic-case.py", line 550, in main
+    raise primary
+  File "/tmp/lvw-synthetic03-84hj8k09/source/LVW_Prompt_Service_MasterPack_v2.0.0/reports/r1-persistence/source-composition-01/synthetic-case.py", line 533, in main
+    asyncio.run(exercise(args, synthetic, result, write, record_children))
+  File "/usr/lib/python3.12/asyncio/runners.py", line 194, in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.12/asyncio/runners.py", line 118, in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.12/asyncio/base_events.py", line 687, in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+  File "/tmp/lvw-synthetic03-84hj8k09/source/LVW_Prompt_Service_MasterPack_v2.0.0/reports/r1-persistence/source-composition-01/synthetic-case.py", line 559, in exercise
+    dirty_text = synthetic.plan["dirty_export_text"]
+                 ~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^
+KeyError: 'dirty_export_text'
