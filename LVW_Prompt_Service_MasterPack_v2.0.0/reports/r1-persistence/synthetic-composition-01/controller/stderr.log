@@ -1,0 +1,166 @@
+Traceback (most recent call last):
+  File "/tmp/lvw-synthetic01-2f78s6w9/source/LVW_Prompt_Service_MasterPack_v2.0.0/reports/r1-persistence/source-composition-01/composition-lifecycle.py", line 461, in <module>
+    main(Path(sys.argv[1]))
+  File "/tmp/lvw-synthetic01-2f78s6w9/source/LVW_Prompt_Service_MasterPack_v2.0.0/reports/r1-persistence/source-composition-01/composition-lifecycle.py", line 270, in main
+    namespace = runpy.run_path(auth["browser_case"], run_name="__main__")
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "<frozen runpy>", line 286, in run_path
+  File "<frozen runpy>", line 98, in _run_module_code
+  File "<frozen runpy>", line 88, in _run_code
+  File "/tmp/lvw-synthetic01-2f78s6w9/source/LVW_Prompt_Service_MasterPack_v2.0.0/reports/r1-persistence/source-composition-01/synthetic-case.py", line 475, in <module>
+    main()
+  File "/tmp/lvw-synthetic01-2f78s6w9/source/LVW_Prompt_Service_MasterPack_v2.0.0/reports/r1-persistence/source-composition-01/synthetic-case.py", line 464, in main
+    raise primary
+  File "/tmp/lvw-synthetic01-2f78s6w9/source/LVW_Prompt_Service_MasterPack_v2.0.0/reports/r1-persistence/source-composition-01/synthetic-case.py", line 447, in main
+    await_run(args, synthetic, result, write, record_children)
+  File "/tmp/lvw-synthetic01-2f78s6w9/source/LVW_Prompt_Service_MasterPack_v2.0.0/reports/r1-persistence/source-composition-01/synthetic-case.py", line 471, in await_run
+    asyncio.run(exercise(args, synthetic, result, write, record_children))
+  File "/usr/lib/python3.12/asyncio/runners.py", line 194, in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.12/asyncio/runners.py", line 118, in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.12/asyncio/base_events.py", line 687, in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+  File "/tmp/lvw-synthetic01-2f78s6w9/source/LVW_Prompt_Service_MasterPack_v2.0.0/reports/r1-persistence/source-composition-01/synthetic-case.py", line 266, in exercise
+    await phase_a(page, synthetic, result, write, export_json, typed, dirty_text)
+  File "/tmp/lvw-synthetic01-2f78s6w9/source/LVW_Prompt_Service_MasterPack_v2.0.0/reports/r1-persistence/source-composition-01/synthetic-case.py", line 294, in phase_a
+    await expect(page.get_by_test_id("machine-suggestion")).to_be_visible(timeout=15000)
+  File "/home/administrator/.local/lib/python3.12/site-packages/playwright/async_api/_generated.py", line 22882, in to_be_visible
+    await self._impl_obj.to_be_visible(
+  File "/home/administrator/.local/lib/python3.12/site-packages/playwright/_impl/_assertions.py", line 841, in to_be_visible
+    await self._expect_impl(
+  File "/home/administrator/.local/lib/python3.12/site-packages/playwright/_impl/_assertions.py", line 126, in _expect_impl
+    _record_soft_or_raise(
+  File "/home/administrator/.local/lib/python3.12/site-packages/playwright/_impl/_assertions.py", line 60, in _record_soft_or_raise
+    raise error
+AssertionError: Locator expected to be visible
+Actual value: None
+Error: element(s) not found 
+Call log:
+  - Expect "to_be_visible" with timeout 15000ms
+  - waiting for get_by_test_id("machine-suggestion")
+
+Aria snapshot:
+- banner:
+  - heading "本地图文与视频提示词工作台" [level=1]
+  - text: 分析完成，等待你采纳
+- region "本地后端服务":
+  - heading "本地后端服务" [level=2]
+  - paragraph: 仅控制由 LVW 启动的 loopback Ollama，不会结束外部进程。
+  - term: LVW API
+  - definition: 运行中
+  - term: Ollama
+  - definition: ready
+  - term: 视觉模型
+  - definition: 可用
+  - term: 模型装载
+  - definition: 按需加载
+  - term: 进程归属
+  - definition: LVW 管理
+  - button "启动模型服务" [disabled]
+  - button "重置"
+  - button "关闭"
+  - button "资源清理"
+  - paragraph: 资源清理会关闭由本轮 LVW 启动的模型服务；下次分析前请重新启动。不删除人工稿、媒体或模型文件。分析中请先取消并等待释放。
+- main:
+  - region "选择观察素材":
+    - heading "选择观察素材" [level=2]
+    - paragraph: 图片与视频只在本机处理，切换素材不会清空人工稿。
+    - text: 输入
+    - group "素材类型":
+      - button "图片" [pressed]
+      - button "视频"
+    - button "更换文件"
+    - img "待分析图片预览"
+    - text: 更换文件 视觉表达方式
+    - combobox "视觉表达方式":
+      - option "写实" [selected]
+      - option "电影感"
+      - option "纪实"
+      - option "风格化"
+      - option "科学图解"
+      - option "科幻"
+    - text: 内容处理
+    - combobox "内容处理":
+      - option "标准分析" [selected]
+      - option "忠实描述"
+      - option "艺术裸体／成人内容"
+      - option "医学与人体结构"
+    - button "分析这张图片"
+    - status: 任务：succeeded · 进度1/1 · 资源：released
+    - paragraph: 中性观察，适合普通图片
+    - text: 附加分析要求 0/800
+    - textbox "附加分析要求 0/800 只作为分析偏好；不能修改固定输出结构或事实／推断边界。":
+      - /placeholder: 例如：重点描述布光、镜头视角和油画笔触；不要美化皮肤质感。
+    - text: 只作为分析偏好；不能修改固定输出结构或事实／推断边界。
+    - term: 原始尺寸
+    - definition: 320 × 192
+    - term: 文件
+    - definition: synthetic-a.png
+    - term: 内容指纹
+    - definition: aaaaaaaaaaaa
+  - region "拆解与表达":
+    - heading "拆解与表达" [level=2]
+    - paragraph: 先看事实，再决定是否采纳机器建议。
+    - text: 结果 文稿标题
+    - textbox "文稿标题":
+      - /placeholder: 例如：产品静物图
+    - button "保存到本机"
+    - button "另存当前稿"
+    - button "新建文稿"
+    - status: 有未保存的修改
+    - heading "记录列表" [level=3]
+    - list:
+      - listitem:
+        - button "合成的文稿"
+        - text: 11/24/2026, 8:00:00 AM
+    - article:
+      - heading "看见的事实" [level=3]
+      - paragraph: 分析后显示可见主体、环境、构图与光线。
+    - article:
+      - heading "可能的推断" [level=3]
+      - paragraph: 推断会与可见事实分开，不冒充确定信息。
+    - article:
+      - heading "仍不确定" [level=3]
+      - paragraph: 无法从图像确认的信息会保留在这里。
+    - strong: 机器建议不会自动改稿
+    - text: 即使模型不可用，下方人工稿仍能编辑和导出。
+    - button "采纳到人工稿" [disabled]
+    - heading "人工工作稿" [level=3]
+    - text: 有未保存的修改
+    - button "导出 TXT"
+    - button "导出 JSON"
+    - text: 中文提示词
+    - button "复制中文提示词": 复制
+    - textbox "中文提示词":
+      - /placeholder: 可直接输入中文创作描述
+      - text: 合成基线_人工中文_不得被改写_0001
+    - text: English prompt
+    - button "复制 English prompt": 复制
+    - textbox "English prompt":
+      - /placeholder: English generation prompt
+      - text: SYNTHETIC_MANUAL_EN_MUST_NOT_CHANGE_0002
+    - text: 图像生成提示词
+    - button "复制图像生成提示词": 复制
+    - textbox "图像生成提示词":
+      - /placeholder: 面向图像模型的最终提示词
+      - text: SYNTHETIC_MANUAL_IMAGE_0003
+    - text: 视频生成提示词
+    - button "复制视频生成提示词": 复制
+    - textbox "视频生成提示词":
+      - /placeholder: 采样画面支持的主体、场景和变化；可继续手写
+      - text: SYNTHETIC_MANUAL_VIDEO_0004
+    - text: 负向提示词
+    - button "复制负向提示词": 复制
+    - textbox "负向提示词":
+      - /placeholder: 负向约束由模型建议，仍可人工修改
+      - text: SYNTHETIC_MANUAL_NEGATIVE_0005
+    - text: 标签
+    - textbox "标签":
+      - /placeholder: 用逗号分隔
+      - text: syntheticbaseline, uniquetag0006
+    - group: 查看模型原始响应
+- contentinfo: R1 图文与视频统一切片 文稿保存在本机数据库；关闭浏览器或服务后，可在记录列表里重新打开。
