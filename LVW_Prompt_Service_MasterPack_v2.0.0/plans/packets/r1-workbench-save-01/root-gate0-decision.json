@@ -1,0 +1,32 @@
+{
+  "kind": "ROOT_GATE0_COMPATIBLE_SOURCE_ADMISSION_WITHIN_ACTIVE_GOAL",
+  "stage_id": "R1",
+  "parent_workpack": "WP-R1-U3",
+  "workpack_id": "WP-R1-U3-WORKBENCH-SAVE-01",
+  "decision": "READY_FOR_SOURCE_IMPLEMENTATION_RUNTIME_ACK_PENDING",
+  "authority": "User active goal explicitly requests architecture/contracts and full frontend save/reopen; ADR20 compatible increment",
+  "previous_component": "fc14cc3d actual PP01-PP16=16PASS; independent review remains concentrated at full user path",
+  "public_original_pins_unchanged": true,
+  "new_contracts": {
+    "contracts/candidates/r1-workbench-save/overlay.json": "22e43407878527ad3398136a76cf8eb2f78dfc8aa62b580520f0a554d91235f7",
+    "contracts/candidates/r1-workbench-save/storage.sql": "88a338cde4582b4083c9a217a451aefc6ea811f5e4b20c81c4ea4022e860daa6"
+  },
+  "source_packet": "plans/packets/r1-workbench-save-01",
+  "owners": "Existing storage/Repository/Shot-Revision plus thin WorkbenchService; no new job engine",
+  "original_task": "task_ac873d7aa063",
+  "original_run": "run_ec1d5514e718",
+  "same_implementation_dispatch": "ctx_84598ddd63d2",
+  "source_gate0_items": [
+    "scope and non-goals",
+    "unique owners and atomic state transitions",
+    "versioned compatible routes/DTO plus private feature DDL",
+    "eight user-path oracles and cleanup/failure boundaries",
+    "precise allowed source range and baseline pins",
+    "existing mother authorization; runtime requires candidate-specific ACK"
+  ],
+  "runtime_authorized": false,
+  "model_gpu_network_database_test_budget_now": 0,
+  "stage_pass": false,
+  "human_signoff": false,
+  "formal189_29_unchanged": true
+}

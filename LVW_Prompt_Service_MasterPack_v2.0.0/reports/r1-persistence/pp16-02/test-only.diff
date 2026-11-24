@@ -1,0 +1,31 @@
+diff --git a/LVW_Prompt_Service_MasterPack_v2.0.0/lvw/tests/test_r1_persistence_slice.py b/LVW_Prompt_Service_MasterPack_v2.0.0/lvw/tests/test_r1_persistence_slice.py
+index 1dc7adff..52511a05 100644
+--- a/LVW_Prompt_Service_MasterPack_v2.0.0/lvw/tests/test_r1_persistence_slice.py
++++ b/LVW_Prompt_Service_MasterPack_v2.0.0/lvw/tests/test_r1_persistence_slice.py
+@@ -577,12 +577,25 @@ def test_pp11_head_transaction_rollback(tmp_path):
+     client, _ = _client(root, database=faulty)
+     shot = _create_shot(client)
+     before = client.get("/api/v1/shots/%s" % shot["id"]).json()["data"]
++    # The complete state of the idempotency records BEFORE the fault, in
++    # a deterministic order and with the payload and the response of every
++    # row, so that an old row that is changed or lost by the fault cannot
++    # pass unnoticed.
++    baseline = _rows(root, "SELECT scope, key, payload_sha256, response_ref "
++                          "FROM idempotency_record ORDER BY scope, key")
++    assert baseline
+ 
+     response = _append_revision(client, shot, key="rev-1", parent=None)
+     assert response.status_code != 200
+     assert response.status_code == 503
+     assert len(_rows(root, "SELECT id FROM prompt_revision")) == 0
+-    assert len(_rows(root, "SELECT scope, key FROM idempotency_record")) == 0
++    after_records = _rows(root, "SELECT scope, key, payload_sha256, response_ref "
++                                "FROM idempotency_record ORDER BY scope, key")
++    # The fault rolls the revision key back and it neither loses nor
++    # changes a row that existed before it.
++    assert after_records == baseline
++    assert not [row for row in after_records if row[0] == "revision.create"]
++    assert not [row for row in after_records if row[1] == "rev-1"]
+     after = client.get("/api/v1/shots/%s" % shot["id"]).json()["data"]
+     assert after == before
+     assert after["head_revision_id"] is None

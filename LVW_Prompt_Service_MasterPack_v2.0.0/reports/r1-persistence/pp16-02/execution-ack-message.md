@@ -1,0 +1,8 @@
+Root ACK for fc14cc3d333139d8bed70095856ee93b2d4ca572: inspected the exact PP11 diff and verified every production/other test member unchanged,16 node names retained, source-parent8dd and exactly the authorized test+two new outcome receipts. Complete before/after idempotency rows now preserve payload and response, plus revision key absence and unchanged Shot checks. This is the approved source-oracle correction, no denominator/quality reduction. First run15PASS1FAIL remains immutable.
+
+Fresh candidate-specific ACK/request/prepared records are under /mnt/c/workspace/videoworkline/localviewworkbench/LVW_Prompt_Service_MasterPack_v2.0.0/reports/r1-persistence/pp16-02. Same pinned controller/runner, new private source/scratch/evidence, fresh expiry and exclusive claim, one120s sixteen-node batch. No further source or guard changes before execution.
+
+Execute this exact command ONCE now within expiry:
+/usr/bin/python3.12 -B /mnt/c/workspace/videoworkline/localviewworkbench/LVW_Prompt_Service_MasterPack_v2.0.0/reports/workflow-rebaseline-2026-11-15/opt-b-14-trusted-stop-cancel/bounded_exec.py /mnt/c/workspace/videoworkline/localviewworkbench/LVW_Prompt_Service_MasterPack_v2.0.0/reports/r1-persistence/pp16-02/request.json
+
+Read actual raw logs, controller receipt and private fixture-children.json afterward; report all16 statuses/exit/stderr/reap/boundary/wip facts in one message. Native/model/GPU/real-network/original-DB budget0. First429 or approvalrefusal immediately stops, no rerun or alternate command. This ACK cannot cover modified bytes. No frontend/M1 until root admits the next packet. Keep the original task/session for next work; do not issue StagePASS/independent approval.

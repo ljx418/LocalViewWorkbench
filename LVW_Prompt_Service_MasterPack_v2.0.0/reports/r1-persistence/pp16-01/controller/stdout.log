@@ -1,0 +1,11 @@
+..........F.....                                                         [100%]
+=================================== FAILURES ===================================
+_____________________ test_pp11_head_transaction_rollback ______________________
+lvw/tests/test_r1_persistence_slice.py:585: in test_pp11_head_transaction_rollback
+    assert len(_rows(root, "SELECT scope, key FROM idempotency_record")) == 0
+E   AssertionError: assert 1 == 0
+E    +  where 1 = len([('shot.create', 'shot-1')])
+E    +    where [('shot.create', 'shot-1')] = _rows(PosixPath('/tmp/lvw-r1-pp16-01-2gygz1ee/scratch/pytest-temp/test_pp11_head_transaction_rol0/data'), 'SELECT scope, key FROM idempotency_record')
+=========================== short test summary info ============================
+FAILED lvw/tests/test_r1_persistence_slice.py::test_pp11_head_transaction_rollback
+1 failed, 15 passed in 7.82s

@@ -8,7 +8,7 @@
   "coordinate": {
     "stage_id": "R1",
     "workpack_id": "WP-R1-U3",
-    "gate": "GATE1_R1_PERSISTENCE_PP16_CPU_SELF_CHECK",
+    "gate": "GATE1_R1_WORKBENCH_SAVE_SOURCE_IMPLEMENTATION",
     "state": "RUNNING"
   },
   "last_passed_gate": {
@@ -21,7 +21,7 @@
     "passed_cases": 10,
     "human_signoff": "reports/unified-media/human-signoff-live15.json"
   },
-  "current_blocking_gate": "R1_PP16_REAL_RESULTS_PENDING",
+  "current_blocking_gate": "R1_WORKBENCH_SAVE_SOURCE_AND_CANDIDATE_ACK",
   "stage_packet": ".agent-governance/stages/R1/stage-control.json",
   "stage_packet_manifest": ".agent-governance/stages/R1/PAYLOAD_MANIFEST.sha256",
   "product_status": "UNIFIED_MEDIA_EARLY_ACCEPTED_SCOPE_ONLY_FULL_R1_PENDING",
@@ -34,8 +34,8 @@
     "PRODUCTION_RELEASED",
     "TARGET_HARDWARE_TESTED"
   ],
-  "next_owner": "visible original ClaudeCode persistence task",
-  "next_action": "Original ClaudeCode executes one sealed PP01-PP16 scratch SQLite batch; inspect actual results and controlled feedback before thin UI activation",
+  "next_owner": "same visible ClaudeCode persistence implementation task",
+  "next_action": "Implement frozen same-R1 workbench save/reopen with six editor fields and truthful source capture; candidate ACK before CPU/Node/browser execution",
   "required_authorization": "Existing V1 complete03 and GPU reclaim authorizations remain active. No new human approval required; actual resource readiness is pending. Human experience/signoff remains separate.",
   "authorization_request": "reports/authorization-program-v1-complete-03.request.json",
   "authorization_record": "reports/authorization-program-v1-complete-03.approval.json",
@@ -87,7 +87,7 @@
   "historical_independent_review": "reports/r1a/independent-review-r1a-live-06.md",
   "live_terminal_receipt": "reports/unified-media/live-15/receipt.json",
   "independent_review": "reports/unified-media/independent-live-15/review.md",
-  "exact_stop_reason": "User active goal explicitly resumes R1 main; new source integration admitted, candidate runtime ACK pending. No stage switch or closed RC model rerun.",
+  "exact_stop_reason": "PP16 backend passed. Full goal still needs all editor fields, source-preserving revisions, frontend save/reopen and independent evidence; same-R1 UI source packet now admitted.",
   "native_component_authorization": "reports/v0-s2/authorization-native-component-02.json",
   "native_component_terminal_receipt": "reports/v0-s2/native-component-02/receipt.json",
   "local_control_change_decision": "reports/v0-s2/change-decision-video-workbench-01.json",
@@ -3620,14 +3620,14 @@
     "m1_business_activated": false
   },
   "r1_persistence_reentry_current": {
-    "state": "CANDIDATE_ACK_DELIVERED_PP16_SELF_CHECK",
+    "state": "PP16_PASS_UI_PACKET_DESIGN",
     "packet": "plans/packets/r1-persistence-reentry-2026-11-24/reentry.md",
     "baseline": "plans/packets/r1-persistence-reentry-2026-11-24/baseline.json",
     "task": "task_ac873d7aa063",
     "run": "run_ec1d5514e718",
     "public_contract_drift": false,
     "user_main_resume": true,
-    "test_execution_admitted": true,
+    "test_execution_admitted": false,
     "dispatch": "ctx_84598ddd63d2",
     "terminal": "term_f0698fcd-d352-4ffa-81ff-841ada497795",
     "original_task_preserved": true,
@@ -3640,9 +3640,25 @@
     "execution_boundary_state": "EXISTING_RUNNER_SCOPED_SQLITE_PROFILE_STATIC_ONLY_NO_CANDIDATE_ACK",
     "next_ui_obligations": "plans/packets/r1-persistence-reentry-2026-11-24/ui-obligations.md",
     "next_ui_activated": false,
-    "candidate_sha": "8dd576a87d516310d0039574d0ee3cbeae0f10a9",
+    "candidate_sha": "fc14cc3d333139d8bed70095856ee93b2d4ca572",
     "execution_ack": "reports/r1-persistence/pp16-01/root-ack.json",
     "execution_request": "reports/r1-persistence/pp16-01/request.json",
-    "ack_message": "msg_a1094d86f841"
+    "ack_message": "msg_a1094d86f841",
+    "cpu_first_run": "reports/r1-persistence/pp16-01/root-verification.json",
+    "tests_passed": 16,
+    "tests_failed": 0,
+    "next_candidate_required": true,
+    "cpu_result": "reports/r1-persistence/pp16-02/root-verification.json"
+  },
+  "r1_workbench_save_current": {
+    "state": "ROOT_GATE0_SOURCE_ADMITTED_RUNTIME_PENDING",
+    "packet": "plans/packets/r1-workbench-save-01/architecture.md",
+    "contract": "contracts/candidates/r1-workbench-save/overlay.json",
+    "gate0": "plans/packets/r1-workbench-save-01/root-gate0-decision.json",
+    "source_candidate_base": "fc14cc3d333139d8bed70095856ee93b2d4ca572",
+    "task": "task_ac873d7aa063",
+    "dispatch": "ctx_84598ddd63d2",
+    "eight_obligations_passed": 0,
+    "test_execution_admitted": false
   }
 }
