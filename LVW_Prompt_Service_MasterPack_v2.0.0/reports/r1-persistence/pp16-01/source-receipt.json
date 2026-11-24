@@ -1,0 +1,690 @@
+{
+ "kind": "R1_PERSISTENCE_REENTRY_01_SOURCE_CANDIDATE_RECEIPT",
+ "state": "READY_FOR_RUNTIME_SEAL",
+ "stage_pass_claimed": false,
+ "gate0_claimed": false,
+ "product_acceptance_claimed": false,
+ "independent_review_claimed": false,
+ "coordinate": {
+  "stage_id": "R1",
+  "workpack_id": "WP-R1-U3",
+  "internal_workpack": "WP-R1-U3-PERSIST-01",
+  "gate": "GATE1_R1_PERSISTENCE_SOURCE_INTEGRATION",
+  "state": "RUNNING",
+  "current_blocking_gate": "R1_PP16_PENDING_INTEGRATED_CANDIDATE_AND_EXECUTION_ACK",
+  "execution_control_updated_at": "2026-11-24T03:57:37.110218+00:00"
+ },
+ "authority": {
+  "root_packet": "reports/r1-persistence/packet-01",
+  "packet_manifest_sha256": "00c2ec6da152b59222a12a52c59ecc194fe3cff70b0e3bb6fade4e80d5ff274b",
+  "reentry_packet": "plans/packets/r1-persistence-reentry-2026-11-24",
+  "reentry_baseline_root_sha": "a8523b5e3180f286e1b12098d8d27b6533d0658e",
+  "root_baseline_commit": "f1cd993f",
+  "approved_authority": "CHANGE-V1-DELIVERY-FLOW-01 / ADR16 / COMPLETE03"
+ },
+ "candidates": {
+  "source_candidate_workspace": "879c5240bb5b4da2382b38b1907f7f65588f0755",
+  "integrated_candidate": "000dada319b28d6d96319daf3e76671e42ad6b9a",
+  "integrated_candidate_parent": "f1cd993f",
+  "integrated_candidate_ref": "refs/heads/ljx418/lvw-v1-d0-implement-reentry-01",
+  "baseline_commits": [
+   {
+    "sha": "15631f94",
+    "content": "root backend bytes of the baseline.json pins"
+   },
+   {
+    "sha": "c7e55e0e",
+    "content": "pure root backend tree; the slice removed so the candidate is a self contained diff"
+   }
+  ],
+  "workspace_branch": "ljx418/lvw-v1-d0-implement",
+  "author_identity": "ljx418 <1173696783@qq.com>"
+ },
+ "integrated_candidate_diff": [
+  "M lvw/backend/app/main.py",
+  "M lvw/backend/app/media.py",
+  "M lvw/backend/app/models.py",
+  "A lvw/backend/app/storage.py",
+  "A lvw/backend/app/repositories.py",
+  "A lvw/backend/app/revisions.py",
+  "A lvw/backend/app/shots.py",
+  "A lvw/tests/test_r1_persistence_slice.py"
+ ],
+ "files": [
+  {
+   "path": "lvw/backend/app/main.py",
+   "sha256": "93e81cef5e7a4e75a5df22f84811474476966ebc638b82871f5174d16679fa70",
+   "ast_parse": "OK",
+   "functions": 27,
+   "classes": [],
+   "pp_test_functions": 0
+  },
+  {
+   "path": "lvw/backend/app/media.py",
+   "sha256": "62c9e31b55ecfd85cea2b5c89ca731df9900475d8d74eced8c932c3302cc3b76",
+   "ast_parse": "OK",
+   "functions": 18,
+   "classes": [
+    "_OwnedMedia",
+    "MediaStore"
+   ],
+   "pp_test_functions": 0
+  },
+  {
+   "path": "lvw/backend/app/models.py",
+   "sha256": "094d6e20be0653736240d9365a4ca8238e85a6eef93c557123425c1c0c7d70dd",
+   "ast_parse": "OK",
+   "functions": 0,
+   "classes": [
+    "StrictModel",
+    "FrameRef",
+    "MediaRef",
+    "AnalyzeRequest",
+    "Job",
+    "Domains",
+    "Technical",
+    "PromptSpec",
+    "Shot",
+    "ShotCreate",
+    "Revision",
+    "RevisionCreate",
+    "ModelRun",
+    "ErrorBody",
+    "ErrorEnvelope"
+   ],
+   "pp_test_functions": 0
+  },
+  {
+   "path": "lvw/backend/app/storage.py",
+   "sha256": "4c2636aad6da397b2a0903e9ed28e56726f0d1db9278d61a1bfc438cf4ac5301",
+   "ast_parse": "OK",
+   "functions": 12,
+   "classes": [
+    "Database"
+   ],
+   "pp_test_functions": 0
+  },
+  {
+   "path": "lvw/backend/app/repositories.py",
+   "sha256": "391c567638458da71c9d57dfd96704e2a079f974d26dd68b58fc33d538c85dea",
+   "ast_parse": "OK",
+   "functions": 15,
+   "classes": [
+    "Repository"
+   ],
+   "pp_test_functions": 0
+  },
+  {
+   "path": "lvw/backend/app/revisions.py",
+   "sha256": "a68683be8d96ed23b194aee001e477b440a8bb59794e66970d143a0feffa58d2",
+   "ast_parse": "OK",
+   "functions": 6,
+   "classes": [],
+   "pp_test_functions": 0
+  },
+  {
+   "path": "lvw/backend/app/shots.py",
+   "sha256": "1bf3aa298eb749c8c06b905ace987b3f530630595d5cdce811d61e0dde8f43e3",
+   "ast_parse": "OK",
+   "functions": 14,
+   "classes": [
+    "ShotService"
+   ],
+   "pp_test_functions": 0
+  },
+  {
+   "path": "lvw/tests/test_r1_persistence_slice.py",
+   "sha256": "0a83a20f2f3d258b647800de41592e75cbacc4ffef4b675861f2cf24f502274e",
+   "ast_parse": "OK",
+   "functions": 42,
+   "classes": [
+    "ForbiddenProvider",
+    "ForbiddenRuntime",
+    "CountingProvider",
+    "AuthorizerDatabase"
+   ],
+   "pp_test_functions": 16
+  }
+ ],
+ "baseline_sync_proof": {
+  "readonly_contract_pins": {
+   "contracts/openapi.json": {
+    "pin": "cd9df1bd94a3c4c27476608e4616e9d73e0b64da653973b1225efd902e0eef31",
+    "current": "cd9df1bd94a3c4c27476608e4616e9d73e0b64da653973b1225efd902e0eef31",
+    "state": "OK"
+   },
+   "contracts/lvw.schema.json": {
+    "pin": "4c0e3383bfa8aa69dfabd323ecb0697ee4d4ddfa51c154eb15baf7107750f718",
+    "current": "4c0e3383bfa8aa69dfabd323ecb0697ee4d4ddfa51c154eb15baf7107750f718",
+    "state": "OK"
+   },
+   "contracts/revision.schema.json": {
+    "pin": "c12bbd3bc5565a79781fff7e5cd44fe5cf0b07f0bfc1ee0b6acc77f649df8fd6",
+    "current": "c12bbd3bc5565a79781fff7e5cd44fe5cf0b07f0bfc1ee0b6acc77f649df8fd6",
+    "state": "OK"
+   },
+   "contracts/scene.schema.json": {
+    "pin": "1c0560271691562cd35a78a4597b2216787c143a534cb94880a31435fedcef0f",
+    "current": "1c0560271691562cd35a78a4597b2216787c143a534cb94880a31435fedcef0f",
+    "state": "OK"
+   },
+   "contracts/storage.sql": {
+    "pin": "a2204821fe77225dacb515e761bccfdcb42e42d3296ec8ba26354b60f17029f8",
+    "current": "a2204821fe77225dacb515e761bccfdcb42e42d3296ec8ba26354b60f17029f8",
+    "state": "OK"
+   },
+   "contracts/v1-multishot-migration.sql": {
+    "pin": "44f19c8b17b055ad71450e26dd45efe489ede3d0db368614f270921d548a6509",
+    "current": "44f19c8b17b055ad71450e26dd45efe489ede3d0db368614f270921d548a6509",
+    "state": "OK"
+   },
+   "contracts/v1-multishot.openapi-overlay.json": {
+    "pin": "a95f7285e9353307ee2289ab894227ab70f694fbac13ddde32e180b0a144a583",
+    "current": "a95f7285e9353307ee2289ab894227ab70f694fbac13ddde32e180b0a144a583",
+    "state": "OK"
+   },
+   "plans/v1-multishot-contract.json": {
+    "pin": "61338be990366d995e8b3814b2e49b136475b669378ead4c2f421c4c386070f8",
+    "current": "61338be990366d995e8b3814b2e49b136475b669378ead4c2f421c4c386070f8",
+    "state": "OK"
+   },
+   "plans/v1-revised-plan.json": {
+    "pin": "5677a11bbf5b61759bd1f98181bee3bd43211c402f39a7f514fda55a679bb3ef",
+    "current": "5677a11bbf5b61759bd1f98181bee3bd43211c402f39a7f514fda55a679bb3ef",
+    "state": "OK"
+   }
+  },
+  "canonical_governance_pins": {
+   "AGENTS.md": {
+    "pin": "b6ea40c7c88615fa7168095dec3a92189907744dbb22ecf1edb93c41470a6d2a",
+    "current": "b6ea40c7c88615fa7168095dec3a92189907744dbb22ecf1edb93c41470a6d2a",
+    "state": "OK"
+   },
+   ".agent-governance/README.md": {
+    "pin": "f33afe6cbf75d8458e9ce2a1094c1e88d84216d9e417329d6630b51143bdadd0",
+    "current": "f33afe6cbf75d8458e9ce2a1094c1e88d84216d9e417329d6630b51143bdadd0",
+    "state": "OK"
+   },
+   "docs/37_DELIVERY_EFFICIENCY_SPEC.md": {
+    "pin": "0e8753f68055ffd6b4b3c6d5c35ec6e16c002da61124f2116554476ebfc58f83",
+    "current": "0e8753f68055ffd6b4b3c6d5c35ec6e16c002da61124f2116554476ebfc58f83",
+    "state": "OK"
+   },
+   "docs/38_EXECUTION_PLAN_REFRESH.md": {
+    "pin": "346d85373d64cdafbfebc875500ecc49c516feff12fb001ef235b1b9d3e9ffaf",
+    "current": "346d85373d64cdafbfebc875500ecc49c516feff12fb001ef235b1b9d3e9ffaf",
+    "state": "OK"
+   }
+  },
+  "root_backend_pins": {
+   "lvw/backend/app/body_limit.py": {
+    "pin": "28525a761bf320e17eba5e0dd6257b103e9f84a4bf4138fee057f1aa2104b506",
+    "current": "28525a761bf320e17eba5e0dd6257b103e9f84a4bf4138fee057f1aa2104b506",
+    "state": "OK"
+   },
+   "lvw/backend/app/build_info.py": {
+    "pin": "d33dc1cc063ac313f5260a43f93b7066a53871f94cb0f960c4d561a85a51a0a9",
+    "current": "d33dc1cc063ac313f5260a43f93b7066a53871f94cb0f960c4d561a85a51a0a9",
+    "state": "OK"
+   },
+   "lvw/backend/app/config.py": {
+    "pin": "d5d22d5841b6488292dea305e481e5f89cd2e63e7858b50567e028208faa9daf",
+    "current": "d5d22d5841b6488292dea305e481e5f89cd2e63e7858b50567e028208faa9daf",
+    "state": "OK"
+   },
+   "lvw/backend/app/errors.py": {
+    "pin": "5ad1d54cd64350532a46648bd5badb2110703bc7b3657f356bcfb4950f818ef4",
+    "current": "5ad1d54cd64350532a46648bd5badb2110703bc7b3657f356bcfb4950f818ef4",
+    "state": "OK"
+   },
+   "lvw/backend/app/main.py": {
+    "pin": "2cc2778eb0589873e8bc45efd99ffe9bdb45ce43b17f05df930c61be608c5320",
+    "current": "93e81cef5e7a4e75a5df22f84811474476966ebc638b82871f5174d16679fa70",
+    "state": "SLICE_APPLIED"
+   },
+   "lvw/backend/app/media.py": {
+    "pin": "7ab26a283b9faa45bfc361702e2106eb9c0e46094225f3f64212b9fbaedc4607",
+    "current": "62c9e31b55ecfd85cea2b5c89ca731df9900475d8d74eced8c932c3302cc3b76",
+    "state": "SLICE_APPLIED"
+   },
+   "lvw/backend/app/models.py": {
+    "pin": "c822649d8de6cd37e0699ca16c5402d2c3221ea2e8a0f84cdece4ccc5f94c2bf",
+    "current": "094d6e20be0653736240d9365a4ca8238e85a6eef93c557123425c1c0c7d70dd",
+    "state": "SLICE_APPLIED"
+   },
+   "lvw/backend/app/native_job.py": {
+    "pin": "d494ad985258dec24b7cdd6cd8a210a964edea74169b02cda4842372bff699b9",
+    "current": "d494ad985258dec24b7cdd6cd8a210a964edea74169b02cda4842372bff699b9",
+    "state": "OK"
+   },
+   "lvw/backend/app/native_private.py": {
+    "pin": "a421a5f124ca8fe734711c994519dae4ad897285dff50f0e6cb3545bbe114100",
+    "current": "a421a5f124ca8fe734711c994519dae4ad897285dff50f0e6cb3545bbe114100",
+    "state": "OK"
+   },
+   "lvw/backend/app/native_runtime.py": {
+    "pin": "951410b9558623c120777f4e4738e1d2027373a8e64962147566b36db665e689",
+    "current": "951410b9558623c120777f4e4738e1d2027373a8e64962147566b36db665e689",
+    "state": "OK"
+   },
+   "lvw/backend/app/provider.py": {
+    "pin": "30bda4245594dbc3966d1d58ef40b0d4e44c50102afd65384386dc8b572486dd",
+    "current": "30bda4245594dbc3966d1d58ef40b0d4e44c50102afd65384386dc8b572486dd",
+    "state": "OK"
+   },
+   "lvw/backend/app/resources.py": {
+    "pin": "f2924afe385f6aa342b4b80995888f4ef218f9e532bdae3e51fc394d34af4eb7",
+    "current": "f2924afe385f6aa342b4b80995888f4ef218f9e532bdae3e51fc394d34af4eb7",
+    "state": "OK"
+   },
+   "lvw/backend/app/resource_cleanup.py": {
+    "pin": "3cc7dafcbe37101d98dc934ca790b9290733260840dc38d15ce8fddc6bf08c20",
+    "current": "3cc7dafcbe37101d98dc934ca790b9290733260840dc38d15ce8fddc6bf08c20",
+    "state": "OK"
+   },
+   "lvw/backend/app/runtime.py": {
+    "pin": "b61db5c818c4a6cc37e09d1f9f72ea6f5c74b000df16eeb1a2519ae592417213",
+    "current": "b61db5c818c4a6cc37e09d1f9f72ea6f5c74b000df16eeb1a2519ae592417213",
+    "state": "OK"
+   },
+   "lvw/backend/app/service.py": {
+    "pin": "6bc48ec33468452aa890764968c5cfb112d99f0ef10a02e328cb56c79f422b20",
+    "current": "6bc48ec33468452aa890764968c5cfb112d99f0ef10a02e328cb56c79f422b20",
+    "state": "OK"
+   },
+   "lvw/backend/app/video_appearance.py": {
+    "pin": "ce58e13e960929ab48f5866679832352ac1f92bdfc17c256fb040a63d6fe815a",
+    "current": "ce58e13e960929ab48f5866679832352ac1f92bdfc17c256fb040a63d6fe815a",
+    "state": "OK"
+   },
+   "lvw/backend/app/video_kernel.py": {
+    "pin": "79ee442fa20746037cc2f13e2fcfc2b468610661296421ee7f93dd9effcd1879",
+    "current": "79ee442fa20746037cc2f13e2fcfc2b468610661296421ee7f93dd9effcd1879",
+    "state": "OK"
+   },
+   "lvw/backend/app/video_temporal.py": {
+    "pin": "7371446ad3c6b113bec53d3f352195832acee8efdb9529940414b26e59ad8336",
+    "current": "7371446ad3c6b113bec53d3f352195832acee8efdb9529940414b26e59ad8336",
+    "state": "OK"
+   },
+   "lvw/backend/app/__init__.py": {
+    "pin": "5ed6f76ca216d659ad0739348a54b9a4697d3c86e3ddfaa70bded601e637b4ad",
+    "current": "5ed6f76ca216d659ad0739348a54b9a4697d3c86e3ddfaa70bded601e637b4ad",
+    "state": "OK"
+   }
+  }
+ },
+ "protected_dirty_report": {
+  "path": "reports/v0-s3/product-gate0/implementation-integration-01/report.md",
+  "sha256": "afc8425781d9cde06a72b691829ec5f71166242ceb3c28a16a8c4f0ffd0fa6eb",
+  "expected": "afc8425781d9cde06a72b691829ec5f71166242ceb3c28a16a8c4f0ffd0fa6eb",
+  "staged": false,
+  "changed": false
+ },
+ "production_call_path": {
+  "routes": [
+   "POST /api/v1/media",
+   "GET /api/v1/media/{id}",
+   "POST /api/v1/shots",
+   "GET /api/v1/shots/{id}",
+   "PUT /api/v1/shots/{id}",
+   "POST /api/v1/prompts/revisions",
+   "GET /api/v1/prompts/revisions",
+   "GET /api/v1/prompts/revisions/{id}"
+  ],
+  "service": "shots.ShotService",
+  "content_hash_and_token": "revisions",
+  "sql_owner": "repositories",
+  "connection_owner": "storage",
+  "copy_owner": "media",
+  "wiring_preserved": [
+   "provider._generation_getter",
+   "provider._admission_guard",
+   "runtime._active_job_getter",
+   "AnalysisService(media, provider, runtime=runtime)",
+   "POST /api/v1/runtime/resources/cleanup",
+   "shutdown service.close and runtime.close"
+  ]
+ },
+ "ast_results": {
+  "method": "ast.parse only",
+  "imports": 0,
+  "compiles": 0,
+  "collections": 0,
+  "files": [
+   {
+    "path": "lvw/backend/app/main.py",
+    "sha256": "93e81cef5e7a4e75a5df22f84811474476966ebc638b82871f5174d16679fa70",
+    "ast_parse": "OK",
+    "functions": 27,
+    "classes": [],
+    "pp_test_functions": 0
+   },
+   {
+    "path": "lvw/backend/app/media.py",
+    "sha256": "62c9e31b55ecfd85cea2b5c89ca731df9900475d8d74eced8c932c3302cc3b76",
+    "ast_parse": "OK",
+    "functions": 18,
+    "classes": [
+     "_OwnedMedia",
+     "MediaStore"
+    ],
+    "pp_test_functions": 0
+   },
+   {
+    "path": "lvw/backend/app/models.py",
+    "sha256": "094d6e20be0653736240d9365a4ca8238e85a6eef93c557123425c1c0c7d70dd",
+    "ast_parse": "OK",
+    "functions": 0,
+    "classes": [
+     "StrictModel",
+     "FrameRef",
+     "MediaRef",
+     "AnalyzeRequest",
+     "Job",
+     "Domains",
+     "Technical",
+     "PromptSpec",
+     "Shot",
+     "ShotCreate",
+     "Revision",
+     "RevisionCreate",
+     "ModelRun",
+     "ErrorBody",
+     "ErrorEnvelope"
+    ],
+    "pp_test_functions": 0
+   },
+   {
+    "path": "lvw/backend/app/storage.py",
+    "sha256": "4c2636aad6da397b2a0903e9ed28e56726f0d1db9278d61a1bfc438cf4ac5301",
+    "ast_parse": "OK",
+    "functions": 12,
+    "classes": [
+     "Database"
+    ],
+    "pp_test_functions": 0
+   },
+   {
+    "path": "lvw/backend/app/repositories.py",
+    "sha256": "391c567638458da71c9d57dfd96704e2a079f974d26dd68b58fc33d538c85dea",
+    "ast_parse": "OK",
+    "functions": 15,
+    "classes": [
+     "Repository"
+    ],
+    "pp_test_functions": 0
+   },
+   {
+    "path": "lvw/backend/app/revisions.py",
+    "sha256": "a68683be8d96ed23b194aee001e477b440a8bb59794e66970d143a0feffa58d2",
+    "ast_parse": "OK",
+    "functions": 6,
+    "classes": [],
+    "pp_test_functions": 0
+   },
+   {
+    "path": "lvw/backend/app/shots.py",
+    "sha256": "1bf3aa298eb749c8c06b905ace987b3f530630595d5cdce811d61e0dde8f43e3",
+    "ast_parse": "OK",
+    "functions": 14,
+    "classes": [
+     "ShotService"
+    ],
+    "pp_test_functions": 0
+   },
+   {
+    "path": "lvw/tests/test_r1_persistence_slice.py",
+    "sha256": "0a83a20f2f3d258b647800de41592e75cbacc4ffef4b675861f2cf24f502274e",
+    "ast_parse": "OK",
+    "functions": 42,
+    "classes": [
+     "ForbiddenProvider",
+     "ForbiddenRuntime",
+     "CountingProvider",
+     "AuthorizerDatabase"
+    ],
+    "pp_test_functions": 16
+   }
+  ]
+ },
+ "component_tests": {
+  "denominator": 16,
+  "executed": 0,
+  "nodes": [
+   {
+    "id": "PP01",
+    "nodeid": "lvw/tests/test_r1_persistence_slice.py::test_pp01_unknown_schema_fails_closed",
+    "status": "NOT_RUN"
+   },
+   {
+    "id": "PP02",
+    "nodeid": "lvw/tests/test_r1_persistence_slice.py::test_pp02_core_bootstrap_reopen",
+    "status": "NOT_RUN"
+   },
+   {
+    "id": "PP03",
+    "nodeid": "lvw/tests/test_r1_persistence_slice.py::test_pp03_public_manual_restart",
+    "status": "NOT_RUN"
+   },
+   {
+    "id": "PP04",
+    "nodeid": "lvw/tests/test_r1_persistence_slice.py::test_pp04_upload_restart_copy_identity",
+    "status": "NOT_RUN"
+   },
+   {
+    "id": "PP05",
+    "nodeid": "lvw/tests/test_r1_persistence_slice.py::test_pp05_durable_idempotency",
+    "status": "NOT_RUN"
+   },
+   {
+    "id": "PP06",
+    "nodeid": "lvw/tests/test_r1_persistence_slice.py::test_pp06_cas_preconditions",
+    "status": "NOT_RUN"
+   },
+   {
+    "id": "PP07",
+    "nodeid": "lvw/tests/test_r1_persistence_slice.py::test_pp07_concurrent_cas_one_winner",
+    "status": "NOT_RUN"
+   },
+   {
+    "id": "PP08",
+    "nodeid": "lvw/tests/test_r1_persistence_slice.py::test_pp08_revision_atomic_head",
+    "status": "NOT_RUN"
+   },
+   {
+    "id": "PP09",
+    "nodeid": "lvw/tests/test_r1_persistence_slice.py::test_pp09_revision_immutable",
+    "status": "NOT_RUN"
+   },
+   {
+    "id": "PP10",
+    "nodeid": "lvw/tests/test_r1_persistence_slice.py::test_pp10_revision_pagination_boundaries",
+    "status": "NOT_RUN"
+   },
+   {
+    "id": "PP11",
+    "nodeid": "lvw/tests/test_r1_persistence_slice.py::test_pp11_head_transaction_rollback",
+    "status": "NOT_RUN"
+   },
+   {
+    "id": "PP12",
+    "nodeid": "lvw/tests/test_r1_persistence_slice.py::test_pp12_unicode_locks_and_injection",
+    "status": "NOT_RUN"
+   },
+   {
+    "id": "PP13",
+    "nodeid": "lvw/tests/test_r1_persistence_slice.py::test_pp13_upload_commit_failure_cleanup",
+    "status": "NOT_RUN"
+   },
+   {
+    "id": "PP14",
+    "nodeid": "lvw/tests/test_r1_persistence_slice.py::test_pp14_media_path_and_copy_failure",
+    "status": "NOT_RUN"
+   },
+   {
+    "id": "PP15",
+    "nodeid": "lvw/tests/test_r1_persistence_slice.py::test_pp15_database_busy_unavailable",
+    "status": "NOT_RUN"
+   },
+   {
+    "id": "PP16",
+    "nodeid": "lvw/tests/test_r1_persistence_slice.py::test_pp16_existing_api_compatibility",
+    "status": "NOT_RUN"
+   }
+  ]
+ },
+ "budgets_used": {
+  "model": 0,
+  "gpu": 0,
+  "network": 0,
+  "native": 0,
+  "database_open": 0,
+  "tests": 0,
+  "imports": 0
+ },
+ "known_risks": [
+  "the sixteen oracles are NOT_RUN: the behaviour is a static argument until the sealed DB aware batch runs",
+  "PP07 depends on the two second busy timeout: a heavily loaded machine could turn the loser into 503 DATABASE_BUSY instead of 412",
+  "PP11 and PP13 use a closed private seam, a Database subclass with a SQLite authorizer: the fault is real, the seam is a test subclass",
+  "the media store no longer deletes a file on discard, because a committed canonical copy may never be deleted; the only caller was the replaced in memory upload idempotency",
+  "the list route answers 404 SHOT_NOT_FOUND for an unknown shot, which the canonical OpenAPI allows but does not name by code",
+  "the cursor is bound to its shot; a record list across the shots is a canonical contract question for the next package and is not implemented",
+  "a job, an attempt and a model run are still not persisted, so the adoption of a bound model result stays refused",
+  "the workspace branch carries an older base for the files outside the backend; the integrated candidate is the one whose parent is the root baseline"
+ ],
+ "four_role_status": [
+  {
+   "stage_id": "V0-S0",
+   "completed": 1,
+   "total": 2,
+   "implementation": "ARCHIVED",
+   "machine_acceptance": "NO_GO_HISTORICAL",
+   "independent_review": "COMPLETED_WITH_BLOCKERS",
+   "human_signoff": "NOT_SIGNED"
+  },
+  {
+   "stage_id": "V0-S1",
+   "completed": 5,
+   "total": 5,
+   "implementation": "DELIVERED",
+   "machine_acceptance": "ACCEPTED_SCOPE_ONLY",
+   "independent_review": "COMPLETED",
+   "human_signoff": "APPROVED"
+  },
+  {
+   "stage_id": "R0",
+   "completed": 1,
+   "total": 2,
+   "implementation": "PARTIAL_REUSED",
+   "machine_acceptance": "SINGLE_IMAGE_SUBSET_ONLY",
+   "independent_review": "NO_SEPARATE_R0_VERDICT",
+   "human_signoff": "NO_SEPARATE_R0_SIGNOFF"
+  },
+  {
+   "stage_id": "R1a",
+   "completed": 5,
+   "total": 5,
+   "implementation": "DELIVERED",
+   "machine_acceptance": "ACCEPTED_SCOPE_ONLY",
+   "independent_review": "COMPLETED",
+   "human_signoff": "APPROVED"
+  },
+  {
+   "stage_id": "V0-S2",
+   "completed": 7,
+   "total": 8,
+   "implementation": "IMPLEMENTED",
+   "machine_acceptance": "COMPLETE_FIXED9_PASSED",
+   "independent_review": "COMPLETE_FATAL0_MAJOR0_MINOR0",
+   "human_signoff": "PENDING"
+  },
+  {
+   "stage_id": "V0-S3",
+   "completed": 0,
+   "total": 6,
+   "implementation": "NOT_DELIVERED",
+   "machine_acceptance": "NOT_RUN",
+   "independent_review": "NOT_RUN",
+   "human_signoff": "NOT_SIGNED"
+  },
+  {
+   "stage_id": "R1",
+   "completed": 0,
+   "total": 4,
+   "implementation": "EARLY_SLICE_IMPLEMENTED_FULL_R1_PENDING",
+   "machine_acceptance": "EARLY_SLICE_UM10_ONLY",
+   "independent_review": "EARLY_SLICE_FATAL0_MAJOR0",
+   "human_signoff": "EARLY_SLICE_APPROVED_FULL_R1_PENDING"
+  },
+  {
+   "stage_id": "V1-M1",
+   "completed": 0,
+   "total": 3,
+   "implementation": "DESIGN_ONLY",
+   "machine_acceptance": "NOT_RUN",
+   "independent_review": "NOT_RUN",
+   "human_signoff": "NOT_SIGNED"
+  },
+  {
+   "stage_id": "R2",
+   "completed": 0,
+   "total": 4,
+   "implementation": "NOT_DELIVERED",
+   "machine_acceptance": "NOT_RUN",
+   "independent_review": "NOT_RUN",
+   "human_signoff": "NOT_SIGNED"
+  },
+  {
+   "stage_id": "R3",
+   "completed": 0,
+   "total": 4,
+   "implementation": "NOT_DELIVERED",
+   "machine_acceptance": "NOT_RUN",
+   "independent_review": "NOT_RUN",
+   "human_signoff": "NOT_SIGNED"
+  },
+  {
+   "stage_id": "R4",
+   "completed": 0,
+   "total": 4,
+   "implementation": "NOT_DELIVERED",
+   "machine_acceptance": "NOT_RUN",
+   "independent_review": "NOT_RUN",
+   "human_signoff": "NOT_SIGNED"
+  },
+  {
+   "stage_id": "R5a",
+   "completed": 0,
+   "total": 4,
+   "implementation": "NOT_DELIVERED",
+   "machine_acceptance": "NOT_RUN",
+   "independent_review": "NOT_RUN",
+   "human_signoff": "NOT_SIGNED"
+  },
+  {
+   "stage_id": "R5b",
+   "completed": 0,
+   "total": 4,
+   "implementation": "NOT_DELIVERED",
+   "machine_acceptance": "NOT_RUN",
+   "independent_review": "NOT_RUN",
+   "human_signoff": "NOT_SIGNED"
+  },
+  {
+   "stage_id": "R5c",
+   "completed": 0,
+   "total": 4,
+   "implementation": "NOT_DELIVERED",
+   "machine_acceptance": "NOT_RUN",
+   "independent_review": "NOT_RUN",
+   "human_signoff": "NOT_SIGNED"
+  }
+ ],
+ "next_action": "root freezes the executor bytes, the exact pytest argv, the environment, the private scratch and output roots and the validity, and gives the candidate ACK before any import, collection, test or database open",
+ "stage_pass_claim": false,
+ "native9_proven": false,
+ "overlay_activated": false,
+ "human_signoff_added": false,
+ "budgets_reset": false
+}

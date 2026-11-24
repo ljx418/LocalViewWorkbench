@@ -8,7 +8,7 @@
   "coordinate": {
     "stage_id": "R1",
     "workpack_id": "WP-R1-U3",
-    "gate": "GATE1_R1_PERSISTENCE_SOURCE_INTEGRATION",
+    "gate": "GATE1_R1_PERSISTENCE_PP16_CPU_SELF_CHECK",
     "state": "RUNNING"
   },
   "last_passed_gate": {
@@ -21,7 +21,7 @@
     "passed_cases": 10,
     "human_signoff": "reports/unified-media/human-signoff-live15.json"
   },
-  "current_blocking_gate": "R1_PP16_PENDING_INTEGRATED_CANDIDATE_AND_EXECUTION_ACK",
+  "current_blocking_gate": "R1_PP16_REAL_RESULTS_PENDING",
   "stage_packet": ".agent-governance/stages/R1/stage-control.json",
   "stage_packet_manifest": ".agent-governance/stages/R1/PAYLOAD_MANIFEST.sha256",
   "product_status": "UNIFIED_MEDIA_EARLY_ACCEPTED_SCOPE_ONLY_FULL_R1_PENDING",
@@ -35,7 +35,7 @@
     "TARGET_HARDWARE_TESTED"
   ],
   "next_owner": "visible original ClaudeCode persistence task",
-  "next_action": "Integrate preserved persistence source with accepted RC hooks, seal a fresh candidate, then bounded isolated SQLite PP01-PP16 before thin UI save/reopen",
+  "next_action": "Original ClaudeCode executes one sealed PP01-PP16 scratch SQLite batch; inspect actual results and controlled feedback before thin UI activation",
   "required_authorization": "Existing V1 complete03 and GPU reclaim authorizations remain active. No new human approval required; actual resource readiness is pending. Human experience/signoff remains separate.",
   "authorization_request": "reports/authorization-program-v1-complete-03.request.json",
   "authorization_record": "reports/authorization-program-v1-complete-03.approval.json",
@@ -3620,14 +3620,14 @@
     "m1_business_activated": false
   },
   "r1_persistence_reentry_current": {
-    "state": "VISIBLE_CLAUDE_SOURCE_INTEGRATION_RUNNING",
+    "state": "CANDIDATE_ACK_DELIVERED_PP16_SELF_CHECK",
     "packet": "plans/packets/r1-persistence-reentry-2026-11-24/reentry.md",
     "baseline": "plans/packets/r1-persistence-reentry-2026-11-24/baseline.json",
     "task": "task_ac873d7aa063",
     "run": "run_ec1d5514e718",
     "public_contract_drift": false,
     "user_main_resume": true,
-    "test_execution_admitted": false,
+    "test_execution_admitted": true,
     "dispatch": "ctx_84598ddd63d2",
     "terminal": "term_f0698fcd-d352-4ffa-81ff-841ada497795",
     "original_task_preserved": true,
@@ -3639,6 +3639,10 @@
     "execution_boundary_design": "plans/packets/r1-persistence-reentry-2026-11-24/execution-boundary-design.json",
     "execution_boundary_state": "EXISTING_RUNNER_SCOPED_SQLITE_PROFILE_STATIC_ONLY_NO_CANDIDATE_ACK",
     "next_ui_obligations": "plans/packets/r1-persistence-reentry-2026-11-24/ui-obligations.md",
-    "next_ui_activated": false
+    "next_ui_activated": false,
+    "candidate_sha": "8dd576a87d516310d0039574d0ee3cbeae0f10a9",
+    "execution_ack": "reports/r1-persistence/pp16-01/root-ack.json",
+    "execution_request": "reports/r1-persistence/pp16-01/request.json",
+    "ack_message": "msg_a1094d86f841"
   }
 }

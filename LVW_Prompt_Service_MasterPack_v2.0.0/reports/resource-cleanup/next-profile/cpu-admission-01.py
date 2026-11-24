@@ -34,6 +34,8 @@ persistence = profile == 'r1-persistence-cpu'
 guard_denials = []
 guard_selfchecks = []
 if persistence:
+    assert ack.get('kind') == 'R1_PERSISTENCE_PP16_EXECUTION_ACK'
+    assert time.time() <= ack['expires_at'], 'CPU_PERSISTENCE_ACK_EXPIRED'
     assert Path(ack['private_root']).absolute() == private
     private_stat = private.stat()
     assert private_stat.st_uid == os.getuid() and stat.S_IMODE(private_stat.st_mode) == 0o700
@@ -44,6 +46,8 @@ if persistence:
     assert Path(ack['evidence_root']).resolve() == private / 'evidence'
     assert Path(os.environ['TMPDIR']).resolve().is_relative_to(private / 'scratch')
     assert Path(os.environ['LVW_DATA_ROOT']).resolve().is_relative_to(private / 'scratch')
+    with (private / 'evidence' / 'admission.claim').open('x') as claim:
+        claim.write(ack['candidate_sha'] + '\n')
     # Trusted installed dependencies, not candidate modules; no DB is opened.
     import asyncio
     import sqlite3
