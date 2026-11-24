@@ -1,0 +1,37 @@
+{
+  "kind": "SEALED_CPU_FIXTURE_CHILD_ACCOUNTING",
+  "candidate_sha": "efff5769679752766c8f02e776cd1f3997141c27",
+  "pytest_returncode": 0,
+  "collected_nodes": [
+    "lvw/tests/test_workbench_correction_03_15_20.py::test_rw18_a_mixed_case_reserved_name_is_refused_before_any_change",
+    "lvw/tests/test_workbench_correction_03_15_20.py::test_rw19_a_core_without_the_idempotency_primary_key_is_refused",
+    "lvw/tests/test_workbench_correction_03_15_20.py::test_rw19_a_core_with_duplicate_idempotency_keys_is_refused",
+    "lvw/tests/test_workbench_correction_03_15_20.py::test_rw19_a_composite_parent_key_is_not_the_required_one"
+  ],
+  "outcomes": {
+    "lvw/tests/test_workbench_correction_03_15_20.py::test_rw18_a_mixed_case_reserved_name_is_refused_before_any_change": "PASS",
+    "lvw/tests/test_workbench_correction_03_15_20.py::test_rw19_a_core_without_the_idempotency_primary_key_is_refused": "PASS",
+    "lvw/tests/test_workbench_correction_03_15_20.py::test_rw19_a_core_with_duplicate_idempotency_keys_is_refused": "PASS",
+    "lvw/tests/test_workbench_correction_03_15_20.py::test_rw19_a_composite_parent_key_is_not_the_required_one": "PASS"
+  },
+  "counts": {
+    "PASS": 4,
+    "FAIL": 0,
+    "SKIPPED": 0,
+    "NOT_RUN": 0
+  },
+  "children": [],
+  "model_actions": 0,
+  "native_model_starts": 0,
+  "network_allowed": false,
+  "os_sandbox_claim": false,
+  "profile": "r1-persistence-cpu",
+  "boundary_selfchecks": [
+    "sqlite3.connect",
+    "sqlite3.connect",
+    "open",
+    "socket.__new__",
+    "subprocess.Popen"
+  ],
+  "boundary_runtime_denials": []
+}

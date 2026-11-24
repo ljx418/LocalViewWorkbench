@@ -8,7 +8,7 @@
   "coordinate": {
     "stage_id": "R1",
     "workpack_id": "WP-R1-U3",
-    "gate": "GATE1_R1_WORKBENCH_CORRECTION03_FIXTURE_ONLY",
+    "gate": "GATE1_R1_WORKBENCH_CORRECTION03_BROWSER_SOURCE_PREFLIGHT",
     "state": "RUNNING"
   },
   "last_passed_gate": {
@@ -35,8 +35,8 @@
     "TARGET_HARDWARE_TESTED"
   ],
   "next_owner": "original visible ClaudeCode implementation owner",
-  "next_action": "Original Claude corrects only four new test fixture bodies, source-only, one candidate. Root verifies AST/owner invariance then binds only four failed nodes; retain45 backend passes and40 frontend/types/build without rebuilding. Browser cases and concentrated independent review still pending.",
-  "required_authorization": "No new human approval. Bounded check10 root ACK msg_ef4c9e688f43; same Task/Run and cumulative budget. First429/approval refusal stops.",
+  "next_action": "Original Claude corrects acceptance source only as one batch: controlled fixture zero-model lifecycle, consistent synthetic DTOs/query/page sequencing, exact stored copy identity/full-content oracles. Preserve49 backend/40frontend/types/build and all production bytes. Root then binds exact zero-model browser cases and concentrated independent review. No rebuild/new Harness/model/GPU/main integration.",
+  "required_authorization": "No new human approval. Acceptance source-only correction msg_383b7882542b; browser/service remains pending precise root ACK. First429/approval refusal stops.",
   "authorization_request": "reports/authorization-program-v1-complete-03.request.json",
   "authorization_record": "reports/authorization-program-v1-complete-03.approval.json",
   "read_only_binding_authorization": "reports/v0-s2/authorization-binding-inventory-06.json",
@@ -4101,6 +4101,16 @@
       "state": "BACKEND45PASS4FIXTURE_FAIL_FRONTEND40_TYPES_BUILD_PASS",
       "root_verification": "reports/r1-persistence/workbench-check-10/root-verification.json",
       "correction_message": "msg_819bd00c70e9"
+    },
+    "check11": {
+      "state": "AFFECTED4PASS_CUMULATIVE49_FRONTEND40_TYPES_BUILD_REUSED",
+      "candidate": "efff5769679752766c8f02e776cd1f3997141c27",
+      "root_verification": "reports/r1-persistence/workbench-check-11/root-verification.json"
+    },
+    "browser_source_correction": {
+      "state": "SOURCE_ONLY_COMBINED_ACCEPTANCE_FIX",
+      "message": "msg_383b7882542b",
+      "preflight": "reports/r1-persistence/workbench-check-11/browser-source-preflight.md"
     }
   }
 }

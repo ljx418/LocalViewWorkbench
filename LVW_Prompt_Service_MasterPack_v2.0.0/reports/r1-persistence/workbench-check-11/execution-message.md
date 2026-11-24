@@ -1,0 +1,5 @@
+Root ACK: execute exactly ONCE only four corrected fixture nodes on candidate efff5769679752766c8f02e776cd1f3997141c27; immutable input hashes and exact argv/expected list are in backend/root-ack.json and prepared.json. Root independently verified only four test bodies differ, all assertions/helpers/other AST and all production/frontend/acceptance bytes unchanged. Retain check10 FAIL and reuse45 backend passes plus40frontend/types/build; do NOT rebuild or repeat those.
+
+/usr/bin/python3.12 -B /mnt/c/workspace/videoworkline/localviewworkbench/LVW_Prompt_Service_MasterPack_v2.0.0/reports/workflow-rebaseline-2026-11-15/opt-b-14-trusted-stop-cancel/bounded_exec.py /mnt/c/workspace/videoworkline/localviewworkbench/LVW_Prompt_Service_MasterPack_v2.0.0/reports/r1-persistence/workbench-check-11/backend/request.json
+
+Bound120s, isolated fresh scratch/DB, model/GPU/network/native/browser/service0. No source edits, diagnostics, reruns, dependency changes or ledger access. Return exact raw receipts/logs and PID/birth/reaping. First429/approval refusal STOP; same original Task/Run/budget. No StagePASS, independent closure, integration or human readiness.
