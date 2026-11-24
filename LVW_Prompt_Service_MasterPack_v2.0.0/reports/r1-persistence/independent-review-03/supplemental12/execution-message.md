@@ -1,0 +1,7 @@
+Root found and accepts a preparation defect in the original independent03 ACK: declared36 but pytest_argv selected only PP16+UW8=24. Raw guard record proves24PASS, pytest0, wrapper1 due incomplete declared set; keep that original failure and missing12NOT_RUN, never relabel it36PASS.
+
+Prospective exact supplemental ACK, SAME candidate7204c975/Task/Run/isolated reviewer: execute ONLY the omitted AR12 once in the fresh scratch root. Reuse actual24 results; do not repeat them or restart reviewer. All143 candidate bytes verified and declared-node/argv ordered lists now match exactly before admission. Read supplemental12/root-ack.json and selection-preflight.json.
+
+/usr/bin/python3.12 -B /mnt/c/workspace/videoworkline/localviewworkbench/LVW_Prompt_Service_MasterPack_v2.0.0/reports/workflow-rebaseline-2026-11-15/opt-b-14-trusted-stop-cancel/bounded_exec.py /mnt/c/workspace/videoworkline/localviewworkbench/LVW_Prompt_Service_MasterPack_v2.0.0/reports/r1-persistence/independent-review-03/supplemental12/request.json
+
+No source edit, extra node, collection/test/import, browser/model/GPU/service/native/resource query or original DB/ledger access. Same120s guard/controller and original scope. Preserve all raw exits/cleanup. Report36 distinct obligations across TWO bounded invocations if these12 pass, not one36 run. Continue your independent code/evidence review; return ALL findings together, unaffected by root's preparation mistake. First429/approval refusal STOP, no retry/config/routing/counter reset. No StagePASS or human signature.

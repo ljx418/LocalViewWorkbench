@@ -245,6 +245,20 @@
           ],
           "conversation_or_commit_change_alone_requires_full_rerun": false,
           "affected_safety_regression_may_be_skipped": false
+        },
+        "execution_packet_preflight": {
+          "source": "reports/r1-persistence/preflight-lessons-2026-11-24.md",
+          "applies_to": "future root ACK preparation; existing exact-node/binding obligations, no new product gate",
+          "before_ack": [
+            "derive declaration and argv from one ordered node list; exact equality and no duplicates",
+            "validate synthetic DTOs with existing schema and cross-check run/job/attempt/media/hash links",
+            "bind endpoints/ports to current production contract",
+            "verify candidate/tool/build/source bytes, isolated roots, budget, one-shot identity and cleanup"
+          ],
+          "preflight_imports_candidate_or_starts_runtime": false,
+          "on_root_preparation_error": "retain original failure and actual passed nodes; issue one exact missing/affected supplement, do not repeat unaffected passes",
+          "acceptance_denominator_or_threshold_change": false,
+          "new_harness": false
         }
       }
     },
