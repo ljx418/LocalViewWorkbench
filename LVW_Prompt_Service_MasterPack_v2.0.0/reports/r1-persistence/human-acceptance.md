@@ -1,6 +1,6 @@
-# R1 保存与重开：人工体验步骤（独审03进行中，未开放）
+# R1 保存与重开：人工体验步骤（独审03要求纠偏，未开放）
 
-**尚未开放签署。** 当前冻结候选为 `7204c97518c35d88bbd8e6e6676cded2dc2bc758`。六项独审02缺陷已完成实现修正，正在由独立实例复核，不能视为已关闭。类型检查、前端37项覆盖、构建、合成前端11项及当前候选真实手工稿保存/重开/历史恢复已验证；主目录产品尚未集成。请勿使用旧标签页提前核签。
+**尚未开放签署。** 当前冻结候选为 `7204c97518c35d88bbd8e6e6676cded2dc2bc758`。独审03确认仍有六项Major，已按packet03交原ClaudeCode集中纠偏；不能开放人工签署。类型检查、前端37项覆盖、构建、合成前端11项及当前候选真实手工稿保存/重开/历史恢复已验证；主目录产品尚未集成。请勿使用旧标签页提前核签。
 
 本轮体验范围：统一页面的文稿保存、退出重开、历史版本及来源保持。完整 R1/V1、多镜头、动作理解和发布仍按原路线推进；此前单图与基础图视频切片的签署继续有效。
 
@@ -26,12 +26,12 @@ Windows 产品包：`C:\workspace\videoworkline\localviewworkbench\LVW_Prompt_Se
 - [当前真实手工稿保存与重开](manual-final-02/root-verification.json)：真实当前构建→公开API→隔离真实SQLite；六个独立字段、两个API/浏览器进程代际、JSON/TXT逐字节一致，历史恢复追加第三修订，旧快照不变。没有模型调用或响应替换。[重开及历史恢复后截图](manual-final-02/run01/B-desktop.png)；[重开导出JSON](manual-final-02/run01/B-beta.json)；[TXT](manual-final-02/run01/B-beta.txt)。
 - [当前合成前端11项](synthetic-composition-02/root-verification.json)：不同A/B来源、未采纳建议不改稿、来源/导出一致、保存期间继续输入、切换保护及人工历史无模型来源。这些网络回复明确为合成夹具，不能当作真实SQLite或模型推理证据。
 - [定向复验与构建](workbench-check-09/root-verification.json)：后端35项未受影响证据复用＋修正用例1项复验；前端32项复用＋5项状态测试复验；类型及构建通过。失败的check08原始记录保留，不改成单轮全绿。
-- [独审03输入](independent-review-03/prompt.md)：独立复算36项后端检查并集中复核原六项Major。结果尚待返回，未签组件或Stage PASS。
+- [独审03输入](independent-review-03/prompt.md)：独立复算36项后端检查并集中复核原六项Major。结论为Fatal0/Major6、CHANGES_REQUIRED，未签组件或Stage PASS。
 - [历史实际Windows双击入口](native-entry-02/root-verification.json)：候选2d7595d3的稳定SQLite/媒体目录与临时目录清理；启动器owner未变，不能称为当前前端的全新启动验证。
 - [历史真实模型来源保存路径](source-composition-03/root-verification.json)：候选2ccb7f94曾在独立新运行中完成一次真实图片推理、显式采纳、人工续编、重开后无模型保存等18项检查。当前本批没有新增模型调用；旧证据不拼接成当前候选新推理或完整V1验收。
 - [合成01失败](synthetic-composition-01/root-verification.json)及[端口绑定失败](manual-final-01/root-verification.json)完整保留。前者为夹具字段缺失，后者由root错误选择11439端口触发，产品正确拒绝；修正后使用新运行与隔离目录，未改写失败。
 
-尚待补齐：独审03结论、主目录集成收据、已知非阻断限制。含逗号标签的JSON导出派生数组行为已交独审评估；不提前宣告该观察无影响。未补齐前不邀请签署。
+尚待补齐：独审03结论、主目录集成收据、已知非阻断限制。含逗号标签的JSON导出派生数组已确认为WB20，须修复。未补齐前不邀请签署。
 
 ## 反馈与签署
 
@@ -39,4 +39,4 @@ Windows 产品包：`C:\workspace\videoworkline\localviewworkbench\LVW_Prompt_Se
 
 正式开放后，用户确认本轮体验及限制即可进行这一组件的人工签署。签署由用户实际完成，不由 Agent 代签；不扩大为完整 V1 或生产发布批准。按既有授权，阶段经过相应人工验收后再完成普通 Git 同步。
 
-当前阻断：等待[独审03](independent-review-03/prompt.md)及集成。原[独审02](independent-review-02/received/report.md)六项缺陷和历史结论保持；ADR-21及packet02定义本批纠偏边界。
+当前阻断：[独审03六项Major](independent-review-03/received/report.md)；处理范围见packet03，修复复核后方可集成。原[独审02](independent-review-02/received/report.md)六项缺陷和历史结论保持；ADR-21及packet02定义本批纠偏边界。

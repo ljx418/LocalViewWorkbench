@@ -1,0 +1,283 @@
+{
+  "candidate": "7204c97518c35d88bbd8e6e6676cded2dc2bc758",
+  "scope": "WP-R1-U3-WORKBENCH-SAVE component human readiness",
+  "disposition": "changes_required",
+  "severity_counts": {
+    "fatal": 0,
+    "major": 6,
+    "minor": 0
+  },
+  "historical_reassessment": [
+    {
+      "id": "R1-WB-01",
+      "status": "closed_for_launcher_owner",
+      "basis": "Historical native-entry-02 verified two exact owned Windows launcher lifetimes with stable data and separate scratch. START_LVW.cmd, launcher subtree and run_local.py match the historical candidate. This confirms the retained data lifecycle. Current UI behaviour is covered separately."
+    },
+    {
+      "id": "R1-WB-02",
+      "status": "closed",
+      "basis": "Workbench writes title/media and appends the canonical revision, head, immutable snapshot and idempotency in one transaction. Current UW tests exercise title/media, rollback and invalid provenance. Manual-final-02 verifies A/B/restored rows and snapshots."
+    },
+    {
+      "id": "R1-WB-03",
+      "status": "closed_for_reported_triggers",
+      "basis": "Operation hash binds method, target and original pre-normalization DTO. Mandatory If-Match presence is checked before replay. Current UW04 exercises wrong method/target, missing precondition and replay after advancement. Native-entry-02 records committed-response loss and retry. v2 null/omission removes exactly the new field and reproduces the v1 expression. Shared canonical/internal identifier storage remains physically unchanged."
+    },
+    {
+      "id": "R1-WB-04",
+      "status": "closed_for_reported_triggers",
+      "basis": "Resolver miss is absent and offline explicit reuse falls back to verified storage. Exact Run/Job/attempt/result/release/media checks and origin ownership inspected. UW05 and historical source03 support ordinary saved adoption and offline editing. Restored canonical source inconsistency is WB16."
+    },
+    {
+      "id": "R1-WB-05",
+      "status": "closed_for_reported_triggers",
+      "basis": "Active context owns mode/spec/media/editor/capture. Open and New replace its context and clear transient analyses; ready unadopted B does not change A. Final synthetic exact request and six export reads establish A/B identity and preserved technical/domain/lock metadata."
+    },
+    {
+      "id": "R1-WB-06",
+      "status": "partially_closed",
+      "basis": "Dirty unload, confirmation, typing, late ordinary history responses and cancel/GET epochs are protected. Old pagination initiated during another Open can take the new generation and still publish across document boundaries. See WB17."
+    },
+    {
+      "id": "R1-WB-07",
+      "status": "partially_closed",
+      "basis": "Initial edited adoption exposes the base snapshot. Restore selects full metadata and active provenance, dirty JSON clears stale revision metadata and preserves tag text, and stale GET surfaces recovery. Provenance is lost on the reopened active-draft copy, canonical restore source is inconsistent, paginated history can cross documents, and structured JSON tags split valid machine labels. See WB15, WB16, WB17 and WB20."
+    },
+    {
+      "id": "R1-WB-08",
+      "status": "partially_closed",
+      "basis": "Fully present feature DDL is compared against frozen table bodies, constraints, index and triggers, and canonical-spelling partial cases are refused before write. Admission still misses case-insensitive reserved names and necessary core constraints. See WB18 and WB19."
+    },
+    {
+      "id": "R1-WB-09",
+      "status": "closed_for_reported_trigger",
+      "basis": "Open/New/history row switching and copy are blocked while a save is pending. The App passes edit generation and intent to mergeSaveOutcome, which preserves the newer full context and advances the baseline. Synthetic delayed save keeps newer text and exact next spec blocks; a distinct simultaneous explicit intent is supported by the wired merge and state test. History pagination bypass is WB17."
+    },
+    {
+      "id": "R1-WB-10",
+      "status": "closed_for_reported_trigger",
+      "basis": "Both export provenance paths read the same active capture. A/unadopted B exports are byte-identical; adopted B names B run, job, hash and origin; selected manual history is source-less. Header uses current run and explicit intent. Post-commit active copy loss and structured tags are WB15 and WB20."
+    },
+    {
+      "id": "R1-WB-11",
+      "status": "partially_closed",
+      "basis": "Real public-route restore of manual history with differing media clears later capture. Static selection and source checks are independent of whether its media equals the head. Explicit POST history copy rebases a new local adoption. Reopened current-copy provenance and canonical restored model source remain broken, WB15/WB16."
+    },
+    {
+      "id": "R1-WB-12",
+      "status": "partially_closed",
+      "basis": "The regular Open/New/history rows use the same canSwitchDocument as their disabled controls; Analyze blocks both through button and handler during load. Failed/stale Open preserves the analysis epoch, successful Open invalidates it, and late cancellation success/error and analysis finally are epoch guarded. History pagination still bypasses the guard and captures a mixed target/generation, WB17."
+    },
+    {
+      "id": "R1-WB-13",
+      "status": "partially_closed",
+      "basis": "Independently passed exact wrong-kind view/index, missing/no-op immutable-trigger and missing canonical key uniqueness tests against DELETE journaling. The broader frozen guard still fails on mixed-case reserved namespace and missing core constraint examples. See WB18/WB19."
+    },
+    {
+      "id": "R1-WB-14",
+      "status": "partially_closed",
+      "basis": "Public app tests show unchanged model revision/author/head/token after fresh app reopen; real edit adds one human child. Canonical effective_spec and specFor preserve an untouched array containing a comma. Exported structured tags still split that array; raw editor text survives. See WB20."
+    }
+  ],
+  "findings": [
+    {
+      "id": "R1-WB-15",
+      "severity": "major",
+      "kind": "product",
+      "related": [
+        "R1-WB-07",
+        "R1-WB-11"
+      ],
+      "obligations": [
+        "UW03",
+        "UW05",
+        "AR11"
+      ],
+      "locations": [
+        "lvw/frontend/src/App.tsx:354",
+        "lvw/frontend/src/App.tsx:527",
+        "lvw/frontend/src/App.tsx:563",
+        "lvw/frontend/src/domain.ts:205",
+        "lvw/backend/app/workbench.py:413",
+        "lvw/backend/app/workbench.py:612",
+        "lvw/backend/app/workbench.py:748"
+      ],
+      "trigger": "Reopen a saved model-derived document from the server list, edit one field, and choose 另存当前稿, then 保存到本机. This also applies after a stale PUT.",
+      "expected": "The new doc preserves all current draft fields, media and verified source, rebases a local adoption, and leaves the original untouched.",
+      "actual": "Open installs a manual continuation intent alongside the nonempty capture. Copy preserves the manual intent and clears the target and historical selection. POST therefore sends manual/null/null with no selection. The new shot has no old head to inherit, so the server returns an empty source and a human revision. The next JSON export switches from model-sourced to manual.",
+      "evidence": "Deterministic production source trace with source03/run01/B-reopened.json as a concrete saved fixture. AR11 POST copy supplies an explicit stored selection and its run/origin, while neither current browser archive drives this copy action after reopen.",
+      "bounded_check": "One zero-model headless scenario with a server-verified stored capture and an actual workbench POST. Reopen, change a sentinel, induce stale PUT, copy current and save; assert a local origin and unchanged original snapshots plus full editor/spec/title/media."
+    },
+    {
+      "id": "R1-WB-16",
+      "severity": "major",
+      "kind": "product",
+      "related": [
+        "R1-WB-07",
+        "R1-WB-11",
+        "R1-WB-14"
+      ],
+      "obligations": [
+        "UW03",
+        "UW05",
+        "AR11"
+      ],
+      "locations": [
+        "lvw/backend/app/workbench.py:250",
+        "lvw/backend/app/workbench.py:350",
+        "lvw/backend/app/workbench.py:716",
+        "lvw/backend/app/workbench.py:764",
+        "lvw/backend/app/shots.py:341"
+      ],
+      "trigger": "On a model-adopted document with a later human edit, select the older unedited model-base row and save it verbatim, then GET the new revision via canonical GET /api/v1/prompts/revisions/{revision_id}.",
+      "expected": "Both route families report the same source_run_id for the newly restored model_adopted revision, and its workbench capture retains the original origin.",
+      "actual": "Restore appends a model_adopted revision but keeps the selected capture's original origin ID. The workbench writer patches its Revision DTO with the actual run ID. Canonical resolution searches for a capture whose origin ID equals the newly appended revision and finds none, so canonical GET returns source_run_id=null for that same revision.",
+      "evidence": "The exact append, workbench serialization and canonical resolver source determine the mismatch. The passing AR11 test already restores an unchanged adopted row and proves the workbench author and capture. It stops before canonical GET of that new revision.",
+      "bounded_check": "One real public-route SQLite fixture with adopted base → human edit → exact model-base restore. Compare canonical GET with workbench history/detail, both source IDs, parent, immutable old snapshots and no-op after reopen."
+    },
+    {
+      "id": "R1-WB-17",
+      "severity": "major",
+      "kind": "product",
+      "related": [
+        "R1-WB-06",
+        "R1-WB-07",
+        "R1-WB-12"
+      ],
+      "obligations": [
+        "UW03",
+        "UW07",
+        "AR12"
+      ],
+      "locations": [
+        "lvw/frontend/src/App.tsx:390",
+        "lvw/frontend/src/App.tsx:406",
+        "lvw/frontend/src/App.tsx:433",
+        "lvw/frontend/src/App.tsx:503",
+        "lvw/frontend/src/App.tsx:728"
+      ],
+      "trigger": "With A showing a history cursor, begin opening B and hold B's document GET. Click A's still-enabled 加载更多版本 while B is loading. Let B's GET and B's history finish, then release the A page last.",
+      "expected": "A's old history cannot publish under B, and history navigation observes the same switch guard as the other history controls.",
+      "actual": "Pagination is unguarded and calls loadHistory with the old A target and current B generation. The returned page passes the generation-only check, appends A rows into B history and sets historyTarget to A. Selecting one of those rows then replaces the local B draft with A's content. The server rejects the subsequent cross-document PUT, after the draft has already been replaced.",
+      "evidence": "Deterministic App trace. The final synthetic check asserts first history row disabled and serves only one page. The manual run has three revisions, and AR15 checks server pagination separately from UI ordering.",
+      "bounded_check": "One zero-model headless case with a cursor and two document IDs; delay the A next-page and B Open independently, cover success and failure, and require B-only history and protection of the active draft."
+    },
+    {
+      "id": "R1-WB-18",
+      "severity": "major",
+      "kind": "product",
+      "related": [
+        "R1-WB-08",
+        "R1-WB-13"
+      ],
+      "obligations": [
+        "UW08",
+        "AR13"
+      ],
+      "locations": [
+        "lvw/backend/app/storage.py:203",
+        "lvw/backend/app/storage.py:247",
+        "lvw/backend/app/storage.py:367",
+        "lvw/backend/app/storage.py:426"
+      ],
+      "trigger": "First workbench GET on canonical v1 in DELETE journaling with an existing view named WORKBENCH_SNAPSHOT, and no other workbench object.",
+      "expected": "SQLite's reserved name collision is refused before changing journal, schema or data.",
+      "actual": "Object names are stored and looked up case-sensitively in Python. Both checks miss the uppercase spelling, while SQLite treats ASCII identifiers case-insensitively. Initialization changes DELETE to WAL before the feature CREATE TABLE hits the already occupied name, so the rejected database has a persistent journal change.",
+      "evidence": "Exact candidate plus SQLite identifier semantics. The existing view/index fixtures use lower-case names and do not exercise this namespace variant.",
+      "bounded_check": "Zero-model first public GET and POST on owned DELETE-mode fixtures with mixed-case reserved view/index names. Assert stable refusal and unchanged full DB hash, journal, schema and data."
+    },
+    {
+      "id": "R1-WB-19",
+      "severity": "major",
+      "kind": "product",
+      "related": [
+        "R1-WB-08",
+        "R1-WB-13"
+      ],
+      "obligations": [
+        "UW04",
+        "UW08",
+        "AR13"
+      ],
+      "locations": [
+        "lvw/backend/app/storage.py:68",
+        "lvw/backend/app/storage.py:139",
+        "lvw/backend/app/storage.py:284",
+        "lvw/backend/app/repositories.py:26"
+      ],
+      "trigger": "First workbench GET on column-complete v1 in DELETE mode with both exact revision triggers and prompt_revision.idempotency_key uniqueness, but whose idempotency_record table lacks PRIMARY KEY(scope,key). A second concrete case omits the prompt_revision parent FK.",
+      "expected": "Admission verifies the core constraints the workbench depends on and refuses these malformed cores before switching journal or installing the feature.",
+      "actual": "Core admission checks all required column names but only one uniqueness constraint and the revision trigger text. It can adopt both cores, change journal and install the feature. Workbench replay relies on scope/key uniquely identifying the response, but find_idempotency uses an unordered fetchone that can pick either duplicate. Parent lineage similarly relies on the omitted FK as a database invariant.",
+      "evidence": "Frozen runtime DDL declares both constraints. Exact candidate checks and repository query establish the gap. The AR13 uniqueness negative removes prompt_revision.idempotency_key uniqueness only.",
+      "bounded_check": "Owned malformed cores keeping all other canonical DDL exact; assert workbench endpoints refuse before journal/schema/data changes. Include a duplicate scope/key construction and a file without the revision parent FK."
+    },
+    {
+      "id": "R1-WB-20",
+      "severity": "major",
+      "kind": "product",
+      "related": [
+        "R1-WB-07",
+        "R1-WB-14"
+      ],
+      "obligations": [
+        "UW06",
+        "AR14"
+      ],
+      "locations": [
+        "lvw/frontend/src/App.tsx:749",
+        "lvw/frontend/src/domain.ts:53",
+        "lvw/frontend/src/domain.ts:95"
+      ],
+      "trigger": "Adopt a conforming machine suggestion that contains one literal comma inside a single tag, leave the tags field untouched and download workbench JSON.",
+      "expected": "The existing structured tags output carries the active editor's effective canonical tag array, with the raw display text preserved independently and the legacy two-argument export compatible.",
+      "actual": "The structured output re-splits display text. Synthetic source A request has ['synthetic a, tag','flat'], but savedA outputs.tags is ['synthetic a','tag','flat']; B shows the same error. tags_text preserves characters but cannot distinguish these two arrays. Canonical save, stored specification and TXT retain their existing behavior.",
+      "evidence": "Actual browser downloads A-export-saved-a.json and A-export-adopted-b.json plus A-synthetic-requests.json, with exact bundle identity. This is wrong structured output under lossless-export UW06, limited to unedited tags with internal commas. It does not imply SQLite loss or require a new format.",
+      "bounded_check": "Add an exact tags array assertion to the affected zero-model UI export case before save and after reopen. Assert tags_text unchanged and manual edited text still uses existing comma semantics."
+    }
+  ],
+  "resolved_execution_discrepancy": {
+    "id": "R1-WB-21",
+    "severity": "major",
+    "kind": "execution_evidence",
+    "related": [],
+    "obligations": [
+      "independent_36_node_recomputation"
+    ],
+    "locations": [
+      "independent-review-03/backend/root-ack.json",
+      "independent-review-03/backend/controller/receipt.json",
+      "reports/resource-cleanup/next-profile/cpu-admission-01.py:251"
+    ],
+    "trigger": "Run the single supplied bounded controller command with the sealed root ACK.",
+    "expected": "Exactly PP16+UW8+AR12 are selected, verified and independently recomputed.",
+    "actual": "The sealed pytest_argv includes only PP16 and UW8. expected_all_nodes and prepared.json list 36. Pytest passed 24 and exited 0, then the runner's exact-set check caused guarded child and controller exit 1. The 12 AR nodes were never run in this independent attempt.",
+    "evidence": "Raw stdout, exact node accounting, ACK argv, and controller PID/birth/reaping. Archived check08/09 targeted owner results remain attributable to their exact runs.",
+    "bounded_check": "Completed through a fresh exact ACK for the omitted 12 only. Original mismatch and exit 1 remain preserved.",
+    "status": "closed_by_prospective_supplement"
+  },
+  "remaining_exact_coverage_gaps": [
+    {
+      "id": "AR11-equal-media-runtime",
+      "status": "static_supported_runtime_gap",
+      "expected": "Source-less manual restore on an adopted head with the same media ID clears model source and appends an immutable revision.",
+      "actual": "The archived and supplemental case exercises different media only. The source path bypasses changed-media inheritance on any explicit selection, and the no-op comparison includes capture IDs.",
+      "bounded_check": "Include an equal-media case in the zero-model backend fixture for WB16, asserting null capture with the identical media ID."
+    },
+    {
+      "id": "AR12-cancel-and-open-ordering",
+      "status": "static_supported_runtime_gap",
+      "expected": "Failed/stale Open leaves page usable and an old cancellation completion or rejection carries no state into a newer analysis epoch.",
+      "actual": "Handler wiring supports these branches by source inspection. Current final browser archives do not delay Open or cancellation; earlier native archive covers delayed and declined Open but no analysis.",
+      "bounded_check": "Fold one held cancellation response and failed/stale Open into the zero-model browser ordering case for WB17. Verify unchanged draft and no old error/result under the new generation."
+    },
+    {
+      "id": "AR15-public-checks",
+      "status": "partial_runtime_coverage",
+      "expected": "Valid cursors, wrong-document detail and write-header/Host/Origin negatives through the workbench public routes.",
+      "actual": "AR15 exercises positive document pagination, initial history cursor and cross-document cursor refusal, detail 404 and missing control/idempotency headers. It does not consume the same-document history cursor or vary Host/Origin on workbench routes. Shared unchanged middleware at main.py:88–98 enforces origin and production loopback checks. No bypass is shown.",
+      "bounded_check": "Add one same-document second-page request and attempts from disallowed Host and Origin via the actual route with a non-testclient loopback peer; assert intended error codes and no write."
+    }
+  ],
+  "stage_pass": false,
+  "human_signoff": false
+}
