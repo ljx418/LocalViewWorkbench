@@ -1,0 +1,256 @@
+{
+ "kind": "R1_WORKBENCH_SAVE_01_CORRECTION_02_OUTCOME",
+ "state": "READY_FOR_REVIEW",
+ "stage_pass_claimed": false,
+ "gate0_claimed": false,
+ "product_acceptance_claimed": false,
+ "independent_review_claimed": false,
+ "human_signoff_claimed": false,
+ "browser_acceptance_claimed": false,
+ "corrects": {
+  "candidate": "19c79628af3f9ff022c2b5ad5614aa94445dc1cc",
+  "disposition": "CHANGES_REQUIRED, not human ready",
+  "review": "reports/r1-persistence/independent-review-01",
+  "accepted": "R1-WB-01 fatal and R1-WB-02 through R1-WB-08 major",
+  "historical_results_rewritten": false
+ },
+ "finding_mapping": [
+  {
+   "id": "R1-WB-01",
+   "severity": "fatal",
+   "source": [
+    "START_LVW.cmd",
+    "launcher/README.md"
+   ],
+   "change": "a stable per user data root for the database and the controlled media, a separate run owned scratch for the logs and the temporary files, the exit removes the scratch only, the trusted overrides for an isolated acceptance, a fail closed path conversion, the ASCII CRLF batch kept, and the documentation that no longer claims that the saved work disappears",
+   "test": "the two owned starts of the supported Windows entry, which root binds"
+  },
+  {
+   "id": "R1-WB-02",
+   "severity": "major",
+   "source": [
+    "lvw/backend/app/workbench.py",
+    "lvw/backend/app/shots.py",
+    "lvw/backend/app/repositories.py"
+   ],
+   "change": "the title, the media, the specification, the editor, the revision, the head, the snapshot and the idempotency record move in one unit of work, the media is validated before the writes, the decision of a no-op includes the metadata and the editor, and a media change needs an explicit adoption",
+   "test": "UW01, UW02, UW04, UW05"
+  },
+  {
+   "id": "R1-WB-03",
+   "severity": "major",
+   "source": [
+    "lvw/backend/app/workbench.py",
+    "lvw/frontend/src/App.tsx",
+    "lvw/frontend/src/domain.ts"
+   ],
+   "change": "the identity of an operation binds its method, its target and its original request, the precondition of an update is checked before a replay, the internal revision keys live in their own namespace, a UNIQUE collision is an explicit conflict, and the page keeps the key of a pending operation across an ambiguous answer",
+   "test": "UW04, UW07"
+  },
+  {
+   "id": "R1-WB-04",
+   "severity": "major",
+   "source": [
+    "lvw/backend/app/workbench.py",
+    "lvw/backend/app/main.py"
+   ],
+   "change": "a missing run is absent and a stored capture is consulted, a live source binds the job, the result, the attempt, the identity and the hash and requires the saved media, a supplied origin is always verified, and a new document creates its own local adopted base",
+   "test": "UW05"
+  },
+  {
+   "id": "R1-WB-05",
+   "severity": "major",
+   "source": [
+    "lvw/frontend/src/App.tsx",
+    "lvw/frontend/src/domain.ts"
+   ],
+   "change": "the active draft owns its specification, its mode, its media and its verified adoption context, opening and creating clear it, an unadopted suggestion contributes nothing, an adoption selects the suggestion and the export reads the active context",
+   "test": "UW01, UW02 and the headless two document cases"
+  },
+  {
+   "id": "R1-WB-06",
+   "severity": "major",
+   "source": [
+    "lvw/frontend/src/App.tsx"
+   ],
+   "change": "the document, the request and the edit generations, a save that keeps the newer text and the dirty state, an explicit discard before a restore, the warning of an unsaved tab only, the history of a document that is no longer active, and the cancel intent checked again after every awaited result",
+   "test": "the headless delayed response cases"
+  },
+  {
+   "id": "R1-WB-07",
+   "severity": "major",
+   "source": [
+    "lvw/backend/app/workbench.py",
+    "lvw/frontend/src/App.tsx",
+    "lvw/frontend/src/domain.ts",
+    "lvw/frontend/src/domain.test.ts"
+   ],
+   "change": "the adopted base and the human descendant both have their own accessible snapshot, the history shows a short version identity and the source and the current marker, a restore selects the complete historical content and saves a new revision, and an unsaved export claims no identity and keeps the original tags",
+   "test": "UW03, UW05, UW06"
+  },
+  {
+   "id": "R1-WB-08",
+   "severity": "major",
+   "source": [
+    "lvw/backend/app/storage.py",
+    "lvw/tests/test_workbench_save.py"
+   ],
+   "change": "every object of the frozen feature is compared with its frozen statement, the columns, the types, the constraints, the index and the trigger bodies, the admission runs before any persistent change, the installation is one transaction that rolls back, and the fixtures build the real supported core with preexisting rows",
+   "test": "UW08"
+  }
+ ],
+ "changed_files": [
+  {
+   "path": "START_LVW.cmd",
+   "sha256": "1f7b7512bf4e4def408787d8bc7b1823b09702291ca2a8ea6f965e6f0369b109"
+  },
+  {
+   "path": "launcher/README.md",
+   "sha256": "8bd500b639ba67cebb3cacccdf5ecd8330dc21765689ab9b0321a7736c789f32"
+  },
+  {
+   "path": "lvw/backend/app/main.py",
+   "sha256": "bd59d7ae66d7664bd714ab48ba4c3a4771fe13dcf94819d7e5084ae94021f275",
+   "ast_parse": "OK",
+   "functions": 35,
+   "classes": []
+  },
+  {
+   "path": "lvw/backend/app/repositories.py",
+   "sha256": "e94190ab0725b940bce6aee2103d1c177991a0a4d4c5588ed6c0aa0b7e220587",
+   "ast_parse": "OK",
+   "functions": 23,
+   "classes": [
+    "Repository"
+   ]
+  },
+  {
+   "path": "lvw/backend/app/shots.py",
+   "sha256": "64595347e313acfde06ca4327b94156b81bc57194a327ac5588fc79335d3178d",
+   "ast_parse": "OK",
+   "functions": 18,
+   "classes": [
+    "ShotService"
+   ]
+  },
+  {
+   "path": "lvw/backend/app/storage.py",
+   "sha256": "6a8cee3ea68a64f4df81a896d713dfc45dc024ff81b7cdddb1f72ef2ee1dba77",
+   "ast_parse": "OK",
+   "functions": 16,
+   "classes": [
+    "Database"
+   ]
+  },
+  {
+   "path": "lvw/backend/app/workbench.py",
+   "sha256": "3cfa0a351dfcdaff528ff42d769a8b62434e731b5e4868bb575cf60a9fc5917d",
+   "ast_parse": "OK",
+   "functions": 34,
+   "classes": [
+    "WorkbenchService"
+   ]
+  },
+  {
+   "path": "lvw/frontend/src/App.tsx",
+   "sha256": "de2a4a62fbee646d7b9193e1bf59b6ee8a44f43a5cd82b6809e77a7aad0461cd"
+  },
+  {
+   "path": "lvw/frontend/src/domain.test.ts",
+   "sha256": "a8f60ce4803adcb5d0bc3470afc9f68e1195048211402bb6f88e79124e88e201"
+  },
+  {
+   "path": "lvw/frontend/src/domain.ts",
+   "sha256": "055062849faa77e7ca18a6ad9ca432563802ad297cfae3deefa1c1a0e1dfe1f2"
+  },
+  {
+   "path": "lvw/tests/test_workbench_save.py",
+   "sha256": "57cdeeda0327606679d4196d5815955a9913903196380a8b215f73782c8e7650",
+   "ast_parse": "OK",
+   "functions": 31,
+   "classes": [
+    "ForbiddenProvider",
+    "ForbiddenRuntime",
+    "AuthorizerDatabase"
+   ],
+   "test_functions": [
+    "test_uw01_six_editor_fields_survive_a_real_save",
+    "test_uw02_a_restart_lists_and_reloads_the_same_document",
+    "test_uw03_the_history_is_immutable_and_a_restore_creates_a_new_revision",
+    "test_uw04_a_failed_write_a_stale_token_and_a_replay",
+    "test_uw05_the_model_source_is_verified_and_kept",
+    "test_uw06_the_independent_fields_survive_the_round_trip",
+    "test_uw07_the_canonical_surface_is_unchanged",
+    "test_uw08_the_feature_installs_and_fails_closed"
+   ]
+  }
+ ],
+ "test_node_inventory": {
+  "backend": "lvw/tests/test_workbench_save.py",
+  "obligations": [
+   "test_uw01_six_editor_fields_survive_a_real_save",
+   "test_uw02_a_restart_lists_and_reloads_the_same_document",
+   "test_uw03_the_history_is_immutable_and_a_restore_creates_a_new_revision",
+   "test_uw04_a_failed_write_a_stale_token_and_a_replay",
+   "test_uw05_the_model_source_is_verified_and_kept",
+   "test_uw06_the_independent_fields_survive_the_round_trip",
+   "test_uw07_the_canonical_surface_is_unchanged",
+   "test_uw08_the_feature_installs_and_fails_closed"
+  ],
+  "status": "NOT_RUN",
+  "frontend_tests": [
+   "lvw/frontend/src/domain.test.ts",
+   "lvw/frontend/src/api.test.ts"
+  ],
+  "frontend_status": "NOT_RUN",
+  "pp16": "READ ONLY and unchanged"
+ },
+ "execution": {
+  "imports": 0,
+  "compiles": 0,
+  "collections": 0,
+  "tests": 0,
+  "database_open": 0,
+  "builds": 0,
+  "browser": 0,
+  "model": 0,
+  "gpu": 0,
+  "network": 0,
+  "source_only": true
+ },
+ "unresolved_risks": [
+  "the corrected bytes are NOT executed: the ACK of the previous batch is spent and a fresh candidate bound ACK is needed",
+  "the stable data root of the launcher is a Windows path that WSL reaches through a DrvFs mount; the locking of SQLite on such a mount is not proved by a source argument and the acceptance run must show it",
+  "the launcher acceptance needs two owned starts and two owned shutdowns on Windows; the root binds the paths, the ports and the commands",
+  "the stored capture of an adoption is resolved by a scan of the snapshots of the document; the history of one document is short and the scan is bounded by it",
+  "the identity of an operation binds the original request; the rows of the earlier candidates keep the legacy identity and their replay still works, but a legacy key can still answer for another document of the same installation",
+  "the headless cases of the delayed answers, the cancel and the ambiguous retry are the source of the new assertions and they need the fresh frontend bound by the root"
+ ],
+ "protected_wip": {
+  "path": "reports/v0-s3/product-gate0/implementation-integration-01/report.md",
+  "sha256": "afc8425781d9cde06a72b691829ec5f71166242ceb3c28a16a8c4f0ffd0fa6eb",
+  "staged": false,
+  "changed": false
+ },
+ "preserved": [
+  "contracts/candidates/r1-workbench-save/overlay.json",
+  "contracts/candidates/r1-workbench-save/storage.sql",
+  "contracts/openapi.json",
+  "lvw/backend/app/models.py",
+  "lvw/backend/app/media.py",
+  "lvw/backend/app/service.py",
+  "lvw/backend/app/provider.py",
+  "lvw/backend/app/runtime.py",
+  "lvw/backend/app/native_runtime.py",
+  "lvw/backend/app/native_private.py",
+  "lvw/backend/app/native_job.py",
+  "lvw/backend/app/resources.py",
+  "lvw/backend/app/resource_cleanup.py",
+  "lvw/tests/test_r1_persistence_slice.py",
+  "the built assets of the frontend",
+  "AGENTS.md",
+  "plans/",
+  "docs/"
+ ],
+ "next_action": "root freezes a candidate bound ACK for the corrected candidate; the backend batch, the frontend type check, the unit tests, the build and the affected headless cases follow it"
+}
