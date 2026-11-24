@@ -1,0 +1,466 @@
+{
+  "status": "PASS",
+  "error": null,
+  "checks": [
+    {
+      "name": "existing",
+      "result": "PASS",
+      "facts": {
+        "returncode": 3,
+        "frames": {
+          "PRELAUNCH_REFUSED": {
+            "nonce": "cd958a227e6a4036be72345e746365bc",
+            "stage": "PRELAUNCH_REFUSED",
+            "reason": "PRIVATE_ROOT_EXISTS"
+          }
+        },
+        "before": {
+          "attributes": 16,
+          "reparse": false,
+          "protected": false,
+          "owner": "WIN-IDGU3FG2NTF\\Administrator",
+          "sddl": "O:LAG:S-1-5-21-3423080174-3564750404-757169132-513D:(A;OICIID;FA;;;SY)(A;OICIID;FA;;;LA)",
+          "files": [
+            {
+              "name": "sentinel.txt",
+              "sha256": "FE6BF08E6317F01EFAADC930ECB3A2102512D2D449BBF6E6334B9535C363578D"
+            }
+          ]
+        },
+        "after": {
+          "attributes": 16,
+          "reparse": false,
+          "protected": false,
+          "owner": "WIN-IDGU3FG2NTF\\Administrator",
+          "sddl": "O:LAG:S-1-5-21-3423080174-3564750404-757169132-513D:(A;OICIID;FA;;;SY)(A;OICIID;FA;;;LA)",
+          "files": [
+            {
+              "name": "sentinel.txt",
+              "sha256": "FE6BF08E6317F01EFAADC930ECB3A2102512D2D449BBF6E6334B9535C363578D"
+            }
+          ]
+        },
+        "target_before": null,
+        "target_after": null,
+        "coverage": "existing-leaf rejection, not post-create ACL race"
+      }
+    },
+    {
+      "name": "wide_acl",
+      "result": "PASS",
+      "facts": {
+        "returncode": 3,
+        "frames": {
+          "PRELAUNCH_REFUSED": {
+            "nonce": "5d0282180edb48d0a75c1ef91f9dbc16",
+            "stage": "PRELAUNCH_REFUSED",
+            "reason": "PRIVATE_ROOT_EXISTS"
+          }
+        },
+        "before": {
+          "attributes": 16,
+          "reparse": false,
+          "protected": false,
+          "owner": "WIN-IDGU3FG2NTF\\Administrator",
+          "sddl": "O:LAG:S-1-5-21-3423080174-3564750404-757169132-513D:AI(A;OICI;0x1200a9;;;WD)(A;OICIID;FA;;;SY)(A;OICIID;FA;;;LA)",
+          "files": [
+            {
+              "name": "sentinel.txt",
+              "sha256": "FE6BF08E6317F01EFAADC930ECB3A2102512D2D449BBF6E6334B9535C363578D"
+            }
+          ]
+        },
+        "after": {
+          "attributes": 16,
+          "reparse": false,
+          "protected": false,
+          "owner": "WIN-IDGU3FG2NTF\\Administrator",
+          "sddl": "O:LAG:S-1-5-21-3423080174-3564750404-757169132-513D:AI(A;OICI;0x1200a9;;;WD)(A;OICIID;FA;;;SY)(A;OICIID;FA;;;LA)",
+          "files": [
+            {
+              "name": "sentinel.txt",
+              "sha256": "FE6BF08E6317F01EFAADC930ECB3A2102512D2D449BBF6E6334B9535C363578D"
+            }
+          ]
+        },
+        "target_before": null,
+        "target_after": null,
+        "coverage": "existing-leaf rejection, not post-create ACL race"
+      }
+    },
+    {
+      "name": "junction",
+      "result": "PASS",
+      "facts": {
+        "returncode": 3,
+        "frames": {
+          "PRELAUNCH_REFUSED": {
+            "nonce": "ed2f0e670d8f4d628147329fc9e0d661",
+            "stage": "PRELAUNCH_REFUSED",
+            "reason": "PRIVATE_ROOT_EXISTS"
+          }
+        },
+        "before": {
+          "attributes": 1040,
+          "reparse": true,
+          "protected": false,
+          "owner": "WIN-IDGU3FG2NTF\\Administrator",
+          "sddl": "O:LAG:S-1-5-21-3423080174-3564750404-757169132-513D:(A;OICIID;FA;;;SY)(A;OICIID;FA;;;LA)",
+          "files": [
+            {
+              "name": "sentinel.txt",
+              "sha256": "D7EA4BB1EFA9CF08D7FFD47A5173FEB106598F330BBE6C01BEBCEAA3F6551B77"
+            }
+          ]
+        },
+        "after": {
+          "attributes": 1040,
+          "reparse": true,
+          "protected": false,
+          "owner": "WIN-IDGU3FG2NTF\\Administrator",
+          "sddl": "O:LAG:S-1-5-21-3423080174-3564750404-757169132-513D:(A;OICIID;FA;;;SY)(A;OICIID;FA;;;LA)",
+          "files": [
+            {
+              "name": "sentinel.txt",
+              "sha256": "D7EA4BB1EFA9CF08D7FFD47A5173FEB106598F330BBE6C01BEBCEAA3F6551B77"
+            }
+          ]
+        },
+        "target_before": {
+          "attributes": 16,
+          "reparse": false,
+          "protected": false,
+          "owner": "WIN-IDGU3FG2NTF\\Administrator",
+          "sddl": "O:LAG:S-1-5-21-3423080174-3564750404-757169132-513D:(A;OICIID;FA;;;SY)(A;OICIID;FA;;;LA)",
+          "files": [
+            {
+              "name": "sentinel.txt",
+              "sha256": "D7EA4BB1EFA9CF08D7FFD47A5173FEB106598F330BBE6C01BEBCEAA3F6551B77"
+            }
+          ]
+        },
+        "target_after": {
+          "attributes": 16,
+          "reparse": false,
+          "protected": false,
+          "owner": "WIN-IDGU3FG2NTF\\Administrator",
+          "sddl": "O:LAG:S-1-5-21-3423080174-3564750404-757169132-513D:(A;OICIID;FA;;;SY)(A;OICIID;FA;;;LA)",
+          "files": [
+            {
+              "name": "sentinel.txt",
+              "sha256": "D7EA4BB1EFA9CF08D7FFD47A5173FEB106598F330BBE6C01BEBCEAA3F6551B77"
+            }
+          ]
+        },
+        "coverage": "existing-leaf rejection, not post-create ACL race"
+      }
+    },
+    {
+      "name": "nonce-job-stop",
+      "result": "PASS",
+      "facts": {
+        "returncode": 0,
+        "frames": {
+          "ROOT_READY": {
+            "nonce": "e1513d73059441e0afba08729d814a23",
+            "stage": "ROOT_READY"
+          },
+          "JOB_STARTED": {
+            "nonce": "e1513d73059441e0afba08729d814a23",
+            "stage": "JOB_STARTED",
+            "pid": 27712,
+            "birth_ticks": 639310778363789203
+          },
+          "STOP_REQUESTED": {
+            "nonce": "e1513d73059441e0afba08729d814a23",
+            "stage": "STOP_REQUESTED"
+          },
+          "JOB_EXITED": {
+            "nonce": "e1513d73059441e0afba08729d814a23",
+            "stage": "JOB_EXITED",
+            "job_empty": true,
+            "pid": 27712,
+            "birth_ticks": 639310778363789203
+          }
+        },
+        "original_identity": {
+          "nonce": "e1513d73059441e0afba08729d814a23",
+          "pid": 27712,
+          "birth_ticks": 639310778363789203
+        },
+        "disk_terminal": {
+          "nonce": "e1513d73059441e0afba08729d814a23",
+          "state": "exited",
+          "pid": 27712,
+          "birth_ticks": 639310778363789203,
+          "listener_owned": false,
+          "job_owned": true,
+          "job_empty": true
+        },
+        "root_snapshot": {
+          "attributes": 16,
+          "reparse": false,
+          "protected": true,
+          "owner": "WIN-IDGU3FG2NTF\\Administrator",
+          "sddl": "O:LAG:S-1-5-21-3423080174-3564750404-757169132-513D:P(A;OICI;FA;;;SY)(A;OICI;FA;;;LA)",
+          "files": [
+            {
+              "name": "e1513d73059441e0afba08729d814a23.owner.json",
+              "sha256": "8A7C9B45358273DE450BB6E21B5807E28DECFDDF52C27A867242F3BED5E6CDC8"
+            },
+            {
+              "name": "e1513d73059441e0afba08729d814a23.stderr.log",
+              "sha256": "E3B0C44298FC1C149AFBF4C8996FB92427AE41E4649B934CA495991B7852B855"
+            },
+            {
+              "name": "e1513d73059441e0afba08729d814a23.stdout.log",
+              "sha256": "E3B0C44298FC1C149AFBF4C8996FB92427AE41E4649B934CA495991B7852B855"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "eof-job-stop",
+      "result": "PASS",
+      "facts": {
+        "returncode": 0,
+        "frames": {
+          "ROOT_READY": {
+            "nonce": "819365ffa28844f38069e8c83cbe787c",
+            "stage": "ROOT_READY"
+          },
+          "JOB_STARTED": {
+            "nonce": "819365ffa28844f38069e8c83cbe787c",
+            "stage": "JOB_STARTED",
+            "pid": 37308,
+            "birth_ticks": 639310778372421514
+          },
+          "JOB_EXITED": {
+            "nonce": "819365ffa28844f38069e8c83cbe787c",
+            "stage": "JOB_EXITED",
+            "job_empty": true,
+            "pid": 37308,
+            "birth_ticks": 639310778372421514
+          }
+        },
+        "original_identity": {
+          "nonce": "819365ffa28844f38069e8c83cbe787c",
+          "pid": 37308,
+          "birth_ticks": 639310778372421514
+        },
+        "disk_terminal": {
+          "nonce": "819365ffa28844f38069e8c83cbe787c",
+          "state": "exited",
+          "pid": 37308,
+          "birth_ticks": 639310778372421514,
+          "listener_owned": false,
+          "job_owned": true,
+          "job_empty": true
+        },
+        "root_snapshot": {
+          "attributes": 16,
+          "reparse": false,
+          "protected": true,
+          "owner": "WIN-IDGU3FG2NTF\\Administrator",
+          "sddl": "O:LAG:S-1-5-21-3423080174-3564750404-757169132-513D:P(A;OICI;FA;;;SY)(A;OICI;FA;;;LA)",
+          "files": [
+            {
+              "name": "819365ffa28844f38069e8c83cbe787c.owner.json",
+              "sha256": "CE96EBE6ED0EEA857A55BD8AD4FD03D914E99433E50632AA6DF0B83CF38F4957"
+            },
+            {
+              "name": "819365ffa28844f38069e8c83cbe787c.stderr.log",
+              "sha256": "E3B0C44298FC1C149AFBF4C8996FB92427AE41E4649B934CA495991B7852B855"
+            },
+            {
+              "name": "819365ffa28844f38069e8c83cbe787c.stdout.log",
+              "sha256": "E3B0C44298FC1C149AFBF4C8996FB92427AE41E4649B934CA495991B7852B855"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "owned-private-root-cleaned",
+      "result": "PASS",
+      "facts": {
+        "path": "/mnt/c/Users/Administrator/AppData/Local/Temp/lvw-native-probe-27d31ec0be4442c7836dfe65139453b4"
+      }
+    }
+  ],
+  "children": [
+    {
+      "pid": 860917,
+      "returncode": 0,
+      "reaped": true
+    },
+    {
+      "pid": 860922,
+      "returncode": 3,
+      "reaped": true
+    },
+    {
+      "pid": 860924,
+      "returncode": 0,
+      "reaped": true
+    },
+    {
+      "pid": 860933,
+      "returncode": 0,
+      "reaped": true
+    },
+    {
+      "pid": 860934,
+      "returncode": 0,
+      "reaped": true
+    },
+    {
+      "pid": 860938,
+      "returncode": 3,
+      "reaped": true
+    },
+    {
+      "pid": 860942,
+      "returncode": 0,
+      "reaped": true
+    },
+    {
+      "pid": 860951,
+      "returncode": 0,
+      "reaped": true
+    },
+    {
+      "pid": 860952,
+      "returncode": 0,
+      "reaped": true
+    },
+    {
+      "pid": 860960,
+      "returncode": 0,
+      "reaped": true
+    },
+    {
+      "pid": 860966,
+      "returncode": 3,
+      "reaped": true
+    },
+    {
+      "pid": 860967,
+      "returncode": 0,
+      "reaped": true
+    },
+    {
+      "pid": 861019,
+      "returncode": 0,
+      "reaped": true
+    },
+    {
+      "pid": 861028,
+      "returncode": 0,
+      "reaped": true
+    },
+    {
+      "pid": 861030,
+      "returncode": 0,
+      "reaped": true
+    },
+    {
+      "pid": 861039,
+      "returncode": 0,
+      "reaped": true
+    },
+    {
+      "pid": 861058,
+      "returncode": 0,
+      "reaped": true
+    },
+    {
+      "pid": 861059,
+      "returncode": 0,
+      "reaped": true
+    },
+    {
+      "pid": 861060,
+      "returncode": 0,
+      "reaped": true
+    }
+  ],
+  "process_actions": [
+    "/usr/bin/wslpath",
+    "/usr/bin/wslpath",
+    "/usr/bin/wslpath",
+    "/usr/bin/wslpath",
+    "/usr/bin/wslpath",
+    "/usr/bin/wslpath",
+    "/usr/bin/wslpath",
+    "/usr/bin/wslpath",
+    "/mnt/c/Windows/System32/WindowsPowerShell/v1.0/powershell.exe",
+    "/mnt/c/Windows/System32/WindowsPowerShell/v1.0/powershell.exe",
+    "/mnt/c/Windows/System32/WindowsPowerShell/v1.0/powershell.exe",
+    "/usr/bin/wslpath",
+    "/usr/bin/wslpath",
+    "/usr/bin/wslpath",
+    "/usr/bin/wslpath",
+    "/usr/bin/wslpath",
+    "/usr/bin/wslpath",
+    "/usr/bin/wslpath",
+    "/usr/bin/wslpath",
+    "/mnt/c/Windows/System32/WindowsPowerShell/v1.0/powershell.exe",
+    "/mnt/c/Windows/System32/WindowsPowerShell/v1.0/powershell.exe",
+    "/mnt/c/Windows/System32/WindowsPowerShell/v1.0/powershell.exe",
+    "/mnt/c/Windows/System32/WindowsPowerShell/v1.0/powershell.exe",
+    "/usr/bin/wslpath",
+    "/usr/bin/wslpath",
+    "/usr/bin/wslpath",
+    "/usr/bin/wslpath",
+    "/usr/bin/wslpath",
+    "/usr/bin/wslpath",
+    "/usr/bin/wslpath",
+    "/usr/bin/wslpath",
+    "/mnt/c/Windows/System32/WindowsPowerShell/v1.0/powershell.exe",
+    "/mnt/c/Windows/System32/WindowsPowerShell/v1.0/powershell.exe",
+    "/mnt/c/Windows/System32/WindowsPowerShell/v1.0/powershell.exe",
+    "/mnt/c/Windows/System32/WindowsPowerShell/v1.0/powershell.exe",
+    "/mnt/c/Windows/System32/WindowsPowerShell/v1.0/powershell.exe",
+    "/mnt/c/Windows/System32/WindowsPowerShell/v1.0/powershell.exe",
+    "/usr/bin/wslpath",
+    "/usr/bin/wslpath",
+    "/usr/bin/wslpath",
+    "/usr/bin/wslpath",
+    "/usr/bin/wslpath",
+    "/usr/bin/wslpath",
+    "/usr/bin/wslpath",
+    "/usr/bin/wslpath",
+    "/mnt/c/Windows/System32/WindowsPowerShell/v1.0/powershell.exe",
+    "/mnt/c/Windows/System32/WindowsPowerShell/v1.0/powershell.exe",
+    "/usr/bin/wslpath",
+    "/usr/bin/wslpath",
+    "/usr/bin/wslpath",
+    "/usr/bin/wslpath",
+    "/usr/bin/wslpath",
+    "/usr/bin/wslpath",
+    "/usr/bin/wslpath",
+    "/usr/bin/wslpath",
+    "/mnt/c/Windows/System32/WindowsPowerShell/v1.0/powershell.exe",
+    "/mnt/c/Windows/System32/WindowsPowerShell/v1.0/powershell.exe",
+    "/mnt/c/Windows/System32/WindowsPowerShell/v1.0/powershell.exe",
+    "/mnt/c/Windows/System32/WindowsPowerShell/v1.0/powershell.exe"
+  ],
+  "model_actions": 0,
+  "ollama_starts": 0,
+  "cpu_job_generations": 2,
+  "job_identities": [
+    {
+      "nonce": "e1513d73059441e0afba08729d814a23",
+      "pid": 27712,
+      "birth_ticks": 639310778363789203
+    },
+    {
+      "nonce": "819365ffa28844f38069e8c83cbe787c",
+      "pid": 37308,
+      "birth_ticks": 639310778372421514
+    }
+  ],
+  "limitations": "CPU fixture exe validates native control, not Ollama/model/listener; rejected pre-existing leaves do not prove post-create ACL race coverage"
+}
