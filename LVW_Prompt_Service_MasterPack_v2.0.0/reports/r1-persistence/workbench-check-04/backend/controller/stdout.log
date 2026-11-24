@@ -1,0 +1,23 @@
+...................FF..F                                                 [100%]
+=================================== FAILURES ===================================
+_____________ test_uw04_a_failed_write_a_stale_token_and_a_replay ______________
+lvw/tests/test_workbench_save.py:403: in test_uw04_a_failed_write_a_stale_token_and_a_replay
+    assert len(_rows(root, "SELECT revision_id FROM workbench_snapshot")) == 1
+E   AssertionError: assert 2 == 1
+E    +  where 2 = len([('rev_af47cab677da4519a6907fd6abc04c95',), ('rev_da47de2249ee41d8abbe9aa4d33a2980',)])
+E    +    where [('rev_af47cab677da4519a6907fd6abc04c95',), ('rev_da47de2249ee41d8abbe9aa4d33a2980',)] = _rows(PosixPath('/tmp/lvw-r1-workbench-check04-t84icm5u/scratch/pytest-temp/test_uw04_a_failed_write_a_sta0/data'), 'SELECT revision_id FROM workbench_snapshot')
+_______________ test_uw05_the_model_source_is_verified_and_kept ________________
+lvw/tests/test_workbench_save.py:594: in test_uw05_the_model_source_is_verified_and_kept
+    assert foreign.status_code == 201
+E   assert 422 == 201
+E    +  where 422 = <Response [422 Unprocessable Content]>.status_code
+_______________ test_uw08_the_feature_installs_and_fails_closed ________________
+lvw/tests/test_workbench_save.py:727: in test_uw08_the_feature_installs_and_fails_closed
+    assert response.status_code == 503
+E   assert 201 == 503
+E    +  where 201 = <Response [201 Created]>.status_code
+=========================== short test summary info ============================
+FAILED lvw/tests/test_workbench_save.py::test_uw04_a_failed_write_a_stale_token_and_a_replay
+FAILED lvw/tests/test_workbench_save.py::test_uw05_the_model_source_is_verified_and_kept
+FAILED lvw/tests/test_workbench_save.py::test_uw08_the_feature_installs_and_fails_closed
+3 failed, 21 passed in 11.94s

@@ -21,7 +21,7 @@
     "passed_cases": 10,
     "human_signoff": "reports/unified-media/human-signoff-live15.json"
   },
-  "current_blocking_gate": "R1_WORKBENCH_CORRECTION04_BACKEND24_PENDING",
+  "current_blocking_gate": "R1_WORKBENCH_UW_TEST_FIXTURE_CORRECTION05",
   "stage_packet": ".agent-governance/stages/R1/stage-control.json",
   "stage_packet_manifest": ".agent-governance/stages/R1/PAYLOAD_MANIFEST.sha256",
   "product_status": "UNIFIED_MEDIA_EARLY_ACCEPTED_SCOPE_ONLY_FULL_R1_PENDING",
@@ -35,7 +35,7 @@
     "TARGET_HARDWARE_TESTED"
   ],
   "next_owner": "same original visible ClaudeCode implementation task",
-  "next_action": "Original ClaudeCode runs fresh backend24 for1afe44b5; frontend type24unit/build reused by byte identity. Actual launcher/context/provenance acceptance remains pending.",
+  "next_action": "Original ClaudeCode fixes UW04/05/08 fixture/oracle setup only, then bounded UW8 recheck; unchanged production PP16 and frontend evidence reused explicitly. Actual entry/context/provenance and review remain pending.",
   "required_authorization": "Existing V1 complete03 and GPU reclaim authorizations remain active. No new human approval required; actual resource readiness is pending. Human experience/signoff remains separate.",
   "authorization_request": "reports/authorization-program-v1-complete-03.request.json",
   "authorization_record": "reports/authorization-program-v1-complete-03.approval.json",
@@ -3799,5 +3799,22 @@
     "state": "SOURCE_VERIFIED_BACKEND_ACK_ISSUED",
     "candidate_sha": "1afe44b530fec0cc3b9c21ca97b17dfa66ce1435",
     "evidence": "reports/r1-persistence/workbench-check-04"
+  },
+  "r1_workbench_check_04": {
+    "candidate_sha": "1afe44b530fec0cc3b9c21ca97b17dfa66ce1435",
+    "decision": "TEST_SOURCE_CORRECTION_PENDING",
+    "counts": {
+      "PASS": 21,
+      "FAIL": 3,
+      "SKIPPED": 0,
+      "NOT_RUN": 0
+    },
+    "original_PP16": "ALL16PASS_SAME_PRODUCTION_BYTES",
+    "PP07_thread_warning": "NOT_PRESENT_IN_THIS_RUN",
+    "source_unchanged": true,
+    "child_reaped": true,
+    "model_actions": 0,
+    "source_feedback": "plans/packets/r1-workbench-save-01/correction-05.md",
+    "stage_pass": false
   }
 }
