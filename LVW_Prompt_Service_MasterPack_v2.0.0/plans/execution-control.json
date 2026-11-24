@@ -1,6 +1,6 @@
 {
   "schema_version": "lvw.execution-control/1",
-  "updated_at": "2026-11-24T03:50:53.247572+00:00",
+  "updated_at": "2026-11-24T03:57:37.110218+00:00",
   "project_id": "lvw-prompt-service",
   "design_version": "2.0.0",
   "target_version": "V1",
@@ -8,8 +8,8 @@
   "coordinate": {
     "stage_id": "R1",
     "workpack_id": "WP-R1-U3",
-    "gate": "GATE1_R1_PERSISTENCE_SOURCE_IMPLEMENTATION",
-    "state": "BLOCKED"
+    "gate": "GATE1_R1_PERSISTENCE_SOURCE_INTEGRATION",
+    "state": "RUNNING"
   },
   "last_passed_gate": {
     "gate": "UNIFIED_MEDIA_FIXED_UM10_AND_INDEPENDENT_REVIEW",
@@ -21,7 +21,7 @@
     "passed_cases": 10,
     "human_signoff": "reports/unified-media/human-signoff-live15.json"
   },
-  "current_blocking_gate": "R1_MAIN_PAUSED_AFTER_RC_DELIVERY",
+  "current_blocking_gate": "R1_PP16_PENDING_INTEGRATED_CANDIDATE_AND_EXECUTION_ACK",
   "stage_packet": ".agent-governance/stages/R1/stage-control.json",
   "stage_packet_manifest": ".agent-governance/stages/R1/PAYLOAD_MANIFEST.sha256",
   "product_status": "UNIFIED_MEDIA_EARLY_ACCEPTED_SCOPE_ONLY_FULL_R1_PENDING",
@@ -34,8 +34,8 @@
     "PRODUCTION_RELEASED",
     "TARGET_HARDWARE_TESTED"
   ],
-  "next_owner": "Codex reports delivery and preserved R1 progress; original ClaudeCode on main-feature resume",
-  "next_action": "Deliver resource cleanup and main progress; keep persistence23bd8da WIP intact and main paused per original user instruction. Next planned implementation is save/reopen.",
+  "next_owner": "visible original ClaudeCode persistence task",
+  "next_action": "Integrate preserved persistence source with accepted RC hooks, seal a fresh candidate, then bounded isolated SQLite PP01-PP16 before thin UI save/reopen",
   "required_authorization": "Existing V1 complete03 and GPU reclaim authorizations remain active. No new human approval required; actual resource readiness is pending. Human experience/signoff remains separate.",
   "authorization_request": "reports/authorization-program-v1-complete-03.request.json",
   "authorization_record": "reports/authorization-program-v1-complete-03.approval.json",
@@ -87,7 +87,7 @@
   "historical_independent_review": "reports/r1a/independent-review-r1a-live-06.md",
   "live_terminal_receipt": "reports/unified-media/live-15/receipt.json",
   "independent_review": "reports/unified-media/independent-live-15/review.md",
-  "exact_stop_reason": "RC component delivered with real22/22 and independent0Fatal/0Major/1Minor; report requested main progress. Original user paused main functionality for this increment; no automatic persistence execution or Stage switch.",
+  "exact_stop_reason": "User active goal explicitly resumes R1 main; new source integration admitted, candidate runtime ACK pending. No stage switch or closed RC model rerun.",
   "native_component_authorization": "reports/v0-s2/authorization-native-component-02.json",
   "native_component_terminal_receipt": "reports/v0-s2/native-component-02/receipt.json",
   "local_control_change_decision": "reports/v0-s2/change-decision-video-workbench-01.json",
@@ -2554,7 +2554,7 @@
     "state": "DELIVERED_MACHINE_AND_INDEPENDENT_VERIFIED",
     "reason": "2026-11-19 user pauses main feature development and requests frontend resource cleanup plus complete verification",
     "packet": "reports/resource-cleanup/packet-01/implementation-spec.md",
-    "main_feature_paused": true,
+    "main_feature_paused": false,
     "main_resume_automatic": false,
     "main_candidate_preserved": "23bd8da803903370be3b154a8cf21b9cc8f145a8",
     "main_429_stop_preserved": true,
@@ -3618,5 +3618,15 @@
     "requires_scoped_execution_ack_before_tests": true,
     "old_source_only_packet_auto_upgraded": false,
     "m1_business_activated": false
+  },
+  "r1_persistence_reentry_current": {
+    "state": "SOURCE_INTEGRATION_ADMITTED_RUNTIME_ACK_PENDING",
+    "packet": "plans/packets/r1-persistence-reentry-2026-11-24/reentry.md",
+    "baseline": "plans/packets/r1-persistence-reentry-2026-11-24/baseline.json",
+    "task": "task_ac873d7aa063",
+    "run": "run_ec1d5514e718",
+    "public_contract_drift": false,
+    "user_main_resume": true,
+    "test_execution_admitted": false
   }
 }
