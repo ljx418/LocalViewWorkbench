@@ -75,12 +75,34 @@ def main(ack_path):
                       "api_reaped_by_case": False, "native_entry_reaped": False}
             outcome["generations"].append(record)
             stdout_path, stderr_path = evidence / f"{phase}-entry.stdout.log", evidence / f"{phase}-entry.stderr.log"
+            # Use the actual cmd entry, without a PowerShell script-policy override.
+            # Process-local WSLENV bridges only these explicit test overrides.
+            native_env = dict(os.environ)
+            overrides = {
+                "LVW_STABLE_ROOT_OVERRIDE": ack["windows_data_root"],
+                "LVW_SCRATCH_ROOT_OVERRIDE": ack["windows_scratch_roots"][phase],
+                "LVW_PORT_OVERRIDE": str(ack["port"]),
+                "LVW_NO_BROWSER": "1", "LVW_NO_PAUSE": "1", "LVW_REQUIRE_BUDGET": "1",
+            }
+            native_env.update(overrides)
+            native_env["WSLENV"] = ":".join(key + "/w" for key in overrides)
+            probe = subprocess.run([ack["cmd"], "/d", "/c",
+                "echo LVW_NO_BROWSER=%LVW_NO_BROWSER% & echo LVW_NO_PAUSE=%LVW_NO_PAUSE% & echo LVW_PORT_OVERRIDE=%LVW_PORT_OVERRIDE%"],
+                env=native_env, cwd=ack["pack_root"], stdin=subprocess.DEVNULL,
+                stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=5)
+            probe_text = probe.stdout.decode("ascii", errors="replace")
+            (evidence / f"{phase}-environment-probe.json").write_text(json.dumps({
+                "returncode": probe.returncode, "stdout": probe_text,
+                "stderr_hex": probe.stderr.hex()}, indent=2) + "\n")
+            assert probe.returncode == 0
+            assert "LVW_NO_BROWSER=1" in probe_text and "LVW_NO_PAUSE=1" in probe_text
+            assert f"LVW_PORT_OVERRIDE={ack['port']}" in probe_text
+            windows_pack = ack["windows_pack_root"]
+            assert not any(char in windows_pack for char in '\r\n"%&|<>')
+            command = f'cd /d "{windows_pack}" && call "{windows_pack}\\START_LVW.cmd"'
             with stdout_path.open("xb") as stdout, stderr_path.open("xb") as stderr:
-                entry = subprocess.Popen([ack["powershell"], "-NoProfile", "-NonInteractive", "-File",
-                    ack["windows_entry_script"], "-Pack", ack["windows_pack_root"],
-                    "-StableRoot", ack["windows_data_root"],
-                    "-ScratchRoot", ack["windows_scratch_roots"][phase],
-                    "-Port", str(ack["port"])], stdout=stdout, stderr=stderr,
+                entry = subprocess.Popen([ack["cmd"], "/d", "/c", command],
+                    env=native_env, stdout=stdout, stderr=stderr,
                     stdin=subprocess.DEVNULL, cwd=ack["pack_root"], start_new_session=True)
                 record["native_entry_linux_handle"] = identity(entry.pid)
                 try:
