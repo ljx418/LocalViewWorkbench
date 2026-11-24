@@ -1,6 +1,6 @@
 {
   "schema_version": "lvw.execution-control/1",
-  "updated_at": "2026-11-23T11:18:34.899543+00:00",
+  "updated_at": "2026-11-24T02:00:33.407085+00:00",
   "project_id": "lvw-prompt-service",
   "design_version": "2.0.0",
   "target_version": "V1",
@@ -21,7 +21,7 @@
     "passed_cases": 10,
     "human_signoff": "reports/unified-media/human-signoff-live15.json"
   },
-  "current_blocking_gate": "RC_NATIVE_EXACT_MOUNT_RULE_ONE_MAJOR",
+  "current_blocking_gate": "RC_REAL_MODEL_RESOURCE_PRECONDITION",
   "stage_packet": ".agent-governance/stages/R1/stage-control.json",
   "stage_packet_manifest": ".agent-governance/stages/R1/PAYLOAD_MANIFEST.sha256",
   "product_status": "UNIFIED_MEDIA_EARLY_ACCEPTED_SCOPE_ONLY_FULL_R1_PENDING",
@@ -34,9 +34,9 @@
     "PRODUCTION_RELEASED",
     "TARGET_HARDWARE_TESTED"
   ],
-  "next_owner": "isolated Codex review19",
-  "next_action": "Complete finite mountgrammar source review and26CPU only, retain reviewednative02 evidence then live model preflight",
-  "required_authorization": "Existing bounded CPU authorization active; GPU/heavy real phase temporarily held until owner confirms idle; original total budgets and human signatures retained",
+  "next_owner": "Codex gate owner / bounded real executor",
+  "next_action": "Keep source7392ac1d frozen; resume one loaded-model restart/public image/headless UI profile after fresh freeVRAM>=19047MiB. Do not rerun the accepted CPU matrix or terminate unrelated GUI/system processes.",
+  "required_authorization": "Existing V1 complete03 and GPU reclaim authorizations remain active. No new human approval required; actual resource readiness is pending. Human experience/signoff remains separate.",
   "authorization_request": "reports/authorization-program-v1-complete-03.request.json",
   "authorization_record": "reports/authorization-program-v1-complete-03.approval.json",
   "read_only_binding_authorization": "reports/v0-s2/authorization-binding-inventory-06.json",
@@ -87,7 +87,7 @@
   "historical_independent_review": "reports/r1a/independent-review-r1a-live-06.md",
   "live_terminal_receipt": "reports/unified-media/live-15/receipt.json",
   "independent_review": "reports/unified-media/independent-live-15/review.md",
-  "exact_stop_reason": "Minimal naming delivery a6d2fb3c has duplicate reason binding at two callsites. Caught statically before execution; two-keyword feedback delivered, no new tests or scope.",
+  "exact_stop_reason": "Review19 VERIFIED with26/26 CPU and0 Fatal/Major/Minor. Real model run not started: final GPU free=17242MiB <19047MiB. Both idle cache releases and one exact idle inference worker stop completed; remaining main owners are ordinary GUI/system processes outside termination scope.",
   "native_component_authorization": "reports/v0-s2/authorization-native-component-02.json",
   "native_component_terminal_receipt": "reports/v0-s2/native-component-02/receipt.json",
   "local_control_change_decision": "reports/v0-s2/change-decision-video-workbench-01.json",
@@ -2551,7 +2551,7 @@
   },
   "priority_interruption": {
     "id": "WP-R1-RESOURCE-CLEANUP-01",
-    "state": "SOURCE_CPU21_CALL_BINDING_FIX_GPU_HELD",
+    "state": "OFFLINE_VERIFIED_REAL_MODEL_WAIT_RESOURCE",
     "reason": "2026-11-19 user pauses main feature development and requests frontend resource cleanup plus complete verification",
     "packet": "reports/resource-cleanup/packet-01/implementation-spec.md",
     "main_feature_paused": true,
@@ -2559,44 +2559,38 @@
     "main_candidate_preserved": "23bd8da803903370be3b154a8cf21b9cc8f145a8",
     "main_429_stop_preserved": true,
     "scope": "resource cleanup only; no persistence implementation",
-    "dispatch": "ctx_6e17101c4010",
-    "task_id": "task_0fd26a5f32d8",
+    "dispatch": "ctx_64a80d407306",
+    "task_id": "task_d487284a2fc0",
     "run_id": "run_f2cd2a2d7fcd",
-    "workspace": "lvw-resource-cleanup",
-    "next_action": "Rename extra reason to root_proof_reason in two record_blocking calls; SOURCE_ONLY, then seal original two targets; GPU held",
+    "workspace": "lvw-rc-final-implement",
+    "next_action": "Keep source7392ac1d frozen; resume one loaded-model restart/public image/headless UI profile after fresh freeVRAM>=19047MiB. Do not rerun the accepted CPU matrix or terminate unrelated GUI/system processes.",
     "implementation_owner": "visible ClaudeCode",
     "takeover_authorization": "reports/resource-cleanup/takeover.json",
     "claude_stopped": false,
     "claude_released": false,
-    "candidate_sha": "a6d2fb3cec9c968fadec6b9f7e227bb4f94c73d1",
-    "receipt": "reports/resource-cleanup/correction-05/implementation-receipt.json",
-    "machine_acceptance": "LATEST_NAMING_SOURCE_NOT_RUN; CPU21_PRIOR12PASS1FAIL; FULL418_NOT_RUN",
-    "independent_review_dispatch": "ctx_67d6f85a6e5d",
-    "independent_review_task": "task_45751af1347b",
-    "independent_review_state": "CHANGES_REQUIRED_REVIEW11_FOUR_MAJOR",
-    "review_report": "reports/resource-cleanup/independent-review-11/review.md",
-    "correction": "plans/packets/rc-review07/source-correction-07.md",
+    "candidate_sha": "7392ac1dbe99e72d284efc7310f52f51e451c4cd",
+    "receipt": "reports/resource-cleanup/independent-review-19/gate-owner-disposition.json",
+    "machine_acceptance": "CPU33_26PASS_STDERR0; NATIVE_IDENTITY02_SIX_REUSED; LOADED_MODEL_PUBLIC_IMAGE_UI_NOT_RUN_RESOURCE",
+    "independent_review_dispatch": "ctx_9effb2792b46",
+    "independent_review_task": "task_63413e5e42f3",
+    "independent_review_state": "VERIFIED_FATAL0_MAJOR0_MINOR0_REVIEWER_RELEASED",
+    "review_report": "reports/resource-cleanup/independent-review-19/review.md",
+    "correction": "plans/packets/rc-review07/native-mount-rule-contract.md",
     "protocol_packet": "plans/packets/rc-review07/interface-and-fault-plan.md",
     "takeover_authorization_scope": "Historical root resource implementation only; restored ClaudeCode owns next correction per AGENTS28",
     "active_assignment": {
-      "dispatch_id": "ctx_fe422181d8b5",
-      "task_id": "task_8a1f96ceb8f3",
-      "terminal": "term_6782cab7-c43a-4783-94be-fc4528841ce9",
+      "dispatch_id": "ctx_64a80d407306",
+      "task_id": "task_d487284a2fc0",
+      "terminal": "term_752ee91d826bda0914e08a4ee4f63f09",
       "workspace": "/home/administrator/orca/workspaces/LocalViewWorkbench/lvw-rc-final-implement",
-      "state": "SOURCE_CPU21_CALL_BINDING_FIX_GPU_HELD",
-      "source_candidate": "94946d30c593d8604a8c3a01fdf2e97b7587560e",
-      "correction_packet": "plans/packets/rc-review07/source-feedback-cpu21-binding.md",
-      "window_configuration_lease": "plans/packets/rc-review07/window-config-lease-10.json",
+      "state": "SOURCE_DELIVERED_LIVE_IDLE_FINAL_NOTIFICATION_NOT_DELIVERED",
+      "source_candidate": "7392ac1dbe99e72d284efc7310f52f51e451c4cd",
+      "delivered_candidate": "7392ac1dbe99e72d284efc7310f52f51e451c4cd",
+      "window_configuration_lease": "plans/packets/rc-review07/window-config-lease-12.json",
       "execution_ack": false,
-      "feedback_message": "msg_4c2d47bbaef1",
-      "task_cycle": "intermediate source delivery status; task remains active for controlled feedback",
-      "delivered_candidate": "a6d2fb3cec9c968fadec6b9f7e227bb4f94c73d1",
-      "execution_ack_path": "reports/resource-cleanup/next-profile/cpu-feedback-21/root-ack.json",
-      "execution_scope": "SOURCE_ONLY two diagnostic keyword fixes plus navigation; no new CPU ACK; GPU held",
-      "execution_message": "msg_8ae621432276",
-      "stop_message": "msg_rest_3824ddc9a87e9cdbe38ca50f",
-      "resume_message": "msg_015a990c5a24",
-      "resume_receipt": "reports/resource-cleanup/next-profile/resume-correction06/receipt.json"
+      "execution_scope": "Source task complete and independently reviewed; no implementation execution authorized by this update",
+      "notification_error": "invalid_argument: Could not read /tmp/lvw-review19-close.md: ENOENT; no retry",
+      "old_assignment_snapshot": "reports/resource-cleanup/independent-review-19/previous-coordinate-snapshot.json"
     },
     "execution_blocker": {
       "id": "CLAUDE_TOOL_PROTOCOL_MALFORMED",
@@ -2630,7 +2624,7 @@
       "reaped": true,
       "model_actions": 0
     },
-    "source_observed_sha": "b3b7a67fbcf0dc951ecdb5457dc18f5bea813ad9",
+    "source_observed_sha": "7392ac1dbe99e72d284efc7310f52f51e451c4cd",
     "source_preflight_feedback": {
       "state": "CHANGES_REQUIRED_ACCEPTED_BY_GATE_OWNER",
       "packet": "plans/packets/rc-review07/source-correction-05.md",
@@ -2720,7 +2714,7 @@
       },
       "full_component_pass": false
     },
-    "next_source_feedback": "plans/packets/rc-review07/source-feedback-cpu09.md",
+    "next_source_feedback": "NONE_SOURCE_FROZEN",
     "cpu_feedback_08": {
       "candidate": "aaf413f6c6e78a2bb8dc47327a0ffa3a83f4f514",
       "summary": "reports/resource-cleanup/next-profile/cpu-feedback-08/summary.json",
@@ -3400,7 +3394,9 @@
     "human_signoff": "NOT_RUN",
     "product_candidate_merged": false,
     "gpu_hold": true,
-    "next_plan": "plans/packets/rc-review07/offline-exit-and-low-resource-next.md"
+    "next_plan": "plans/packets/rc-review07/offline-exit-and-low-resource-next.md",
+    "historical_snapshot": true,
+    "superseded_by": "resource_cleanup_current_exit"
   },
   "rc_native02_verification": {
     "state": "NATIVE_ZERO_MODEL_SIX_CHECKS_PASS",
@@ -3426,7 +3422,7 @@
       "review": 0,
       "unknown": 0
     },
-    "state": "COMPLETE_MOUNT_RULE_PENDING_CPU_IMPACT_REVIEW",
+    "state": "SOURCE_COMPLETE_INDEPENDENTLY_VERIFIED_REAL_MODEL_PENDING",
     "candidate_sha": "7392ac1dbe99e72d284efc7310f52f51e451c4cd"
   },
   "rc_cpu30_admission": {
@@ -3503,19 +3499,19 @@
     "model_actions": 0
   },
   "rc_cpu33_admission": {
-    "state": "SEALED_NOT_RUN",
+    "state": "26PASS_STDERR0_INDEPENDENTLY_VERIFIED",
     "candidate_sha": "7392ac1dbe99e72d284efc7310f52f51e451c4cd",
     "ack": "reports/resource-cleanup/next-profile/cpu-feedback-33/root-ack.json",
     "expected_nodes": 26,
     "gpu_allowed": false,
-    "independent_major_closed": false
+    "independent_major_closed": true
   },
   "independent_review19_current": {
     "dispatch": "ctx_9effb2792b46",
     "task": "task_63413e5e42f3",
     "terminal": "term_ae8f2461-07c2-4b79-9f34-d147b3f6645d",
     "candidate_sha": "7392ac1dbe99e72d284efc7310f52f51e451c4cd",
-    "state": "DISPATCHED_NOT_REVIEWED",
+    "state": "VERIFIED_ZERO_FINDINGS_REVIEWER_RELEASED",
     "scope": "one26 complete-rule impact CPU; native02 reuse assessed, no native/full465 repeat",
     "capacity_before": {
       "root": 1,
@@ -3525,5 +3521,49 @@
     },
     "capacity_after_expected": 3,
     "model_actions": 0
+  },
+  "resource_cleanup_current_exit": {
+    "kind": "GATE_OWNER_COMPONENT_DISPOSITION",
+    "updated_at": "2026-11-24T02:00:33.407085+00:00",
+    "candidate_sha": "7392ac1dbe99e72d284efc7310f52f51e451c4cd",
+    "decision": "OFFLINE_COMPONENT_VERIFIED_REAL_MODEL_NOT_RUN",
+    "counts": {
+      "Fatal": 0,
+      "Major": 0,
+      "Minor": 0
+    },
+    "closed_findings": [
+      "RC-NATIVE-ID01-2"
+    ],
+    "cpu": {
+      "passed": 26,
+      "failed": 0,
+      "stderr_bytes": 0,
+      "controller_reaped": true
+    },
+    "native_identity02": "Prior six checks reused by independent exact diff assessment; no new native identity execution",
+    "independent_review": "reports/resource-cleanup/independent-review-19/receipt.json",
+    "prior_offline_closures_retained": true,
+    "reviewer_released": true,
+    "real_loaded_model_public_image_ui": "NOT_RUN_RESOURCE_PRECONDITION",
+    "product_candidate_merged": false,
+    "stage_pass": false,
+    "human_signoff": false,
+    "next_action": "Fresh finite resource readiness followed by the same frozen loaded-model/restart/public image/headless UI profile; no duplicate full CPU matrix",
+    "evidence_hashes": {
+      "receipt.json": "8099fd28047eea35b014f842773280fa7a624483c62278b0b67d60ce6eea3943",
+      "review.md": "a6c5b6cf7c3c42b587196e7a2e270119618ff3e67a17719d488e796b54c1a0ca",
+      "findings.json": "a2caa6b06530ff1c96147110091826998e2cc027f7aec4e4d5d1c8e2f30e6b45"
+    }
+  },
+  "rc_real_preflight02": {
+    "state": "BLOCKED_RESOURCE_PRECONDITION",
+    "receipt": "reports/resource-cleanup/next-profile/real-preflight-02/receipt.json",
+    "candidate_sha": "7392ac1dbe99e72d284efc7310f52f51e451c4cd",
+    "model_calls": 0,
+    "full_checkpoints": 0,
+    "required_free_mib": 19047,
+    "observed_free_mib": 17242,
+    "new_human_authorization_required": false
   }
 }

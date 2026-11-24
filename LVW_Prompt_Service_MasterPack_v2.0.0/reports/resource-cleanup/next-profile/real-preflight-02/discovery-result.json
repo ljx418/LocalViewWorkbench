@@ -1,0 +1,30 @@
+{
+  "gpu": {
+    "command": [
+      "/usr/lib/wsl/lib/nvidia-smi",
+      "--query-gpu=memory.total,memory.used,memory.free",
+      "--format=csv,noheader,nounits"
+    ],
+    "stdout": "24564, 23616, 523\n",
+    "stderr": "",
+    "pid": 915509,
+    "returncode": 0,
+    "reaped": true
+  },
+  "memory": {
+    "MemTotal": 16250544,
+    "MemAvailable": 10108392
+  },
+  "ports": {
+    "11434": false,
+    "18899": false
+  },
+  "budget_terminal": {
+    "run_id": "rc07-live02-resource-discovery",
+    "actual_model_actions": 0,
+    "effective_full_checkpoint": false,
+    "zero_model_startup": true,
+    "elapsed_seconds": 1,
+    "program_still_active": true
+  }
+}

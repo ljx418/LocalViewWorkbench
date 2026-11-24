@@ -1,0 +1,18 @@
+$ErrorActionPreference='Stop'
+$p=[Diagnostics.Process]::GetProcessById(37020)
+try {
+ $heldHandle=$p.Handle
+ $birth=[long][Math]::Floor(($p.StartTime.ToUniversalTime()-[datetime]'1970-01-01T00:00:00Z').TotalMilliseconds)
+ if($birth -ne 1795445963916){throw 'BIRTH_CHANGED'}
+ $m=Get-CimInstance Win32_Process -Filter 'ProcessId=37020'
+ if($m.ExecutablePath -ne 'C:\ComfyUI-aki-v2\python\python.exe'){throw 'EXECUTABLE_CHANGED'}
+ if($m.CommandLine -notmatch [regex]::Escape('C:\ComfyUI-aki-v2\ComfyUI\main.py')){throw 'OWNER_CHANGED'}
+ $ports=@(Get-NetTCPConnection -OwningProcess 37020 -State Listen -ErrorAction Stop)
+ if(-not @($ports|Where-Object {$_.LocalAddress -eq '127.0.0.1' -and $_.LocalPort -eq 8197}).Count){throw 'LISTENER_CHANGED'}
+ $q=Invoke-RestMethod -Uri 'http://127.0.0.1:8197/prompt' -Method Get -TimeoutSec 3
+ if($null -eq $q.exec_info.queue_remaining -or $q.exec_info.queue_remaining -ne 0){throw 'WORKER_NOT_IDLE'}
+ if($p.HasExited){throw 'WORKER_EXITED_BEFORE_ACTION'}
+ $p.Kill()
+ if(-not $p.WaitForExit(10000)){throw 'WORKER_EXIT_UNKNOWN'}
+ [ordered]@{pid=37020;birth_ms=$birth;held_handle_verified=$true;queue_remaining=0;action='stop_exact_idle_inference_worker';exited=$p.HasExited;exit_code=$p.ExitCode}|ConvertTo-Json -Compress
+} finally {$p.Dispose()}

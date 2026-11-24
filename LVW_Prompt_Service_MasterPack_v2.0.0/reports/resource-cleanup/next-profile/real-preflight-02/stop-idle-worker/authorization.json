@@ -1,0 +1,17 @@
+{
+  "root_ack": true,
+  "parent": "AUTH-V1-GPU-RECLAIM-01",
+  "run_id": "rc07-live02-stop-idle-worker",
+  "candidate_sha": "7392ac1dbe99e72d284efc7310f52f51e451c4cd",
+  "seconds": 55,
+  "model_actions": 0,
+  "max_stops": 1,
+  "target": {
+    "pid": 37020,
+    "birth_ms": 1795445963916,
+    "port": 8197
+  },
+  "script_sha256": "ece075164c0b572c6156e41ee8bf033af6a0a1103d87044dcefa78389c3cffed",
+  "conditions": "same held Windows process handle/birth/path/main/listener and fresh empty queue; no other process or file changes",
+  "cleanup": "reap owned metadata controller; exact known idle worker exit confirmed"
+}

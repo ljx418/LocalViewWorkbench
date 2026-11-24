@@ -1,0 +1,624 @@
+{
+  "purpose": "Preserve superseded current-navigation fields; historical receipts unchanged",
+  "priority_interruption": {
+    "id": "WP-R1-RESOURCE-CLEANUP-01",
+    "state": "SOURCE_CPU21_CALL_BINDING_FIX_GPU_HELD",
+    "reason": "2026-11-19 user pauses main feature development and requests frontend resource cleanup plus complete verification",
+    "packet": "reports/resource-cleanup/packet-01/implementation-spec.md",
+    "main_feature_paused": true,
+    "main_resume_automatic": false,
+    "main_candidate_preserved": "23bd8da803903370be3b154a8cf21b9cc8f145a8",
+    "main_429_stop_preserved": true,
+    "scope": "resource cleanup only; no persistence implementation",
+    "dispatch": "ctx_6e17101c4010",
+    "task_id": "task_0fd26a5f32d8",
+    "run_id": "run_f2cd2a2d7fcd",
+    "workspace": "lvw-resource-cleanup",
+    "next_action": "Rename extra reason to root_proof_reason in two record_blocking calls; SOURCE_ONLY, then seal original two targets; GPU held",
+    "implementation_owner": "visible ClaudeCode",
+    "takeover_authorization": "reports/resource-cleanup/takeover.json",
+    "claude_stopped": false,
+    "claude_released": false,
+    "candidate_sha": "a6d2fb3cec9c968fadec6b9f7e227bb4f94c73d1",
+    "receipt": "reports/resource-cleanup/correction-05/implementation-receipt.json",
+    "machine_acceptance": "LATEST_NAMING_SOURCE_NOT_RUN; CPU21_PRIOR12PASS1FAIL; FULL418_NOT_RUN",
+    "independent_review_dispatch": "ctx_67d6f85a6e5d",
+    "independent_review_task": "task_45751af1347b",
+    "independent_review_state": "CHANGES_REQUIRED_REVIEW11_FOUR_MAJOR",
+    "review_report": "reports/resource-cleanup/independent-review-11/review.md",
+    "correction": "plans/packets/rc-review07/source-correction-07.md",
+    "protocol_packet": "plans/packets/rc-review07/interface-and-fault-plan.md",
+    "takeover_authorization_scope": "Historical root resource implementation only; restored ClaudeCode owns next correction per AGENTS28",
+    "active_assignment": {
+      "dispatch_id": "ctx_fe422181d8b5",
+      "task_id": "task_8a1f96ceb8f3",
+      "terminal": "term_6782cab7-c43a-4783-94be-fc4528841ce9",
+      "workspace": "/home/administrator/orca/workspaces/LocalViewWorkbench/lvw-rc-final-implement",
+      "state": "SOURCE_CPU21_CALL_BINDING_FIX_GPU_HELD",
+      "source_candidate": "94946d30c593d8604a8c3a01fdf2e97b7587560e",
+      "correction_packet": "plans/packets/rc-review07/source-feedback-cpu21-binding.md",
+      "window_configuration_lease": "plans/packets/rc-review07/window-config-lease-10.json",
+      "execution_ack": false,
+      "feedback_message": "msg_4c2d47bbaef1",
+      "task_cycle": "intermediate source delivery status; task remains active for controlled feedback",
+      "delivered_candidate": "a6d2fb3cec9c968fadec6b9f7e227bb4f94c73d1",
+      "execution_ack_path": "reports/resource-cleanup/next-profile/cpu-feedback-21/root-ack.json",
+      "execution_scope": "SOURCE_ONLY two diagnostic keyword fixes plus navigation; no new CPU ACK; GPU held",
+      "execution_message": "msg_8ae621432276",
+      "stop_message": "msg_rest_3824ddc9a87e9cdbe38ca50f",
+      "resume_message": "msg_015a990c5a24",
+      "resume_receipt": "reports/resource-cleanup/next-profile/resume-correction06/receipt.json"
+    },
+    "execution_blocker": {
+      "id": "CLAUDE_TOOL_PROTOCOL_MALFORMED",
+      "audit": "same condition across three consecutive goal turns; diagnostics exhausted without new tool call or config change",
+      "last_verified_state": "stopped/process_stopped/exited",
+      "last_verified_candidate": "1d168440066b48ffa6d8957ffc056bae071326cb",
+      "worktree_clean": true,
+      "evidence": "reports/resource-cleanup/next-profile/protocol-stop-01/local-diagnostic.json",
+      "recovery_requires": "Existing ClaudeCode tool channel repaired/verified, or explicit new user authority for Codex implementation takeover or routing change",
+      "no_auto_retry_or_new_task": true,
+      "current_recovery": "Source tools previously recovered; current official same-Task source correction02 ready. Historical malformed stream not current execution barrier."
+    },
+    "window_recovery_request": {
+      "state": "RESOLVED_BY_PROVEN_EXIT_AND_MANAGED_SAME_TASK_RECOVERY",
+      "evidence": "reports/resource-cleanup/next-profile/recovery-09/receipt.json",
+      "task_id": "task_8a1f96ceb8f3",
+      "terminal": "term_d3eb3c14-9633-4840-a701-2748623d69d3",
+      "dispatch_id": "ctx_4f9bffbe4894",
+      "previous_release_unknown_preserved": true
+    },
+    "baseline_reproduction": {
+      "candidate_sha": "1f55a4687a392c002538e135863ad71ec87b3376",
+      "evidence": "reports/resource-cleanup/next-profile/baseline-result.json",
+      "findings": [
+        "07-1",
+        "07-2",
+        "07-3"
+      ],
+      "result": "ALL_THREE_DEFECTS_REPRODUCED_OBLIGATIONS_FAIL_NOT_PRODUCT_PASS",
+      "exit_code": 0,
+      "reaped": true,
+      "model_actions": 0
+    },
+    "source_observed_sha": "b3b7a67fbcf0dc951ecdb5457dc18f5bea813ad9",
+    "source_preflight_feedback": {
+      "state": "CHANGES_REQUIRED_ACCEPTED_BY_GATE_OWNER",
+      "packet": "plans/packets/rc-review07/source-correction-05.md",
+      "evidence": "reports/resource-cleanup/independent-review-09/findings.json",
+      "major_ids": [
+        "09-1",
+        "09-2",
+        "09-3",
+        "09-4",
+        "09-5"
+      ],
+      "execution_ack": "SOURCE_ONLY; new candidate execution requires fresh root ACK"
+    },
+    "previous_machine_acceptance": {
+      "candidate_sha": "1f55a4687a392c002538e135863ad71ec87b3376",
+      "state": "141_TARGETED_295_BACKEND_NATIVE_ACL_PROBE_LOADED22_PASS"
+    },
+    "native_probe": {
+      "state": "PASS_ZERO_MODEL_NOT_LOADED",
+      "evidence": "reports/resource-cleanup/next-profile/native-probe-01/run03/terminal.json",
+      "cpu_generations": 2,
+      "model_actions": 0
+    },
+    "real_validation": {
+      "state": "BLOCKED_RESOURCE_BEFORE_NATIVE_OR_MODEL_START",
+      "evidence": "reports/resource-cleanup/next-profile/real-preflight-01/summary.json",
+      "run_id": "rc07-live01",
+      "model_actions": 0,
+      "native_generations": 0,
+      "reservation": "RETAINED",
+      "replay": false
+    },
+    "offline_independent_review": {
+      "state": "CHANGES_REQUIRED",
+      "dispatch_id": "ctx_4677afc56ea0",
+      "task_id": "task_9c649bda525a",
+      "terminal": "term_2ef17130-4c17-4761-af56-eaa2a0a1e756",
+      "candidate_sha": "aaf413f6c6e78a2bb8dc47327a0ffa3a83f4f514",
+      "scope": "isolated offline seven-obligation source audit and54-key CPU recomputations; native/loaded/UI still pending",
+      "packet": "reports/resource-cleanup/independent-review-09/prompt.md",
+      "cpu_ack": "reports/resource-cleanup/independent-review-09/cpu/root-ack.json",
+      "workspace_wip_protected": "reports/resource-cleanup/independent-review-09/workspace-preservation.json",
+      "review_report": "reports/resource-cleanup/independent-review-09/review.md",
+      "liveness": "exited/released",
+      "fatal": 0,
+      "major": 5,
+      "minor": 0,
+      "independent_tests_passed": 54
+    },
+    "quota_stop": {
+      "state": "WAIT_BUDGET",
+      "evidence": "reports/resource-cleanup/next-profile/quota-stop-06/receipt.json",
+      "dispatch_id": "ctx_fa87e67d1263",
+      "workspace_head": "1b1e94a9ea237ac332e62cc74ae378d3b1a65a30",
+      "worktree_clean": true,
+      "first_observed_429_stopped": true,
+      "cli_builtin_retries_before_detection": true
+    },
+    "recovery_07": {
+      "state": "DISPATCHED_SOURCE_READ_ACK_RECEIVED",
+      "request": "reports/resource-cleanup/next-profile/recovery-07/request.json",
+      "config_lease": "plans/packets/rc-review07/window-config-lease-07.json",
+      "source_packet": "plans/packets/rc-review07/source-correction-04.md",
+      "workspace_ready_sha": "424b74a5581bb851324a5988d7c0d3a9d6c3a6e0",
+      "same_task_run_budget": true,
+      "dispatch_id": "ctx_fc7343752bda",
+      "terminal": "term_c871b9dd-542d-478c-8558-9084e21a8de7",
+      "receipt": "reports/resource-cleanup/next-profile/recovery-07/receipt.json"
+    },
+    "cpu_feedback_06": {
+      "summary": "reports/resource-cleanup/next-profile/cpu-feedback-06/summary.json",
+      "counts": {
+        "PASS": 310,
+        "FAIL": 17,
+        "SKIPPED": 0,
+        "NOT_RUN": 0
+      },
+      "root_input_defect_cases": 4
+    },
+    "cpu_feedback_07": {
+      "summary": "reports/resource-cleanup/next-profile/cpu-feedback-07/summary.json",
+      "counts": {
+        "PASS": 3,
+        "FAIL": 1,
+        "SKIPPED": 0,
+        "NOT_RUN": 0
+      },
+      "full_component_pass": false
+    },
+    "next_source_feedback": "plans/packets/rc-review07/source-feedback-cpu09.md",
+    "cpu_feedback_08": {
+      "candidate": "aaf413f6c6e78a2bb8dc47327a0ffa3a83f4f514",
+      "summary": "reports/resource-cleanup/next-profile/cpu-feedback-08/summary.json",
+      "counts": {
+        "PASS": 327,
+        "FAIL": 0,
+        "SKIPPED": 0,
+        "NOT_RUN": 0
+      },
+      "independent": false
+    },
+    "independent_review_history": [
+      {
+        "state": "CHANGES_REQUIRED",
+        "dispatch_id": "ctx_f7c00b5168f6",
+        "task_id": "task_487680095cea",
+        "terminal": "term_79591f55-8961-448f-a3f5-fb807f2646d1",
+        "candidate_sha": "b3b7a67fbcf0dc951ecdb5457dc18f5bea813ad9",
+        "scope": "Offline source/evidence only; real loaded validation still blocked",
+        "packet": "reports/resource-cleanup/independent-review-08/prompt.md",
+        "offline_guard_request": "reports/resource-cleanup/independent-review-08/offline/request.json",
+        "review_report": "reports/resource-cleanup/independent-review-08/review.md",
+        "fatal": 0,
+        "major": 7,
+        "minor": 0,
+        "independent_tests_passed": 215,
+        "liveness": "exited/released"
+      }
+    ],
+    "user_execution_hold": {
+      "state": "LIFTED_BY_USER_QUOTA_RESTORED_CONTINUE_ORIGINAL",
+      "user_statement": "额度已恢复 继续原Claude",
+      "date": "2026-11-23",
+      "evidence": "reports/resource-cleanup/independent-review-09/resumption-identity-blocker.json"
+    },
+    "assignment_history": [
+      {
+        "dispatch_id": "ctx_0055916fcc11",
+        "task_id": "task_8a1f96ceb8f3",
+        "terminal": "term_d2baf63f-9cdb-4867-ba5a-8faccdd9c2d9",
+        "workspace": "/home/administrator/orca/workspaces/LocalViewWorkbench/lvw-rc-final-implement",
+        "state": "CLAUDE_READ_ACK_OK_OFFICIAL_REUSE_AND_CUSTODY_BLOCKED",
+        "source_candidate": "4447262494bb0ebbdd3da03a33aaa7e7c9744ae4",
+        "workspace_base_sha": "b7f50017f918d85737fb29fc317b028b2b46a2bb",
+        "correction_packet": "plans/packets/rc-review07/source-correction-05.md",
+        "window_configuration_lease": "plans/packets/rc-review07/window-config-lease-08.json",
+        "execution_ack": true,
+        "delivered_candidate": "aaf413f6c6e78a2bb8dc47327a0ffa3a83f4f514",
+        "execution_ack_path": "reports/resource-cleanup/next-profile/cpu-feedback-08/root-ack.json",
+        "retention_reason": "reuse same implementation context only through active workpack feedback; release after source closure",
+        "observed_terminal": "term_25037877-6536-46c7-abcc-4fed8f187c7f"
+      },
+      {
+        "dispatch_id": "ctx_4f9bffbe4894",
+        "task_id": "task_8a1f96ceb8f3",
+        "terminal": "term_d3eb3c14-9633-4840-a701-2748623d69d3",
+        "workspace": "/home/administrator/orca/workspaces/LocalViewWorkbench/lvw-rc-final-implement",
+        "state": "SOURCE_DELIVERED_CPU09_CHANGES_REQUIRED",
+        "source_candidate": "aaf413f6c6e78a2bb8dc47327a0ffa3a83f4f514",
+        "workspace_base_sha": "aaf413f6c6e78a2bb8dc47327a0ffa3a83f4f514",
+        "correction_packet": "plans/packets/rc-review07/source-correction-05.md",
+        "window_configuration_lease": "plans/packets/rc-review07/window-config-lease-09.json",
+        "execution_ack": false,
+        "execution_ack_path": null,
+        "read_ack": "msg_15d3e814c6d8",
+        "delivery_scope": "SOURCE_ONLY",
+        "delivered_candidate": "94946d30c593d8604a8c3a01fdf2e97b7587560e"
+      }
+    ],
+    "recovery_09": {
+      "state": "RUNNING_READ_ACK_RECEIVED",
+      "receipt": "reports/resource-cleanup/next-profile/recovery-09/receipt.json"
+    },
+    "cpu_feedback_09": {
+      "summary": "reports/resource-cleanup/next-profile/cpu-feedback-09/summary.json",
+      "full350": "FAIL_DEADLINE_EXPIRED",
+      "diagnostic349": {
+        "PASS": 340,
+        "FAIL": 9,
+        "SKIPPED": 0,
+        "NOT_RUN": 0
+      },
+      "independent": false
+    },
+    "cpu_feedback_10": {
+      "state": "FAIL",
+      "candidate": "0e3772714c762d28049b06e012316e495622c2f5",
+      "preflight": "reports/resource-cleanup/next-profile/cpu-feedback-10/preflight.json",
+      "expected_nodes": 351,
+      "candidate_nodes": 116,
+      "max_runs": 1,
+      "wall_seconds": 240,
+      "summary": "reports/resource-cleanup/next-profile/cpu-feedback-10/summary.json",
+      "counts": {
+        "PASS": 347,
+        "FAIL": 4,
+        "SKIPPED": 0,
+        "NOT_RUN": 0
+      },
+      "all467_children_reaped": true
+    },
+    "cpu_feedback_11_healthy": {
+      "state": "PASS_DIAGNOSTIC_ONLY",
+      "candidate": "50c60623beb10561a0bbcc88393767c82e0fc58d",
+      "expected_nodes": 1,
+      "full351_replaced": false,
+      "preflight": "reports/resource-cleanup/next-profile/cpu-feedback-11-healthy/preflight.json",
+      "message": "msg_08bae9755605",
+      "summary": "reports/resource-cleanup/next-profile/cpu-feedback-11-healthy/summary.json",
+      "children": 49,
+      "fixture_debits": 2,
+      "fixture_settled": true
+    },
+    "cpu_feedback_12": {
+      "state": "PASS_CPU_FIXTURES_ONLY",
+      "candidate": "ff6b791f06eca15176421fee4b7ac72250dadf17",
+      "expected_nodes": 351,
+      "preflight": "reports/resource-cleanup/next-profile/cpu-feedback-12/preflight.json",
+      "message": "msg_275c447c4585",
+      "root_preparation_note": "auxiliary documentation hashes rebound after conservative equality assertion; no candidate imported during preparation",
+      "summary": "reports/resource-cleanup/next-profile/cpu-feedback-12/summary.json",
+      "counts": {
+        "PASS": 351,
+        "FAIL": 0,
+        "SKIPPED": 0,
+        "NOT_RUN": 0
+      },
+      "children": 532,
+      "all_reaped": true,
+      "forced_cleanup": 0
+    },
+    "independent_review_10": {
+      "state": "CHANGES_REQUIRED",
+      "candidate": "ff6b791f06eca15176421fee4b7ac72250dadf17",
+      "dispatch": "ctx_1af5c766f8aa",
+      "task": "task_7450b40c8058",
+      "terminal": "term_274b326e-34e8-42dd-8fd1-a00a258c5ec3",
+      "prompt": "reports/resource-cleanup/independent-review-10/prompt.md",
+      "selected_nodes": 78,
+      "max_invocations": 1,
+      "real_native_ui_status": "NOT_RUN",
+      "counts": {
+        "Fatal": 0,
+        "Major": 5,
+        "Minor": 0
+      },
+      "cpu_counts": {
+        "PASS": 78,
+        "FAIL": 0,
+        "SKIPPED": 0,
+        "NOT_RUN": 0
+      },
+      "fixture_children": 377,
+      "lifecycle": "EXITED_RELEASED"
+    },
+    "correction06_preflight": {
+      "candidate": "3b4b46690ce62568a8a054664d43ba9a3a711496",
+      "state": "STATIC_FIXES_DELIVERED_PENDING_MACHINE_VERIFICATION",
+      "receipt": "reports/resource-cleanup/next-profile/correction06-preflight/receipt.json",
+      "feedback": "plans/packets/rc-review07/source-feedback-correction06-preflight.md",
+      "message": "msg_7402d1336e3e",
+      "corrected_candidate": "6a34ee4e342ea73a82cce1135eeb591394cc1e21",
+      "delivery_message": "msg_ca657b2aeac1"
+    },
+    "cpu_feedback_13": {
+      "state": "FAIL",
+      "candidate": "6a34ee4e342ea73a82cce1135eeb591394cc1e21",
+      "expected_nodes": 36,
+      "expected_complete_nodes": 386,
+      "max_runs": 1,
+      "wall_seconds": 240,
+      "preflight": "reports/resource-cleanup/next-profile/cpu-feedback-13/preflight.json",
+      "message": "msg_bb953ef3127b",
+      "formal_checkpoint": false,
+      "summary": "reports/resource-cleanup/next-profile/cpu-feedback-13/summary.json",
+      "counts": {
+        "PASS": 20,
+        "FAIL": 16,
+        "SKIPPED": 0,
+        "NOT_RUN": 0
+      },
+      "children": 254,
+      "all_reaped": true,
+      "forced_cleanup": 0,
+      "root_stale_peer_hash": true
+    },
+    "cpu_feedback_14": {
+      "state": "FAIL",
+      "candidate": "b5a1a1fe6d817d66fd5ba2a3c1e1acd436de5beb",
+      "expected_nodes": 37,
+      "expected_complete_nodes": 387,
+      "max_runs": 1,
+      "wall_seconds": 240,
+      "preflight": "reports/resource-cleanup/next-profile/cpu-feedback-14/preflight.json",
+      "message": "msg_8be6de376f3b",
+      "formal_checkpoint": false,
+      "peer_source_hash_derived_from_current_ast": "a641334504e54f6a8064855131a309810d8d1b1c4586e71b3e88e523575b2cd7",
+      "user_gpu_hold": true,
+      "source_delivery_message": "msg_4528ae0fc2d2",
+      "summary": "reports/resource-cleanup/next-profile/cpu-feedback-14/summary.json",
+      "counts": {
+        "PASS": 30,
+        "FAIL": 7,
+        "SKIPPED": 0,
+        "NOT_RUN": 0
+      },
+      "children": 431,
+      "all_reaped": true,
+      "forced_cleanup": 2
+    },
+    "cpu_feedback_15": {
+      "state": "FAIL",
+      "candidate": "d831a44ee518b68afb8bfb47d4f4d46c056c06cf",
+      "expected_nodes": 8,
+      "expected_complete_nodes": 387,
+      "max_runs": 1,
+      "wall_seconds": 240,
+      "message": "msg_707906a96e9b",
+      "gpu_hold_active": true,
+      "source_delivery": "msg_e156dd97835b",
+      "peer_sha_derived_from_current_ast": "8c6c3e9abe67121a8980d08b609b720d8b1f1e99bae8358af47a4a2712260f7a",
+      "preflight": "reports/resource-cleanup/next-profile/cpu-feedback-15/preflight.json",
+      "counts": {
+        "PASS": 6,
+        "FAIL": 2,
+        "SKIPPED": 0,
+        "NOT_RUN": 0
+      },
+      "children": 201,
+      "all_reaped": true,
+      "forced_cleanup": 0,
+      "summary": "reports/resource-cleanup/next-profile/cpu-feedback-15/summary.json"
+    },
+    "cpu15_source_preflight": {
+      "candidate": "7480c39b7515ccc3b5aca3bf466f30c8b499ba1c",
+      "state": "STATIC_FIXES_DELIVERED_PENDING_CPU16",
+      "receipt": "reports/resource-cleanup/next-profile/cpu-feedback-15/source-preflight-01.json",
+      "message": "msg_8b64d6a7d7bf",
+      "corrected_candidate": "339314f4dcdbf06f207a1ff7038b0c067b3af932",
+      "delivery_message": "msg_dc11b7b1c06b"
+    },
+    "cpu_feedback_16": {
+      "state": "PASS_CPU_TARGETS_ONLY",
+      "candidate": "339314f4dcdbf06f207a1ff7038b0c067b3af932",
+      "expected_nodes": 3,
+      "expected_complete_nodes": 387,
+      "max_runs": 1,
+      "wall_seconds": 240,
+      "message": "msg_643cf5e28671",
+      "gpu_hold_active": true,
+      "preflight": "reports/resource-cleanup/next-profile/cpu-feedback-16/preflight.json",
+      "peer_sha_derived_from_current_ast": "8c6c3e9abe67121a8980d08b609b720d8b1f1e99bae8358af47a4a2712260f7a",
+      "formal_checkpoint": false,
+      "counts": {
+        "PASS": 3,
+        "FAIL": 0,
+        "SKIPPED": 0,
+        "NOT_RUN": 0
+      },
+      "children": 147,
+      "all_reaped": true,
+      "forced_cleanup": 0,
+      "summary": "reports/resource-cleanup/next-profile/cpu-feedback-16/summary.json"
+    },
+    "cpu_feedback_17": {
+      "state": "FAIL",
+      "candidate": "339314f4dcdbf06f207a1ff7038b0c067b3af932",
+      "expected_nodes": 387,
+      "candidate_nodes": 152,
+      "original351_preserved": true,
+      "new36_included": true,
+      "max_runs": 1,
+      "wall_seconds": 240,
+      "message": "msg_df309265ccbe",
+      "gpu_hold_active": true,
+      "preflight": "reports/resource-cleanup/next-profile/cpu-feedback-17/preflight.json",
+      "formal_checkpoint": false,
+      "counts": {
+        "PASS": 384,
+        "FAIL": 3,
+        "SKIPPED": 0,
+        "NOT_RUN": 0
+      },
+      "actual_collected": 387,
+      "children": 928,
+      "all_reaped": true,
+      "forced_cleanup": 0,
+      "summary": "reports/resource-cleanup/next-profile/cpu-feedback-17/summary.json",
+      "stderr_diagnostic": "UNRESOLVED_SOURCE_AUDIT"
+    },
+    "cpu_feedback_18": {
+      "state": "PASS_CPU_TARGETS_ONLY",
+      "candidate": "1efbb1ef31fee9b7f6a29762fc713d13c194a333",
+      "expected_nodes": 4,
+      "expected_complete_nodes": 387,
+      "max_runs": 1,
+      "wall_seconds": 240,
+      "message": "msg_c6824f6514d7",
+      "gpu_hold_active": true,
+      "preflight": "reports/resource-cleanup/next-profile/cpu-feedback-18/preflight.json",
+      "source_delivery": "msg_f65e1e54192a",
+      "transport_diagnosis": "STATIC_SUSPICION_NOT_PEER_BOUND",
+      "formal_checkpoint": false,
+      "counts": {
+        "PASS": 4,
+        "FAIL": 0,
+        "SKIPPED": 0,
+        "NOT_RUN": 0
+      },
+      "children": 1,
+      "all_reaped": true,
+      "forced_cleanup": 0,
+      "stderr_bytes": 0,
+      "summary": "reports/resource-cleanup/next-profile/cpu-feedback-18/summary.json",
+      "historical_transport_warning": "NOT_REPRODUCED_IN_SMALL_SET_NOT_CLOSED"
+    },
+    "cpu_feedback_19": {
+      "state": "PASS_CPU_CHECKS_OPEN_TRANSPORT_DIAGNOSTIC",
+      "candidate": "1efbb1ef31fee9b7f6a29762fc713d13c194a333",
+      "expected_nodes": 387,
+      "max_runs": 1,
+      "wall_seconds": 240,
+      "message": "msg_a721febeccc9",
+      "gpu_hold_active": true,
+      "diagnostic_environment": {
+        "PYTHONASYNCIODEBUG": "1",
+        "PYTHONWARNINGS": "always::ResourceWarning",
+        "PYTHONTRACEMALLOC": "1"
+      },
+      "preflight": "reports/resource-cleanup/next-profile/cpu-feedback-19/preflight.json",
+      "formal_checkpoint": false,
+      "counts": {
+        "PASS": 387,
+        "FAIL": 0,
+        "SKIPPED": 0,
+        "NOT_RUN": 0
+      },
+      "children": 928,
+      "all_reaped": true,
+      "forced_cleanup": 0,
+      "summary": "reports/resource-cleanup/next-profile/cpu-feedback-19/summary.json",
+      "transport_diagnostic": "REPRODUCED_PID499232_CUSTODY_UNRESOLVED"
+    },
+    "independent_review_11": {
+      "candidate": "1efbb1ef31fee9b7f6a29762fc713d13c194a333",
+      "state": "CHANGES_REQUIRED",
+      "dispatch": "ctx_67d6f85a6e5d",
+      "task": "task_45751af1347b",
+      "terminal": "term_241e4079-fa16-4c96-a1ce-3f9f4c293c40",
+      "run": "run_f2cd2a2d7fcd",
+      "parent": "task_8a1f96ceb8f3",
+      "selected_nodes": 114,
+      "max_invocations": 1,
+      "gpu_hold_active": true,
+      "scope": "original five findings plus PID-bound transport custody; offline review only",
+      "prompt": "reports/resource-cleanup/independent-review-11/prompt.md",
+      "real_native_ui": "NOT_RUN_GPU_HELD",
+      "counts": {
+        "Fatal": 0,
+        "Major": 4,
+        "Minor": 0
+      },
+      "closed_offline": [
+        "09-1",
+        "09-4"
+      ],
+      "open_major": [
+        "09-2",
+        "09-3",
+        "09-5",
+        "11-1"
+      ],
+      "cpu_counts": {
+        "PASS": 114,
+        "FAIL": 0,
+        "SKIPPED": 0,
+        "NOT_RUN": 0
+      },
+      "children": 773,
+      "all_reaped": true,
+      "forced_cleanup": 0,
+      "lifecycle": "EXITED_RELEASED"
+    },
+    "correction07_preflight": {
+      "candidate": "12e9ca86a4d05f393067bb286354652776bd5611",
+      "state": "STATIC_FIXES_DELIVERED_PENDING_CPU20",
+      "receipt": "reports/resource-cleanup/next-profile/correction07-preflight/receipt.json",
+      "message": "msg_d422f61f6853",
+      "expected_counts_static_only": true,
+      "corrected_candidate": "f2c121a5aa09aa5c693def1f725d94a78acc9474",
+      "source_delivery": "msg_8f6c5e489f68"
+    },
+    "cpu_feedback_20": {
+      "state": "FAIL",
+      "candidate": "f2c121a5aa09aa5c693def1f725d94a78acc9474",
+      "expected_nodes": 38,
+      "expected_full_static": 418,
+      "candidate_nodes_static": 183,
+      "new_delta_static": 31,
+      "original152_preserved": true,
+      "max_runs": 1,
+      "wall_seconds": 240,
+      "message": "msg_78607ed54801",
+      "gpu_hold_active": true,
+      "preflight": "reports/resource-cleanup/next-profile/cpu-feedback-20/preflight.json",
+      "formal_checkpoint": false,
+      "counts": {
+        "PASS": 26,
+        "FAIL": 12,
+        "SKIPPED": 0,
+        "NOT_RUN": 0
+      },
+      "children": 268,
+      "all_reaped": true,
+      "forced_cleanup": 0,
+      "stderr_bytes": 0,
+      "summary": "reports/resource-cleanup/next-profile/cpu-feedback-20/summary.json"
+    },
+    "cpu_feedback_21": {
+      "state": "FAIL",
+      "candidate": "dd149002a9eb5572bfba853cb056c79af787a020",
+      "expected_nodes": 13,
+      "expected_full_static": 418,
+      "max_runs": 1,
+      "wall_seconds": 240,
+      "message": "msg_8ae621432276",
+      "gpu_hold_active": true,
+      "preflight": "reports/resource-cleanup/next-profile/cpu-feedback-21/preflight.json",
+      "formal_checkpoint": false,
+      "source_delivery": "msg_a18c1574f048",
+      "counts": {
+        "PASS": 12,
+        "FAIL": 1,
+        "SKIPPED": 0,
+        "NOT_RUN": 0
+      },
+      "children": 155,
+      "all_reaped": true,
+      "forced_cleanup": 0,
+      "stderr_bytes": 0,
+      "summary": "reports/resource-cleanup/next-profile/cpu-feedback-21/summary.json"
+    },
+    "cpu21_reason_preflight": {
+      "candidate": "a6d2fb3cec9c968fadec6b9f7e227bb4f94c73d1",
+      "state": "CHANGES_REQUIRED_BINDING",
+      "receipt": "reports/resource-cleanup/next-profile/cpu21-reason-preflight/receipt.json",
+      "message": "msg_4c2d47bbaef1"
+    }
+  }
+}

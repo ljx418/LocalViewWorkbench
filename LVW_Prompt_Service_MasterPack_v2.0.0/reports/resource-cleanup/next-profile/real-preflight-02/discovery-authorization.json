@@ -1,0 +1,58 @@
+{
+  "root_ack": true,
+  "parent": "AUTH-PROGRAM-V1-COMPLETE-03",
+  "run_id": "rc07-live02-resource-discovery",
+  "candidate_sha": "7392ac1dbe99e72d284efc7310f52f51e451c4cd",
+  "harness_sha256": "d5666468c27793786fa2dfbb74f34e46b573d64b4f988d7fd043e02d7734c229",
+  "sample": {
+    "path": "reports/unified-media/dev-image.png",
+    "sha256": "b0303b157ecb6e9f07ae83c460813a743ad4f18e9be83b92abd6ecf4c919e817"
+  },
+  "tools": {
+    "python": {
+      "path": "/usr/bin/python3.12",
+      "exists": true,
+      "sha256": "e50d468e8b0adfb05733f5b87b3cff34829c4a8c1aea50c865aa8bdfe4bb150f"
+    },
+    "git": {
+      "path": "/usr/bin/git",
+      "exists": true,
+      "sha256": "eb54b535467e0975c1284d4c4d08eea779aeb248a5d34b02e2ee171382e22201"
+    },
+    "wslpath": {
+      "path": "/usr/bin/wslpath",
+      "exists": true,
+      "sha256": "294113e9adf4194ff8d10825b913bcc57f97f91504126083a7658d41f6536459"
+    },
+    "nvidia-smi": {
+      "path": "/usr/lib/wsl/lib/nvidia-smi",
+      "exists": true,
+      "sha256": "2053db04fbdb0862d099dd24828c7196a16ff00a722360d5d6b2a5d74044fdcb"
+    },
+    "powershell": {
+      "path": "/mnt/c/Windows/System32/WindowsPowerShell/v1.0/powershell.exe",
+      "exists": true,
+      "sha256": "0ff6f2c94bc7e2833a5f7e16de1622e5dba70396f31c7d5f56381870317e8c46"
+    },
+    "ollama": {
+      "path": "/mnt/c/Users/Administrator/AppData/Local/Programs/Ollama/ollama.exe",
+      "exists": true,
+      "sha256": "d15adaa9cc617da2c44142f36a36de19c76887ec342e4338f37e67fd730a1ced"
+    },
+    "chromium": {
+      "path": "/home/administrator/.cache/ms-playwright/chromium-1248/chrome-linux64/chrome",
+      "exists": true,
+      "sha256": "377a9fc07b495c3b8d0ab8ec1fdfd153641759f9756fea34d8dfce4de82f5025"
+    }
+  },
+  "ports": [
+    11434,
+    18899
+  ],
+  "max_seconds": 40,
+  "model_actions": 0,
+  "starts": 0,
+  "scope": "read-onlyGPU/RAM andloopback ps/tags/port discovery; no unload or processkill",
+  "cleanup": "one ownednvidia child reaped; HTTPconnectionsclosed",
+  "gpu_resume": "reports/resource-cleanup/gpu-resume-2026-11-24/approval.json"
+}

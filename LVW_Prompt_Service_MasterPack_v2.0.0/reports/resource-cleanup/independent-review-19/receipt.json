@@ -1,0 +1,427 @@
+{
+  "kind": "INDEPENDENT_COMPONENT_REVIEW",
+  "review": 19,
+  "verdict": "VERIFIED",
+  "candidate_sha": "7392ac1dbe99e72d284efc7310f52f51e451c4cd",
+  "compared_candidate_sha": "f1f3774480b311313f5816e646cbf33f828c52d4",
+  "candidate_pack_tree": "b5166657801ad4320e5db0ad3b8a64648261e0e8",
+  "dispatch": "ctx_9effb2792b46",
+  "task": "task_63413e5e42f3",
+  "terminal": "term_ae8f2461-07c2-4b79-9f34-d147b3f6645d",
+  "immutable_private_pack": "/tmp/lvw-rc07-cpu33-ao0c9b5f/source/LVW_Prompt_Service_MasterPack_v2.0.0",
+  "input_verification": {
+    "tree": "b5166657801ad4320e5db0ad3b8a64648261e0e8",
+    "sha": "7392ac1dbe99e72d284efc7310f52f51e451c4cd",
+    "named_tree_files": 14925,
+    "named_verified_files": 989,
+    "supplemental": {
+      "lvw/tests/test_root_protocol_admission.py": "6bafc8fd035349ea67e0f62adf70c40907930f6966dd82baa6d1a509f54130b1"
+    },
+    "seal_sha256": "f3b10e852031ff9ae1104a038fa2e781a4f34a87d8cf0fa36baca049089ab0f6",
+    "now": "2026-11-24T01:42:18.466010+00:00",
+    "expires_at": "2026-11-24T02:24:43.750169+00:00",
+    "request_sha256": "5c2b7a84208f133a61c15faa1b1745ef71a20ae5439c14cecfaeff1de25f846d",
+    "ack_sha256": "97272ec14bd6abe40d607a079d6cbc27f2a2470118aa211bd932e0338c0fdd53",
+    "controller_sha256": "e3b18a954084c5c89ff1cf7f35e719d4669c8e6df21e652b4d6d54014ff48ba1",
+    "runner_sha256": "213398cee835b12cbb52fd5878790752eb87d4f5207f395b12cbb58f5d819500",
+    "tool_hashes": {
+      "/usr/bin/python3": "e50d468e8b0adfb05733f5b87b3cff34829c4a8c1aea50c865aa8bdfe4bb150f",
+      "/usr/bin/git": "eb54b535467e0975c1284d4c4d08eea779aeb248a5d34b02e2ee171382e22201"
+    },
+    "nodes": 26,
+    "prepared_sha256": "d0897e64010d46c2ba9ed4ca63a05aa6a9e5097a0cdd9e287aa670cdc3d00bfb",
+    "pre_import": true,
+    "resource_policy_sha256": "14cc22a083c4471cda75b203c7b0a65c63196a2bb8a0ac39dd838aa30906527f",
+    "reserved_scope": "989 named Git candidate files plus one ACK supplemental file, exactly the sealed private pack",
+    "post_run_file_hashes_verified": 990
+  },
+  "cpu": {
+    "command": [
+      "/usr/bin/python3",
+      "-B",
+      "/mnt/c/workspace/videoworkline/localviewworkbench/LVW_Prompt_Service_MasterPack_v2.0.0/reports/workflow-rebaseline-2026-11-15/opt-b-14-trusted-stop-cancel/bounded_exec.py",
+      "/mnt/c/workspace/videoworkline/localviewworkbench/LVW_Prompt_Service_MasterPack_v2.0.0/reports/resource-cleanup/next-profile/cpu-feedback-33/request.json"
+    ],
+    "invocations": 1,
+    "controller_process_exit": 0,
+    "scope": {
+      "new_rule": 11,
+      "previous_mapping": 14,
+      "normal_collector_control": 1
+    },
+    "wall_budget_seconds": 120,
+    "thread_limit": 1,
+    "pytest_elapsed_seconds": 5.1,
+    "stderr_bytes": 0,
+    "controller_pid_absent_after_exit": true,
+    "controller": {
+      "kind": "OWNED_SINGLE_CHILD_CONTROL_RECEIPT",
+      "argv": [
+        "/usr/bin/python3",
+        "-B",
+        "/mnt/c/workspace/videoworkline/localviewworkbench/LVW_Prompt_Service_MasterPack_v2.0.0/reports/resource-cleanup/next-profile/cpu-admission-01.py",
+        "/mnt/c/workspace/videoworkline/localviewworkbench/LVW_Prompt_Service_MasterPack_v2.0.0/reports/resource-cleanup/next-profile/cpu-feedback-33/root-ack.json"
+      ],
+      "cwd": "/tmp/lvw-rc07-cpu33-ao0c9b5f/source/LVW_Prompt_Service_MasterPack_v2.0.0",
+      "environment": {
+        "PATH": "/usr/bin:/bin:/usr/lib/wsl/lib:/mnt/c/Windows/System32/WindowsPowerShell/v1.0",
+        "HOME": "/home/administrator",
+        "LANG": "C.UTF-8",
+        "PYTHONDONTWRITEBYTECODE": "1",
+        "PYTEST_DISABLE_PLUGIN_AUTOLOAD": "1",
+        "PYTHONPATH": "/tmp/lvw-rc07-cpu33-ao0c9b5f/source/LVW_Prompt_Service_MasterPack_v2.0.0:/tmp/lvw-rc07-cpu33-ao0c9b5f/source/LVW_Prompt_Service_MasterPack_v2.0.0/lvw/backend",
+        "LVW_DATA_ROOT": "/tmp/lvw-rc07-cpu33-ao0c9b5f/data",
+        "TMPDIR": "/tmp/lvw-rc07-cpu33-ao0c9b5f",
+        "OPENBLAS_NUM_THREADS": "1",
+        "GIT_CONFIG_GLOBAL": "/dev/null",
+        "GIT_CONFIG_NOSYSTEM": "1",
+        "GIT_NO_LAZY_FETCH": "1",
+        "GIT_TERMINAL_PROMPT": "0",
+        "OMP_NUM_THREADS": "1",
+        "MKL_NUM_THREADS": "1",
+        "PYTHONASYNCIODEBUG": "1",
+        "PYTHONWARNINGS": "always::ResourceWarning",
+        "PYTHONTRACEMALLOC": "1"
+      },
+      "signals": [],
+      "pid": 910057,
+      "birth": "8042614",
+      "session": 910057,
+      "process_group": 910057,
+      "timed_out": false,
+      "reaped": true,
+      "returncode": 0,
+      "status": "EXITED_ZERO",
+      "errors": [],
+      "cancel_signals": [],
+      "descendant_tree_claim": false,
+      "parent_crash_claim": false,
+      "product_or_checkpoint_pass": false,
+      "elapsed_seconds": 6.0077738180116285,
+      "deadline_seconds": 120,
+      "cleanup_grace_seconds": 1.5,
+      "limitations": "Single owned child only; no descendants, adversarial/native or parent-crash guarantee. OS scheduling/process-start latency is not a hard real-time guarantee. Unknown reap fails."
+    },
+    "runner": {
+      "kind": "SEALED_CPU_FIXTURE_CHILD_ACCOUNTING",
+      "candidate_sha": "7392ac1dbe99e72d284efc7310f52f51e451c4cd",
+      "pytest_returncode": 0,
+      "collected_nodes": [
+        "lvw/tests/test_cleanup_review07.py::test_11_1_the_capture_and_the_final_observation_prove_the_same_ntfs_root",
+        "lvw/tests/test_cleanup_review07.py::test_11_2_a_junction_is_never_accepted_as_the_root_of_its_target",
+        "lvw/tests/test_cleanup_review07.py::test_11_2_a_mapping_that_cannot_be_verified_leaves_the_root_unknown[the_converter_failed]",
+        "lvw/tests/test_cleanup_review07.py::test_11_2_a_mapping_that_cannot_be_verified_leaves_the_root_unknown[the_converter_is_empty]",
+        "lvw/tests/test_cleanup_review07.py::test_11_2_a_mapping_that_cannot_be_verified_leaves_the_root_unknown[the_converter_resolved_a_link]",
+        "lvw/tests/test_cleanup_review07.py::test_11_2_a_mapping_that_cannot_be_verified_leaves_the_root_unknown[the_leaf_is_empty]",
+        "lvw/tests/test_cleanup_review07.py::test_11_2_a_mapping_that_cannot_be_verified_leaves_the_root_unknown[the_mount_rule_is_unknown]",
+        "lvw/tests/test_cleanup_review07.py::test_11_2_a_mapping_that_cannot_be_verified_leaves_the_root_unknown[the_path_is_relative]",
+        "lvw/tests/test_cleanup_review07.py::test_11_2_a_parent_that_is_an_alias_is_never_the_parent_of_the_root",
+        "lvw/tests/test_cleanup_review07.py::test_11_2_the_leaf_of_the_root_is_preserved_and_only_its_parent_is_converted",
+        "lvw/tests/test_cleanup_review07.py::test_11_3_a_device_that_is_named_like_a_drive_is_never_a_windows_prefix",
+        "lvw/tests/test_cleanup_review07.py::test_11_3_a_leaf_that_is_covered_by_another_mount_is_never_the_leaf_of_its_parent",
+        "lvw/tests/test_cleanup_review07.py::test_11_3_an_observed_drive_of_this_machine_still_maps_the_parent_and_the_leaf",
+        "lvw/tests/test_cleanup_review07.py::test_11_3_the_most_specific_mount_of_the_path_is_the_one_that_is_judged",
+        "lvw/tests/test_cleanup_review07.py::test_11_3_two_mounts_of_the_same_point_with_two_rules_are_ambiguous",
+        "lvw/tests/test_cleanup_review07.py::test_11_4_a_line_that_is_not_the_known_driver_never_reaches_the_collector[a_lookalike_driver]",
+        "lvw/tests/test_cleanup_review07.py::test_11_4_a_line_that_is_not_the_known_driver_never_reaches_the_collector[a_missing_path]",
+        "lvw/tests/test_cleanup_review07.py::test_11_4_a_line_that_is_not_the_known_driver_never_reaches_the_collector[a_network_path]",
+        "lvw/tests/test_cleanup_review07.py::test_11_4_a_line_that_is_not_the_known_driver_never_reaches_the_collector[a_relative_path]",
+        "lvw/tests/test_cleanup_review07.py::test_11_4_a_line_that_is_not_the_known_driver_never_reaches_the_collector[an_aname_that_is_not_the_first_token]",
+        "lvw/tests/test_cleanup_review07.py::test_11_4_a_line_that_is_not_the_known_driver_never_reaches_the_collector[an_empty_path]",
+        "lvw/tests/test_cleanup_review07.py::test_11_4_a_line_that_is_not_the_known_driver_never_reaches_the_collector[another_file_system]",
+        "lvw/tests/test_cleanup_review07.py::test_11_4_a_line_that_is_not_the_known_driver_never_reaches_the_collector[no_aname_configuration]",
+        "lvw/tests/test_cleanup_review07.py::test_11_4_a_line_that_is_not_the_known_driver_never_reaches_the_collector[two_aname_configurations]",
+        "lvw/tests/test_cleanup_review07.py::test_11_4_a_line_that_is_not_the_known_driver_never_reaches_the_collector[two_paths]",
+        "lvw/tests/test_cleanup_review07.py::test_11_4_the_observed_line_of_this_machine_still_reaches_the_collector"
+      ],
+      "outcomes": {
+        "lvw/tests/test_cleanup_review07.py::test_11_1_the_capture_and_the_final_observation_prove_the_same_ntfs_root": "PASS",
+        "lvw/tests/test_cleanup_review07.py::test_11_2_a_junction_is_never_accepted_as_the_root_of_its_target": "PASS",
+        "lvw/tests/test_cleanup_review07.py::test_11_2_a_mapping_that_cannot_be_verified_leaves_the_root_unknown[the_converter_failed]": "PASS",
+        "lvw/tests/test_cleanup_review07.py::test_11_2_a_mapping_that_cannot_be_verified_leaves_the_root_unknown[the_converter_is_empty]": "PASS",
+        "lvw/tests/test_cleanup_review07.py::test_11_2_a_mapping_that_cannot_be_verified_leaves_the_root_unknown[the_converter_resolved_a_link]": "PASS",
+        "lvw/tests/test_cleanup_review07.py::test_11_2_a_mapping_that_cannot_be_verified_leaves_the_root_unknown[the_leaf_is_empty]": "PASS",
+        "lvw/tests/test_cleanup_review07.py::test_11_2_a_mapping_that_cannot_be_verified_leaves_the_root_unknown[the_mount_rule_is_unknown]": "PASS",
+        "lvw/tests/test_cleanup_review07.py::test_11_2_a_mapping_that_cannot_be_verified_leaves_the_root_unknown[the_path_is_relative]": "PASS",
+        "lvw/tests/test_cleanup_review07.py::test_11_2_a_parent_that_is_an_alias_is_never_the_parent_of_the_root": "PASS",
+        "lvw/tests/test_cleanup_review07.py::test_11_2_the_leaf_of_the_root_is_preserved_and_only_its_parent_is_converted": "PASS",
+        "lvw/tests/test_cleanup_review07.py::test_11_3_a_device_that_is_named_like_a_drive_is_never_a_windows_prefix": "PASS",
+        "lvw/tests/test_cleanup_review07.py::test_11_3_a_leaf_that_is_covered_by_another_mount_is_never_the_leaf_of_its_parent": "PASS",
+        "lvw/tests/test_cleanup_review07.py::test_11_3_an_observed_drive_of_this_machine_still_maps_the_parent_and_the_leaf": "PASS",
+        "lvw/tests/test_cleanup_review07.py::test_11_3_the_most_specific_mount_of_the_path_is_the_one_that_is_judged": "PASS",
+        "lvw/tests/test_cleanup_review07.py::test_11_3_two_mounts_of_the_same_point_with_two_rules_are_ambiguous": "PASS",
+        "lvw/tests/test_cleanup_review07.py::test_11_4_a_line_that_is_not_the_known_driver_never_reaches_the_collector[a_lookalike_driver]": "PASS",
+        "lvw/tests/test_cleanup_review07.py::test_11_4_a_line_that_is_not_the_known_driver_never_reaches_the_collector[a_missing_path]": "PASS",
+        "lvw/tests/test_cleanup_review07.py::test_11_4_a_line_that_is_not_the_known_driver_never_reaches_the_collector[a_network_path]": "PASS",
+        "lvw/tests/test_cleanup_review07.py::test_11_4_a_line_that_is_not_the_known_driver_never_reaches_the_collector[a_relative_path]": "PASS",
+        "lvw/tests/test_cleanup_review07.py::test_11_4_a_line_that_is_not_the_known_driver_never_reaches_the_collector[an_aname_that_is_not_the_first_token]": "PASS",
+        "lvw/tests/test_cleanup_review07.py::test_11_4_a_line_that_is_not_the_known_driver_never_reaches_the_collector[an_empty_path]": "PASS",
+        "lvw/tests/test_cleanup_review07.py::test_11_4_a_line_that_is_not_the_known_driver_never_reaches_the_collector[another_file_system]": "PASS",
+        "lvw/tests/test_cleanup_review07.py::test_11_4_a_line_that_is_not_the_known_driver_never_reaches_the_collector[no_aname_configuration]": "PASS",
+        "lvw/tests/test_cleanup_review07.py::test_11_4_a_line_that_is_not_the_known_driver_never_reaches_the_collector[two_aname_configurations]": "PASS",
+        "lvw/tests/test_cleanup_review07.py::test_11_4_a_line_that_is_not_the_known_driver_never_reaches_the_collector[two_paths]": "PASS",
+        "lvw/tests/test_cleanup_review07.py::test_11_4_the_observed_line_of_this_machine_still_reaches_the_collector": "PASS"
+      },
+      "counts": {
+        "PASS": 26,
+        "FAIL": 0,
+        "SKIPPED": 0,
+        "NOT_RUN": 0
+      },
+      "children": [],
+      "model_actions": 0,
+      "native_model_starts": 0,
+      "network_allowed": false,
+      "os_sandbox_claim": false
+    },
+    "artifact_directory": "/mnt/c/workspace/videoworkline/localviewworkbench/LVW_Prompt_Service_MasterPack_v2.0.0/reports/resource-cleanup/next-profile/cpu-feedback-33",
+    "artifact_sha256": {
+      "controller/child.json": "732a999c6a2829ed1595ea49948a37b107d7dcf0e226c377ca2aff855249465c",
+      "controller/intent.json": "5c2b7a84208f133a61c15faa1b1745ef71a20ae5439c14cecfaeff1de25f846d",
+      "controller/receipt.json": "2ed535a9d7c4fa7a0fa5d3d527ea2037a8e67a67b8397cdc2392dd381ac2b98f",
+      "controller/stderr.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "controller/stdout.log": "7dd96940359d74bde421618e2af1e728c1eef175d55bb8787f3e2ed73e1c5390",
+      "fixture-children.json": "2d0c555f4d6555948fbbdb104132b65f4c13ecef8b9fd184de314c0ae7dde03c"
+    }
+  },
+  "source_review": {
+    "profile_sha256": "d5666468c27793786fa2dfbb74f34e46b573d64b4f988d7fd043e02d7734c229",
+    "changes_since_review15_and_native02": [
+      "M\tLVW_Prompt_Service_MasterPack_v2.0.0/lvw/tests/test_cleanup_review07.py",
+      "M\tLVW_Prompt_Service_MasterPack_v2.0.0/reports/resource-cleanup/next-profile/baseline-reproduction.md",
+      "M\tLVW_Prompt_Service_MasterPack_v2.0.0/reports/resource-cleanup/next-profile/live_harness_next.py",
+      "M\tLVW_Prompt_Service_MasterPack_v2.0.0/reports/resource-cleanup/next-profile/profile.md",
+      "M\tLVW_Prompt_Service_MasterPack_v2.0.0/reports/resource-cleanup/next-profile/source-receipt.json"
+    ],
+    "contract": "plans/packets/rc-review07/native-mount-rule-contract.md",
+    "production_rule_call": "live_harness_next.py:814",
+    "new_negative_and_positive_call_oracles": "test_cleanup_review07.py:7167",
+    "review18_major_closed": "RC-NATIVE-ID01-2",
+    "prior_offline_closures_retained": true,
+    "prior_result_shas_preserved": true
+  },
+  "native02_reuse": {
+    "status": "ACCEPTED_FOR_OBSERVED_DIRECT_C_DRVFS_PATH",
+    "historical_candidate_sha": "3bffd71cec287fc825e580a7a966d8515768fe15",
+    "current_candidate_native_execution": "NOT_RUN",
+    "mount_comparison_read_only": {
+      "/mnt/c/Users/Administrator/AppData/Local/Temp/lvw-ntfs-identity-26c99921c9f84f48991fc66c9f1b8425": {
+        "proc_mounts": [
+          "/dev/sdd / ext4 rw,relatime,discard,errors=remount-ro,data=ordered 0 0",
+          "C:\\134 /mnt/c 9p rw,noatime,aname=drvfs;path=C:\\;uid=1000;gid=1000;symlinkroot=/mnt/,cache=0x5,access=client,msize=65536,trans=fd,rfd=6,wfd=6 0 0"
+        ],
+        "proc_mountinfo": [
+          "81 66 8:48 / / rw,relatime - ext4 /dev/sdd rw,discard,errors=remount-ro,data=ordered",
+          "135 81 0:73 / /mnt/c rw,noatime - 9p C:\\134 rw,aname=drvfs;path=C:\\;uid=1000;gid=1000;symlinkroot=/mnt/,cache=0x5,access=client,msize=65536,trans=fd,rfd=6,wfd=6"
+        ]
+      },
+      "/mnt/c/Users/Administrator/AppData/Local/Temp/lvw-ntfs-identity-26c99921c9f84f48991fc66c9f1b8425/link": {
+        "proc_mounts": [
+          "/dev/sdd / ext4 rw,relatime,discard,errors=remount-ro,data=ordered 0 0",
+          "C:\\134 /mnt/c 9p rw,noatime,aname=drvfs;path=C:\\;uid=1000;gid=1000;symlinkroot=/mnt/,cache=0x5,access=client,msize=65536,trans=fd,rfd=6,wfd=6 0 0"
+        ],
+        "proc_mountinfo": [
+          "81 66 8:48 / / rw,relatime - ext4 /dev/sdd rw,discard,errors=remount-ro,data=ordered",
+          "135 81 0:73 / /mnt/c rw,noatime - 9p C:\\134 rw,aname=drvfs;path=C:\\;uid=1000;gid=1000;symlinkroot=/mnt/,cache=0x5,access=client,msize=65536,trans=fd,rfd=6,wfd=6"
+        ]
+      },
+      "/mnt/c/Users/Administrator/AppData/Local/Temp/lvw-ntfs-identity-26c99921c9f84f48991fc66c9f1b8425/subject": {
+        "proc_mounts": [
+          "/dev/sdd / ext4 rw,relatime,discard,errors=remount-ro,data=ordered 0 0",
+          "C:\\134 /mnt/c 9p rw,noatime,aname=drvfs;path=C:\\;uid=1000;gid=1000;symlinkroot=/mnt/,cache=0x5,access=client,msize=65536,trans=fd,rfd=6,wfd=6 0 0"
+        ],
+        "proc_mountinfo": [
+          "81 66 8:48 / / rw,relatime - ext4 /dev/sdd rw,discard,errors=remount-ro,data=ordered",
+          "135 81 0:73 / /mnt/c rw,noatime - 9p C:\\134 rw,aname=drvfs;path=C:\\;uid=1000;gid=1000;symlinkroot=/mnt/,cache=0x5,access=client,msize=65536,trans=fd,rfd=6,wfd=6"
+        ]
+      }
+    },
+    "original_artifact_sha256": {
+      "reports/resource-cleanup/next-profile/native-identity-02/run/request.json": "4ad11655291a8cd47cbc15ec2220a33fd3fafea2fc0560a1f4b41eed0bab21b9",
+      "reports/resource-cleanup/next-profile/native-identity-02/run/seal.json": "81d7b9272de8b487b90431e54eda512c74f6cc5e2af9a10f11f497e76cbf5b7e",
+      "reports/resource-cleanup/next-profile/native-identity-02/run/root-ack.json": "8fa7038a9deb5d6f0fb866b8ae64f53ceaa0c302a6ddbac43deabdca126f7cc9",
+      "reports/resource-cleanup/next-profile/native-identity-02/run/controller/intent.json": "4ad11655291a8cd47cbc15ec2220a33fd3fafea2fc0560a1f4b41eed0bab21b9",
+      "reports/resource-cleanup/next-profile/native-identity-02/run/controller/child.json": "ebb98f63de7329569ecba3a1bd2b84c8d9ddaf467caf40dcdf511f3a9538dc5e",
+      "reports/resource-cleanup/next-profile/native-identity-02/run/controller/receipt.json": "c0c88b62badf4ab67552f76c7fdd789a61666379922db392c6eef43713b17f06",
+      "reports/resource-cleanup/next-profile/native-identity-02/run/controller/stdout.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "reports/resource-cleanup/next-profile/native-identity-02/run/controller/stderr.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "reports/resource-cleanup/next-profile/native-identity-02/run/observations.json": "f808f6b565d0bf090bee403e7854c1ac2a4ec3df5d4ba0bffbcf970b77a9c4b0",
+      "reports/resource-cleanup/next-profile/native-identity-02/run/result.json": "994d6808971ae927c076fc7919820c50df93443171c0300266febd20ad96f3f4",
+      "reports/resource-cleanup/next-profile/native-identity-02/run/tool-bindings.json": "57b515d9afd0329097720128f0eca78cc7ce8ec9178c726dc22b12ccbc757d54"
+    },
+    "original_tools_and_profile": {
+      "powershell": {
+        "path": "/mnt/c/Windows/System32/WindowsPowerShell/v1.0/powershell.exe",
+        "sha256": "0ff6f2c94bc7e2833a5f7e16de1622e5dba70396f31c7d5f56381870317e8c46"
+      },
+      "wslpath": {
+        "path": "/usr/bin/wslpath",
+        "sha256": "294113e9adf4194ff8d10825b913bcc57f97f91504126083a7658d41f6536459"
+      },
+      "python": {
+        "path": "/usr/bin/python3",
+        "sha256": "e50d468e8b0adfb05733f5b87b3cff34829c4a8c1aea50c865aa8bdfe4bb150f"
+      },
+      "controller": {
+        "path": "/mnt/c/workspace/videoworkline/localviewworkbench/LVW_Prompt_Service_MasterPack_v2.0.0/reports/workflow-rebaseline-2026-11-15/opt-b-14-trusted-stop-cancel/bounded_exec.py",
+        "sha256": "e3b18a954084c5c89ff1cf7f35e719d4669c8e6df21e652b4d6d54014ff48ba1"
+      },
+      "runner": {
+        "path": "/mnt/c/workspace/videoworkline/localviewworkbench/LVW_Prompt_Service_MasterPack_v2.0.0/reports/resource-cleanup/next-profile/native-identity-02/check.py",
+        "sha256": "0d22cfbea5341a638cbd2cf09d7ecc91fa0568c4c8b7f1fd3e48f0bf31aa117e"
+      },
+      "profile": {
+        "path": "/tmp/lvw-rc07-cpu31-h3arxads/source/LVW_Prompt_Service_MasterPack_v2.0.0/reports/resource-cleanup/next-profile/live_harness_next.py",
+        "sha256": "84670051dbf22693b089501689c8729869cfbe85f3da5fd0bccaa9db3c5c9571"
+      },
+      "authority": {
+        "path": "/mnt/c/workspace/videoworkline/localviewworkbench/LVW_Prompt_Service_MasterPack_v2.0.0/tools/local_program_authority.py",
+        "sha256": "677998fa2ab5b51017b5437fecd07d6ca31c26473a7ac0acede4637f6470f787"
+      }
+    },
+    "original_checks": {
+      "same_actual_directory_repeats_identity": "PASS",
+      "acl_alone_stays_insufficient": "PASS",
+      "same_path_replacement_rejected": "PASS",
+      "real_junction_refused_by_collector_and_wrapper": "PASS",
+      "junction_target_unchanged": "PASS",
+      "owned_root_removed_handles_released": "PASS"
+    },
+    "actual_literal_probe_path": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\lvw-ntfs-identity-26c99921c9f84f48991fc66c9f1b8425\\link",
+    "original_fixture_children_reaped": 22,
+    "original_controller_reaped": true,
+    "owned_parent_absent": true,
+    "original_budget_terminal": {
+      "run_id": "rc07-ntfs-identity02-native",
+      "actual_model_actions": 0,
+      "effective_full_checkpoint": false,
+      "zero_model_startup": true,
+      "elapsed_seconds": 5,
+      "program_still_active": true
+    },
+    "impact": "Observed row selects the same C: drive prefix. The same converter and unchanged lexical validation and literal leaf append feed the unchanged native collector, identity and ACL proof.",
+    "limitation": "Historical mount and endpoints only. Current adverse mount evidence is from the sealed local text fixtures."
+  },
+  "historical_native01": {
+    "status": "FAIL",
+    "budget_terminal": "RESERVATION_RETAINED"
+  },
+  "workspace_preservation": {
+    "record_sha256": "db3b8c16c167c258f9ac3fd6cbaea1313be40f0624e2538caba44d9c0bd659a5",
+    "before": {
+      "tracked_status": " M LVW_Prompt_Service_MasterPack_v2.0.0/tools/test_v0_s3_integration.py\nMM LVW_Prompt_Service_MasterPack_v2.0.0/tools/test_v0_s3_supervisor.py\n M LVW_Prompt_Service_MasterPack_v2.0.0/tools/v0_s3_coordinator.py\n M LVW_Prompt_Service_MasterPack_v2.0.0/tools/v0_s3_quality_worker.py\nMM LVW_Prompt_Service_MasterPack_v2.0.0/tools/v0_s3_supervisor.py\n",
+      "unstaged_diff_sha256": "9e4b0dbe6437fd55d6c074fa3f0f8a9e1753684b604d37ea91d1b034441ffc26",
+      "staged_diff_sha256": "daf5a434a41c7251ce19a90c44c6fffa34f9b269ff3869844df5cd3cd95b5a2a"
+    },
+    "after": {
+      "tracked_status": " M LVW_Prompt_Service_MasterPack_v2.0.0/tools/test_v0_s3_integration.py\nMM LVW_Prompt_Service_MasterPack_v2.0.0/tools/test_v0_s3_supervisor.py\n M LVW_Prompt_Service_MasterPack_v2.0.0/tools/v0_s3_coordinator.py\n M LVW_Prompt_Service_MasterPack_v2.0.0/tools/v0_s3_quality_worker.py\nMM LVW_Prompt_Service_MasterPack_v2.0.0/tools/v0_s3_supervisor.py\n",
+      "unstaged_diff_sha256": "9e4b0dbe6437fd55d6c074fa3f0f8a9e1753684b604d37ea91d1b034441ffc26",
+      "staged_diff_sha256": "daf5a434a41c7251ce19a90c44c6fffa34f9b269ff3869844df5cd3cd95b5a2a"
+    },
+    "matched": true
+  },
+  "other_executions": {
+    "extra_candidate_test_import_collection_repro": 0,
+    "native": 0,
+    "gpu": 0,
+    "model": 0,
+    "browser": 0,
+    "service": 0,
+    "network": 0,
+    "download": 0,
+    "original_ledger": 0
+  },
+  "acceptance": {
+    "formal_full_checkpoint": "NOT_RUN",
+    "native": "NOT_RUN",
+    "loaded_model": "NOT_RUN",
+    "public_image": "NOT_RUN",
+    "headless_ui": "NOT_RUN",
+    "human_signoff": "NOT_RUN",
+    "stage_pass": false,
+    "merge_or_release_authorization": false
+  },
+  "additional_executable_proof_required_for_this_review": false,
+  "execution_coordinate": {
+    "stage_id": "R1",
+    "workpack_id": "WP-R1-U3",
+    "gate": "GATE1_R1_PERSISTENCE_SOURCE_IMPLEMENTATION",
+    "state": "BLOCKED"
+  },
+  "formal_outline": [
+    [
+      "V0-S0",
+      1,
+      2
+    ],
+    [
+      "V0-S1",
+      5,
+      5
+    ],
+    [
+      "R0",
+      1,
+      2
+    ],
+    [
+      "R1a",
+      5,
+      5
+    ],
+    [
+      "V0-S2",
+      7,
+      8
+    ],
+    [
+      "V0-S3",
+      0,
+      6
+    ],
+    [
+      "R1",
+      0,
+      4
+    ],
+    [
+      "V1-M1",
+      0,
+      3
+    ],
+    [
+      "R2",
+      0,
+      4
+    ],
+    [
+      "R3",
+      0,
+      4
+    ],
+    [
+      "R4",
+      0,
+      4
+    ],
+    [
+      "R5a",
+      0,
+      4
+    ],
+    [
+      "R5b",
+      0,
+      4
+    ],
+    [
+      "R5c",
+      0,
+      4
+    ]
+  ],
+  "deliverable_sha256": {
+    "review.md": "a6c5b6cf7c3c42b587196e7a2e270119618ff3e67a17719d488e796b54c1a0ca",
+    "findings.json": "a2caa6b06530ff1c96147110091826998e2cc027f7aec4e4d5d1c8e2f30e6b45"
+  }
+}

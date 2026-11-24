@@ -1,0 +1,25 @@
+{
+  "candidate_sha": "7392ac1dbe99e72d284efc7310f52f51e451c4cd",
+  "compared_candidate_sha": "f1f3774480b311313f5816e646cbf33f828c52d4",
+  "scope": "Finite 9p/DrvFs mount-rule correction and native02 evidence reuse",
+  "verdict": "VERIFIED",
+  "counts": {
+    "Fatal": 0,
+    "Major": 0,
+    "Minor": 0
+  },
+  "findings": [],
+  "closed_findings": [
+    {
+      "id": "RC-NATIVE-ID01-2",
+      "prior_severity": "Major",
+      "scope": "The effective mount row must establish the exact known Windows drive rule before the converter and collector can proceed.",
+      "evidence": "Exact diff review, real parser exercised by local mount-text fixtures, call/no-call assertions, and 26/26 sealed CPU impact result."
+    }
+  ],
+  "review17_unsupported_covering_row_selection_closed": true,
+  "native02_reuse": "Accepted for the original six checks on the observed direct C: DrvFs path at 3bffd71cec287fc825e580a7a966d8515768fe15",
+  "new_native_execution": false,
+  "prior_offline_closures_retained": true,
+  "stage_pass": false
+}
