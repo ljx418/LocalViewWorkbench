@@ -17,6 +17,7 @@ def main():
     parser.add_argument("--evidence", type=Path, required=True)
     parser.add_argument("--plan", type=Path, required=True)
     parser.add_argument("--phase", choices=["A", "B"], required=True)
+    parser.add_argument("--chromium", type=Path, required=True)
     args = parser.parse_args()
     assert urlsplit(args.url).hostname == "127.0.0.1"
     assert args.evidence.is_dir() and not args.evidence.is_symlink()
@@ -35,7 +36,8 @@ def main():
         (args.evidence / name).write_text(json.dumps(value, ensure_ascii=False, indent=2) + "\n")
 
     with sync_playwright() as pw:
-        browser = pw.chromium.launch(headless=True, args=["--disable-gpu", "--disable-dev-shm-usage"])
+        browser = pw.chromium.launch(executable_path=str(args.chromium), headless=True,
+            args=["--disable-gpu", "--disable-dev-shm-usage"])
         try:
             context = browser.new_context(viewport={"width": 1440, "height": 1000}, accept_downloads=True)
 
