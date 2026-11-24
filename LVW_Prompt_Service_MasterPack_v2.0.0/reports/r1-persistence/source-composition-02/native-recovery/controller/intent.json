@@ -1,0 +1,26 @@
+{
+  "kind": "LVW_BOUNDED_CHILD/1",
+  "argv": [
+    "/mnt/c/Windows/System32/WindowsPowerShell/v1.0/powershell.exe",
+    "-NoProfile",
+    "-NonInteractive",
+    "-Command",
+    "$lvwProcess=Get-Process -Id 41872 -ErrorAction SilentlyContinue; $lvwListeners=@(Get-NetTCPConnection -LocalPort 11434 -State Listen -ErrorAction SilentlyContinue | Select-Object LocalAddress,LocalPort,OwningProcess); [PSCustomObject]@{queried_pid=41872;process_exists=($null -ne $lvwProcess);birth_ticks=$(if($lvwProcess){$lvwProcess.StartTime.ToUniversalTime().Ticks}else{$null});listeners=$lvwListeners} | ConvertTo-Json -Depth 4 -Compress"
+  ],
+  "cwd": "/mnt/c/workspace/videoworkline/localviewworkbench/LVW_Prompt_Service_MasterPack_v2.0.0",
+  "environment": {
+    "PATH": "/usr/bin:/bin",
+    "HOME": "/home/administrator",
+    "LANG": "C.UTF-8",
+    "PYTHONDONTWRITEBYTECODE": "1",
+    "NO_PROXY": "127.0.0.1,localhost",
+    "http_proxy": "",
+    "https_proxy": "",
+    "HTTP_PROXY": "",
+    "HTTPS_PROXY": ""
+  },
+  "output_dir": "/mnt/c/workspace/videoworkline/localviewworkbench/LVW_Prompt_Service_MasterPack_v2.0.0/reports/r1-persistence/source-composition-02/native-recovery/controller",
+  "wall_seconds": 15,
+  "term_grace_seconds": 1,
+  "kill_grace_seconds": 1
+}

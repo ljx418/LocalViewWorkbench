@@ -1,0 +1,61 @@
+{
+  "result": "FAIL",
+  "generations": [
+    {
+      "phase": "A",
+      "pid": 1226734,
+      "birth": "9960063",
+      "reaped": true,
+      "listener_absent": true,
+      "forced_kill": true,
+      "returncode": -9
+    }
+  ],
+  "candidate_sha": "2ccb7f943de5c67e58469eb34c7e7835feebda6c",
+  "analyze_post_count": 0,
+  "provider_action_ledger": null,
+  "mother_child_debit_delta": null,
+  "model_actions": null,
+  "native_model_starts": 0,
+  "stage_pass": false,
+  "independent_review": false,
+  "human_signoff": false,
+  "budget_reservation": {
+    "child": "/mnt/c/workspace/videoworkline/localviewworkbench/LVW_Prompt_Service_MasterPack_v2.0.0/reports/r1-persistence/source-composition-02/authorization-child.json",
+    "ledger": "/mnt/c/workspace/videoworkline/.lvw-runtime/lvw-prompt-service/program02.sqlite",
+    "rows": [
+      {
+        "run": "r1-workbench-source02",
+        "stage": "R1",
+        "cap": 1,
+        "seconds": 900,
+        "full": 0,
+        "cpu": 0,
+        "starts": "{\"api_starts\": 2, \"ollama_starts\": 1, \"comfy_starts\": 0, \"headless_browser_starts\": 2}",
+        "active": 1,
+        "calls": 0,
+        "child_path": "/mnt/c/workspace/videoworkline/localviewworkbench/LVW_Prompt_Service_MasterPack_v2.0.0/reports/r1-persistence/source-composition-02/authorization-child.json",
+        "child_hash": "cd586702d4e2a60ce29bbaa5a9574b67544eab8f88ac1dd7d3dad3bf158556b7"
+      }
+    ],
+    "access": "read only; this script never reserves, never settles and never closes a reservation"
+  },
+  "provider_release": {
+    "attempted": false,
+    "known_terminal": false,
+    "failure": "THE_PROOF_OF_THE_TERMINAL_IS_MISSING",
+    "reused": false,
+    "cleanup": {
+      "status": 409,
+      "body": "{\"error\":{\"code\":\"RESOURCE_BUSY\",\"message\":\"请先取消分析并等待释放，再切换模型服务\",\"retryable\":false,\"details\":{}},\"request_id\":\"7677a46f83f142eaadba0a8f0a9a8c3d\"}"
+    },
+    "cleanup_status": null,
+    "cleanup_verified": null,
+    "fallback_cleanup_requested": true
+  },
+  "api_child_reaped": true,
+  "api_child_listener_absent": true,
+  "error": "AssertionError(('OWN_BROWSER_PROCESS_STILL_ACTIVE', [1226921]))",
+  "api_listener_absent": true,
+  "model_listener_present": true
+}

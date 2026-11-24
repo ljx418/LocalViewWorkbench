@@ -21,7 +21,7 @@
     "passed_cases": 10,
     "human_signoff": "reports/unified-media/human-signoff-live15.json"
   },
-  "current_blocking_gate": "R1_WORKBENCH_SOURCE_COMPOSITION02_RESULT_AND_INDEPENDENT_REASSESSMENT",
+  "current_blocking_gate": "R1_WORKBENCH_ACCEPTANCE_ASYNC_JOB_AND_FAILURE_CLEANUP_CORRECTION",
   "stage_packet": ".agent-governance/stages/R1/stage-control.json",
   "stage_packet_manifest": ".agent-governance/stages/R1/PAYLOAD_MANIFEST.sha256",
   "product_status": "UNIFIED_MEDIA_EARLY_ACCEPTED_SCOPE_ONLY_FULL_R1_PENDING",
@@ -35,7 +35,7 @@
     "TARGET_HARDWARE_TESTED"
   ],
   "next_owner": "same original visible ClaudeCode implementation task",
-  "next_action": "Original ClaudeCode executes source02 exactly once under new ACK. Preserve source01 FAIL/settled0 and all diagnostic evidence. Browser environment corrected only; product unchanged. Verify real adoption/edit/save/reopen and cleanup, then concentrated independent reassessment. No source edits/retry during execution.",
+  "next_action": "Original ClaudeCode corrects acceptance queued-vs-terminal attempt oracle and always cancel/release in finally before accounting. Source02 real call1 and forced API shutdown remain FAIL; original Windows PID gone and disk owner exited/jobempty observed, retained reservation closed, no refund/replay. Product2ccb7f94 unchanged. Fresh review/ACK before another composition; no full matrix.",
   "required_authorization": "Existing V1 complete03 and GPU reclaim authorizations remain active. No new human approval required; actual resource readiness is pending. Human experience/signoff remains separate.",
   "authorization_request": "reports/authorization-program-v1-complete-03.request.json",
   "authorization_record": "reports/authorization-program-v1-complete-03.approval.json",
@@ -3898,7 +3898,7 @@
     "model_actions": 0
   },
   "r1_workbench_source_composition_02": {
-    "state": "FINITE_EXECUTION_ACK_DELIVERED",
+    "state": "FAIL_ACCEPTANCE_QUEUED_ATTEMPT_ORACLE_AND_FAILURE_CLEANUP_ORDER",
     "candidate_sha": "2ccb7f943de5c67e58469eb34c7e7835feebda6c",
     "acceptance_source_sha": "424525405deab935b9d342d4b31f37964b7e6d8e",
     "ack": "reports/r1-persistence/source-composition-02/root-ack.json",
@@ -3907,6 +3907,9 @@
     "budget_run": "r1-workbench-source02",
     "result": "PENDING",
     "environment_split": "Linux case/browser scratch; separate NTFS API/native scratch",
-    "max_model_actions": 1
+    "max_model_actions": 1,
+    "model_actions_observed": 1,
+    "root_verification": "reports/r1-persistence/source-composition-02/root-verification.json",
+    "budget_terminal": "CLOSED_RETAINING_FULL_RESERVATION"
   }
 }

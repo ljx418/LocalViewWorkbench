@@ -1,0 +1,33 @@
+Traceback (most recent call last):
+  File "/mnt/c/workspace/videoworkline/localviewworkbench/LVW_Prompt_Service_MasterPack_v2.0.0/reports/r1-persistence/ui-correction-02/browser-case.py", line 52, in browser_accounting
+    yield capture
+  File "/mnt/c/workspace/videoworkline/.lvw-runtime/lvw-prompt-service/wb-source02-82qv9f8j/LVW_Prompt_Service_MasterPack_v2.0.0/reports/r1-persistence/source-composition-01/composition-case.py", line 760, in main
+    composition.run(args.phase, record_children)
+  File "/mnt/c/workspace/videoworkline/.lvw-runtime/lvw-prompt-service/wb-source02-82qv9f8j/LVW_Prompt_Service_MasterPack_v2.0.0/reports/r1-persistence/source-composition-01/composition-case.py", line 371, in run
+    self.generation_a(page)
+  File "/mnt/c/workspace/videoworkline/.lvw-runtime/lvw-prompt-service/wb-source02-82qv9f8j/LVW_Prompt_Service_MasterPack_v2.0.0/reports/r1-persistence/source-composition-01/composition-case.py", line 445, in generation_a
+    assert job["attempt_id"], "THE_JOB_HAS_NO_ATTEMPT"
+           ~~~^^^^^^^^^^^^^^
+AssertionError: THE_JOB_HAS_NO_ATTEMPT
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "/mnt/c/workspace/videoworkline/.lvw-runtime/lvw-prompt-service/wb-source02-82qv9f8j/LVW_Prompt_Service_MasterPack_v2.0.0/reports/r1-persistence/source-composition-01/composition-lifecycle.py", line 416, in <module>
+    main(Path(sys.argv[1]))
+  File "/mnt/c/workspace/videoworkline/.lvw-runtime/lvw-prompt-service/wb-source02-82qv9f8j/LVW_Prompt_Service_MasterPack_v2.0.0/reports/r1-persistence/source-composition-01/composition-lifecycle.py", line 258, in main
+    namespace = runpy.run_path(auth["browser_case"], run_name="__main__")
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "<frozen runpy>", line 286, in run_path
+  File "<frozen runpy>", line 98, in _run_module_code
+  File "<frozen runpy>", line 88, in _run_code
+  File "/mnt/c/workspace/videoworkline/.lvw-runtime/lvw-prompt-service/wb-source02-82qv9f8j/LVW_Prompt_Service_MasterPack_v2.0.0/reports/r1-persistence/source-composition-01/composition-case.py", line 774, in <module>
+    main()
+  File "/mnt/c/workspace/videoworkline/.lvw-runtime/lvw-prompt-service/wb-source02-82qv9f8j/LVW_Prompt_Service_MasterPack_v2.0.0/reports/r1-persistence/source-composition-01/composition-case.py", line 759, in main
+    with accounting(args.evidence, "composition-%s" % args.phase) as record_children:
+  File "/usr/lib/python3.12/contextlib.py", line 158, in __exit__
+    self.gen.throw(value)
+  File "/mnt/c/workspace/videoworkline/localviewworkbench/LVW_Prompt_Service_MasterPack_v2.0.0/reports/r1-persistence/ui-correction-02/browser-case.py", line 68, in browser_accounting
+    assert not alive, ('OWN_BROWSER_PROCESS_STILL_ACTIVE', alive)
+           ^^^^^^^^^
+AssertionError: ('OWN_BROWSER_PROCESS_STILL_ACTIVE', [1226921])
