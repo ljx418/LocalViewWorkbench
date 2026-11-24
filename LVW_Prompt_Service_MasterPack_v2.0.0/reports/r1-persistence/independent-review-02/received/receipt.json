@@ -1,0 +1,598 @@
+{
+  "acceptance_source": "f173c689bb9826b522bf4f31136bafafeb4c8026",
+  "acceptance_source_files": {
+    "reports/r1-persistence/source-composition-01/ack-requirements.json": {
+      "archive_equal": true,
+      "sha256": "822ee0277b86b3a1898d5b828791e2948eee36dbe09163fbb83a8efcfd4ec816"
+    },
+    "reports/r1-persistence/source-composition-01/composition-case.py": {
+      "archive_equal": true,
+      "sha256": "1d2b909d8fdf3446393baf670db4e1088221a42975f60d3afb2fb9f7ccea8ba0"
+    },
+    "reports/r1-persistence/source-composition-01/composition-lifecycle.py": {
+      "archive_equal": true,
+      "sha256": "2c0a6697f8193d2323f4716c2e7fde5264a2e18d33da83ddca9f79d572c85d48"
+    },
+    "reports/r1-persistence/source-composition-01/composition-plan.json": {
+      "archive_equal": true,
+      "sha256": "04a8eccd4f560a97edcc8bf18ff3e6255c5bbfee3d59184713467e81edb68c93"
+    },
+    "reports/r1-persistence/source-composition-01/controller-request.template.json": {
+      "archive_equal": true,
+      "sha256": "d9929237980dba8f1dce5e3c9e0e1e15d211acab49e25419aa3ae5b35d185d1d"
+    },
+    "reports/r1-persistence/source-composition-01/plan.md": {
+      "archive_equal": true,
+      "sha256": "ab82f3b900e16497a03b0bd30a587700f0b1d2ba161640339483b3b196e86234"
+    }
+  },
+  "authorized_backend": {
+    "additional_execution": false,
+    "command": [
+      "/usr/bin/python3.12",
+      "-B",
+      "/mnt/c/workspace/videoworkline/localviewworkbench/LVW_Prompt_Service_MasterPack_v2.0.0/reports/workflow-rebaseline-2026-11-15/opt-b-14-trusted-stop-cancel/bounded_exec.py",
+      "/mnt/c/workspace/videoworkline/localviewworkbench/LVW_Prompt_Service_MasterPack_v2.0.0/reports/r1-persistence/independent-review-02/backend/request.json"
+    ],
+    "controller_sha256": "e3b18a954084c5c89ff1cf7f35e719d4669c8e6df21e652b4d6d54014ff48ba1",
+    "failed": 0,
+    "limits": "cooperative Python audit guard, not OS sandbox; temporary owned SQLite, model/network/subprocess 0",
+    "nodes": [
+      "lvw/tests/test_r1_persistence_slice.py::test_pp01_unknown_schema_fails_closed",
+      "lvw/tests/test_r1_persistence_slice.py::test_pp02_core_bootstrap_reopen",
+      "lvw/tests/test_r1_persistence_slice.py::test_pp03_public_manual_restart",
+      "lvw/tests/test_r1_persistence_slice.py::test_pp04_upload_restart_copy_identity",
+      "lvw/tests/test_r1_persistence_slice.py::test_pp05_durable_idempotency",
+      "lvw/tests/test_r1_persistence_slice.py::test_pp06_cas_preconditions",
+      "lvw/tests/test_r1_persistence_slice.py::test_pp07_concurrent_cas_one_winner",
+      "lvw/tests/test_r1_persistence_slice.py::test_pp08_revision_atomic_head",
+      "lvw/tests/test_r1_persistence_slice.py::test_pp09_revision_immutable",
+      "lvw/tests/test_r1_persistence_slice.py::test_pp10_revision_pagination_boundaries",
+      "lvw/tests/test_r1_persistence_slice.py::test_pp11_head_transaction_rollback",
+      "lvw/tests/test_r1_persistence_slice.py::test_pp12_unicode_locks_and_injection",
+      "lvw/tests/test_r1_persistence_slice.py::test_pp13_upload_commit_failure_cleanup",
+      "lvw/tests/test_r1_persistence_slice.py::test_pp14_media_path_and_copy_failure",
+      "lvw/tests/test_r1_persistence_slice.py::test_pp15_database_busy_unavailable",
+      "lvw/tests/test_r1_persistence_slice.py::test_pp16_existing_api_compatibility",
+      "lvw/tests/test_workbench_save.py::test_uw01_six_editor_fields_survive_a_real_save",
+      "lvw/tests/test_workbench_save.py::test_uw02_a_restart_lists_and_reloads_the_same_document",
+      "lvw/tests/test_workbench_save.py::test_uw03_the_history_is_immutable_and_a_restore_creates_a_new_revision",
+      "lvw/tests/test_workbench_save.py::test_uw04_a_failed_write_a_stale_token_and_a_replay",
+      "lvw/tests/test_workbench_save.py::test_uw05_the_model_source_is_verified_and_kept",
+      "lvw/tests/test_workbench_save.py::test_uw06_the_independent_fields_survive_the_round_trip",
+      "lvw/tests/test_workbench_save.py::test_uw07_the_canonical_surface_is_unchanged",
+      "lvw/tests/test_workbench_save.py::test_uw08_the_feature_installs_and_fails_closed"
+    ],
+    "owned_child": {
+      "argv": [
+        "/usr/bin/python3.12",
+        "-B",
+        "/mnt/c/workspace/videoworkline/localviewworkbench/LVW_Prompt_Service_MasterPack_v2.0.0/reports/resource-cleanup/next-profile/cpu-admission-01.py",
+        "/mnt/c/workspace/videoworkline/localviewworkbench/LVW_Prompt_Service_MasterPack_v2.0.0/reports/r1-persistence/independent-review-02/backend/root-ack.json"
+      ],
+      "cwd": "/tmp/lvw-r1-independent02-voxuwbiu/source/LVW_Prompt_Service_MasterPack_v2.0.0",
+      "elapsed_seconds": 12.5450091209932,
+      "reaped": true,
+      "returncode": 0,
+      "timed_out": false
+    },
+    "passed": 24,
+    "reported_pytest_seconds": 11.77,
+    "runner_exit": 0,
+    "runner_sha256": "fe12c2c18fe34b4e13c463aa8f5537246d5d9e6954863661a479d00415e1519e"
+  },
+  "candidate": "2ccb7f943de5c67e58469eb34c7e7835feebda6c",
+  "candidate_files_rehashed": 139,
+  "coverage_limits": [
+    "Only the 24-node backend ACK executed the candidate. All other review used Git, hashes, archived records and read-only private SQLite.",
+    "Native02 uses the old frontend. Source03 is the exact built candidate and one complete production-owner inference across two API and browser lifetimes. The actual source03 locks were empty.",
+    "Uncovered mixed-source restore/export and delayed saves were traced statically.",
+    "No original budget ledger or user DB inspection, no product changes, integration or human signature."
+  ],
+  "disposition": "changes_required",
+  "evidence_sha256": {
+    "reports/r1-persistence/browser-start-diagnostic-01/linux-temp-result.json": "74acc15c74b47fa3a6f7ae2ce002337e5c3f91bf3b4b522de8fd4e5708d82c7e",
+    "reports/r1-persistence/browser-start-diagnostic-01/ntfs-temp-result.json": "f748b815a9f82f5feed7be63cfffabf20ea8d710d22e6a9eec83c9719f8931f7",
+    "reports/r1-persistence/independent-review-01/findings.json": "3a153215c8a90b04de658120a62fc20ec677f78250eaf617eb1f88562668c732",
+    "reports/r1-persistence/independent-review-02/backend/controller/child.json": "cba50e37f71958a5abc6e9b2f08f40fc6a2aa465ff0eb0dbff61b654f3088d95",
+    "reports/r1-persistence/independent-review-02/backend/controller/intent.json": "8fccf0cb154f6be7d80e6c14d18d0e68938eab75cf93a16c5c313948fdc5aecd",
+    "reports/r1-persistence/independent-review-02/backend/controller/receipt.json": "6bb2fc858cecaef59ce7e0bfb4311df863b9888817e5400ae86c6c7a4364cd28",
+    "reports/r1-persistence/independent-review-02/backend/controller/stderr.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "reports/r1-persistence/independent-review-02/backend/controller/stdout.log": "c22ea41ea2bb21b279229c8eabab69b0f14d008b8ff0040cba0908f7e73ba49f",
+    "reports/r1-persistence/independent-review-02/backend/request.json": "8fccf0cb154f6be7d80e6c14d18d0e68938eab75cf93a16c5c313948fdc5aecd",
+    "reports/r1-persistence/independent-review-02/backend/root-ack.json": "68264d623ed539115d5fe2972ec6edd51f7152b70fa06ecb61c2ffbd54524ce9",
+    "reports/r1-persistence/independent-review-02/prepared.json": "cc9cc4b6287475593ac47444f099fb36d34f2123a89e9cf68bf7527a15dadc4f",
+    "reports/r1-persistence/integration-preparation-01.json": "f1100ffaeb98478ddd00bbb3fe1e930fc9091b94d59bbc84c2dfd444287880cf",
+    "reports/r1-persistence/native-entry-01/controller/receipt.json": "12e2815fc51a13968f81d30c753638f4fbfd1e76e14c3789d3b6468fc09e91fd",
+    "reports/r1-persistence/native-entry-01/root-verification.json": "b4dce63af1c157f0e93d416d770516ad9ada1f329b43f726f2d34c6a6cbc17e2",
+    "reports/r1-persistence/native-entry-02/RESULT_MANIFEST.sha256": "41566d25ad0822cbdb1a847c98f65c7064d3cc31a162890ee4bd3ebd1070c417",
+    "reports/r1-persistence/native-entry-02/controller/receipt.json": "80cef0b4a3d32ae75422ef3a0bcfd0f199ada9a2624a2867ffb6127232b36ec2",
+    "reports/r1-persistence/native-entry-02/received/A-api-identity.json": "48a098c71d21fff6c81b3880343bf13e3b5d305707aac502fe1b873b3dae51d6",
+    "reports/r1-persistence/native-entry-02/received/A-api-media-fixture.json": "2b635fd993ec570aea634fe77550c68eb967f4f866adb97c122c359c0c987e1a",
+    "reports/r1-persistence/native-entry-02/received/A-beta.json": "79c8c8aaa8fcd67a6086c548a1d5968f4a4b32b32c4594533598cff719ed5e4f",
+    "reports/r1-persistence/native-entry-02/received/A-beta.txt": "8020b55345e0c06c78014f690167f0d1d574e0451c2f6f0a3f8aa75470202dfb",
+    "reports/r1-persistence/native-entry-02/received/A-browser-processes.json": "99e6f622f5f8de53cf979135a06a5a10d972b370d71b7365f484fc8ba1e8ac18",
+    "reports/r1-persistence/native-entry-02/received/A-desktop.png": "40379107a0c75bed8bb0883b4aa73aaef392f45b871179ee2e86f0fb5dad4018",
+    "reports/r1-persistence/native-entry-02/received/A-entry-identity.json": "00828e6a6ca6854dafeba61938a6a35c4b839c1a17f18594f4fdfa1f7f1ba8ac",
+    "reports/r1-persistence/native-entry-02/received/A-entry.stderr.log": "b6e9c515de12f9882697d4ced1e73b6c6db64ce8075e1832887e9981caa79e19",
+    "reports/r1-persistence/native-entry-02/received/A-entry.stdout.log": "326536414e64a1bf6fac464a1b80376d724b22e59da10dbd6223eff46004dc34",
+    "reports/r1-persistence/native-entry-02/received/A-environment-probe.json": "a25962650faeadd41a0a000d28587ca224011c430a5e088d08561fa2eab3e6d9",
+    "reports/r1-persistence/native-entry-02/received/A-history.json": "834f6fcb3c64721aad9166a5ef74e2b950c00e30ae9e15fa774921061321c64d",
+    "reports/r1-persistence/native-entry-02/received/A-mobile.png": "ba67cd7d93370d6f5a7f3c4c610dcee49cae9c960de5a74c518c5562d6b638bc",
+    "reports/r1-persistence/native-entry-02/received/A-save-alpha.json": "05ed8115672e366bc01dc7e083e4bee2e558456d32171fd81ba9ae5b5a72b1b0",
+    "reports/r1-persistence/native-entry-02/received/A-save-beta.json": "6bd65b9d9f688010e08c6b24bd3780ea68fb7e9b02090a95dc982620db0914c0",
+    "reports/r1-persistence/native-entry-02/received/A-ui-result.json": "d90477cfc6ad50ae7bc1a55dbd13b8a84ea769c72d141530e7677cd5732f40ff",
+    "reports/r1-persistence/native-entry-02/received/B-api-identity.json": "087abf7732f96067e1c61bb4cf13ba4f322a206b4de684473fff78d664839ac8",
+    "reports/r1-persistence/native-entry-02/received/B-api-media-fixture.json": "807afbe3856e917c1d6617d1ddd69f7ebe71cfc691a64b9a855d2a2d937a4bae",
+    "reports/r1-persistence/native-entry-02/received/B-beta.json": "79c8c8aaa8fcd67a6086c548a1d5968f4a4b32b32c4594533598cff719ed5e4f",
+    "reports/r1-persistence/native-entry-02/received/B-beta.txt": "8020b55345e0c06c78014f690167f0d1d574e0451c2f6f0a3f8aa75470202dfb",
+    "reports/r1-persistence/native-entry-02/received/B-browser-processes.json": "18196e2b999f1d67212425d8cc925a73d9ae795629d0532b031bd00a6e862b2a",
+    "reports/r1-persistence/native-entry-02/received/B-desktop.png": "1c8418482a7026515369d7e8deb319848c0047b4c525728d46c8a78f8f5a559b",
+    "reports/r1-persistence/native-entry-02/received/B-entry-identity.json": "a6cd8a0fab44101078ddc1cfa15452fe0301b338a5aeb5b6db4f43414fc19617",
+    "reports/r1-persistence/native-entry-02/received/B-entry.stderr.log": "3a78c498e6ebd3b8808146e7c56601707c6ba8aa33af8f31dd169ea0bc6d936d",
+    "reports/r1-persistence/native-entry-02/received/B-entry.stdout.log": "660da0a36bc48cae862823069339faec1b51a5bb79fe100a032af56ef616a499",
+    "reports/r1-persistence/native-entry-02/received/B-environment-probe.json": "a25962650faeadd41a0a000d28587ca224011c430a5e088d08561fa2eab3e6d9",
+    "reports/r1-persistence/native-entry-02/received/B-history.json": "97674fe86c46cd3478f5ad107273dd64cc2610b2ead04e93c85cddcf426e8dca",
+    "reports/r1-persistence/native-entry-02/received/B-mobile.png": "dda869a5cbe6db21e0e6c5df8066f95c4e90d07a3326ef97c3acf53987905fa1",
+    "reports/r1-persistence/native-entry-02/received/B-save-restored-alpha.json": "377ff611629ae85f23962f373d6b7a08d55746a239b4b72cd42bfcd00e69bf5c",
+    "reports/r1-persistence/native-entry-02/received/B-ui-result.json": "a229e02230b24c05f85bda937e94505ad8fbd5eedff15307ed85d615f77db94b",
+    "reports/r1-persistence/native-entry-02/received/context-alpha.json": "86fecfd040649383d03f806a5e959c531ecb8647b2c90c3932cbe7ba7acb5c91",
+    "reports/r1-persistence/native-entry-02/received/context-ambiguous-first-commit.json": "86fecfd040649383d03f806a5e959c531ecb8647b2c90c3932cbe7ba7acb5c91",
+    "reports/r1-persistence/native-entry-02/received/context-beta.json": "194936af1357831725fe31ce2bd4e39d0dd935173a529ebf063bf2dd0156435c",
+    "reports/r1-persistence/native-entry-02/received/context-browser-processes.json": "07b38246e6d04188248e035192ab52d9b53911092fe9f79593359ac03d38d253",
+    "reports/r1-persistence/native-entry-02/received/context-desktop.png": "2dfdedd2d25f45b8c93ac390d266946930cec9aada80946d2fba9a1d7d88b215",
+    "reports/r1-persistence/native-entry-02/received/context-dirty-export.json": "f58aa63f0f850a8d20716bc0668b293b2f9106d3176fb2a842c048a28d2937c3",
+    "reports/r1-persistence/native-entry-02/received/context-result.json": "07cd8f855f05797a145029cd4876e3b3d069d48d0d3da7eded8c13d7a9af6e72",
+    "reports/r1-persistence/native-entry-02/received/launcher-lifecycle-result.json": "897b145e5324481b87d6a34a2b12b5e30713c5b18b3bcfe10e2276e84c5229fe",
+    "reports/r1-persistence/native-entry-02/request.json": "8c324a3ce370c295e1c4b7d3c2c37f41e7372e893ea3ac7e3ab40f14ff52b883",
+    "reports/r1-persistence/native-entry-02/root-ack.json": "d0f145b715a9811f92ec7b4e29b33c794bc277c5adaa77f1bb713dc23dcd53cd",
+    "reports/r1-persistence/native-entry-02/root-verification.json": "3109619aa87a5429d5bf2d4d6f164acd377fde3198a1a36c3a9ac8ff4dac0df4",
+    "reports/r1-persistence/source-composition-01/controller/receipt.json": "74882968b490079384911515cc9a01b4274123669e627535ac82fc88de0be71e",
+    "reports/r1-persistence/source-composition-01/root-verification.json": "baf158c1bf76ea25d52c38641a046a007f5e4df22e7fb004fa3f230e70db2db2",
+    "reports/r1-persistence/source-composition-02/controller/receipt.json": "ea650a69d846ed755b82e184cf9229d9125c9130799e2c04bb44bf26e544239c",
+    "reports/r1-persistence/source-composition-02/native-recovery/controller/stdout.log": "eea8d0fecff6feeb02be07f26fc1dca86e911acb2470bea96dc865aff2151e87",
+    "reports/r1-persistence/source-composition-02/native-recovery/original-owner-record.json": "3aab0f3cbf877575b4aa41545efdae0e6b9541e46cfceb552e3c012395f37a52",
+    "reports/r1-persistence/source-composition-02/root-verification.json": "fa9c7fe34f0e2fc2bb7ee6c544cf262f2d0c319c3b74b2d243595d55ddbd6bcf",
+    "reports/r1-persistence/source-composition-03/authorization-child.json": "6d2975aa9d704cf9f6af758d6aec78c856640a40874b419e938d4b3132249050",
+    "reports/r1-persistence/source-composition-03/budget-terminal.json": "b360e322d1f62093135d5a5c075af79a40b91c50d2c3fa7057a79052b62af42c",
+    "reports/r1-persistence/source-composition-03/case-source-binding.json": "37b192cc43c5e10c7dc711a462eaaa814a6f9328198ea8fd2c067ae20cc6f652",
+    "reports/r1-persistence/source-composition-03/composition-case.py": "1d2b909d8fdf3446393baf670db4e1088221a42975f60d3afb2fb9f7ccea8ba0",
+    "reports/r1-persistence/source-composition-03/composition-lifecycle.py": "2c0a6697f8193d2323f4716c2e7fde5264a2e18d33da83ddca9f79d572c85d48",
+    "reports/r1-persistence/source-composition-03/controller/child.json": "c607b145503e843c1f48770ce9861e9625821e9bf186b3d025350f3902c79772",
+    "reports/r1-persistence/source-composition-03/controller/intent.json": "28c9360c23e01f5a9cbcdc6440284ddf133e86c938325ce90dfb4723077c3ce5",
+    "reports/r1-persistence/source-composition-03/controller/receipt.json": "118fdcf9d4e1d83220ece058a06a67c04db82b49c47a2d667f01239d0fd89410",
+    "reports/r1-persistence/source-composition-03/controller/stderr.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "reports/r1-persistence/source-composition-03/controller/stdout.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "reports/r1-persistence/source-composition-03/request.json": "28c9360c23e01f5a9cbcdc6440284ddf133e86c938325ce90dfb4723077c3ce5",
+    "reports/r1-persistence/source-composition-03/root-ack.json": "347ef28726394eb9c1809461ae6a8d8404b8052649dc9402e391d9391d84fc4c",
+    "reports/r1-persistence/source-composition-03/run01/A-adopted-document.json": "2097a78cb645340abbd1c46d0349497ad1b94eff0b744f12eb86614b4826f2c0",
+    "reports/r1-persistence/source-composition-03/run01/A-adopted-editor.json": "f04fa2ff1834331e03b4ef35f1c55a8ddfd1e13d4a8e524ca6fe97eab1812ea4",
+    "reports/r1-persistence/source-composition-03/run01/A-after-analysis-export.json": "81df6ab1e16b748d05f03bd530d91cf49926cebbf39fe82315f53ab2b3d7ae0e",
+    "reports/r1-persistence/source-composition-03/run01/A-after-analysis-export.txt": "be0db052676695b677667fd64216ce06143174e38d24ecdf474cc7c865d19cba",
+    "reports/r1-persistence/source-composition-03/run01/A-analyze.exchange.json": "c1f84d6eaa0829fa37733dae265ac6b2527f62662acc655fddf8946649ed6eb4",
+    "reports/r1-persistence/source-composition-03/run01/A-api.stderr.log": "b028d4b216aa8abcd009a24f34d94b1adc48fa15e9da0accaef2d433de109a1c",
+    "reports/r1-persistence/source-composition-03/run01/A-api.stdout.log": "0e1f4b8526fd83490f7d1ad6691e24bb5ce831d2e1aa28b2b6a19605a9615998",
+    "reports/r1-persistence/source-composition-03/run01/A-composition-result.json": "3b346cf19b295a8706d43b851137b3b5c0a7008b3c0051e62db0c8ebbcd827c3",
+    "reports/r1-persistence/source-composition-03/run01/A-desktop.png": "787f8a723ab9588937e4d2e7c44f4e5c2c71c39a2633efcb32b86a61c05aa16d",
+    "reports/r1-persistence/source-composition-03/run01/A-final-document.json": "fecefaa6cc645bd0c9573ba475a483f01eefd0071affaf781de31320d8ffbf42",
+    "reports/r1-persistence/source-composition-03/run01/A-generation-a-summary.json": "f048a14ddb1a33b2e49cfdbe901d6a4db80a2f62e59190187f7bf011b41fa351",
+    "reports/r1-persistence/source-composition-03/run01/A-history-after-edit.json": "fd88d6e372167d78d5ceb87c2b5965fc8a0ac0842869d9902238d36d42e4e2b8",
+    "reports/r1-persistence/source-composition-03/run01/A-human-revision.json": "06a6fb664b9394a94725a63c659f2313406e35e990c5d928121e36d2f338f1f2",
+    "reports/r1-persistence/source-composition-03/run01/A-job-final.json": "0b4712a81df724d79a6a0f7133fa6d9678e7886758519134f71918a80ddcd73c",
+    "reports/r1-persistence/source-composition-03/run01/A-job.json": "2182b596075346dac3f74b1e8144b623a441609261fbc55aa9a25454b5bab0ec",
+    "reports/r1-persistence/source-composition-03/run01/A-manual-baseline.json": "d33a095ff2471c09167ef37f31022851cfbb9c797b7b32085d289305f68be597",
+    "reports/r1-persistence/source-composition-03/run01/A-manual-export.json": "81df6ab1e16b748d05f03bd530d91cf49926cebbf39fe82315f53ab2b3d7ae0e",
+    "reports/r1-persistence/source-composition-03/run01/A-manual-export.txt": "be0db052676695b677667fd64216ce06143174e38d24ecdf474cc7c865d19cba",
+    "reports/r1-persistence/source-composition-03/run01/A-media.exchange.json": "ad66ce5fd0714b2474837938f84d7e3dede9fe0e25e60a35dfb56bf0d7f550e8",
+    "reports/r1-persistence/source-composition-03/run01/A-media.json": "9cf91148ea0634618b6ac29ddc77b6a7e476b7f0c226a660ad2b7779b9aafe1d",
+    "reports/r1-persistence/source-composition-03/run01/A-model-digest.json": "5a2071f78d6f4e6ff7428c58b8f21b4c40e3ff9afc436d2185701489408736cf",
+    "reports/r1-persistence/source-composition-03/run01/A-model-identity.json": "7cf9f6989d248844383cb5542cc415ed5c5b6942beb8e33c08eec6d4dde2307f",
+    "reports/r1-persistence/source-composition-03/run01/A-provider-release.json": "e4ac0c9f8ec28d60a66a09685fc5e1951a204cceaa3733a9020cae7375e48109",
+    "reports/r1-persistence/source-composition-03/run01/A-provider-start.json": "32b4f037b5896fd5ddcb9cdcac0885785e16b205e3a6b9b34fde795a74ba9bd1",
+    "reports/r1-persistence/source-composition-03/run01/A-readiness.json": "8a4306aa987169dad2551af0c5b6871c53fbba5e12a46c389ffc6d895b25c93a",
+    "reports/r1-persistence/source-composition-03/run01/A-save-adopted.json.exchange.json": "fa65fb9b98cb47fe0d66ecca9cf97f3e11816bdc676f7bbf4383fd3885f921e3",
+    "reports/r1-persistence/source-composition-03/run01/A-save-edited.json.exchange.json": "9f7d6bcf45364505b4a61e29e7ae4c011b1fe9fda4e3a3f63b42cdf955c5a234",
+    "reports/r1-persistence/source-composition-03/run01/A-save-manual.json.exchange.json": "cbe21fd0c06c6bc4706676bc3d841645c0d227e4fd661c0657d878ca4deadda6",
+    "reports/r1-persistence/source-composition-03/run01/B-api.stderr.log": "2565cfa96850054a459eaf1d92c5b889f316a56e86316518caf4531e0572e2d6",
+    "reports/r1-persistence/source-composition-03/run01/B-api.stdout.log": "6b24cfaa3f83236e99817672b4d0a25d907736c213179b1592d9b40ba50328af",
+    "reports/r1-persistence/source-composition-03/run01/B-composition-result.json": "85b80040f793e43b2b2b582955c61fe6a7b8c499a35d16bb28294c60934a56ca",
+    "reports/r1-persistence/source-composition-03/run01/B-desktop.png": "01903ea304fd0c45d8ac6171083d6b43dd33fd1dbdef3e60eff559d91c97c9ab",
+    "reports/r1-persistence/source-composition-03/run01/B-export-dirty.json": "169c991efd4e54128b6e519564436201fcb75f89a0780491ddc8d78ef705bbbb",
+    "reports/r1-persistence/source-composition-03/run01/B-export-saved.json": "037678e79f7bd1f0580a2554be9d99a214d46ae988a0bb60789a43a59de33ba9",
+    "reports/r1-persistence/source-composition-03/run01/B-export-saved.txt": "fb778ec8cf57fedcc1a7e63dd40bdab9c2e055d2862d1f8f316432f92ebf9186",
+    "reports/r1-persistence/source-composition-03/run01/B-generation-b-summary.json": "ad8f1ec620720f2c3d770da6fabb2addabdee3f5d854a73c27f943b274862e14",
+    "reports/r1-persistence/source-composition-03/run01/B-history.json": "fd88d6e372167d78d5ceb87c2b5965fc8a0ac0842869d9902238d36d42e4e2b8",
+    "reports/r1-persistence/source-composition-03/run01/B-model-listener.json": "debbc921101f448cbe94b8adf52d572762228067cf804c251fdea52468f0b8eb",
+    "reports/r1-persistence/source-composition-03/run01/B-model-state.json": "39207b00fe84dfac2b44206721cc50a001a27a5bba8d8274ff4f11c0650836fa",
+    "reports/r1-persistence/source-composition-03/run01/B-provider-release.json": "eca18f56b6d74d96f45cbbf10ecebe783eb4a2d7db3adddecacfa72ad18ae8f0",
+    "reports/r1-persistence/source-composition-03/run01/B-reopened.json": "88a593340b1e08813b85e7959076f48fdee971bd8fdd47fc03f777c301a5badd",
+    "reports/r1-persistence/source-composition-03/run01/B-save-edited.json.exchange.json": "18ba9da5ee9cbf2ae715da6929171d73c66159de9734defd57cf7bc36ff5d16d",
+    "reports/r1-persistence/source-composition-03/run01/composition-A-browser-processes.json": "4f56b1b32323f41cf4acce8a1f48f61ff0819cb4a23e8dff2fda287b3446c4a9",
+    "reports/r1-persistence/source-composition-03/run01/composition-B-browser-processes.json": "89c02dd4b22ad804bec9d47559b10e203711c1a02a67065f7813f369e8943f57",
+    "reports/r1-persistence/source-composition-03/run01/lifecycle-result.json": "3305a8fc975a74d148498c0177766c08f872f78623fd01f9ca0098147c320228",
+    "reports/r1-persistence/source-composition-03/run01/provider-actions.jsonl": "b661c7f3ee780c2da0a974307c49f82e2a34ed3cb2f08e3da214c612bd6156c2",
+    "reports/r1-persistence/source-composition-03/run01/provider-release.json": "6f29c476e4e765c6c362bfe914f6ebb8b1a17125424b46fad86b7cb871c64e56",
+    "reports/r1-persistence/source-composition-03/source-staging.json": "d677944a4cba23ace76a6ce370a8bfe98e80e0ac1d251f9d7f60c9f850b79af2",
+    "reports/r1-persistence/source-composition-03/tool-bindings.json": "8112eef99e3ed6981b15de9d2d6585e6e38920f5fca96a27e53b12d46efa14ba",
+    "reports/r1-persistence/source-model-preflight-01/root-verification.json": "6487ca40db48166585cba721cf96e8524ebd8d0238854897f35ff09f4eaa432d",
+    "reports/r1-persistence/ui-correction-02/browser-case.py": "8429c9f19bac4b0034bd474479d2eb2ecca938937fa7d178b6989c0a417ac047",
+    "reports/r1-persistence/ui-correction-02/browser-lifecycle.py": "d1cae3996183dbae2f7e3f914a7b7310df8c1a8eadfc49ac7342f44ffc23a8c9",
+    "reports/r1-persistence/ui-correction-02/context-case.py": "eeefda2da03485e745613627094b748151c639c486c81b2b0b7e8b69094f7d9c",
+    "reports/r1-persistence/ui-correction-02/launcher-case.py": "bf4be2554c9b668a5f7a5c204044e59dec980c2def270ef9e82a75cf839cb006",
+    "reports/r1-persistence/ui-correction-02/native-entry.ps1": "acdf43d8d48178b5f9429aa97e9fed08b66069f464028fcc375e6aeef0eb7696",
+    "reports/r1-persistence/workbench-check-04/prepared.json": "bd92407d202f626aa1acecb97b5c938f53259f6ce51bd62189eb26a0dbdb6eb1",
+    "reports/r1-persistence/workbench-check-04/root-verification.json": "5a44d2e00812fe234cdfe00ac4a7288ff24bc65f06e234e98ab995c1e0a2966e",
+    "reports/r1-persistence/workbench-check-06/prepared.json": "667485c0a13f1e2663abf2e2118a7ee87d601044b4fe1e8a50963c517e2da0a3",
+    "reports/r1-persistence/workbench-check-06/root-verification.json": "710a757b89db4c917e6965682b22447b35d625ad51660cb83552a5d7198d44c1",
+    "reports/r1-persistence/workbench-check-07/built-candidate-verification.json": "4f927e9301e43d6634ff0e65dc469ec66ba177794042562150c21fca8f4c44a8",
+    "reports/r1-persistence/workbench-check-07/frontend-build/controller/child.json": "5c01a8474efbcfcd651b9cda91f306b6d614bb2330ebce199cdf1a973821f94b",
+    "reports/r1-persistence/workbench-check-07/frontend-build/controller/intent.json": "12914d29cff9f1222d6a78ca76382da8bbd91a1e3ba496036f9c58d74b61513e",
+    "reports/r1-persistence/workbench-check-07/frontend-build/controller/receipt.json": "914dc28fa64341568e2292f831998d05c123c3756dcdeb20a2fbab483c26a4fe",
+    "reports/r1-persistence/workbench-check-07/frontend-build/controller/stderr.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "reports/r1-persistence/workbench-check-07/frontend-build/controller/stdout.log": "a726006ee3565240ae8f0b19503290d310867845763e011a5fa3291309a15e60",
+    "reports/r1-persistence/workbench-check-07/frontend-tests/controller/child.json": "13dff6f553708151026975ebca9ee5ccf575afb13c33325e51f730629ec82842",
+    "reports/r1-persistence/workbench-check-07/frontend-tests/controller/intent.json": "37132382ba923ba1713ae1d2b07d6049bb1cf35fae0e7815f8fbd3cf6bf4ec21",
+    "reports/r1-persistence/workbench-check-07/frontend-tests/controller/receipt.json": "27b83ec6339ac3be6535237d141a66d42e9e95e5846406a3ced51fc9221faf5f",
+    "reports/r1-persistence/workbench-check-07/frontend-tests/controller/stderr.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "reports/r1-persistence/workbench-check-07/frontend-tests/controller/stdout.log": "d0d957802f90284ee7221f8acc8b4eddd66259a10c2cdff3b22f7af0cb69c302",
+    "reports/r1-persistence/workbench-check-07/frontend-types/controller/child.json": "c2387874a820ed259e61e815ad9fe0cb6f27e44fb71894abab8ffc5927d3333c",
+    "reports/r1-persistence/workbench-check-07/frontend-types/controller/intent.json": "8300005df67c11347e66153d5e2184d3656af7240732a681163bebfb17c7f920",
+    "reports/r1-persistence/workbench-check-07/frontend-types/controller/receipt.json": "0067d4b2b7382c4d308c3de5aab55f769b48a8e9c8034412b7022360945bed80",
+    "reports/r1-persistence/workbench-check-07/frontend-types/controller/stderr.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "reports/r1-persistence/workbench-check-07/frontend-types/controller/stdout.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "reports/r1-persistence/workbench-check-07/root-verification.json": "326209317f6a1e839c9b0020bce546b76b0a72a05cd3131fc95f990ee9ce582d",
+    "reports/resource-cleanup/independent-review-20/findings.json": "69a8bb1c47cd6077e1fde804465ad317d433d1b020a41602cfaa18681488b826",
+    "reports/resource-cleanup/independent-review-20/receipt.json": "4de83bbab1aed92518177d014503339045f0666a0183875c840562e4b16f725d",
+    "reports/resource-cleanup/integration-01/receipt.json": "1b9abc62710f2a7a84bb8b3d5eafe73194f000d09b4c75899949fe371702ccfd"
+  },
+  "findings_sha256": "e0184aa4440e1f172d1c138107f93567f8ba4868173ce6e1f87932e194b7adac",
+  "frontend": {
+    "archived_runs": {
+      "build": {
+        "argv": [
+          "/usr/bin/node",
+          "/mnt/c/workspace/videoworkline/localviewworkbench/LVW_Prompt_Service_MasterPack_v2.0.0/lvw/frontend/node_modules/vite/bin/vite.js",
+          "build"
+        ],
+        "cwd": "/tmp/lvw-r1-workbench-front07-rl6sh92v/build/LVW_Prompt_Service_MasterPack_v2.0.0/lvw/frontend",
+        "elapsed_seconds": 1.1734888649953064,
+        "reaped": true,
+        "returncode": 0,
+        "timed_out": false
+      },
+      "tests": {
+        "argv": [
+          "/usr/bin/node",
+          "/mnt/c/workspace/videoworkline/localviewworkbench/LVW_Prompt_Service_MasterPack_v2.0.0/lvw/frontend/node_modules/tsx/dist/cli.mjs",
+          "--test",
+          "--test-concurrency=1",
+          "src/api.test.ts",
+          "src/cleanup.test.ts",
+          "src/domain.test.ts"
+        ],
+        "cwd": "/tmp/lvw-r1-workbench-front07-rl6sh92v/build/LVW_Prompt_Service_MasterPack_v2.0.0/lvw/frontend",
+        "elapsed_seconds": 6.87301982200006,
+        "reaped": true,
+        "returncode": 0,
+        "timed_out": false
+      },
+      "types": {
+        "argv": [
+          "/usr/bin/node",
+          "/mnt/c/workspace/videoworkline/localviewworkbench/LVW_Prompt_Service_MasterPack_v2.0.0/lvw/frontend/node_modules/typescript/bin/tsc",
+          "-b",
+          "--pretty",
+          "false"
+        ],
+        "cwd": "/tmp/lvw-r1-workbench-front07-rl6sh92v/build/LVW_Prompt_Service_MasterPack_v2.0.0/lvw/frontend",
+        "elapsed_seconds": 1.0995397490041796,
+        "reaped": true,
+        "returncode": 0,
+        "timed_out": false
+      }
+    },
+    "archived_units_passed": 30,
+    "dependency_manifests": {
+      "/mnt/c/workspace/videoworkline/localviewworkbench/LVW_Prompt_Service_MasterPack_v2.0.0/lvw/frontend/node_modules/react-dom/package.json": {
+        "actual": "136d4af63de473392ea79d6a21932b0ed9eb37fe518ce70f4621250f3d79e9bb",
+        "expected": "136d4af63de473392ea79d6a21932b0ed9eb37fe518ce70f4621250f3d79e9bb"
+      },
+      "/mnt/c/workspace/videoworkline/localviewworkbench/LVW_Prompt_Service_MasterPack_v2.0.0/lvw/frontend/node_modules/react/package.json": {
+        "actual": "6e003e4e9ed25afa7fdd55613f8aa877cefa9b359d9c13f81ee704030248e24e",
+        "expected": "6e003e4e9ed25afa7fdd55613f8aa877cefa9b359d9c13f81ee704030248e24e"
+      },
+      "/mnt/c/workspace/videoworkline/localviewworkbench/LVW_Prompt_Service_MasterPack_v2.0.0/lvw/frontend/node_modules/tsx/package.json": {
+        "actual": "5b76f5b0a1afdc5a6518ee28597ee3bcb60d602e4dc20e8bdaad4d1e6c253703",
+        "expected": "5b76f5b0a1afdc5a6518ee28597ee3bcb60d602e4dc20e8bdaad4d1e6c253703"
+      },
+      "/mnt/c/workspace/videoworkline/localviewworkbench/LVW_Prompt_Service_MasterPack_v2.0.0/lvw/frontend/node_modules/typescript/package.json": {
+        "actual": "3722b30210616a13a3213ded11575ba6b2dbab10c32a5ef67afca8513e27017e",
+        "expected": "3722b30210616a13a3213ded11575ba6b2dbab10c32a5ef67afca8513e27017e"
+      },
+      "/mnt/c/workspace/videoworkline/localviewworkbench/LVW_Prompt_Service_MasterPack_v2.0.0/lvw/frontend/node_modules/vite/package.json": {
+        "actual": "c9586ac07b42763a8a7f6aac6b4a805d70f057bd8c67c43da81c0cc4e5da8293",
+        "expected": "c9586ac07b42763a8a7f6aac6b4a805d70f057bd8c67c43da81c0cc4e5da8293"
+      }
+    },
+    "dist": {
+      "lvw/frontend/dist/assets/index-CewXPZLf.js": "26281ec75041077db90d457cefa20b8f7f60d912ac2c273ac8830dfd4f13a157",
+      "lvw/frontend/dist/assets/index-xOZEGDsa.css": "8bb5567c1e86954f70355d457a73e60b214fb1a3384e02e90c64cfcd753ff2ce",
+      "lvw/frontend/dist/index.html": "5761aec3105252aeaae4ef83d93cf86da1499341a9cf97837736940c55c6e840"
+    },
+    "private_build_copy": {
+      "/tmp/lvw-r1-workbench-front07-rl6sh92v/build/LVW_Prompt_Service_MasterPack_v2.0.0/lvw/frontend/dist/assets/index-CewXPZLf.js": {
+        "actual": "26281ec75041077db90d457cefa20b8f7f60d912ac2c273ac8830dfd4f13a157",
+        "expected": "26281ec75041077db90d457cefa20b8f7f60d912ac2c273ac8830dfd4f13a157"
+      },
+      "/tmp/lvw-r1-workbench-front07-rl6sh92v/build/LVW_Prompt_Service_MasterPack_v2.0.0/lvw/frontend/dist/assets/index-xOZEGDsa.css": {
+        "actual": "8bb5567c1e86954f70355d457a73e60b214fb1a3384e02e90c64cfcd753ff2ce",
+        "expected": "8bb5567c1e86954f70355d457a73e60b214fb1a3384e02e90c64cfcd753ff2ce"
+      },
+      "/tmp/lvw-r1-workbench-front07-rl6sh92v/build/LVW_Prompt_Service_MasterPack_v2.0.0/lvw/frontend/dist/index.html": {
+        "actual": "5761aec3105252aeaae4ef83d93cf86da1499341a9cf97837736940c55c6e840",
+        "expected": "5761aec3105252aeaae4ef83d93cf86da1499341a9cf97837736940c55c6e840"
+      }
+    },
+    "sources": {
+      "lvw/frontend/.gitignore": "292c5dd5d6c7f580e0dd9c3e894403810fbd78b331d2b80071a3be24dec495df",
+      "lvw/frontend/index.html": "62bb810af770ac64cfde043e577fc0233992b293789988481fd79cf334c2b32e",
+      "lvw/frontend/package-lock.json": "505126b90831790364b933c8822a0725aaab7fa8a78335f0270c54eeaa687be9",
+      "lvw/frontend/package.json": "5f2e584f501c7b2d8e1776a0c13303750db44a3280ca0cc93ca7de99536490d7",
+      "lvw/frontend/src/App.tsx": "b7b1e50237a0363d6b4b9b404a1dd85e7de1ed2654ceca29cd8053f775b38d89",
+      "lvw/frontend/src/api.test.ts": "22ca901be1b3f4099211e3c7a6a76e42fec383a38001ec434fa5ee9e6b1979bc",
+      "lvw/frontend/src/api.ts": "2ae566aebdc695c59dd78a6eb57986edbae70b9b2f39e1304f28a51e9dccbf01",
+      "lvw/frontend/src/cleanup.test.ts": "c191c4a64e816aa4d13bbe8c1dcceda3bcc70e97fd56ab0c5944a54d81b9561c",
+      "lvw/frontend/src/cleanup.ts": "1838c2d0deffc5ff4e8cdcef16868ab32e3965e871440ec59e13493fb2a7aa66",
+      "lvw/frontend/src/domain.test.ts": "a1e51bef55b1f21981ba6db79912dd736d92e5074609257b1ab1b42926d0815c",
+      "lvw/frontend/src/domain.ts": "73f34a128aded113f7f10b14cd9d8aa50ba50e2af21accc5d6b42309e40b2c3e",
+      "lvw/frontend/src/main.tsx": "111aab7927233b0d936c86c898984e247e866f89cc122a6ea8ee678aa74f669f",
+      "lvw/frontend/src/styles.css": "20717a8cb6b238bd308477fa85d3a07e64c9a2cfb85810a1e53cfa15fcfab6ae",
+      "lvw/frontend/src/types.ts": "f1560721859a260fa0f7d27e8d386ac8067be0f302bc3789af8678ae5c5656c3",
+      "lvw/frontend/src/vite-env.d.ts": "65996936fbb042915f7b74a200fcdde7e410f32a669b1ab9597cfaa4b0faddb5",
+      "lvw/frontend/tsconfig.json": "8387fd250ed97525999c0e08965f72d705d7d8cc9c33dacf7458804602794565",
+      "lvw/frontend/vite.config.ts": "008935b40ec6007c6a27f641cdde514b2e2ef756ff63c436a37d45e4343bffe0"
+    },
+    "tools": {
+      "/mnt/c/workspace/videoworkline/localviewworkbench/LVW_Prompt_Service_MasterPack_v2.0.0/lvw/frontend/node_modules/tsx/dist/cli.mjs": {
+        "actual": "ffe98893bb9cf6bf7107d1f3fc0d9dbb9f41414d49c3101bbfc880f07d9b38cd",
+        "expected": "ffe98893bb9cf6bf7107d1f3fc0d9dbb9f41414d49c3101bbfc880f07d9b38cd"
+      },
+      "/mnt/c/workspace/videoworkline/localviewworkbench/LVW_Prompt_Service_MasterPack_v2.0.0/lvw/frontend/node_modules/typescript/bin/tsc": {
+        "actual": "2219f428a7e55aaf1f7ad85b9b0f0cf5078aeb76ccc9a7c6036c92d48f492ffd",
+        "expected": "2219f428a7e55aaf1f7ad85b9b0f0cf5078aeb76ccc9a7c6036c92d48f492ffd"
+      },
+      "/mnt/c/workspace/videoworkline/localviewworkbench/LVW_Prompt_Service_MasterPack_v2.0.0/lvw/frontend/node_modules/vite/bin/vite.js": {
+        "actual": "de5833362e640673962f16e255bf8738d4380a68601b9af26217eee4e1bac36d",
+        "expected": "de5833362e640673962f16e255bf8738d4380a68601b9af26217eee4e1bac36d"
+      },
+      "/usr/bin/node": {
+        "actual": "243fd8938011479f41b3de101842150fa990f33fbbb3f7aabd330857f2d79e1d",
+        "expected": "243fd8938011479f41b3de101842150fa990f33fbbb3f7aabd330857f2d79e1d"
+      }
+    }
+  },
+  "frontend_source": "b447a1222003095179cb27b9be0f10fa9830517e",
+  "historical_backend_equivalence": {
+    "1afe44b530fec0cc3b9c21ca97b17dfa66ce1435": {
+      "changed_backend_app_or_tests": [
+        "LVW_Prompt_Service_MasterPack_v2.0.0/lvw/tests/test_workbench_save.py"
+      ],
+      "recorded_prepared_nodes": 24
+    },
+    "ba160de5f49d2a3602a401f9e78aeda88039826b": {
+      "changed_backend_app_or_tests": [],
+      "recorded_prepared_nodes": 8
+    }
+  },
+  "historical_native_candidate": "2d7595d3cbdbf2ad987d5af12a67e48c01d99242",
+  "human_signoff": false,
+  "integration_changes_hash_verified": 25,
+  "kind": "R1_WORKBENCH_COMPONENT_INDEPENDENT_REASSESSMENT",
+  "native_archive_manifests": {
+    "native-entry-02/PAYLOAD_MANIFEST.sha256": {
+      "matched": 23,
+      "mismatched": [],
+      "missing": []
+    },
+    "native-entry-02/RESULT_MANIFEST.sha256": {
+      "matched": 48,
+      "mismatched": [],
+      "missing": []
+    }
+  },
+  "native_launcher_and_backend_equal": [
+    "START_LVW.cmd",
+    "launcher/README.md",
+    "launcher/Launcher.cs",
+    "lvw/run_local.py",
+    "lvw/backend/app/__init__.py",
+    "lvw/backend/app/body_limit.py",
+    "lvw/backend/app/build_info.py",
+    "lvw/backend/app/config.py",
+    "lvw/backend/app/errors.py",
+    "lvw/backend/app/main.py",
+    "lvw/backend/app/media.py",
+    "lvw/backend/app/models.py",
+    "lvw/backend/app/native_job.py",
+    "lvw/backend/app/native_private.py",
+    "lvw/backend/app/native_runtime.py",
+    "lvw/backend/app/provider.py",
+    "lvw/backend/app/repositories.py",
+    "lvw/backend/app/resource_cleanup.py",
+    "lvw/backend/app/resources.py",
+    "lvw/backend/app/revisions.py",
+    "lvw/backend/app/runtime.py",
+    "lvw/backend/app/service.py",
+    "lvw/backend/app/shots.py",
+    "lvw/backend/app/storage.py",
+    "lvw/backend/app/video_appearance.py",
+    "lvw/backend/app/video_kernel.py",
+    "lvw/backend/app/video_temporal.py",
+    "lvw/backend/app/workbench.py",
+    "lvw/backend/app/workbench_models.py"
+  ],
+  "preflight_deviation_git_sha256": "11109c254d5ebc207e39d0157a62cc78d0152014a0056889833a801d387baaf6",
+  "protected_wip_diff_sha256": {
+    "staged": "daf5a434a41c7251ce19a90c44c6fffa34f9b269ff3869844df5cd3cd95b5a2a",
+    "unstaged": "9e4b0dbe6437fd55d6c074fa3f0f8a9e1753684b604d37ea91d1b034441ffc26"
+  },
+  "report_sha256": "f46e908dd38d786faf87452e0332b9a3cf24733025f6a959b0c8dcba8fa98d6e",
+  "source03": {
+    "api_generations": {
+      "A": {
+        "analyze_posts": 1,
+        "browser_observed": 11,
+        "process": {
+          "birth": "10005986",
+          "graceful_shutdown_observed": true,
+          "listener_absent": true,
+          "phase": "A",
+          "pid": 1236625,
+          "reaped": true,
+          "returncode": -15
+        },
+        "start_posts": 1,
+        "stop_posts": 1
+      },
+      "B": {
+        "analyze_posts": 0,
+        "browser_observed": 11,
+        "process": {
+          "birth": "10008733",
+          "graceful_shutdown_observed": true,
+          "listener_absent": true,
+          "phase": "B",
+          "pid": 1237342,
+          "reaped": true,
+          "returncode": -15
+        },
+        "start_posts": 0,
+        "stop_posts": 0
+      }
+    },
+    "archived_budget_actual_model_actions": 1,
+    "archived_controller": {
+      "argv": [
+        "/usr/bin/python3.12",
+        "-B",
+        "/mnt/c/workspace/videoworkline/.lvw-runtime/lvw-prompt-service/wb-source03-7ridsaar/LVW_Prompt_Service_MasterPack_v2.0.0/reports/r1-persistence/source-composition-01/composition-lifecycle.py",
+        "/mnt/c/workspace/videoworkline/localviewworkbench/LVW_Prompt_Service_MasterPack_v2.0.0/reports/r1-persistence/source-composition-03/root-ack.json"
+      ],
+      "cwd": "/mnt/c/workspace/videoworkline/.lvw-runtime/lvw-prompt-service/wb-source03-7ridsaar/LVW_Prompt_Service_MasterPack_v2.0.0",
+      "elapsed_seconds": 31.04826669000613,
+      "reaped": true,
+      "returncode": 0,
+      "timed_out": false
+    },
+    "attempt_id": "att_d27a40fe1c6448939a8eef802f259832",
+    "capture_sha256": "5d16594c22903d5e46aa785bb48eafa0d810d9f16ac9d602ff6dbc10895acc18",
+    "db_copy_sha256": "d9db8ee71ea432d91cac6475de1f030338bca690fe593dda4fddc13ff809c650",
+    "db_counts": {
+      "idempotency_record": 5,
+      "media_blob": 1,
+      "media_ref": 1,
+      "prompt_revision": 4,
+      "schema_version": 1,
+      "shot": 1,
+      "workbench_head": 1,
+      "workbench_schema_version": 1,
+      "workbench_snapshot": 4
+    },
+    "db_foreign_key_violations": 0,
+    "db_integrity_check": "ok",
+    "document_id": "shot_419e1a72f6a34a22bc0d562b8c83ebea",
+    "job_id": "job_35c89216ebc7402389ce6c44f48818ad",
+    "model_run_id": "run_ef7675fd4db54afea37c6c4bb38e2f0d",
+    "model_tag": "gemma4:26b",
+    "observed_tags_digest": "5571076f3d70050487b26b341705799e0ab29b808164f90d20d4cf84f699d251",
+    "origin": "rev_6b99c40efeed403188df80533e72bdc0",
+    "provider_events": {
+      "lease_released": 1,
+      "provider_call_completed": 1,
+      "provider_call_failed": 0,
+      "provider_call_started": 1,
+      "provider_response_received": 1
+    },
+    "raw_sha256": "3c755cb4a4ffe7133cba755d926876cac7af5a34c28bdfe6ca3685ace4d66100",
+    "revision_chain": [
+      "rev_78d99efc4aca44a8abf24d77d11a3476",
+      "rev_6b99c40efeed403188df80533e72bdc0",
+      "rev_2327a365e35a42dcb079d80f9b748cc7",
+      "rev_ecf7fb355d0b416ca8b2bbdb8bebb341"
+    ],
+    "run_model_digest": null,
+    "sample_sha256": "b0303b157ecb6e9f07ae83c460813a743ad4f18e9be83b92abd6ecf4c919e817",
+    "served_assets_observed_in_A_and_B": true,
+    "snapshot_sha256": {
+      "rev_2327a365e35a42dcb079d80f9b748cc7": "9c03d56689190e538aa0464248561711e0951729cd63151a47d332826e85e695",
+      "rev_6b99c40efeed403188df80533e72bdc0": "2c0dd261a421c6ebb1156eae0a694004400334bd6067f1d39d82b8d49866a35c",
+      "rev_78d99efc4aca44a8abf24d77d11a3476": "e1cb467a4a88509b7614fbb9c68c304a18797b96265d2c19f49805095e2750fe",
+      "rev_ecf7fb355d0b416ca8b2bbdb8bebb341": "108c7e9042dc80744c59b5b32114d2a4aa662392e405ab8ae6ce3e24ead63538"
+    },
+    "tool_hashes": {
+      "/home/administrator/.cache/ms-playwright/chromium-1248/chrome-linux64/chrome": {
+        "actual": "377a9fc07b495c3b8d0ab8ec1fdfd153641759f9756fea34d8dfce4de82f5025",
+        "expected": "377a9fc07b495c3b8d0ab8ec1fdfd153641759f9756fea34d8dfce4de82f5025"
+      },
+      "/mnt/c/Users/Administrator/AppData/Local/Programs/Ollama/ollama.exe": {
+        "actual": "d15adaa9cc617da2c44142f36a36de19c76887ec342e4338f37e67fd730a1ced",
+        "expected": "d15adaa9cc617da2c44142f36a36de19c76887ec342e4338f37e67fd730a1ced"
+      },
+      "/mnt/c/Windows/System32/WindowsPowerShell/v1.0/powershell.exe": {
+        "actual": "0ff6f2c94bc7e2833a5f7e16de1622e5dba70396f31c7d5f56381870317e8c46",
+        "expected": "0ff6f2c94bc7e2833a5f7e16de1622e5dba70396f31c7d5f56381870317e8c46"
+      },
+      "/usr/bin/python3.12": {
+        "actual": "e50d468e8b0adfb05733f5b87b3cff34829c4a8c1aea50c865aa8bdfe4bb150f",
+        "expected": "e50d468e8b0adfb05733f5b87b3cff34829c4a8c1aea50c865aa8bdfe4bb150f"
+      },
+      "/usr/bin/wslpath": {
+        "actual": "294113e9adf4194ff8d10825b913bcc57f97f91504126083a7658d41f6536459",
+        "expected": "294113e9adf4194ff8d10825b913bcc57f97f91504126083a7658d41f6536459"
+      },
+      "/usr/lib/wsl/lib/nvidia-smi": {
+        "actual": "2053db04fbdb0862d099dd24828c7196a16ff00a722360d5d6b2a5d74044fdcb",
+        "expected": "2053db04fbdb0862d099dd24828c7196a16ff00a722360d5d6b2a5d74044fdcb"
+      }
+    }
+  },
+  "source03_files_rehashed": 147,
+  "spec_sha256": {
+    ".agent-governance/README.md": "f33afe6cbf75d8458e9ce2a1094c1e88d84216d9e417329d6630b51143bdadd0",
+    ".agent-governance/workflows/delivery-efficiency.spec.json": "7a98637aed9e50535b947ab5a2d3e99977dcd71b23b2dde0b862a16f81bcdec1",
+    "AGENTS.md": "b6ea40c7c88615fa7168095dec3a92189907744dbb22ecf1edb93c41470a6d2a",
+    "contracts/candidates/r1-workbench-save/overlay.json": "22e43407878527ad3398136a76cf8eb2f78dfc8aa62b580520f0a554d91235f7",
+    "contracts/candidates/r1-workbench-save/storage.sql": "88a338cde4582b4083c9a217a451aefc6ea811f5e4b20c81c4ea4022e860daa6",
+    "contracts/lvw.schema.json": "4c0e3383bfa8aa69dfabd323ecb0697ee4d4ddfa51c154eb15baf7107750f718",
+    "contracts/openapi.json": "cd9df1bd94a3c4c27476608e4616e9d73e0b64da653973b1225efd902e0eef31",
+    "contracts/revision.schema.json": "c12bbd3bc5565a79781fff7e5cd44fe5cf0b07f0bfc1ee0b6acc77f649df8fd6",
+    "contracts/scene.schema.json": "1c0560271691562cd35a78a4597b2216787c143a534cb94880a31435fedcef0f",
+    "contracts/storage.sql": "a2204821fe77225dacb515e761bccfdcb42e42d3296ec8ba26354b60f17029f8",
+    "contracts/v1-multishot-migration.sql": "44f19c8b17b055ad71450e26dd45efe489ede3d0db368614f270921d548a6509",
+    "contracts/v1-multishot.openapi-overlay.json": "a95f7285e9353307ee2289ab894227ab70f694fbac13ddde32e180b0a144a583",
+    "docs/24_EXECUTION_MASTER_PLAN.md": "a7bde4005b2f1dba2aced1054a85d8cdfad1cc4344722c76806cb4404b6f8d35",
+    "docs/37_DELIVERY_EFFICIENCY_SPEC.md": "0e8753f68055ffd6b4b3c6d5c35ec6e16c002da61124f2116554476ebfc58f83",
+    "docs/adr/ADR-20-R1-WORKBENCH-SAVE-REOPEN.md": "2b72d7caf979a773290573007abf32ba26fe2be851e79b8cd0efea7e1a6d7cca",
+    "plans/execution-control.json": "8a55c39d36034fdffb9db4450fc22b3abbfc50656aa3d164c49ca688c54a8458",
+    "plans/packets/r1-workbench-save-01/acceptance.json": "e80ff9ba5998005352a669cefa81210cc5da8917f2b0ac2e38bbcf8b6e5cafe5",
+    "plans/packets/r1-workbench-save-01/architecture.md": "f2f74d453e529acf268c40632a8aaa54b112c505cc10cce2b264a359a09a106e",
+    "plans/packets/r1-workbench-save-01/baseline.json": "e196a1389964ef718913364062f0a8212749092e2b728d26fb584077b1fc7fbc",
+    "plans/packets/r1-workbench-save-01/root-gate0-decision.json": "6a4af2925a0f31e33fa952d8cc439b9f1696c02ed2bd58aa95ddef16a7da3351",
+    "plans/v1-multishot-contract.json": "61338be990366d995e8b3814b2e49b136475b669378ead4c2f421c4c386070f8",
+    "plans/v1-revised-plan.json": "5677a11bbf5b61759bd1f98181bee3bd43211c402f39a7f514fda55a679bb3ef"
+  },
+  "stage_pass": false,
+  "unchanged_owners": {
+    "lvw/backend/app/native_job.py": "d494ad985258dec24b7cdd6cd8a210a964edea74169b02cda4842372bff699b9",
+    "lvw/backend/app/native_private.py": "a421a5f124ca8fe734711c994519dae4ad897285dff50f0e6cb3545bbe114100",
+    "lvw/backend/app/native_runtime.py": "951410b9558623c120777f4e4738e1d2027373a8e64962147566b36db665e689",
+    "lvw/backend/app/provider.py": "30bda4245594dbc3966d1d58ef40b0d4e44c50102afd65384386dc8b572486dd",
+    "lvw/backend/app/resource_cleanup.py": "3cc7dafcbe37101d98dc934ca790b9290733260840dc38d15ce8fddc6bf08c20",
+    "lvw/backend/app/resources.py": "f2924afe385f6aa342b4b80995888f4ef218f9e532bdae3e51fc394d34af4eb7",
+    "lvw/backend/app/runtime.py": "b61db5c818c4a6cc37e09d1f9f72ea6f5c74b000df16eeb1a2519ae592417213",
+    "lvw/backend/app/service.py": "6bc48ec33468452aa890764968c5cfb112d99f0ef10a02e328cb56c79f422b20",
+    "lvw/backend/app/video_appearance.py": "ce58e13e960929ab48f5866679832352ac1f92bdfc17c256fb040a63d6fe815a",
+    "lvw/backend/app/video_kernel.py": "79ee442fa20746037cc2f13e2fcfc2b468610661296421ee7f93dd9effcd1879",
+    "lvw/backend/app/video_temporal.py": "7371446ad3c6b113bec53d3f352195832acee8efdb9529940414b26e59ad8336"
+  }
+}

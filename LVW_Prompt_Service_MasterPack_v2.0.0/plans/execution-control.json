@@ -1,6 +1,6 @@
 {
   "schema_version": "lvw.execution-control/1",
-  "updated_at": "2026-11-24T07:29:30.720342+00:00",
+  "updated_at": "2026-11-24T07:45:25.244080+00:00",
   "project_id": "lvw-prompt-service",
   "design_version": "2.0.0",
   "target_version": "V1",
@@ -8,7 +8,7 @@
   "coordinate": {
     "stage_id": "R1",
     "workpack_id": "WP-R1-U3",
-    "gate": "GATE3_R1_WORKBENCH_INDEPENDENT_REASSESSMENT",
+    "gate": "GATE1_R1_WORKBENCH_REVIEW02_CORRECTION_BATCH",
     "state": "RUNNING"
   },
   "last_passed_gate": {
@@ -21,7 +21,7 @@
     "passed_cases": 10,
     "human_signoff": "reports/unified-media/human-signoff-live15.json"
   },
-  "current_blocking_gate": "R1_WORKBENCH_INDEPENDENT_REASSESSMENT_THEN_INTEGRATION_AND_HUMAN_READY",
+  "current_blocking_gate": "R1_WORKBENCH_REVIEW02_SIX_MAJOR_CORRECTION",
   "stage_packet": ".agent-governance/stages/R1/stage-control.json",
   "stage_packet_manifest": ".agent-governance/stages/R1/PAYLOAD_MANIFEST.sha256",
   "product_status": "UNIFIED_MEDIA_EARLY_ACCEPTED_SCOPE_ONLY_FULL_R1_PENDING",
@@ -34,9 +34,9 @@
     "PRODUCTION_RELEASED",
     "TARGET_HARDWARE_TESTED"
   ],
-  "next_owner": "isolated Orca Codex independent reviewer; root gate owner",
-  "next_action": "Isolated reviewer independently reassesses final2ccb7f94 and original eight findings using frozen spec, one CPU24 command and raw native02/frontend07/source03 evidence. Implementation owner intentionally idle/held; no restart for finished-turn notification. Root integrates exact25 product files only after review clears, then prepares human experience entry and stops. No full R1/V1 PASS.",
-  "required_authorization": "No new human execution authorization. Source03 child settled with1 actual model action; only sealed independent CPU24 execution now admitted. Human experience signoff remains after reviewed integration.",
+  "next_owner": "original visible ClaudeCode implementation owner",
+  "next_action": "Original ClaudeCode implements all six review02 corrections as one source-only batch under ADR21 and compatible v2 overlay; preserve prior24/18 positive and all failed costs. Root binds targeted zero-model checks after candidate freeze, then necessary single affected real composition and concentrated review. Human readiness closed; no main integration or StagePASS.",
+  "required_authorization": "No new human authorization. Compatible private overlay v2 code preparation is root-admitted under existing complete03 within_scope_contract_work. SOURCE ONLY; exact new candidate requires fresh bounded CPU/runtime ACK. No independent or human gate waived.",
   "authorization_request": "reports/authorization-program-v1-complete-03.request.json",
   "authorization_record": "reports/authorization-program-v1-complete-03.approval.json",
   "read_only_binding_authorization": "reports/v0-s2/authorization-binding-inventory-06.json",
@@ -3651,9 +3651,9 @@
     "cpu_result": "reports/r1-persistence/pp16-02/root-verification.json"
   },
   "r1_workbench_save_current": {
-    "state": "FOCUSED_COMPOSITION_VERIFIED_WAIT_ISOLATED_REVIEW",
-    "packet": "plans/packets/r1-workbench-save-01/architecture.md",
-    "contract": "contracts/candidates/r1-workbench-save/overlay.json",
+    "state": "CHANGES_REQUIRED_REVIEW02_SIX_MAJOR",
+    "packet": "plans/packets/r1-workbench-save-02/implementation-prompt.md",
+    "contract": "contracts/candidates/r1-workbench-save-v2/overlay.json",
     "gate0": "plans/packets/r1-workbench-save-01/root-gate0-decision.json",
     "source_candidate_base": "fc14cc3d333139d8bed70095856ee93b2d4ca572",
     "task": "task_ac873d7aa063",
@@ -3662,7 +3662,7 @@
     "test_execution_admitted": true,
     "integration_base": "382bb929e1583d0ff021b3fab55f7266b51eaac6",
     "instruction_message": "msg_aaf401354675",
-    "runtime_ack": "CLOSED_SOURCE03_SETTLED_ACTUAL1_NO_NEW_RUNTIME",
+    "runtime_ack": "SOURCE_ONLY_NO_NEW_RUNTIME_ACK",
     "browser_validation_plan": "plans/packets/r1-workbench-save-01/browser-check-plan.json",
     "frontend_dependency_preflight": "reports/r1-persistence/frontend-dependency-preflight-01.json",
     "installed_frontend_versions_match": true,
@@ -3926,13 +3926,36 @@
     "budget_terminal": "reports/r1-persistence/source-composition-03/budget-terminal.json"
   },
   "r1_workbench_independent_review_02": {
-    "state": "DISPATCHED_CONCENTRATED_REASSESSMENT",
+    "state": "CHANGES_REQUIRED_FATAL0_MAJOR6",
     "candidate_sha": "2ccb7f943de5c67e58469eb34c7e7835feebda6c",
     "dispatch": "ctx_ec0eadc9b953",
     "task": "task_fca802e6f2fd",
     "terminal": "term_331c0869-6f9c-478b-87e6-499dff6c8365",
     "prompt": "reports/r1-persistence/independent-review-02/prompt.md",
     "scope": "one sealed CPU24 recomputation and independent static/raw artifact review; no browser/model/GPU/runtime",
-    "verdict": "PENDING"
+    "verdict": "CHANGES_REQUIRED",
+    "fatal": 0,
+    "major": 6,
+    "findings": "reports/r1-persistence/independent-review-02/received/findings.json",
+    "report": "reports/r1-persistence/independent-review-02/received/report.md",
+    "liveness": "exited/released"
+  },
+  "r1_workbench_review02_correction": {
+    "state": "SOURCE_ONLY_DISPATCHED",
+    "base_candidate": "2ccb7f943de5c67e58469eb34c7e7835feebda6c",
+    "packet": "plans/packets/r1-workbench-save-02/implementation-prompt.md",
+    "gate0": "plans/packets/r1-workbench-save-02/root-gate0-decision.json",
+    "contract": "contracts/candidates/r1-workbench-save-v2/overlay.json",
+    "ADR": "docs/adr/ADR-21-R1-WORKBENCH-CONTEXT-RESTORE.md",
+    "blocking_findings": [
+      "R1-WB-09",
+      "R1-WB-10",
+      "R1-WB-11",
+      "R1-WB-12",
+      "R1-WB-13",
+      "R1-WB-14"
+    ],
+    "message": "msg_2caedeaab59b",
+    "runtime_authorized": false
   }
 }

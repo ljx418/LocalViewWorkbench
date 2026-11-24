@@ -1,0 +1,78 @@
+{
+  "candidate": "2ccb7f943de5c67e58469eb34c7e7835feebda6c",
+  "disposition": "changes_required",
+  "scope": "WP-R1-U3-WORKBENCH-SAVE-01 component human-readiness",
+  "severity_counts": {"fatal": 0, "major": 6},
+  "historical_reassessment": [
+    {"id":"R1-WB-01","status":"closed","basis":"START_LVW.cmd:11–24,40–66 separates stable app data from run-owned scratch. Native02 two exits with same stable data, unchanged launcher/backend owners and matching raw documents/media/downloads. The unconditional scratch-success echo remains a minor diagnostic limitation."},
+    {"id":"R1-WB-02","status":"closed","basis":"workbench.py:176–258,262–287,305–355 and shots.py:220–250 validate media and commit title/media, canonical head, revision, snapshot and idempotency atomically. The no-op model-base branch includes title/media. Final UW03/04/05 exercise validated metadata and rollback."},
+    {"id":"R1-WB-03","status":"closed_for_reported_triggers","basis":"workbench.py:106–118,139–175 hashes method, target and original body, requires a header before replay and reconstructs the original snapshot. UW04 covers wrong target/method, missing If-Match, replay after head advance and rollback. App.tsx:531–542,564–573 retains the same ambiguous retry key. Native02 drops a real committed POST response and replays it. Internal keys are fresh server UUIDs, eliminating the old predictable derived collision, though the canonical and internal strings still share a UNIQUE column. An exact replay requires a nonempty If-Match, does not compare its value to the original token, and does not perform another write."},
+    {"id":"R1-WB-04","status":"closed_for_reported_triggers","basis":"main.py:54–70 returns None for a miss. workbench.py:413–560 checks result/job/attempt/released and media plus existing target ownership, accepts stored capture on cache miss, and rebases a copy into a fresh local adoption. Final UW05 tests synthetic resolver negatives and offline reuse. Actual source03 verifies the complete stored capture and ordinary offline continuation. Related author fidelity remains open in R1-WB-14."},
+    {"id":"R1-WB-05","status":"partially_closed","basis":"App.tsx:338–380,410–473 and domain.ts:47–61 separate ordinary new/open/explicit adoption and use the draft base. Source03 before/after unadopted exports match byte-for-byte for that manual baseline. Active-source export and header remain wrong with successive sources, and a late save overwrites the newer spec. See R1-WB-09 and R1-WB-10."},
+    {"id":"R1-WB-06","status":"partially_closed","basis":"Dirty unload, confirmation, ordinary typing and load/history generation checks are present. Native02 observed delayed Open, two-document history ordering, and declined discard/restore/reload. The post-getModelRun cancel guard is present. Late save spec overwrite and analysis lifetime races remain. See R1-WB-09 and R1-WB-12."},
+    {"id":"R1-WB-07","status":"partially_closed","basis":"workbench.py:305–334,370–396 stores and lists an edited initial adoption base. App.tsx:441–450,475–513,678–691 exposes stale history, copying and distinct revision rows. Dirty export clears saved revision ID/author/time and preserves verbatim tags. Cross-source export, pre-adoption restore and unchanged reopened model author remain open. See R1-WB-10, R1-WB-11 and R1-WB-14."},
+    {"id":"R1-WB-08","status":"partially_closed","basis":"storage.py:290–337 refuses missing/wrong bodies and constraints of a fully named feature before core bootstrap. UW08 verified ordinary additive install, malformed tables, partial table shape and injected feature DDL rollback. Initial admission still overlooks feature objects of the wrong kind and accepts malformed core triggers/constraints. See R1-WB-13."}
+  ],
+  "findings": [
+    {
+      "id":"R1-WB-09","severity":"major","verification":"deterministic candidate source trace","obligations":["UW03","UW04","UW05","UW07"],
+      "locations":["lvw/frontend/src/App.tsx:338–354","lvw/frontend/src/App.tsx:496–513","lvw/frontend/src/App.tsx:515–561","lvw/frontend/src/domain.ts:47–61,219–229"],
+      "trigger":"Start a save of the current document and delay delivery of its successful response. While saving, select a previously saved history item with a different mode, locks or technical fields, or explicitly adopt a ready suggestion with a distinct spec. Release the older save response and save the visible draft.",
+      "expected":"The saved baseline/token may advance. The newer explicit draft retains its own full spec, editor, media, and source as a unit.",
+      "actual":"The callback always assigns spec from the earlier request even when editGen changed and the source intent belongs to the newer selection. It leaves the later editor, title, media and intent in place. The next specFor call persists the old mode/technical/domain/locks with the later draft. Historical selection and adoption remain enabled during save.",
+      "evidence":"The 30-unit batch tests applySaveOutcome, including re-adoption of the same run, which only covers the source intent. The App callback is outside that oracle. Native02 delays Open, not Save. The source03 edit begins after adoption save returns.",
+      "bounded_check":"One zero-model headless case with two spec fixtures and a response delayed after actual commit. Select history/adoption while saving and compare the subsequent request, persisted/reopened full spec, media, intent and editor. Include same-run explicit intent to preserve the existing guard."
+    },
+    {
+      "id":"R1-WB-10","severity":"major","verification":"deterministic candidate source trace","obligations":["UW03","UW05","UW06","UW08"],
+      "locations":["lvw/frontend/src/App.tsx:163–185","lvw/frontend/src/App.tsx:338–354","lvw/frontend/src/App.tsx:496–513,712","lvw/frontend/src/domain.ts:97–115,194–199"],
+      "trigger":"Open an adopted document with saved run A, explicitly adopt a different ready run B, and export JSON before saving. The same issue occurs when selecting a historical version sourced by B while the head has A. Also start a second analysis after adopting A and leave its suggestion unadopted.",
+      "expected":"Both export provenance blocks identify the active draft's selected source and the header reflects whether the current run was adopted.",
+      "actual":"originRun prefers the saved head A while originModelRunId prefers the active B. JSON can say source.model_run_id=A and origin.model_run_id=B alongside editor fields from B. A stale-history copy clears the saved head and may emit source.type=manual alongside a non-null historical model origin since the restored intent stores only IDs. Any prior adoption also makes the newly ready, unadopted run display the already-adopted header.",
+      "evidence":"Source03 checks manual unadopted export and saved/dirty exports for one origin. It has no second source or historical source swap. Native02 is manual-only.",
+      "bounded_check":"One zero-model headless fixture with distinct trusted captures and manual history. Assert JSON source/run/job/hash consistency before saving and after historical restore/copy, and check the header on a newly ready suggestion before adoption."
+    },
+    {
+      "id":"R1-WB-11","severity":"major","verification":"deterministic candidate source trace using archived actual document as a concrete fixture","obligations":["UW03","UW05","UW06"],
+      "locations":["lvw/frontend/src/App.tsx:441–450,475–513,524–529,564–573","lvw/frontend/src/domain.ts:194–205","lvw/backend/app/workbench.py:269–287,351–357,562–576"],
+      "trigger":"With the document from source03 generation B open, select the first, original manual history row rev_78d99efc4aca44a8abf24d77d11a3476 and press Save. Also exercise a source-less historical revision whose media ID happens to equal the current adopted head. For stale recovery, make a local edit, change the canonical shot via its existing route, then try to save that active dirty draft as a new record.",
+      "expected":"Saving a selected history item creates a new revision with that item's full metadata and truthful source. A stale active draft can be explicitly copied with its current unsaved changes while the stale record remains unchanged.",
+      "actual":"The restore requests kind=manual with no origin and the historical media. A null or differing media ID receives SOURCE_BINDING_INVALID because the current head has an origin. If media is the same, it succeeds while inheriting the head's later model capture. After stale PUT the active dirty draft only gets an error. The available recovery button copies an older saved snapshot and asks to replace the local changes. New clears them as well.",
+      "evidence":"The archived final document contains a model-sourced head and the exact original manual history row with null media/source. Native02 restored manual-to-manual. UW03 and UW05 omit this mixed-lineage restore and Source03 stops after offline continuation.",
+      "bounded_check":"Use an owned zero-model backend/browser fixture with manual then adopted snapshots, including differing and identical media IDs. Restore both and compare complete versions and unchanged old snapshots. Induce a canonical stale tab and save the active edited six fields as an explicit separate copy."
+    },
+    {
+      "id":"R1-WB-12","severity":"major","verification":"deterministic candidate source trace","obligations":["UW04","UW07"],
+      "locations":["lvw/frontend/src/App.tsx:248–291,307–329","lvw/frontend/src/App.tsx:410–455,458–473","lvw/frontend/src/App.tsx:633–636"],
+      "trigger":"Open a document while a live analysis is polling, and let the document GET fail or be rejected as stale. Alternatively delay a successful Open, start an analysis during the load, then allow the Open and subsequently the analysis result to arrive.",
+      "expected":"Document switching invalidates the appropriate analysis generation, leaving the analysis UI usable and suppressing old results under the new context. Delayed cancellation output must not be published under a different generation.",
+      "actual":"Open increments epoch before its GET. On failure it does not reset phase, abort/cancel, or reattach the current polling continuation. That continuation and its finally now skip state changes, stranding the page in analyzing/uploading/cancelling. If analysis starts while Open is pending, the success path clears run/media/phase without invalidating that later epoch, allowing its eventual result to publish under the newly opened document. The catch in cancelAnalysis also writes an unguarded late error after switching.",
+      "evidence":"The open controls and analysis button can be used in those orders. Native02 does not run analysis. Source03 has one completed analysis in a stable document. The corrected post-getModelRun cancel check covers a different order.",
+      "bounded_check":"A headless run with a synthetic terminal Job/Run or intercepted response ordering, zero provider actions, and a bounded cancelled/terminal fixture. Exercise success/failure/stale Open and late cancel success/failure with the polling and result requests held separately."
+    },
+    {
+      "id":"R1-WB-13","severity":"major","verification":"deterministic candidate storage/SQLite source trace","obligations":["UW03","UW08"],
+      "locations":["lvw/backend/app/storage.py:71–90,175–225,250–288,290–352","contracts/candidates/r1-workbench-save/storage.sql:1–8"],
+      "trigger":"Present a supported preexisting core in DELETE journal mode with only a feature-reserved view name such as workbench_snapshot, or only the ix_workbench_snapshot_shot index on a core table. Separately present column-complete v1 core with missing/no-op canonical revision triggers.",
+      "expected":"Refuse partial or wrong-kind feature objects before changing the journal and refuse malformed core before installing the feature. Preserve the input schema, data and journal on refusal.",
+      "actual":"admit_workbench counts only rows of type table and returns when none of the three expected tables exist. Core initialization commits the WAL mode change before attempting feature DDL, which collides with the view/index and reports DATABASE_UNAVAILABLE. Core validation itself checks column presence and makes no check for the canonical revision immutability triggers, allowing such a core to gain workbench snapshots while its canonical rows remain mutable through SQLite.",
+      "evidence":"UW08's malformed/partial fixtures already have an expected feature table name and use core initialized via the application. Its authorizer rollback checks an already-WAL core, so it cannot reveal this pre-admission mutation.",
+      "bounded_check":"Two disposable core fixtures with a reserved index/view and a wrong canonical trigger. Invoke first public GET/POST and verify stable statuses and pre/post journal/schema/data. Keep injected true DDL failure as a separate rollback negative."
+    },
+    {
+      "id":"R1-WB-14","severity":"major","verification":"deterministic candidate source trace","obligations":["UW03","UW05"],
+      "locations":["lvw/frontend/src/App.tsx:362–380,524–529,659–660","lvw/backend/app/workbench.py:335–357,398–410","lvw/frontend/src/domain.ts:14–22,47–58"],
+      "trigger":"Save a model base without edits, open it again or restart and reopen, and press Save without editing. A separate first-save case is a conforming model tag containing a comma, where the six editor fields still equal the derived machine editor.",
+      "expected":"An unchanged model suggestion retains the model-adopted author and the same revision, with human revisions reserved for human changes. A canonical machine tag remains intact in an unedited model base.",
+      "actual":"Reopen always installs a manual intent and Save is enabled. The backend's no-op guard only checks an explicit source with the current origin. A manual continuation unconditionally appends a human revision even when nothing changed. A model tag containing a comma is split by effective_spec/specFor, so _is_base_unchanged sees a differing spec and creates a human child before any human edit.",
+      "evidence":"The actual source03 used simple tags and continued offline with an actual text edit. The save-intent units verify in-memory rebinding after saving, not author fidelity after a clean reopen.",
+      "bounded_check":"Use a validated synthetic capture with an adopted-base head and compare repeat untouched save before/after service restart, revision count and author. Include a legal comma-containing tag and a one-field genuine edit as controls."
+    }
+  ],
+  "coverage_limits": [
+    "The six open findings are code-path defects demonstrated by deterministic source traces. The single permitted independent execution ran the existing 24 nodes and did not exercise these triggers.",
+    "No new browser, native, provider, GPU or resource actions. Suggested checks require a new exact candidate ACK.",
+    "Additional uncovered workbench public coverage includes successful keyset traversal, wrong-document history detail, and direct negative local-control/Host/Origin requests on the added routes. Route and query owners were verified statically. These are execution gaps, not extra observed product defects.",
+    "Native02 conditional scratch cleanup failure text, generic per-item provenance labels, and absence of a restored media preview are usability or diagnostics limits. The retained media and sources are present in the raw API and database evidence."
+  ]
+}
