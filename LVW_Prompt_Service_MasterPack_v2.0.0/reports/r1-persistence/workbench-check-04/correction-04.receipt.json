@@ -1,0 +1,197 @@
+{
+ "kind": "R1_WORKBENCH_SAVE_01_CORRECTION_04_OUTCOME",
+ "state": "READY_FOR_REVIEW",
+ "stage_pass_claimed": false,
+ "gate0_claimed": false,
+ "product_acceptance_claimed": false,
+ "independent_review_claimed": false,
+ "human_signoff_claimed": false,
+ "browser_acceptance_claimed": false,
+ "corrects": {
+  "candidate": "ca96c3049813178fee3e7d5f434a305893d47cac",
+  "disposition": "FAIL_BACKEND_15PASS_9FAIL of the sealed batch workbench-check-03",
+  "batch": "reports/r1-persistence/workbench-check-03",
+  "prior_candidates_immutable": true,
+  "prior_failed_evidence_preserved": true
+ },
+ "fixes": [
+  {
+   "n": 1,
+   "finding": "the rollback owner was lost by a scripted edit of correction 02",
+   "where": [
+    "lvw/backend/app/storage.py"
+   ],
+   "change": "the accepted static helper Database._rollback is restored VERBATIM from 19c79628: it executes ROLLBACK and it catches sqlite3.Error as before.  The ownership of the transaction is not redesigned, no check is weakened, the original application error is not swallowed and the CAS and the rollback behaviour of the tests is unchanged.",
+   "verified": "the restored helper is byte identical to the accepted one",
+   "failures_it_addresses": [
+    "PP02",
+    "PP05",
+    "PP06",
+    "PP07",
+    "PP11",
+    "PP13",
+    "UW04",
+    "UW05"
+   ]
+  },
+  {
+   "n": 2,
+   "finding": "the oracle of UW08 compared an integer count with len()",
+   "where": [
+    "lvw/tests/test_workbench_save.py"
+   ],
+   "change": "the integer shot counts are compared directly; the assertions of the preservation of the data, of the schema and of the journal and the checks of the malformed feature stay.",
+   "verified": "the ast parse of the file is clean",
+   "failures_it_addresses": [
+    "UW08"
+   ]
+  }
+ ],
+ "changed_files": [
+  {
+   "path": "lvw/backend/app/storage.py",
+   "sha256": "960067247d0df5aa46cd1ccbf3d6e7dd6cf90bacf38b561df3ecac2b7bf30c45",
+   "ast_parse": "OK",
+   "functions": 18,
+   "classes": [
+    "Database"
+   ]
+  },
+  {
+   "path": "lvw/tests/test_workbench_save.py",
+   "sha256": "5dd1071f16db55aafd47f6cb658a02e94a1af9b8de8a5c3cbc8a5969107dbd79",
+   "ast_parse": "OK",
+   "functions": 31,
+   "classes": [
+    "ForbiddenProvider",
+    "ForbiddenRuntime",
+    "AuthorizerDatabase"
+   ]
+  }
+ ],
+ "batch_result": {
+  "backend": {
+   "collected": 24,
+   "pass": 15,
+   "fail": 9,
+   "skipped": 0,
+   "not_run": 0,
+   "returncode": 1,
+   "status": "EXITED_NONZERO",
+   "reaped": true,
+   "timed_out": false,
+   "elapsed_seconds": 16.322336095006904,
+   "deadline_seconds": 120,
+   "boundary_runtime_denials": [],
+   "children": [],
+   "model_actions": 0,
+   "native_model_starts": 0,
+   "network_allowed": false,
+   "failed": [
+    "PP02",
+    "PP05",
+    "PP06",
+    "PP07",
+    "PP11",
+    "PP13",
+    "UW04",
+    "UW05",
+    "UW08"
+   ],
+   "passed": [
+    "PP01",
+    "PP03",
+    "PP04",
+    "PP08",
+    "PP09",
+    "PP10",
+    "PP12",
+    "PP14",
+    "PP15",
+    "PP16",
+    "UW01",
+    "UW02",
+    "UW03",
+    "UW06",
+    "UW07"
+   ]
+  },
+  "frontend_types": {
+   "returncode": 0,
+   "status": "EXITED_ZERO",
+   "elapsed_seconds": 0.5074966340034734
+  },
+  "frontend_tests": {
+   "returncode": 0,
+   "status": "EXITED_ZERO",
+   "elapsed_seconds": 2.2772368639998604,
+   "tests": 24,
+   "pass": 24,
+   "fail": 0
+  },
+  "frontend_build": {
+   "returncode": 0,
+   "status": "EXITED_ZERO",
+   "elapsed_seconds": 1.0091524919989752,
+   "assets_private": true,
+   "assets": {
+    "dist/index.html": "9198c839917f2d0cacc440f762afeb1c1a1ea5814c247393bb12269f151eb33f",
+    "dist/assets/index-DBJIyhqR.js": "d9db25bf738b677c07951dfeafa482240e627c7afcc4b8cb8fd7bb9bf31f7e2f",
+    "dist/assets/index-xOZEGDsa.css": "8bb5567c1e86954f70355d457a73e60b214fb1a3384e02e90c64cfcd753ff2ce"
+   }
+  }
+ },
+ "test_node_inventory": {
+  "backend": "lvw/tests/test_workbench_save.py",
+  "status": "NOT_RUN",
+  "obligations": [
+   "test_uw01_six_editor_fields_survive_a_real_save",
+   "test_uw02_a_restart_lists_and_reloads_the_same_document",
+   "test_uw03_the_history_is_immutable_and_a_restore_creates_a_new_revision",
+   "test_uw04_a_failed_write_a_stale_token_and_a_replay",
+   "test_uw05_the_model_source_is_verified_and_kept",
+   "test_uw06_the_independent_fields_survive_the_round_trip",
+   "test_uw07_the_canonical_surface_is_unchanged",
+   "test_uw08_the_feature_installs_and_fails_closed"
+  ],
+  "frontend": "byte identical inputs, the type check, the twenty four unit tests and the build of ca96c304 stand and their private artefacts are reused",
+  "pp16": "READ ONLY and unchanged"
+ },
+ "execution": {
+  "imports": 0,
+  "compiles": 0,
+  "collections": 0,
+  "tests": 0,
+  "database_open": 0,
+  "builds": 0,
+  "browser": 0,
+  "model": 0,
+  "gpu": 0,
+  "network": 0,
+  "source_only": true
+ },
+ "unresolved_risks": [
+  "the corrected bytes are NOT executed: the ACK of workbench-check-03 is spent and a fresh candidate bound backend ACK is needed",
+  "more failures may surface after the rollback helper is restored, because the paths that were masked by the AttributeError will report their real outcome for the first time",
+  "the corrected run must prove the conflict response of PP07 and not hide a thread exception",
+  "the stable data root of the launcher, the DrvFs locking, the exclusive scratch and the two owned Windows starts are unchanged and still unbound",
+  "the frontend reuse rests on byte identical inputs: the type check, the twenty four unit tests and the build of ca96c304 stand, but the built assets stay private until root integrates them"
+ ],
+ "protected_wip": {
+  "path": "reports/v0-s3/product-gate0/implementation-integration-01/report.md",
+  "sha256": "afc8425781d9cde06a72b691829ec5f71166242ceb3c28a16a8c4f0ffd0fa6eb",
+  "staged": false,
+  "changed": false
+ },
+ "preserved": [
+  "the frontend of the candidate",
+  "the built assets",
+  "the frozen contracts",
+  "the overlay and the DDL",
+  "the launcher",
+  "the provider, the runtime and the native owners",
+  "PP01 to PP16",
+  "the prior failed candidates and their evidence"
+ ],
+ "next_action": "root binds one fresh candidate bound backend 24 invocation for the corrected candidate"
+}
