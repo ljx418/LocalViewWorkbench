@@ -1,0 +1,5 @@
+Root verified integrated candidate 19c79628af3f9ff022c2b5ad5614aa94445dc1cc and source/build equivalence. Execute ONCE this bounded real UI acceptance case under root-ack.json and existing mother authorization.
+
+/usr/bin/python3.12 -B /mnt/c/workspace/videoworkline/localviewworkbench/LVW_Prompt_Service_MasterPack_v2.0.0/reports/workflow-rebaseline-2026-11-15/opt-b-14-trusted-stop-cancel/bounded_exec.py /mnt/c/workspace/videoworkline/localviewworkbench/LVW_Prompt_Service_MasterPack_v2.0.0/reports/r1-persistence/workbench-browser-01/request.json
+
+Two actual API processes, two fresh headless browser lifetimes, private data root only, explicitly unavailable loopback model endpoint. Manual phase zero model/GPU/native starts; no cloud/download/user DB. No source edits or rerun: return complete stdout/stderr/lifecycle/UI outcomes, screenshots/download refs, own PID/birth cleanup before one consolidated disposition. No StagePASS. First429/approval refusal STOP. Preserve original Task/budget/WIP/old failures.
