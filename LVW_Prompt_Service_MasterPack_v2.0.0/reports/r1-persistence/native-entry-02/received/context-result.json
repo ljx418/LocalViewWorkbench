@@ -1,0 +1,39 @@
+{
+  "result": "PASS_FOCUSED_MANUAL_CONTEXT_ONLY",
+  "checks": [
+    "ambiguous committed POST replays same key and snapshot",
+    "delayed Open preserves newer local draft",
+    "dirty document switch requires explicit discard",
+    "late A history cannot surface under B",
+    "dirty restore declines and dirty export identifies unsaved contents",
+    "dirty reload warns and decline preserves draft"
+  ],
+  "dialogs": [
+    {
+      "type": "confirm",
+      "action": "dismiss"
+    },
+    {
+      "type": "confirm",
+      "action": "accept"
+    },
+    {
+      "type": "confirm",
+      "action": "dismiss"
+    },
+    {
+      "type": "beforeunload",
+      "action": "dismiss"
+    }
+  ],
+  "page_errors": [],
+  "external_requests": [],
+  "model_actions": 0,
+  "fault": "original POST response dropped after actual commit; no body replacement",
+  "not_covered": [
+    "live model adoption",
+    "model cancellation",
+    "stale canonical recovery",
+    "native launcher lifetime"
+  ]
+}
