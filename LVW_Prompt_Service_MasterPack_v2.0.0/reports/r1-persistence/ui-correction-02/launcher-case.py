@@ -77,7 +77,10 @@ def main(ack_path):
             stdout_path, stderr_path = evidence / f"{phase}-entry.stdout.log", evidence / f"{phase}-entry.stderr.log"
             with stdout_path.open("xb") as stdout, stderr_path.open("xb") as stderr:
                 entry = subprocess.Popen([ack["powershell"], "-NoProfile", "-NonInteractive", "-File",
-                    ack["windows_entry_scripts"][phase]], stdout=stdout, stderr=stderr,
+                    ack["windows_entry_script"], "-Pack", ack["windows_pack_root"],
+                    "-StableRoot", ack["windows_data_root"],
+                    "-ScratchRoot", ack["windows_scratch_roots"][phase],
+                    "-Port", str(ack["port"])], stdout=stdout, stderr=stderr,
                     stdin=subprocess.DEVNULL, cwd=ack["pack_root"], start_new_session=True)
                 record["native_entry_linux_handle"] = identity(entry.pid)
                 try:
