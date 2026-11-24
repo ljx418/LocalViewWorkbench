@@ -1,0 +1,18 @@
+{
+  "kind": "SCOPED_ADAPTATION_OF_EXISTING_CPU_RUNNER_NOT_RUNTIME_ACK",
+  "runner": "reports/resource-cleanup/next-profile/cpu-admission-01.py",
+  "runner_sha256": "1ce95e7fe23a2b9f5df840b28e70866151607bbb358f111a3f3a0d817ed6d48c",
+  "profile": "r1-persistence-cpu",
+  "changes": [
+    "exact PP node prefix",
+    "scratch-only SQLite connect and writes",
+    "in-process ASGI with AF_UNIX self-pipe, no socket bind/connect or TCP creation",
+    "no child process, fork, exec or SQLite extension loading",
+    "five no-side-effect boundary denial probes before candidate import",
+    "separate private scratch/evidence roots; candidate source read-only"
+  ],
+  "closed_RC_impact": "Only opt-in CPU admission profile; backend/native/runtime/provider and completed RC run source unchanged. No reason to repeat RC GPU lifecycle.",
+  "guard_limits": "Cooperative Python audit, not OS sandbox; SQLite native file writes/ATTACH require trusted source review. No claim to constrain malicious native code.",
+  "syntax_check": "ast.parse only; no imports, candidate collection, DB, model or GPU executed",
+  "next": "Candidate-specific ACK plus private roots and pinned tools before any PP16 execution"
+}

@@ -1,4 +1,4 @@
-"""Scoped cooperative CPU runner for the sealed review07 candidate only.
+"""Scoped cooperative CPU runner for one sealed candidate.
 
 No network, native executable, model or browser. Retain and reconcile each
 Python fixture/Git child this runner creates. Not an OS sandbox.
@@ -11,6 +11,7 @@ import subprocess
 import shutil
 import sys
 import time
+import stat
 
 
 ack = json.loads(Path(sys.argv[1]).read_text())
@@ -27,6 +28,26 @@ for path, value in ack['tool_hashes'].items():
 assert Path.cwd().resolve() == pack
 assert Path(os.environ['LVW_DATA_ROOT']).resolve().is_relative_to(private)
 assert Path(os.environ['TMPDIR']).resolve().is_relative_to(private)
+profile = ack.get('profile', 'resource-cleanup-cpu')
+assert profile in ('resource-cleanup-cpu', 'r1-persistence-cpu')
+persistence = profile == 'r1-persistence-cpu'
+guard_denials = []
+guard_selfchecks = []
+if persistence:
+    assert Path(ack['private_root']).absolute() == private
+    private_stat = private.stat()
+    assert private_stat.st_uid == os.getuid() and stat.S_IMODE(private_stat.st_mode) == 0o700
+    private_identity = (private_stat.st_dev, private_stat.st_ino)
+    write_roots = [private / 'scratch', private / 'evidence']
+    for root in write_roots:
+        assert root.is_dir() and root.resolve() == root
+    assert Path(ack['evidence_root']).resolve() == private / 'evidence'
+    assert Path(os.environ['TMPDIR']).resolve().is_relative_to(private / 'scratch')
+    assert Path(os.environ['LVW_DATA_ROOT']).resolve().is_relative_to(private / 'scratch')
+    # Trusted installed dependencies, not candidate modules; no DB is opened.
+    import asyncio
+    import sqlite3
+    import pytest
 sys.path[:0] = [str(pack), str(pack/'lvw/backend')]
 owned = []
 original_popen = subprocess.Popen
@@ -34,6 +55,8 @@ original_popen = subprocess.Popen
 
 class OwnedFixtureProcess(original_popen):
     def __init__(self, args, *positional, **kwargs):
+        if persistence:
+            raise RuntimeError('CPU_PERSISTENCE_SUBPROCESS_REFUSED')
         if kwargs.get('shell') or not isinstance(args, (list, tuple)) or not args:
             raise RuntimeError('CPU_CHILD_REFUSED')
         selected = kwargs.get('executable') or args[0]
@@ -56,9 +79,101 @@ class OwnedFixtureProcess(original_popen):
 subprocess.Popen = OwnedFixtureProcess
 
 
+def refuse(event):
+    guard_denials.append(event)
+    raise RuntimeError('CPU_PERSISTENCE_BOUNDARY_REFUSED:' + event)
+
+
+def writable(path, event, *, protect_root=False):
+    """Reuse the existing cooperative guard's resolved-root/write policy.
+
+    SQLite native I/O is additionally bounded at connect, not by Python open.
+    This is not an OS sandbox or a defence against malicious native SQL.
+    """
+    current = private.stat()
+    if (current.st_dev, current.st_ino) != private_identity:
+        refuse(event + '.root_identity')
+    if isinstance(path, int):
+        if path in (0, 1, 2):
+            return
+        path = os.readlink('/proc/self/fd/' + str(path))
+    name = os.fsdecode(path)
+    if name == '/dev/null':
+        return
+    target = Path(os.path.realpath(os.path.abspath(name)))
+    if not any(target.is_relative_to(root) for root in write_roots):
+        refuse(event + '.outside_scratch')
+    if protect_root and target in write_roots:
+        refuse(event + '.root_mutation')
+    if target.exists() and target.is_file() and target.stat().st_nlink > 1:
+        refuse(event + '.hardlink')
+
+
 def audit(event, args):
     if event in ('socket.connect','socket.getaddrinfo','os.system'):
         raise RuntimeError('CPU_EXTERNAL_ACTION_REFUSED')
+    if not persistence:
+        return
+    if event == 'socket.__new__':
+        # asyncio's private self-pair is AF_UNIX. No bind/connect/listen allowed.
+        if len(args) < 2 or args[1] != 1:
+            refuse(event)
+    if (event.startswith(('subprocess.', 'os.exec', 'os.spawn', 'os.posix_spawn'))
+            or event in ('os.fork', 'os.forkpty', 'pty.spawn', 'socket.bind',
+                         'socket.listen', 'sqlite3.enable_load_extension',
+                         'sqlite3.load_extension')):
+        refuse(event)
+    if event == 'sqlite3.connect':
+        raw = os.fsdecode(args[0])
+        if not os.path.isabs(raw) or raw.startswith('file:'):
+            refuse(event + '.not_absolute_scratch_file')
+        writable(raw, event)
+        if not Path(raw).resolve().is_relative_to(private / 'scratch'):
+            refuse(event + '.not_scratch_database')
+    if event == 'open':
+        path, mode, flags = args
+        if not isinstance(path, int):
+            name = os.fsdecode(path)
+            if '/.lvw-runtime/' in name or 'program02.sqlite' in name:
+                refuse(event + '.original_ledger')
+        if (isinstance(mode, str) and any(c in mode for c in 'wax+')) or flags & (
+                os.O_WRONLY | os.O_RDWR | os.O_CREAT | os.O_TRUNC | os.O_APPEND):
+            writable(path, event)
+    elif event == 'os.mkdir':
+        if args[2] not in (-1, None):
+            refuse(event + '.dir_fd')
+        writable(args[0], event)
+    elif event in ('os.remove', 'os.rmdir'):
+        if args[1] not in (-1, None):
+            refuse(event + '.dir_fd')
+        writable(args[0], event, protect_root=True)
+    elif event in ('os.rename', 'os.link'):
+        if any(value not in (-1, None) for value in args[2:]):
+            refuse(event + '.dir_fd')
+        writable(args[0], event, protect_root=True)
+        writable(args[1], event, protect_root=True)
+    elif event == 'os.symlink':
+        if args[2] not in (-1, None):
+            refuse(event + '.dir_fd')
+        writable(args[1], event)
+        source = Path(args[0])
+        writable(source if source.is_absolute() else Path(args[1]).parent / source, event)
+    elif event in ('os.chmod', 'os.utime', 'os.truncate'):
+        dir_fd = args[2] if event == 'os.chmod' else args[3] if event == 'os.utime' else None
+        if dir_fd not in (-1, None):
+            refuse(event + '.dir_fd')
+        writable(args[0], event)
+
+
+if persistence:
+    original_os_open = os.open
+
+    def guarded_os_open(path, flags, mode=0o777, *, dir_fd=None):
+        if dir_fd is not None and not os.path.isabs(path):
+            refuse('open.relative_dir_fd')
+        return original_os_open(path, flags, mode, dir_fd=dir_fd)
+
+    os.open = guarded_os_open
 
 
 sys.addaudithook(audit)
@@ -83,6 +198,20 @@ class Results:
 
 
 try:
+    if persistence:
+        for event, args in (
+                ('sqlite3.connect', ('/tmp/lvw-not-owned.sqlite3',)),
+                ('sqlite3.connect', ('file:/tmp/not-owned.sqlite?mode=ro',)),
+                ('open', ('/tmp/lvw-not-owned-write', 'w', os.O_WRONLY)),
+                ('socket.__new__', (None, 2, 1, 0)),
+                ('subprocess.Popen', ('not-owned', [], None, None))):
+            try:
+                sys.audit(event, *args)
+            except RuntimeError:
+                guard_selfchecks.append(event)
+            else:
+                raise RuntimeError('CPU_PERSISTENCE_GUARD_FALSE_ALLOW:' + event)
+        guard_denials.clear()
     import pytest
     code = int(pytest.main(ack['pytest_argv'], plugins=[Results()]))
 finally:
@@ -106,11 +235,15 @@ finally:
              'counts':{s:sum(v==s for v in outcomes.values())
                        for s in ('PASS','FAIL','SKIPPED','NOT_RUN')},
              'children':cleanup,'model_actions':0,'native_model_starts':0,
-             'network_allowed':False,'os_sandbox_claim':False}
+             'network_allowed':False,'os_sandbox_claim':False,
+             'profile':profile, 'boundary_selfchecks':guard_selfchecks,
+             'boundary_runtime_denials':guard_denials}
     (Path(ack['evidence_root'])/'fixture-children.json').write_text(json.dumps(facts,indent=2)+'\n')
 if any(v['forced_cleanup'] or not v['reaped'] for v in cleanup):
     code = 1
-actual_new = sorted(n for n in collected if n.startswith('lvw/tests/test_cleanup_review07.py::'))
+prefix = ('lvw/tests/test_r1_persistence_slice.py::' if persistence
+          else 'lvw/tests/test_cleanup_review07.py::')
+actual_new = sorted(n for n in collected if n.startswith(prefix))
 if actual_new != sorted(ack['expected_new_nodes']):
     code = 1
 if any(v != 'PASS' for v in outcomes.values()):
