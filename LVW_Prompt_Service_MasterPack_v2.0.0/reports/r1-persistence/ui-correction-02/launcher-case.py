@@ -95,9 +95,9 @@ def main(ack_path):
                                 # Only a PID reported by this invocation's exclusive log
                                 # can be adopted, and its private startup identity must match.
                                 env = dict(part.split(b"=", 1) for part in Path(f"/proc/{pid}/environ").read_bytes().split(b"\0") if b"=" in part)
-                                assert env[b"LVW_DATA_ROOT"].decode() == str(stable)
+                                assert Path(env[b"LVW_DATA_ROOT"].decode()).samefile(stable)
                                 assert env[b"LVW_PORT"].decode() == str(ack["port"])
-                                assert Path(f"/proc/{pid}/cwd").resolve() == Path(ack["pack_root"]).resolve()
+                                assert Path(f"/proc/{pid}/cwd").samefile(Path(ack["pack_root"]))
                                 command = Path(f"/proc/{pid}/cmdline").read_bytes().split(b"\0")
                                 assert b"lvw/run_local.py" in command
                                 record["api_identity"] = current
