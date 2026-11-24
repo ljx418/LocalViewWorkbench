@@ -1,0 +1,896 @@
+.F..FFF...F.F......FF..F                                                 [100%]
+=================================== FAILURES ===================================
+_______________________ test_pp02_core_bootstrap_reopen ________________________
+lvw/backend/app/storage.py:225: in _initialize
+    self._bootstrap(connection)
+lvw/backend/app/storage.py:246: in _bootstrap
+    connection.execute(statement)
+E   sqlite3.DatabaseError: not authorized
+
+The above exception was the direct cause of the following exception:
+lvw/tests/test_r1_persistence_slice.py:299: in test_pp02_core_bootstrap_reopen
+    response = client.post("/api/v1/shots", headers={"Idempotency-Key": "k"},
+/home/administrator/.local/lib/python3.12/site-packages/httpx2/_client.py:1204: in post
+    return self.request(
+/home/administrator/.local/lib/python3.12/site-packages/starlette/testclient.py:463: in request
+    return super().request(
+/home/administrator/.local/lib/python3.12/site-packages/httpx2/_client.py:797: in request
+    return self.send(request, auth=auth, follow_redirects=follow_redirects)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/administrator/.local/lib/python3.12/site-packages/httpx2/_client.py:980: in send
+    response = self._send_handling_auth(
+/home/administrator/.local/lib/python3.12/site-packages/httpx2/_client.py:1008: in _send_handling_auth
+    response = self._send_handling_redirects(
+/home/administrator/.local/lib/python3.12/site-packages/httpx2/_client.py:1043: in _send_handling_redirects
+    response = self._send_single_request(request)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/administrator/.local/lib/python3.12/site-packages/httpx2/_client.py:1076: in _send_single_request
+    response = transport.handle_request(request)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/administrator/.local/lib/python3.12/site-packages/starlette/testclient.py:360: in handle_request
+    raise exc
+/home/administrator/.local/lib/python3.12/site-packages/starlette/testclient.py:357: in handle_request
+    portal.call(self.app, scope, receive, send)
+/home/administrator/.local/lib/python3.12/site-packages/anyio/from_thread.py:334: in call
+    return cast(T_Retval, self.start_task_soon(func, *args).result())
+                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/usr/lib/python3.12/concurrent/futures/_base.py:456: in result
+    return self.__get_result()
+           ^^^^^^^^^^^^^^^^^^^
+/usr/lib/python3.12/concurrent/futures/_base.py:401: in __get_result
+    raise self._exception
+/home/administrator/.local/lib/python3.12/site-packages/anyio/from_thread.py:259: in _call_func
+    retval = await retval_or_awaitable
+             ^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/administrator/.local/lib/python3.12/site-packages/fastapi/applications.py:1163: in __call__
+    await super().__call__(scope, receive, send)
+/home/administrator/.local/lib/python3.12/site-packages/starlette/applications.py:96: in __call__
+    await self.middleware_stack(scope, receive, send)
+/home/administrator/.local/lib/python3.12/site-packages/starlette/middleware/errors.py:186: in __call__
+    raise exc
+/home/administrator/.local/lib/python3.12/site-packages/starlette/middleware/errors.py:164: in __call__
+    await self.app(scope, receive, _send)
+/home/administrator/.local/lib/python3.12/site-packages/starlette/middleware/base.py:197: in __call__
+    response = await self.dispatch_func(request, call_next)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+lvw/backend/app/main.py:98: in local_security_headers
+    response = await call_next(request)
+               ^^^^^^^^^^^^^^^^^^^^^^^^
+/home/administrator/.local/lib/python3.12/site-packages/starlette/middleware/base.py:173: in call_next
+    raise app_exc from app_exc.__cause__ or app_exc.__context__
+/home/administrator/.local/lib/python3.12/site-packages/starlette/middleware/base.py:149: in coro
+    await self.app(scope, receive_or_disconnect, send_no_error)
+lvw/backend/app/body_limit.py:43: in __call__
+    await self.app(scope, bounded_receive, send)
+/home/administrator/.local/lib/python3.12/site-packages/starlette/middleware/exceptions.py:63: in __call__
+    await wrap_app_handling_exceptions(self.app, conn)(scope, receive, send)
+/home/administrator/.local/lib/python3.12/site-packages/starlette/_exception_handler.py:53: in wrapped_app
+    raise exc
+/home/administrator/.local/lib/python3.12/site-packages/starlette/_exception_handler.py:42: in wrapped_app
+    await app(scope, receive, sender)
+/home/administrator/.local/lib/python3.12/site-packages/fastapi/middleware/asyncexitstack.py:18: in __call__
+    await self.app(scope, receive, send)
+/home/administrator/.local/lib/python3.12/site-packages/starlette/routing.py:676: in __call__
+    await self.middleware_stack(scope, receive, send)
+/home/administrator/.local/lib/python3.12/site-packages/fastapi/routing.py:2734: in app
+    await route.handle(scope, receive, send)
+/home/administrator/.local/lib/python3.12/site-packages/fastapi/routing.py:1281: in handle
+    await super().handle(scope, receive, send)
+/home/administrator/.local/lib/python3.12/site-packages/starlette/routing.py:282: in handle
+    await self.app(scope, receive, send)
+/home/administrator/.local/lib/python3.12/site-packages/fastapi/routing.py:158: in app
+    await wrap_app_handling_exceptions(app, request)(scope, receive, send)
+/home/administrator/.local/lib/python3.12/site-packages/starlette/_exception_handler.py:53: in wrapped_app
+    raise exc
+/home/administrator/.local/lib/python3.12/site-packages/starlette/_exception_handler.py:42: in wrapped_app
+    await app(scope, receive, sender)
+/home/administrator/.local/lib/python3.12/site-packages/fastapi/routing.py:144: in app
+    response = await f(request)
+               ^^^^^^^^^^^^^^^^
+/home/administrator/.local/lib/python3.12/site-packages/fastapi/routing.py:706: in app
+    raw_response = await run_endpoint_function(
+/home/administrator/.local/lib/python3.12/site-packages/fastapi/routing.py:352: in run_endpoint_function
+    return await dependant.call(**values)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+lvw/backend/app/main.py:187: in create_shot
+    shot = shots.create_shot(body, idempotency_key=idempotency_key)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+lvw/backend/app/shots.py:137: in create_shot
+    with self.database.write() as connection:
+/usr/lib/python3.12/contextlib.py:137: in __enter__
+    return next(self.gen)
+           ^^^^^^^^^^^^^^
+lvw/backend/app/storage.py:390: in write
+    self.ensure_ready()
+lvw/backend/app/storage.py:187: in ensure_ready
+    self._initialize()
+lvw/backend/app/storage.py:228: in _initialize
+    self._rollback(connection)
+    ^^^^^^^^^^^^^^
+E   AttributeError: 'AuthorizerDatabase' object has no attribute '_rollback'
+________________________ test_pp05_durable_idempotency _________________________
+lvw/backend/app/storage.py:401: in write
+    yield connection
+lvw/backend/app/shots.py:141: in create_shot
+    raise AppError("IDEMPOTENCY_CONFLICT", "幂等键已用于其他请求", status_code=409)
+E   app.errors.AppError: 幂等键已用于其他请求
+
+The above exception was the direct cause of the following exception:
+lvw/tests/test_r1_persistence_slice.py:363: in test_pp05_durable_idempotency
+    conflict = client.post("/api/v1/shots", headers={"Idempotency-Key": "same"},
+/home/administrator/.local/lib/python3.12/site-packages/httpx2/_client.py:1204: in post
+    return self.request(
+/home/administrator/.local/lib/python3.12/site-packages/starlette/testclient.py:463: in request
+    return super().request(
+/home/administrator/.local/lib/python3.12/site-packages/httpx2/_client.py:797: in request
+    return self.send(request, auth=auth, follow_redirects=follow_redirects)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/administrator/.local/lib/python3.12/site-packages/httpx2/_client.py:980: in send
+    response = self._send_handling_auth(
+/home/administrator/.local/lib/python3.12/site-packages/httpx2/_client.py:1008: in _send_handling_auth
+    response = self._send_handling_redirects(
+/home/administrator/.local/lib/python3.12/site-packages/httpx2/_client.py:1043: in _send_handling_redirects
+    response = self._send_single_request(request)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/administrator/.local/lib/python3.12/site-packages/httpx2/_client.py:1076: in _send_single_request
+    response = transport.handle_request(request)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/administrator/.local/lib/python3.12/site-packages/starlette/testclient.py:360: in handle_request
+    raise exc
+/home/administrator/.local/lib/python3.12/site-packages/starlette/testclient.py:357: in handle_request
+    portal.call(self.app, scope, receive, send)
+/home/administrator/.local/lib/python3.12/site-packages/anyio/from_thread.py:334: in call
+    return cast(T_Retval, self.start_task_soon(func, *args).result())
+                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/usr/lib/python3.12/concurrent/futures/_base.py:456: in result
+    return self.__get_result()
+           ^^^^^^^^^^^^^^^^^^^
+/usr/lib/python3.12/concurrent/futures/_base.py:401: in __get_result
+    raise self._exception
+/home/administrator/.local/lib/python3.12/site-packages/anyio/from_thread.py:259: in _call_func
+    retval = await retval_or_awaitable
+             ^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/administrator/.local/lib/python3.12/site-packages/fastapi/applications.py:1163: in __call__
+    await super().__call__(scope, receive, send)
+/home/administrator/.local/lib/python3.12/site-packages/starlette/applications.py:96: in __call__
+    await self.middleware_stack(scope, receive, send)
+/home/administrator/.local/lib/python3.12/site-packages/starlette/middleware/errors.py:186: in __call__
+    raise exc
+/home/administrator/.local/lib/python3.12/site-packages/starlette/middleware/errors.py:164: in __call__
+    await self.app(scope, receive, _send)
+/home/administrator/.local/lib/python3.12/site-packages/starlette/middleware/base.py:197: in __call__
+    response = await self.dispatch_func(request, call_next)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+lvw/backend/app/main.py:98: in local_security_headers
+    response = await call_next(request)
+               ^^^^^^^^^^^^^^^^^^^^^^^^
+/home/administrator/.local/lib/python3.12/site-packages/starlette/middleware/base.py:173: in call_next
+    raise app_exc from app_exc.__cause__ or app_exc.__context__
+/home/administrator/.local/lib/python3.12/site-packages/starlette/middleware/base.py:149: in coro
+    await self.app(scope, receive_or_disconnect, send_no_error)
+lvw/backend/app/body_limit.py:43: in __call__
+    await self.app(scope, bounded_receive, send)
+/home/administrator/.local/lib/python3.12/site-packages/starlette/middleware/exceptions.py:63: in __call__
+    await wrap_app_handling_exceptions(self.app, conn)(scope, receive, send)
+/home/administrator/.local/lib/python3.12/site-packages/starlette/_exception_handler.py:53: in wrapped_app
+    raise exc
+/home/administrator/.local/lib/python3.12/site-packages/starlette/_exception_handler.py:42: in wrapped_app
+    await app(scope, receive, sender)
+/home/administrator/.local/lib/python3.12/site-packages/fastapi/middleware/asyncexitstack.py:18: in __call__
+    await self.app(scope, receive, send)
+/home/administrator/.local/lib/python3.12/site-packages/starlette/routing.py:676: in __call__
+    await self.middleware_stack(scope, receive, send)
+/home/administrator/.local/lib/python3.12/site-packages/fastapi/routing.py:2734: in app
+    await route.handle(scope, receive, send)
+/home/administrator/.local/lib/python3.12/site-packages/fastapi/routing.py:1281: in handle
+    await super().handle(scope, receive, send)
+/home/administrator/.local/lib/python3.12/site-packages/starlette/routing.py:282: in handle
+    await self.app(scope, receive, send)
+/home/administrator/.local/lib/python3.12/site-packages/fastapi/routing.py:158: in app
+    await wrap_app_handling_exceptions(app, request)(scope, receive, send)
+/home/administrator/.local/lib/python3.12/site-packages/starlette/_exception_handler.py:53: in wrapped_app
+    raise exc
+/home/administrator/.local/lib/python3.12/site-packages/starlette/_exception_handler.py:42: in wrapped_app
+    await app(scope, receive, sender)
+/home/administrator/.local/lib/python3.12/site-packages/fastapi/routing.py:144: in app
+    response = await f(request)
+               ^^^^^^^^^^^^^^^^
+/home/administrator/.local/lib/python3.12/site-packages/fastapi/routing.py:706: in app
+    raw_response = await run_endpoint_function(
+/home/administrator/.local/lib/python3.12/site-packages/fastapi/routing.py:352: in run_endpoint_function
+    return await dependant.call(**values)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+lvw/backend/app/main.py:187: in create_shot
+    shot = shots.create_shot(body, idempotency_key=idempotency_key)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+lvw/backend/app/shots.py:137: in create_shot
+    with self.database.write() as connection:
+/usr/lib/python3.12/contextlib.py:158: in __exit__
+    self.gen.throw(value)
+lvw/backend/app/storage.py:406: in write
+    self._rollback(connection)
+    ^^^^^^^^^^^^^^
+E   AttributeError: 'Database' object has no attribute '_rollback'
+_________________________ test_pp06_cas_preconditions __________________________
+lvw/backend/app/storage.py:401: in write
+    yield connection
+lvw/backend/app/shots.py:177: in update_shot
+    raise AppError("ETAG_MISMATCH", "编辑令牌已过期", status_code=412)
+E   app.errors.AppError: 编辑令牌已过期
+
+The above exception was the direct cause of the following exception:
+lvw/tests/test_r1_persistence_slice.py:405: in test_pp06_cas_preconditions
+    stale = client.put("/api/v1/shots/%s" % shot["id"],
+/home/administrator/.local/lib/python3.12/site-packages/httpx2/_client.py:1241: in put
+    return self.request(
+/home/administrator/.local/lib/python3.12/site-packages/starlette/testclient.py:463: in request
+    return super().request(
+/home/administrator/.local/lib/python3.12/site-packages/httpx2/_client.py:797: in request
+    return self.send(request, auth=auth, follow_redirects=follow_redirects)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/administrator/.local/lib/python3.12/site-packages/httpx2/_client.py:980: in send
+    response = self._send_handling_auth(
+/home/administrator/.local/lib/python3.12/site-packages/httpx2/_client.py:1008: in _send_handling_auth
+    response = self._send_handling_redirects(
+/home/administrator/.local/lib/python3.12/site-packages/httpx2/_client.py:1043: in _send_handling_redirects
+    response = self._send_single_request(request)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/administrator/.local/lib/python3.12/site-packages/httpx2/_client.py:1076: in _send_single_request
+    response = transport.handle_request(request)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/administrator/.local/lib/python3.12/site-packages/starlette/testclient.py:360: in handle_request
+    raise exc
+/home/administrator/.local/lib/python3.12/site-packages/starlette/testclient.py:357: in handle_request
+    portal.call(self.app, scope, receive, send)
+/home/administrator/.local/lib/python3.12/site-packages/anyio/from_thread.py:334: in call
+    return cast(T_Retval, self.start_task_soon(func, *args).result())
+                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/usr/lib/python3.12/concurrent/futures/_base.py:456: in result
+    return self.__get_result()
+           ^^^^^^^^^^^^^^^^^^^
+/usr/lib/python3.12/concurrent/futures/_base.py:401: in __get_result
+    raise self._exception
+/home/administrator/.local/lib/python3.12/site-packages/anyio/from_thread.py:259: in _call_func
+    retval = await retval_or_awaitable
+             ^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/administrator/.local/lib/python3.12/site-packages/fastapi/applications.py:1163: in __call__
+    await super().__call__(scope, receive, send)
+/home/administrator/.local/lib/python3.12/site-packages/starlette/applications.py:96: in __call__
+    await self.middleware_stack(scope, receive, send)
+/home/administrator/.local/lib/python3.12/site-packages/starlette/middleware/errors.py:186: in __call__
+    raise exc
+/home/administrator/.local/lib/python3.12/site-packages/starlette/middleware/errors.py:164: in __call__
+    await self.app(scope, receive, _send)
+/home/administrator/.local/lib/python3.12/site-packages/starlette/middleware/base.py:197: in __call__
+    response = await self.dispatch_func(request, call_next)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+lvw/backend/app/main.py:98: in local_security_headers
+    response = await call_next(request)
+               ^^^^^^^^^^^^^^^^^^^^^^^^
+/home/administrator/.local/lib/python3.12/site-packages/starlette/middleware/base.py:173: in call_next
+    raise app_exc from app_exc.__cause__ or app_exc.__context__
+/home/administrator/.local/lib/python3.12/site-packages/starlette/middleware/base.py:149: in coro
+    await self.app(scope, receive_or_disconnect, send_no_error)
+lvw/backend/app/body_limit.py:43: in __call__
+    await self.app(scope, bounded_receive, send)
+/home/administrator/.local/lib/python3.12/site-packages/starlette/middleware/exceptions.py:63: in __call__
+    await wrap_app_handling_exceptions(self.app, conn)(scope, receive, send)
+/home/administrator/.local/lib/python3.12/site-packages/starlette/_exception_handler.py:53: in wrapped_app
+    raise exc
+/home/administrator/.local/lib/python3.12/site-packages/starlette/_exception_handler.py:42: in wrapped_app
+    await app(scope, receive, sender)
+/home/administrator/.local/lib/python3.12/site-packages/fastapi/middleware/asyncexitstack.py:18: in __call__
+    await self.app(scope, receive, send)
+/home/administrator/.local/lib/python3.12/site-packages/starlette/routing.py:676: in __call__
+    await self.middleware_stack(scope, receive, send)
+/home/administrator/.local/lib/python3.12/site-packages/fastapi/routing.py:2734: in app
+    await route.handle(scope, receive, send)
+/home/administrator/.local/lib/python3.12/site-packages/fastapi/routing.py:1281: in handle
+    await super().handle(scope, receive, send)
+/home/administrator/.local/lib/python3.12/site-packages/starlette/routing.py:282: in handle
+    await self.app(scope, receive, send)
+/home/administrator/.local/lib/python3.12/site-packages/fastapi/routing.py:158: in app
+    await wrap_app_handling_exceptions(app, request)(scope, receive, send)
+/home/administrator/.local/lib/python3.12/site-packages/starlette/_exception_handler.py:53: in wrapped_app
+    raise exc
+/home/administrator/.local/lib/python3.12/site-packages/starlette/_exception_handler.py:42: in wrapped_app
+    await app(scope, receive, sender)
+/home/administrator/.local/lib/python3.12/site-packages/fastapi/routing.py:144: in app
+    response = await f(request)
+               ^^^^^^^^^^^^^^^^
+/home/administrator/.local/lib/python3.12/site-packages/fastapi/routing.py:706: in app
+    raw_response = await run_endpoint_function(
+/home/administrator/.local/lib/python3.12/site-packages/fastapi/routing.py:352: in run_endpoint_function
+    return await dependant.call(**values)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+lvw/backend/app/main.py:199: in update_shot
+    shot = shots.update_shot(id, body, if_match=if_match)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+lvw/backend/app/shots.py:172: in update_shot
+    with self.database.write() as connection:
+/usr/lib/python3.12/contextlib.py:158: in __exit__
+    self.gen.throw(value)
+lvw/backend/app/storage.py:406: in write
+    self._rollback(connection)
+    ^^^^^^^^^^^^^^
+E   AttributeError: 'Database' object has no attribute '_rollback'
+_____________________ test_pp07_concurrent_cas_one_winner ______________________
+lvw/tests/test_r1_persistence_slice.py:450: in test_pp07_concurrent_cas_one_winner
+    assert sorted(outcomes) == [200, 412]
+E   assert [200] == [200, 412]
+E     
+E     Right contains one more item: 412
+E     Use -v to get more diff
+_____________________ test_pp11_head_transaction_rollback ______________________
+lvw/backend/app/storage.py:401: in write
+    yield connection
+lvw/backend/app/shots.py:288: in append_revision
+    self.repository.set_shot_head(connection, payload.shot_id, revision_id,
+lvw/backend/app/repositories.py:94: in set_shot_head
+    cursor = connection.execute(
+E   sqlite3.DatabaseError: not authorized
+
+The above exception was the direct cause of the following exception:
+lvw/tests/test_r1_persistence_slice.py:588: in test_pp11_head_transaction_rollback
+    response = _append_revision(client, shot, key="rev-1", parent=None)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+lvw/tests/test_r1_persistence_slice.py:215: in _append_revision
+    response = client.post("/api/v1/prompts/revisions",
+/home/administrator/.local/lib/python3.12/site-packages/httpx2/_client.py:1204: in post
+    return self.request(
+/home/administrator/.local/lib/python3.12/site-packages/starlette/testclient.py:463: in request
+    return super().request(
+/home/administrator/.local/lib/python3.12/site-packages/httpx2/_client.py:797: in request
+    return self.send(request, auth=auth, follow_redirects=follow_redirects)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/administrator/.local/lib/python3.12/site-packages/httpx2/_client.py:980: in send
+    response = self._send_handling_auth(
+/home/administrator/.local/lib/python3.12/site-packages/httpx2/_client.py:1008: in _send_handling_auth
+    response = self._send_handling_redirects(
+/home/administrator/.local/lib/python3.12/site-packages/httpx2/_client.py:1043: in _send_handling_redirects
+    response = self._send_single_request(request)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/administrator/.local/lib/python3.12/site-packages/httpx2/_client.py:1076: in _send_single_request
+    response = transport.handle_request(request)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/administrator/.local/lib/python3.12/site-packages/starlette/testclient.py:360: in handle_request
+    raise exc
+/home/administrator/.local/lib/python3.12/site-packages/starlette/testclient.py:357: in handle_request
+    portal.call(self.app, scope, receive, send)
+/home/administrator/.local/lib/python3.12/site-packages/anyio/from_thread.py:334: in call
+    return cast(T_Retval, self.start_task_soon(func, *args).result())
+                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/usr/lib/python3.12/concurrent/futures/_base.py:456: in result
+    return self.__get_result()
+           ^^^^^^^^^^^^^^^^^^^
+/usr/lib/python3.12/concurrent/futures/_base.py:401: in __get_result
+    raise self._exception
+/home/administrator/.local/lib/python3.12/site-packages/anyio/from_thread.py:259: in _call_func
+    retval = await retval_or_awaitable
+             ^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/administrator/.local/lib/python3.12/site-packages/fastapi/applications.py:1163: in __call__
+    await super().__call__(scope, receive, send)
+/home/administrator/.local/lib/python3.12/site-packages/starlette/applications.py:96: in __call__
+    await self.middleware_stack(scope, receive, send)
+/home/administrator/.local/lib/python3.12/site-packages/starlette/middleware/errors.py:186: in __call__
+    raise exc
+/home/administrator/.local/lib/python3.12/site-packages/starlette/middleware/errors.py:164: in __call__
+    await self.app(scope, receive, _send)
+/home/administrator/.local/lib/python3.12/site-packages/starlette/middleware/base.py:197: in __call__
+    response = await self.dispatch_func(request, call_next)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+lvw/backend/app/main.py:98: in local_security_headers
+    response = await call_next(request)
+               ^^^^^^^^^^^^^^^^^^^^^^^^
+/home/administrator/.local/lib/python3.12/site-packages/starlette/middleware/base.py:173: in call_next
+    raise app_exc from app_exc.__cause__ or app_exc.__context__
+/home/administrator/.local/lib/python3.12/site-packages/starlette/middleware/base.py:149: in coro
+    await self.app(scope, receive_or_disconnect, send_no_error)
+lvw/backend/app/body_limit.py:43: in __call__
+    await self.app(scope, bounded_receive, send)
+/home/administrator/.local/lib/python3.12/site-packages/starlette/middleware/exceptions.py:63: in __call__
+    await wrap_app_handling_exceptions(self.app, conn)(scope, receive, send)
+/home/administrator/.local/lib/python3.12/site-packages/starlette/_exception_handler.py:53: in wrapped_app
+    raise exc
+/home/administrator/.local/lib/python3.12/site-packages/starlette/_exception_handler.py:42: in wrapped_app
+    await app(scope, receive, sender)
+/home/administrator/.local/lib/python3.12/site-packages/fastapi/middleware/asyncexitstack.py:18: in __call__
+    await self.app(scope, receive, send)
+/home/administrator/.local/lib/python3.12/site-packages/starlette/routing.py:676: in __call__
+    await self.middleware_stack(scope, receive, send)
+/home/administrator/.local/lib/python3.12/site-packages/fastapi/routing.py:2734: in app
+    await route.handle(scope, receive, send)
+/home/administrator/.local/lib/python3.12/site-packages/fastapi/routing.py:1281: in handle
+    await super().handle(scope, receive, send)
+/home/administrator/.local/lib/python3.12/site-packages/starlette/routing.py:282: in handle
+    await self.app(scope, receive, send)
+/home/administrator/.local/lib/python3.12/site-packages/fastapi/routing.py:158: in app
+    await wrap_app_handling_exceptions(app, request)(scope, receive, send)
+/home/administrator/.local/lib/python3.12/site-packages/starlette/_exception_handler.py:53: in wrapped_app
+    raise exc
+/home/administrator/.local/lib/python3.12/site-packages/starlette/_exception_handler.py:42: in wrapped_app
+    await app(scope, receive, sender)
+/home/administrator/.local/lib/python3.12/site-packages/fastapi/routing.py:144: in app
+    response = await f(request)
+               ^^^^^^^^^^^^^^^^
+/home/administrator/.local/lib/python3.12/site-packages/fastapi/routing.py:706: in app
+    raw_response = await run_endpoint_function(
+/home/administrator/.local/lib/python3.12/site-packages/fastapi/routing.py:352: in run_endpoint_function
+    return await dependant.call(**values)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+lvw/backend/app/main.py:207: in create_revision
+    revision = shots.append_revision(body, idempotency_key=idempotency_key,
+lvw/backend/app/shots.py:267: in append_revision
+    with self.database.write() as connection:
+/usr/lib/python3.12/contextlib.py:158: in __exit__
+    self.gen.throw(value)
+lvw/backend/app/storage.py:403: in write
+    self._rollback(connection)
+    ^^^^^^^^^^^^^^
+E   AttributeError: 'AuthorizerDatabase' object has no attribute '_rollback'
+___________________ test_pp13_upload_commit_failure_cleanup ____________________
+lvw/backend/app/storage.py:401: in write
+    yield connection
+lvw/backend/app/media.py:230: in _register
+    self.repository.insert_media(connection, ref.id, ref.sha256, ref.kind,
+lvw/backend/app/repositories.py:43: in insert_media
+    connection.execute(
+E   sqlite3.DatabaseError: not authorized
+
+The above exception was the direct cause of the following exception:
+lvw/tests/test_r1_persistence_slice.py:658: in test_pp13_upload_commit_failure_cleanup
+    second = client.post("/api/v1/media", headers={"Idempotency-Key": "media-2"},
+/home/administrator/.local/lib/python3.12/site-packages/httpx2/_client.py:1204: in post
+    return self.request(
+/home/administrator/.local/lib/python3.12/site-packages/starlette/testclient.py:463: in request
+    return super().request(
+/home/administrator/.local/lib/python3.12/site-packages/httpx2/_client.py:797: in request
+    return self.send(request, auth=auth, follow_redirects=follow_redirects)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/administrator/.local/lib/python3.12/site-packages/httpx2/_client.py:980: in send
+    response = self._send_handling_auth(
+/home/administrator/.local/lib/python3.12/site-packages/httpx2/_client.py:1008: in _send_handling_auth
+    response = self._send_handling_redirects(
+/home/administrator/.local/lib/python3.12/site-packages/httpx2/_client.py:1043: in _send_handling_redirects
+    response = self._send_single_request(request)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/administrator/.local/lib/python3.12/site-packages/httpx2/_client.py:1076: in _send_single_request
+    response = transport.handle_request(request)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/administrator/.local/lib/python3.12/site-packages/starlette/testclient.py:360: in handle_request
+    raise exc
+/home/administrator/.local/lib/python3.12/site-packages/starlette/testclient.py:357: in handle_request
+    portal.call(self.app, scope, receive, send)
+/home/administrator/.local/lib/python3.12/site-packages/anyio/from_thread.py:334: in call
+    return cast(T_Retval, self.start_task_soon(func, *args).result())
+                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/usr/lib/python3.12/concurrent/futures/_base.py:456: in result
+    return self.__get_result()
+           ^^^^^^^^^^^^^^^^^^^
+/usr/lib/python3.12/concurrent/futures/_base.py:401: in __get_result
+    raise self._exception
+/home/administrator/.local/lib/python3.12/site-packages/anyio/from_thread.py:259: in _call_func
+    retval = await retval_or_awaitable
+             ^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/administrator/.local/lib/python3.12/site-packages/fastapi/applications.py:1163: in __call__
+    await super().__call__(scope, receive, send)
+/home/administrator/.local/lib/python3.12/site-packages/starlette/applications.py:96: in __call__
+    await self.middleware_stack(scope, receive, send)
+/home/administrator/.local/lib/python3.12/site-packages/starlette/middleware/errors.py:186: in __call__
+    raise exc
+/home/administrator/.local/lib/python3.12/site-packages/starlette/middleware/errors.py:164: in __call__
+    await self.app(scope, receive, _send)
+/home/administrator/.local/lib/python3.12/site-packages/starlette/middleware/base.py:197: in __call__
+    response = await self.dispatch_func(request, call_next)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+lvw/backend/app/main.py:98: in local_security_headers
+    response = await call_next(request)
+               ^^^^^^^^^^^^^^^^^^^^^^^^
+/home/administrator/.local/lib/python3.12/site-packages/starlette/middleware/base.py:173: in call_next
+    raise app_exc from app_exc.__cause__ or app_exc.__context__
+/home/administrator/.local/lib/python3.12/site-packages/starlette/middleware/base.py:149: in coro
+    await self.app(scope, receive_or_disconnect, send_no_error)
+lvw/backend/app/body_limit.py:43: in __call__
+    await self.app(scope, bounded_receive, send)
+/home/administrator/.local/lib/python3.12/site-packages/starlette/middleware/exceptions.py:63: in __call__
+    await wrap_app_handling_exceptions(self.app, conn)(scope, receive, send)
+/home/administrator/.local/lib/python3.12/site-packages/starlette/_exception_handler.py:53: in wrapped_app
+    raise exc
+/home/administrator/.local/lib/python3.12/site-packages/starlette/_exception_handler.py:42: in wrapped_app
+    await app(scope, receive, sender)
+/home/administrator/.local/lib/python3.12/site-packages/fastapi/middleware/asyncexitstack.py:18: in __call__
+    await self.app(scope, receive, send)
+/home/administrator/.local/lib/python3.12/site-packages/starlette/routing.py:676: in __call__
+    await self.middleware_stack(scope, receive, send)
+/home/administrator/.local/lib/python3.12/site-packages/fastapi/routing.py:2734: in app
+    await route.handle(scope, receive, send)
+/home/administrator/.local/lib/python3.12/site-packages/fastapi/routing.py:1281: in handle
+    await super().handle(scope, receive, send)
+/home/administrator/.local/lib/python3.12/site-packages/starlette/routing.py:282: in handle
+    await self.app(scope, receive, send)
+/home/administrator/.local/lib/python3.12/site-packages/fastapi/routing.py:158: in app
+    await wrap_app_handling_exceptions(app, request)(scope, receive, send)
+/home/administrator/.local/lib/python3.12/site-packages/starlette/_exception_handler.py:53: in wrapped_app
+    raise exc
+/home/administrator/.local/lib/python3.12/site-packages/starlette/_exception_handler.py:42: in wrapped_app
+    await app(scope, receive, sender)
+/home/administrator/.local/lib/python3.12/site-packages/fastapi/routing.py:144: in app
+    response = await f(request)
+               ^^^^^^^^^^^^^^^^
+/home/administrator/.local/lib/python3.12/site-packages/fastapi/routing.py:706: in app
+    raw_response = await run_endpoint_function(
+/home/administrator/.local/lib/python3.12/site-packages/fastapi/routing.py:352: in run_endpoint_function
+    return await dependant.call(**values)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+lvw/backend/app/main.py:181: in upload_media
+    ref = await media.ingest(file, idempotency_key=idempotency_key)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+lvw/backend/app/media.py:112: in ingest
+    return self._register(staged, idempotency_key)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+lvw/backend/app/media.py:215: in _register
+    with self.database.write() as connection:
+/usr/lib/python3.12/contextlib.py:158: in __exit__
+    self.gen.throw(value)
+lvw/backend/app/storage.py:403: in write
+    self._rollback(connection)
+    ^^^^^^^^^^^^^^
+E   AttributeError: 'AuthorizerDatabase' object has no attribute '_rollback'
+_____________ test_uw04_a_failed_write_a_stale_token_and_a_replay ______________
+lvw/backend/app/storage.py:401: in write
+    yield connection
+lvw/backend/app/workbench.py:243: in save_document
+    self.repository.insert_workbench_snapshot(connection, revision.id, shot.id,
+lvw/backend/app/repositories.py:167: in insert_workbench_snapshot
+    connection.execute(
+E   sqlite3.DatabaseError: not authorized
+
+The above exception was the direct cause of the following exception:
+lvw/tests/test_workbench_save.py:397: in test_uw04_a_failed_write_a_stale_token_and_a_replay
+    failed = _save(client, _body("会失败的文稿", editor={**_editor(), "naturalZh": "失败文字"}),
+lvw/tests/test_workbench_save.py:145: in _save
+    return client.put("/api/v1/workbench/documents/%s" % shot_id, headers=headers, json=body)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/administrator/.local/lib/python3.12/site-packages/httpx2/_client.py:1241: in put
+    return self.request(
+/home/administrator/.local/lib/python3.12/site-packages/starlette/testclient.py:463: in request
+    return super().request(
+/home/administrator/.local/lib/python3.12/site-packages/httpx2/_client.py:797: in request
+    return self.send(request, auth=auth, follow_redirects=follow_redirects)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/administrator/.local/lib/python3.12/site-packages/httpx2/_client.py:980: in send
+    response = self._send_handling_auth(
+/home/administrator/.local/lib/python3.12/site-packages/httpx2/_client.py:1008: in _send_handling_auth
+    response = self._send_handling_redirects(
+/home/administrator/.local/lib/python3.12/site-packages/httpx2/_client.py:1043: in _send_handling_redirects
+    response = self._send_single_request(request)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/administrator/.local/lib/python3.12/site-packages/httpx2/_client.py:1076: in _send_single_request
+    response = transport.handle_request(request)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/administrator/.local/lib/python3.12/site-packages/starlette/testclient.py:360: in handle_request
+    raise exc
+/home/administrator/.local/lib/python3.12/site-packages/starlette/testclient.py:357: in handle_request
+    portal.call(self.app, scope, receive, send)
+/home/administrator/.local/lib/python3.12/site-packages/anyio/from_thread.py:334: in call
+    return cast(T_Retval, self.start_task_soon(func, *args).result())
+                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/usr/lib/python3.12/concurrent/futures/_base.py:456: in result
+    return self.__get_result()
+           ^^^^^^^^^^^^^^^^^^^
+/usr/lib/python3.12/concurrent/futures/_base.py:401: in __get_result
+    raise self._exception
+/home/administrator/.local/lib/python3.12/site-packages/anyio/from_thread.py:259: in _call_func
+    retval = await retval_or_awaitable
+             ^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/administrator/.local/lib/python3.12/site-packages/fastapi/applications.py:1163: in __call__
+    await super().__call__(scope, receive, send)
+/home/administrator/.local/lib/python3.12/site-packages/starlette/applications.py:96: in __call__
+    await self.middleware_stack(scope, receive, send)
+/home/administrator/.local/lib/python3.12/site-packages/starlette/middleware/errors.py:186: in __call__
+    raise exc
+/home/administrator/.local/lib/python3.12/site-packages/starlette/middleware/errors.py:164: in __call__
+    await self.app(scope, receive, _send)
+/home/administrator/.local/lib/python3.12/site-packages/starlette/middleware/base.py:197: in __call__
+    response = await self.dispatch_func(request, call_next)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+lvw/backend/app/main.py:98: in local_security_headers
+    response = await call_next(request)
+               ^^^^^^^^^^^^^^^^^^^^^^^^
+/home/administrator/.local/lib/python3.12/site-packages/starlette/middleware/base.py:173: in call_next
+    raise app_exc from app_exc.__cause__ or app_exc.__context__
+/home/administrator/.local/lib/python3.12/site-packages/starlette/middleware/base.py:149: in coro
+    await self.app(scope, receive_or_disconnect, send_no_error)
+lvw/backend/app/body_limit.py:43: in __call__
+    await self.app(scope, bounded_receive, send)
+/home/administrator/.local/lib/python3.12/site-packages/starlette/middleware/exceptions.py:63: in __call__
+    await wrap_app_handling_exceptions(self.app, conn)(scope, receive, send)
+/home/administrator/.local/lib/python3.12/site-packages/starlette/_exception_handler.py:53: in wrapped_app
+    raise exc
+/home/administrator/.local/lib/python3.12/site-packages/starlette/_exception_handler.py:42: in wrapped_app
+    await app(scope, receive, sender)
+/home/administrator/.local/lib/python3.12/site-packages/fastapi/middleware/asyncexitstack.py:18: in __call__
+    await self.app(scope, receive, send)
+/home/administrator/.local/lib/python3.12/site-packages/starlette/routing.py:676: in __call__
+    await self.middleware_stack(scope, receive, send)
+/home/administrator/.local/lib/python3.12/site-packages/fastapi/routing.py:2734: in app
+    await route.handle(scope, receive, send)
+/home/administrator/.local/lib/python3.12/site-packages/fastapi/routing.py:1281: in handle
+    await super().handle(scope, receive, send)
+/home/administrator/.local/lib/python3.12/site-packages/starlette/routing.py:282: in handle
+    await self.app(scope, receive, send)
+/home/administrator/.local/lib/python3.12/site-packages/fastapi/routing.py:158: in app
+    await wrap_app_handling_exceptions(app, request)(scope, receive, send)
+/home/administrator/.local/lib/python3.12/site-packages/starlette/_exception_handler.py:53: in wrapped_app
+    raise exc
+/home/administrator/.local/lib/python3.12/site-packages/starlette/_exception_handler.py:42: in wrapped_app
+    await app(scope, receive, sender)
+/home/administrator/.local/lib/python3.12/site-packages/fastapi/routing.py:144: in app
+    response = await f(request)
+               ^^^^^^^^^^^^^^^^
+/home/administrator/.local/lib/python3.12/site-packages/fastapi/routing.py:706: in app
+    raw_response = await run_endpoint_function(
+/home/administrator/.local/lib/python3.12/site-packages/fastapi/routing.py:352: in run_endpoint_function
+    return await dependant.call(**values)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+lvw/backend/app/main.py:254: in update_document
+    document = workbench.save_document(body, shot_id=id, if_match=if_match,
+lvw/backend/app/workbench.py:158: in save_document
+    with self.database.write() as connection:
+/usr/lib/python3.12/contextlib.py:158: in __exit__
+    self.gen.throw(value)
+lvw/backend/app/storage.py:403: in write
+    self._rollback(connection)
+    ^^^^^^^^^^^^^^
+E   AttributeError: 'AuthorizerDatabase' object has no attribute '_rollback'
+_______________ test_uw05_the_model_source_is_verified_and_kept ________________
+lvw/backend/app/storage.py:401: in write
+    yield connection
+lvw/backend/app/workbench.py:176: in save_document
+    resolved = self._resolve_source(connection, payload, shot_id, live)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+lvw/backend/app/workbench.py:457: in _resolve_source
+    raise AppError("SOURCE_BINDING_INVALID", "模型来源无法核验", status_code=422,
+E   app.errors.AppError: 模型来源无法核验
+
+The above exception was the direct cause of the following exception:
+lvw/tests/test_workbench_save.py:541: in test_uw05_the_model_source_is_verified_and_kept
+    refused = _save(client, _body("无来源", spec=base, editor=editor,
+lvw/tests/test_workbench_save.py:146: in _save
+    return client.post("/api/v1/workbench/documents", headers=headers, json=body)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/administrator/.local/lib/python3.12/site-packages/httpx2/_client.py:1204: in post
+    return self.request(
+/home/administrator/.local/lib/python3.12/site-packages/starlette/testclient.py:463: in request
+    return super().request(
+/home/administrator/.local/lib/python3.12/site-packages/httpx2/_client.py:797: in request
+    return self.send(request, auth=auth, follow_redirects=follow_redirects)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/administrator/.local/lib/python3.12/site-packages/httpx2/_client.py:980: in send
+    response = self._send_handling_auth(
+/home/administrator/.local/lib/python3.12/site-packages/httpx2/_client.py:1008: in _send_handling_auth
+    response = self._send_handling_redirects(
+/home/administrator/.local/lib/python3.12/site-packages/httpx2/_client.py:1043: in _send_handling_redirects
+    response = self._send_single_request(request)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/administrator/.local/lib/python3.12/site-packages/httpx2/_client.py:1076: in _send_single_request
+    response = transport.handle_request(request)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/administrator/.local/lib/python3.12/site-packages/starlette/testclient.py:360: in handle_request
+    raise exc
+/home/administrator/.local/lib/python3.12/site-packages/starlette/testclient.py:357: in handle_request
+    portal.call(self.app, scope, receive, send)
+/home/administrator/.local/lib/python3.12/site-packages/anyio/from_thread.py:334: in call
+    return cast(T_Retval, self.start_task_soon(func, *args).result())
+                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/usr/lib/python3.12/concurrent/futures/_base.py:456: in result
+    return self.__get_result()
+           ^^^^^^^^^^^^^^^^^^^
+/usr/lib/python3.12/concurrent/futures/_base.py:401: in __get_result
+    raise self._exception
+/home/administrator/.local/lib/python3.12/site-packages/anyio/from_thread.py:259: in _call_func
+    retval = await retval_or_awaitable
+             ^^^^^^^^^^^^^^^^^^^^^^^^^
+/home/administrator/.local/lib/python3.12/site-packages/fastapi/applications.py:1163: in __call__
+    await super().__call__(scope, receive, send)
+/home/administrator/.local/lib/python3.12/site-packages/starlette/applications.py:96: in __call__
+    await self.middleware_stack(scope, receive, send)
+/home/administrator/.local/lib/python3.12/site-packages/starlette/middleware/errors.py:186: in __call__
+    raise exc
+/home/administrator/.local/lib/python3.12/site-packages/starlette/middleware/errors.py:164: in __call__
+    await self.app(scope, receive, _send)
+/home/administrator/.local/lib/python3.12/site-packages/starlette/middleware/base.py:197: in __call__
+    response = await self.dispatch_func(request, call_next)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+lvw/backend/app/main.py:98: in local_security_headers
+    response = await call_next(request)
+               ^^^^^^^^^^^^^^^^^^^^^^^^
+/home/administrator/.local/lib/python3.12/site-packages/starlette/middleware/base.py:173: in call_next
+    raise app_exc from app_exc.__cause__ or app_exc.__context__
+/home/administrator/.local/lib/python3.12/site-packages/starlette/middleware/base.py:149: in coro
+    await self.app(scope, receive_or_disconnect, send_no_error)
+lvw/backend/app/body_limit.py:43: in __call__
+    await self.app(scope, bounded_receive, send)
+/home/administrator/.local/lib/python3.12/site-packages/starlette/middleware/exceptions.py:63: in __call__
+    await wrap_app_handling_exceptions(self.app, conn)(scope, receive, send)
+/home/administrator/.local/lib/python3.12/site-packages/starlette/_exception_handler.py:53: in wrapped_app
+    raise exc
+/home/administrator/.local/lib/python3.12/site-packages/starlette/_exception_handler.py:42: in wrapped_app
+    await app(scope, receive, sender)
+/home/administrator/.local/lib/python3.12/site-packages/fastapi/middleware/asyncexitstack.py:18: in __call__
+    await self.app(scope, receive, send)
+/home/administrator/.local/lib/python3.12/site-packages/starlette/routing.py:676: in __call__
+    await self.middleware_stack(scope, receive, send)
+/home/administrator/.local/lib/python3.12/site-packages/fastapi/routing.py:2734: in app
+    await route.handle(scope, receive, send)
+/home/administrator/.local/lib/python3.12/site-packages/fastapi/routing.py:1281: in handle
+    await super().handle(scope, receive, send)
+/home/administrator/.local/lib/python3.12/site-packages/starlette/routing.py:282: in handle
+    await self.app(scope, receive, send)
+/home/administrator/.local/lib/python3.12/site-packages/fastapi/routing.py:158: in app
+    await wrap_app_handling_exceptions(app, request)(scope, receive, send)
+/home/administrator/.local/lib/python3.12/site-packages/starlette/_exception_handler.py:53: in wrapped_app
+    raise exc
+/home/administrator/.local/lib/python3.12/site-packages/starlette/_exception_handler.py:42: in wrapped_app
+    await app(scope, receive, sender)
+/home/administrator/.local/lib/python3.12/site-packages/fastapi/routing.py:144: in app
+    response = await f(request)
+               ^^^^^^^^^^^^^^^^
+/home/administrator/.local/lib/python3.12/site-packages/fastapi/routing.py:706: in app
+    raw_response = await run_endpoint_function(
+/home/administrator/.local/lib/python3.12/site-packages/fastapi/routing.py:352: in run_endpoint_function
+    return await dependant.call(**values)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+lvw/backend/app/main.py:240: in save_document
+    document = workbench.save_document(body, shot_id=None, if_match=None,
+lvw/backend/app/workbench.py:158: in save_document
+    with self.database.write() as connection:
+/usr/lib/python3.12/contextlib.py:158: in __exit__
+    self.gen.throw(value)
+lvw/backend/app/storage.py:406: in write
+    self._rollback(connection)
+    ^^^^^^^^^^^^^^
+E   AttributeError: 'Database' object has no attribute '_rollback'
+_______________ test_uw08_the_feature_installs_and_fails_closed ________________
+lvw/tests/test_workbench_save.py:689: in test_uw08_the_feature_installs_and_fails_closed
+    assert len(after["counts"]["shot"]) == len(before["counts"]["shot"])
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   TypeError: object of type 'int' has no len()
+=============================== warnings summary ===============================
+lvw/tests/test_r1_persistence_slice.py::test_pp07_concurrent_cas_one_winner
+  /home/administrator/.local/lib/python3.12/site-packages/_pytest/threadexception.py:58: PytestUnhandledThreadExceptionWarning: Exception in thread Thread-19 (update)
+  
+  Traceback (most recent call last):
+    File "/tmp/lvw-r1-workbench-check03-n8owoxf9/source/LVW_Prompt_Service_MasterPack_v2.0.0/lvw/backend/app/storage.py", line 401, in write
+      yield connection
+    File "/tmp/lvw-r1-workbench-check03-n8owoxf9/source/LVW_Prompt_Service_MasterPack_v2.0.0/lvw/backend/app/shots.py", line 177, in update_shot
+      raise AppError("ETAG_MISMATCH", "编辑令牌已过期", status_code=412)
+  app.errors.AppError: 编辑令牌已过期
+  
+  The above exception was the direct cause of the following exception:
+  
+  Traceback (most recent call last):
+    File "/usr/lib/python3.12/threading.py", line 1073, in _bootstrap_inner
+      self.run()
+    File "/usr/lib/python3.12/threading.py", line 1010, in run
+      self._target(*self._args, **self._kwargs)
+    File "/tmp/lvw-r1-workbench-check03-n8owoxf9/source/LVW_Prompt_Service_MasterPack_v2.0.0/lvw/tests/test_r1_persistence_slice.py", line 440, in update
+      outcomes.append(other.put("/api/v1/shots/%s" % shot["id"],
+                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    File "/home/administrator/.local/lib/python3.12/site-packages/httpx2/_client.py", line 1241, in put
+      return self.request(
+             ^^^^^^^^^^^^^
+    File "/home/administrator/.local/lib/python3.12/site-packages/starlette/testclient.py", line 463, in request
+      return super().request(
+             ^^^^^^^^^^^^^^^^
+    File "/home/administrator/.local/lib/python3.12/site-packages/httpx2/_client.py", line 797, in request
+      return self.send(request, auth=auth, follow_redirects=follow_redirects)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    File "/home/administrator/.local/lib/python3.12/site-packages/httpx2/_client.py", line 980, in send
+      response = self._send_handling_auth(
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^
+    File "/home/administrator/.local/lib/python3.12/site-packages/httpx2/_client.py", line 1008, in _send_handling_auth
+      response = self._send_handling_redirects(
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    File "/home/administrator/.local/lib/python3.12/site-packages/httpx2/_client.py", line 1043, in _send_handling_redirects
+      response = self._send_single_request(request)
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    File "/home/administrator/.local/lib/python3.12/site-packages/httpx2/_client.py", line 1076, in _send_single_request
+      response = transport.handle_request(request)
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    File "/home/administrator/.local/lib/python3.12/site-packages/starlette/testclient.py", line 360, in handle_request
+      raise exc
+    File "/home/administrator/.local/lib/python3.12/site-packages/starlette/testclient.py", line 357, in handle_request
+      portal.call(self.app, scope, receive, send)
+    File "/home/administrator/.local/lib/python3.12/site-packages/anyio/from_thread.py", line 334, in call
+      return cast(T_Retval, self.start_task_soon(func, *args).result())
+                            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    File "/usr/lib/python3.12/concurrent/futures/_base.py", line 456, in result
+      return self.__get_result()
+             ^^^^^^^^^^^^^^^^^^^
+    File "/usr/lib/python3.12/concurrent/futures/_base.py", line 401, in __get_result
+      raise self._exception
+    File "/home/administrator/.local/lib/python3.12/site-packages/anyio/from_thread.py", line 259, in _call_func
+      retval = await retval_or_awaitable
+               ^^^^^^^^^^^^^^^^^^^^^^^^^
+    File "/home/administrator/.local/lib/python3.12/site-packages/fastapi/applications.py", line 1163, in __call__
+      await super().__call__(scope, receive, send)
+    File "/home/administrator/.local/lib/python3.12/site-packages/starlette/applications.py", line 96, in __call__
+      await self.middleware_stack(scope, receive, send)
+    File "/home/administrator/.local/lib/python3.12/site-packages/starlette/middleware/errors.py", line 186, in __call__
+      raise exc
+    File "/home/administrator/.local/lib/python3.12/site-packages/starlette/middleware/errors.py", line 164, in __call__
+      await self.app(scope, receive, _send)
+    File "/home/administrator/.local/lib/python3.12/site-packages/starlette/middleware/base.py", line 197, in __call__
+      response = await self.dispatch_func(request, call_next)
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    File "/tmp/lvw-r1-workbench-check03-n8owoxf9/source/LVW_Prompt_Service_MasterPack_v2.0.0/lvw/backend/app/main.py", line 98, in local_security_headers
+      response = await call_next(request)
+                 ^^^^^^^^^^^^^^^^^^^^^^^^
+    File "/home/administrator/.local/lib/python3.12/site-packages/starlette/middleware/base.py", line 173, in call_next
+      raise app_exc from app_exc.__cause__ or app_exc.__context__
+    File "/home/administrator/.local/lib/python3.12/site-packages/starlette/middleware/base.py", line 149, in coro
+      await self.app(scope, receive_or_disconnect, send_no_error)
+    File "/tmp/lvw-r1-workbench-check03-n8owoxf9/source/LVW_Prompt_Service_MasterPack_v2.0.0/lvw/backend/app/body_limit.py", line 43, in __call__
+      await self.app(scope, bounded_receive, send)
+    File "/home/administrator/.local/lib/python3.12/site-packages/starlette/middleware/exceptions.py", line 63, in __call__
+      await wrap_app_handling_exceptions(self.app, conn)(scope, receive, send)
+    File "/home/administrator/.local/lib/python3.12/site-packages/starlette/_exception_handler.py", line 53, in wrapped_app
+      raise exc
+    File "/home/administrator/.local/lib/python3.12/site-packages/starlette/_exception_handler.py", line 42, in wrapped_app
+      await app(scope, receive, sender)
+    File "/home/administrator/.local/lib/python3.12/site-packages/fastapi/middleware/asyncexitstack.py", line 18, in __call__
+      await self.app(scope, receive, send)
+    File "/home/administrator/.local/lib/python3.12/site-packages/starlette/routing.py", line 676, in __call__
+      await self.middleware_stack(scope, receive, send)
+    File "/home/administrator/.local/lib/python3.12/site-packages/fastapi/routing.py", line 2734, in app
+      await route.handle(scope, receive, send)
+    File "/home/administrator/.local/lib/python3.12/site-packages/fastapi/routing.py", line 1281, in handle
+      await super().handle(scope, receive, send)
+    File "/home/administrator/.local/lib/python3.12/site-packages/starlette/routing.py", line 282, in handle
+      await self.app(scope, receive, send)
+    File "/home/administrator/.local/lib/python3.12/site-packages/fastapi/routing.py", line 158, in app
+      await wrap_app_handling_exceptions(app, request)(scope, receive, send)
+    File "/home/administrator/.local/lib/python3.12/site-packages/starlette/_exception_handler.py", line 53, in wrapped_app
+      raise exc
+    File "/home/administrator/.local/lib/python3.12/site-packages/starlette/_exception_handler.py", line 42, in wrapped_app
+      await app(scope, receive, sender)
+    File "/home/administrator/.local/lib/python3.12/site-packages/fastapi/routing.py", line 144, in app
+      response = await f(request)
+                 ^^^^^^^^^^^^^^^^
+    File "/home/administrator/.local/lib/python3.12/site-packages/fastapi/routing.py", line 706, in app
+      raw_response = await run_endpoint_function(
+                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    File "/home/administrator/.local/lib/python3.12/site-packages/fastapi/routing.py", line 352, in run_endpoint_function
+      return await dependant.call(**values)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    File "/tmp/lvw-r1-workbench-check03-n8owoxf9/source/LVW_Prompt_Service_MasterPack_v2.0.0/lvw/backend/app/main.py", line 199, in update_shot
+      shot = shots.update_shot(id, body, if_match=if_match)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    File "/tmp/lvw-r1-workbench-check03-n8owoxf9/source/LVW_Prompt_Service_MasterPack_v2.0.0/lvw/backend/app/shots.py", line 172, in update_shot
+      with self.database.write() as connection:
+    File "/usr/lib/python3.12/contextlib.py", line 158, in __exit__
+      self.gen.throw(value)
+    File "/tmp/lvw-r1-workbench-check03-n8owoxf9/source/LVW_Prompt_Service_MasterPack_v2.0.0/lvw/backend/app/storage.py", line 406, in write
+      self._rollback(connection)
+      ^^^^^^^^^^^^^^
+  AttributeError: 'Database' object has no attribute '_rollback'
+  
+  
+  Object allocated at:
+    File "/tmp/lvw-r1-workbench-check03-n8owoxf9/source/LVW_Prompt_Service_MasterPack_v2.0.0/lvw/tests/test_r1_persistence_slice.py", line 444
+      threads = [threading.Thread(target=update, args=("甲",)),
+    warnings.warn(pytest.PytestUnhandledThreadExceptionWarning(msg))
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED lvw/tests/test_r1_persistence_slice.py::test_pp02_core_bootstrap_reopen
+FAILED lvw/tests/test_r1_persistence_slice.py::test_pp05_durable_idempotency
+FAILED lvw/tests/test_r1_persistence_slice.py::test_pp06_cas_preconditions - ...
+FAILED lvw/tests/test_r1_persistence_slice.py::test_pp07_concurrent_cas_one_winner
+FAILED lvw/tests/test_r1_persistence_slice.py::test_pp11_head_transaction_rollback
+FAILED lvw/tests/test_r1_persistence_slice.py::test_pp13_upload_commit_failure_cleanup
+FAILED lvw/tests/test_workbench_save.py::test_uw04_a_failed_write_a_stale_token_and_a_replay
+FAILED lvw/tests/test_workbench_save.py::test_uw05_the_model_source_is_verified_and_kept
+FAILED lvw/tests/test_workbench_save.py::test_uw08_the_feature_installs_and_fails_closed
+9 failed, 15 passed, 1 warning in 15.47s
