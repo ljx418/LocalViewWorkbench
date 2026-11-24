@@ -1,0 +1,48 @@
+{
+ "kind": "LVW_BOUNDED_CHILD/1",
+ "note": "SOURCE ONLY. This is the exact shape of the request that the accepted bounded_exec controller takes. Every <...> is a placeholder that the frozen root ACK supplies. The controller owns ONE child: the lifecycle. The lifecycle owns the two API children and the browser children. The controller is the accepted reports/workflow-rebaseline-2026-11-15/opt-b-14-trusted-stop-cancel/bounded_exec.py and it is NOT modified.",
+ "argv": [
+  "<python>",
+  "-B",
+  "<abs path>/reports/r1-persistence/source-composition-01/composition-lifecycle.py",
+  "<abs path>/reports/r1-persistence/source-composition-01/root-ack.json"
+ ],
+ "cwd": "<abs path>/LVW_Prompt_Service_MasterPack_v2.0.0",
+ "environment": {
+  "PATH": "/usr/bin:/bin",
+  "HOME": "/home/administrator",
+  "LANG": "C.UTF-8",
+  "PYTHONDONTWRITEBYTECODE": "1",
+  "PYTHONPATH": "<abs path>/LVW_Prompt_Service_MasterPack_v2.0.0:<abs path>/LVW_Prompt_Service_MasterPack_v2.0.0/lvw/backend",
+  "LVW_DATA_ROOT": "<fresh private data root>",
+  "TMPDIR": "<fresh private scratch root>",
+  "OPENBLAS_NUM_THREADS": "1",
+  "OMP_NUM_THREADS": "1",
+  "MKL_NUM_THREADS": "1",
+  "NO_PROXY": "127.0.0.1,localhost",
+  "http_proxy": "",
+  "https_proxy": "",
+  "HTTP_PROXY": "",
+  "HTTPS_PROXY": ""
+ },
+ "output_dir": "<abs path>/reports/r1-persistence/source-composition-01/controller",
+ "wall_seconds": 290,
+ "term_grace_seconds": 1,
+ "kill_grace_seconds": 1,
+ "budget": {
+  "api_starts": 2,
+  "headless_browser_starts": 2,
+  "model_actions": 1,
+  "gpu_actions": 0,
+  "full_checkpoints": 0,
+  "wall_seconds": 290,
+  "allocation": {
+   "controller_deadline": 290,
+   "api_startup_and_shutdown": "20 s of startup and 5 s of graceful shutdown per generation",
+   "browser_lifetime": "45 s per generation",
+   "readiness_wait": "the readiness of the model, 60 s at most",
+   "the_one_analysis": "the analysis of the real model, 180 s at most, it is the only model action",
+   "second_generation": "no analysis, only the reads, the edit, the save and the exports"
+  }
+ }
+}

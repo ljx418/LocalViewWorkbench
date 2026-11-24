@@ -1,0 +1,26 @@
+{
+  "kind": "LVW_BOUNDED_CHILD/1",
+  "argv": [
+    "/mnt/c/Windows/System32/WindowsPowerShell/v1.0/powershell.exe",
+    "-NoProfile",
+    "-NonInteractive",
+    "-Command",
+    "$ErrorActionPreference='Stop';\nfunction Assert-LvwComfyIdentity {\n $lvwProcess=Get-CimInstance Win32_Process -Filter 'ProcessId=21592';\n if ($null -eq $lvwProcess -or $lvwProcess.CreationDate.ToUniversalTime().ToString('o') -ne '2026-11-23T03:12:29.8219320Z' -or $lvwProcess.ExecutablePath.Replace('\\\\','\\') -ine 'C:\\ComfyUI-aki-v2\\python\\python.exe' -or $lvwProcess.CommandLine -notmatch '(?i)(ComfyUI[\\/]+main\\.py|main\\.py)') { throw 'IDENTITY_MISMATCH_NO_ACTION' };\n $lvwListener=@(Get-NetTCPConnection -OwningProcess 21592 -State Listen -ErrorAction Stop | Where-Object {$_.LocalAddress -eq '127.0.0.1' -and $_.LocalPort -eq 8188});\n if ($lvwListener.Count -ne 1) { throw 'LOOPBACK_OWNER_MISMATCH_NO_ACTION' };\n}\nAssert-LvwComfyIdentity;\n$lvwQueue=Invoke-RestMethod -Uri 'http://127.0.0.1:8188/queue' -TimeoutSec 3;\nif (-not ($lvwQueue.PSObject.Properties.Name -contains 'queue_running') -or -not ($lvwQueue.PSObject.Properties.Name -contains 'queue_pending')) { throw 'QUEUE_SHAPE_UNKNOWN_NO_ACTION' };\n$lvwRunning=@($lvwQueue.queue_running).Count; $lvwPending=@($lvwQueue.queue_pending).Count;\nif ($lvwRunning -ne 0 -or $lvwPending -ne 0) { [PSCustomObject]@{state='BUSY_NO_ACTION';running=$lvwRunning;pending=$lvwPending;unload_requested=$false} | ConvertTo-Json -Compress; exit 0 };\nAssert-LvwComfyIdentity;\n$lvwResponse=Invoke-WebRequest -Uri 'http://127.0.0.1:8188/free' -Method Post -ContentType 'application/json' -Body '{\"unload_models\":true,\"free_memory\":true}' -UseBasicParsing -TimeoutSec 3;\n[PSCustomObject]@{state='IDLE_CACHE_UNLOAD_REQUESTED_NOT_MEMORY_PROOF';process_id=21592;birth='2026-11-23T03:12:29.8219320Z';running=$lvwRunning;pending=$lvwPending;unload_requested=$true;http_status=$lvwResponse.StatusCode;process_terminated=$false} | ConvertTo-Json -Compress\n"
+  ],
+  "cwd": "/mnt/c/workspace/videoworkline/localviewworkbench/LVW_Prompt_Service_MasterPack_v2.0.0",
+  "environment": {
+    "PATH": "/usr/bin:/bin",
+    "HOME": "/home/administrator",
+    "LANG": "C.UTF-8",
+    "PYTHONDONTWRITEBYTECODE": "1",
+    "NO_PROXY": "127.0.0.1,localhost",
+    "http_proxy": "",
+    "https_proxy": "",
+    "HTTP_PROXY": "",
+    "HTTPS_PROXY": ""
+  },
+  "output_dir": "/mnt/c/workspace/videoworkline/localviewworkbench/LVW_Prompt_Service_MasterPack_v2.0.0/reports/r1-persistence/source-model-reclaim-03/free-controller",
+  "wall_seconds": 20,
+  "term_grace_seconds": 1,
+  "kill_grace_seconds": 1
+}
