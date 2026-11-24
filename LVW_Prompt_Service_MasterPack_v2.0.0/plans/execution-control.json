@@ -2583,7 +2583,7 @@
       "task_id": "task_d487284a2fc0",
       "terminal": "term_752ee91d826bda0914e08a4ee4f63f09",
       "workspace": "/home/administrator/orca/workspaces/LocalViewWorkbench/lvw-rc-final-implement",
-      "state": "SOURCE_TASK_SUCCEEDED_WINDOW_RELEASED_CONFIG_RESTORED",
+      "state": "HISTORICAL_RC_SOURCE_COMPLETE_WINDOW_RELEASED",
       "source_candidate": "7392ac1dbe99e72d284efc7310f52f51e451c4cd",
       "delivered_candidate": "7392ac1dbe99e72d284efc7310f52f51e451c4cd",
       "window_configuration_lease": "plans/packets/rc-review07/window-config-lease-12.json",
@@ -3620,13 +3620,21 @@
     "m1_business_activated": false
   },
   "r1_persistence_reentry_current": {
-    "state": "SOURCE_INTEGRATION_ADMITTED_RUNTIME_ACK_PENDING",
+    "state": "VISIBLE_CLAUDE_SOURCE_INTEGRATION_RUNNING",
     "packet": "plans/packets/r1-persistence-reentry-2026-11-24/reentry.md",
     "baseline": "plans/packets/r1-persistence-reentry-2026-11-24/baseline.json",
     "task": "task_ac873d7aa063",
     "run": "run_ec1d5514e718",
     "public_contract_drift": false,
     "user_main_resume": true,
-    "test_execution_admitted": false
+    "test_execution_admitted": false,
+    "dispatch": "ctx_84598ddd63d2",
+    "terminal": "term_f0698fcd-d352-4ffa-81ff-841ada497795",
+    "original_task_preserved": true,
+    "original_run_restored_via_supported_run_use": true,
+    "initial_fence": "consumer_fenced: current coordinator belonged to resource Run; restored original Run, replayed same request ID",
+    "failed_dispatch_counter_reset": false,
+    "window_settings": "existing max_retries0 preserved; no new configuration lease",
+    "instruction_message": "msg_a47a930aebd0"
   }
 }
