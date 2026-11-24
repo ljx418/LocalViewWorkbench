@@ -148,8 +148,8 @@ async def exercise(args, record_children):
             await expect(page.get_by_test_id("document-title")).to_have_value("Context Beta")
             release_h.set()
             await asyncio.wait_for(delivered_h.wait(), 5)
-            await expect(page.get_by_test_id("document-history")).to_contain_text(second["revision"]["id"][:10])
-            await expect(page.get_by_test_id("document-history")).not_to_contain_text(first["revision"]["id"][:10])
+            await expect(page.get_by_test_id("document-history")).to_contain_text(second["revision"]["id"].removeprefix("rev_")[:8])
+            await expect(page.get_by_test_id("document-history")).not_to_contain_text(first["revision"]["id"].removeprefix("rev_")[:8])
             await page.unroute(history_pattern, delayed_history)
             checks.append("late A history cannot surface under B")
 

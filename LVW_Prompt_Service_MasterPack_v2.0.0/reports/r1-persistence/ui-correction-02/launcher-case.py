@@ -105,6 +105,9 @@ def main(ack_path):
                     env=native_env, stdout=stdout, stderr=stderr,
                     stdin=subprocess.DEVNULL, cwd=ack["pack_root"], start_new_session=True)
                 record["native_entry_linux_handle"] = identity(entry.pid)
+                (evidence / f"{phase}-entry-identity.json").write_text(json.dumps({
+                    "handle": record["native_entry_linux_handle"], "candidate_sha": ack["candidate_sha"],
+                    "pack_root": ack["pack_root"]}, indent=2) + "\n")
                 try:
                     deadline = time.monotonic() + 35
                     while True:
@@ -123,6 +126,10 @@ def main(ack_path):
                                 command = Path(f"/proc/{pid}/cmdline").read_bytes().split(b"\0")
                                 assert b"lvw/run_local.py" in command
                                 record["api_identity"] = current
+                                (evidence / f"{phase}-api-identity.json").write_text(json.dumps({
+                                    "identity": current, "candidate_sha": ack["candidate_sha"],
+                                    "pack_root": ack["pack_root"], "data_root": str(stable),
+                                    "port": ack["port"]}, indent=2) + "\n")
                         if record["api_identity"] is not None:
                             try:
                                 with urllib.request.urlopen(f"http://127.0.0.1:{ack['port']}/health", timeout=.5) as response:
@@ -145,7 +152,8 @@ def main(ack_path):
                         multipart = (f"--{boundary}\r\nContent-Disposition: form-data; name=\"file\"; filename=\"retention.png\"\r\n"
                                      "Content-Type: image/png\r\n\r\n").encode() + sample + f"\r\n--{boundary}--\r\n".encode()
                         media = api("/api/v1/media", body=multipart,
-                                    content_type=f"multipart/form-data; boundary={boundary}")
+                                    content_type=f"multipart/form-data; boundary={boundary}",
+                                    key="owned-native-media-upload")
                         baseline = json.loads((evidence / "A-save-beta.json").read_text())["data"]
                         request = {"title": "API fixture: media retention, no inference",
                             "media_ref_id": media["id"], "spec": baseline["shot"]["spec"],
