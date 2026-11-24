@@ -1,0 +1,9 @@
+# Packet02 source-only review advisory
+
+Same correction batch, not a new candidate or execution ACK. Read-only inspection of current uncommitted files; the implementation is still in progress. Address these within the combined delivery rather than replying per item.
+
+1. `storage.py`: `CORE_REQUIRED_UNIQUE = ("prompt_revision", ("idempotency_key",))` is a pair, but `_validate_core_constraints` iterates it as a sequence of `(table, columns)` pairs. Make the declaration and iteration agree. In validating a unique constraint, an index on `(idempotency_key, another_column)` or a partial unique index does not prove global uniqueness of `idempotency_key`; inspect exact indexed columns and the partial flag. No candidate import/test was run by root.
+2. `workbench.py`: the current early `selection is not None` branch in `_write_revisions` returns the selected capture directly, including for POST Save as New. ADR21 requires a model history/current copy to rebase into the NEW document's local adopted lineage, never inherit a foreign origin_revision_id. Keep same-document restore and new-document copy distinct and cover both public routes.
+3. `_is_unchanged` currently compares editor/spec/title/media only. An explicit selection with identical text/media but a different trusted source (including clearing a later model capture) must not be treated as unchanged merely because content matches. Compare the effective requested provenance with the current snapshot where required, so a source switch is persisted while a true unchanged save preserves the head.
+
+Please continue all six findings and tests as one source-only packet. First429/approval refusal still STOP. No execution/build/import/runtime until the exact combined candidate is root-ACKed. No need to interrupt coding to acknowledge this advisory.
