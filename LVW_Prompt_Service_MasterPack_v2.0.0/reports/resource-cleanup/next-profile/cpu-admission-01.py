@@ -250,6 +250,9 @@ prefix = ('lvw/tests/test_r1_persistence_slice.py::' if persistence
 actual_new = sorted(n for n in collected if n.startswith(prefix))
 if actual_new != sorted(ack['expected_new_nodes']):
     code = 1
+if persistence and ack.get('expected_all_nodes') is not None:
+    if sorted(collected) != sorted(ack['expected_all_nodes']):
+        code = 1
 if any(v != 'PASS' for v in outcomes.values()):
     code = 1
 raise SystemExit(code)
