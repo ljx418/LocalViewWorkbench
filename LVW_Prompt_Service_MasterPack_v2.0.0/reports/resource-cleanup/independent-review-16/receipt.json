@@ -1,0 +1,595 @@
+{
+  "kind": "INDEPENDENT_RC_NATIVE_ID01_REVIEW_16",
+  "recorded_at": "2026-11-24T01:04:52.448078+00:00",
+  "candidate_sha": "481f3c71c51627de7097c275c39432d522a67365",
+  "prior_sha": "ca4f1a517f8a1ec8220f3976cdeaa7a74ea09bd1",
+  "dispatch_id": "ctx_7bbc7292e2cc",
+  "task_id": "task_b9514a62a1f7",
+  "private_candidate_pack": "/tmp/lvw-rc07-cpu30-xry_qsk_/source/LVW_Prompt_Service_MasterPack_v2.0.0",
+  "verdict": "CHANGES_REQUIRED",
+  "findings_counts": {
+    "Fatal": 0,
+    "Major": 1,
+    "Minor": 0
+  },
+  "spec": {
+    "path": "/mnt/c/workspace/videoworkline/localviewworkbench/LVW_Prompt_Service_MasterPack_v2.0.0/plans/packets/rc-review07/native-identity-completion.md",
+    "sha256": "45aaadcce0dda59aa1d1d727f34342b3ce9a5af19772cd009d95706f0aac6c5c",
+    "bytes": 3512
+  },
+  "prepared": {
+    "path": "/mnt/c/workspace/videoworkline/localviewworkbench/LVW_Prompt_Service_MasterPack_v2.0.0/reports/resource-cleanup/independent-review-16/prepared.json",
+    "sha256": "e8a6143792c4098b8b5444e62c4fd1134602726775b1314f36f303ceff5bc562",
+    "bytes": 552
+  },
+  "gpu_resume_approval": {
+    "path": "/mnt/c/workspace/videoworkline/localviewworkbench/LVW_Prompt_Service_MasterPack_v2.0.0/reports/resource-cleanup/gpu-resume-2026-11-24/approval.json",
+    "sha256": "14cc22a083c4471cda75b203c7b0a65c63196a2bb8a0ac39dd838aa30906527f",
+    "bytes": 420
+  },
+  "governance": [
+    {
+      "path": "/mnt/c/workspace/videoworkline/localviewworkbench/LVW_Prompt_Service_MasterPack_v2.0.0/AGENTS.md",
+      "sha256": "b6ea40c7c88615fa7168095dec3a92189907744dbb22ecf1edb93c41470a6d2a",
+      "bytes": 12969
+    },
+    {
+      "path": "/mnt/c/workspace/videoworkline/localviewworkbench/LVW_Prompt_Service_MasterPack_v2.0.0/.agent-governance/README.md",
+      "sha256": "f33afe6cbf75d8458e9ce2a1094c1e88d84216d9e417329d6630b51143bdadd0",
+      "bytes": 3578
+    },
+    {
+      "path": "/mnt/c/workspace/videoworkline/localviewworkbench/LVW_Prompt_Service_MasterPack_v2.0.0/.agent-governance/workflows/delivery-efficiency.spec.json",
+      "sha256": "f8cf2b5f2f54609767cde36c7ef24d87279d4c42b66fbadaa973619f77ee343f",
+      "bytes": 11397
+    },
+    {
+      "path": "/mnt/c/workspace/videoworkline/localviewworkbench/LVW_Prompt_Service_MasterPack_v2.0.0/plans/execution-control.json",
+      "sha256": "54856017359e29261b55e1ab1cab2862d30cf6e4d24fb15c2bc1111ee6a2fbba",
+      "bytes": 157901
+    },
+    {
+      "path": "/mnt/c/workspace/videoworkline/localviewworkbench/LVW_Prompt_Service_MasterPack_v2.0.0/docs/24_EXECUTION_MASTER_PLAN.md",
+      "sha256": "a7bde4005b2f1dba2aced1054a85d8cdfad1cc4344722c76806cb4404b6f8d35",
+      "bytes": 39641
+    },
+    {
+      "path": "/mnt/c/workspace/videoworkline/localviewworkbench/LVW_Prompt_Service_MasterPack_v2.0.0/docs/37_DELIVERY_EFFICIENCY_SPEC.md",
+      "sha256": "42c8e6aa47ae07c652684b870151ebd028b346ab697e81727824ada0ea821e9e",
+      "bytes": 13280
+    },
+    {
+      "path": "/mnt/c/workspace/videoworkline/localviewworkbench/LVW_Prompt_Service_MasterPack_v2.0.0/docs/38_EXECUTION_PLAN_REFRESH.md",
+      "sha256": "1172d8214ad18427bb8c99e3bf8aaceea56b015f631b6b6f4532badfebb55ec8",
+      "bytes": 5445
+    }
+  ],
+  "preimport_named_tree_sha256": {
+    "cpu": 989,
+    "native": 989,
+    "identical_coverage": true
+  },
+  "postrun_git_blob_match_count": 989,
+  "changes": {
+    "lvw/tests/test_cleanup_review07.py": "e6935485bbbb809ee5f7bf154119b637193584bc080575556c1179f17e70a712",
+    "reports/resource-cleanup/next-profile/baseline-reproduction.md": "b4c9802d45b0497106154d1dcaea19367aa880fb59b74333d9826a5152f0eb1a",
+    "reports/resource-cleanup/next-profile/live_harness_next.py": "02068db38ddfd9312070bc38822bdfe22ee9897b8f0b3912efa62a6d17cb2e4a",
+    "reports/resource-cleanup/next-profile/profile.md": "a320f9f42fc5331aad662f83c7c992c87c3215ec7d12c385d2defa38dc1581a7",
+    "reports/resource-cleanup/next-profile/source-receipt.json": "fe5ae22bc62bf2d5e35d808fcb81c776e43bb9bb88383867b09d73b286b25a4b"
+  },
+  "later_model_run": "Fresh candidate/member seal and grant required. Profile code and profile.md are explicit real-run members. Source receipt is navigation only.",
+  "cpu": {
+    "invocations": 1,
+    "raw_command": "/usr/bin/python3 -B /mnt/c/workspace/videoworkline/localviewworkbench/LVW_Prompt_Service_MasterPack_v2.0.0/reports/workflow-rebaseline-2026-11-15/opt-b-14-trusted-stop-cancel/bounded_exec.py /mnt/c/workspace/videoworkline/localviewworkbench/LVW_Prompt_Service_MasterPack_v2.0.0/reports/resource-cleanup/next-profile/cpu-feedback-30/request.json",
+    "argv": [
+      "/usr/bin/python3",
+      "-B",
+      "/mnt/c/workspace/videoworkline/localviewworkbench/LVW_Prompt_Service_MasterPack_v2.0.0/reports/workflow-rebaseline-2026-11-15/opt-b-14-trusted-stop-cancel/bounded_exec.py",
+      "/mnt/c/workspace/videoworkline/localviewworkbench/LVW_Prompt_Service_MasterPack_v2.0.0/reports/resource-cleanup/next-profile/cpu-feedback-30/request.json"
+    ],
+    "controller_exit": 0,
+    "child_exit": 0,
+    "controller_state": "EXITED_ZERO",
+    "controller_reaped": true,
+    "controller_elapsed_seconds": 26.74027193299844,
+    "controller_wall_limit_seconds": 180,
+    "artifacts": [
+      {
+        "path": "/mnt/c/workspace/videoworkline/localviewworkbench/LVW_Prompt_Service_MasterPack_v2.0.0/reports/resource-cleanup/next-profile/cpu-feedback-30/request.json",
+        "sha256": "0bf34302a275246d7b6dbbcbbe6fb5359c8eee1c183c26eea50f3a01d25f8a56",
+        "bytes": 1602
+      },
+      {
+        "path": "/mnt/c/workspace/videoworkline/localviewworkbench/LVW_Prompt_Service_MasterPack_v2.0.0/reports/resource-cleanup/next-profile/cpu-feedback-30/root-ack.json",
+        "sha256": "d7bf738f7d0495ed0e783632ed9e4483da209581d154bff821a13d6f46b3489f",
+        "bytes": 146296
+      },
+      {
+        "path": "/mnt/c/workspace/videoworkline/localviewworkbench/LVW_Prompt_Service_MasterPack_v2.0.0/reports/resource-cleanup/next-profile/cpu-feedback-30/seal.json",
+        "sha256": "ae05d5258b4275b12de58b0e7121b588e3dbad1bf19d2486723b77ffbab8df15",
+        "bytes": 382
+      },
+      {
+        "path": "/mnt/c/workspace/videoworkline/localviewworkbench/LVW_Prompt_Service_MasterPack_v2.0.0/reports/resource-cleanup/next-profile/cpu-feedback-30/controller/receipt.json",
+        "sha256": "bc4ee64b769811d6a9dd5ed2941644a2395ddd12214f833467b43fdf91444d71",
+        "bytes": 1998
+      },
+      {
+        "path": "/mnt/c/workspace/videoworkline/localviewworkbench/LVW_Prompt_Service_MasterPack_v2.0.0/reports/resource-cleanup/next-profile/cpu-feedback-30/controller/intent.json",
+        "sha256": "0bf34302a275246d7b6dbbcbbe6fb5359c8eee1c183c26eea50f3a01d25f8a56",
+        "bytes": 1602
+      },
+      {
+        "path": "/mnt/c/workspace/videoworkline/localviewworkbench/LVW_Prompt_Service_MasterPack_v2.0.0/reports/resource-cleanup/next-profile/cpu-feedback-30/controller/child.json",
+        "sha256": "a748825d81ebcbe5c7b055aac3f974642b269e11e22b24013592856262bef03e",
+        "bytes": 90
+      },
+      {
+        "path": "/mnt/c/workspace/videoworkline/localviewworkbench/LVW_Prompt_Service_MasterPack_v2.0.0/reports/resource-cleanup/next-profile/cpu-feedback-30/controller/stdout.log",
+        "sha256": "fa3bab234e91343ac84ddac67caa0008d214e3d92014f92532ba00d56d73b0ba",
+        "bytes": 100
+      },
+      {
+        "path": "/mnt/c/workspace/videoworkline/localviewworkbench/LVW_Prompt_Service_MasterPack_v2.0.0/reports/resource-cleanup/next-profile/cpu-feedback-30/controller/stderr.log",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "bytes": 0
+      },
+      {
+        "path": "/mnt/c/workspace/videoworkline/localviewworkbench/LVW_Prompt_Service_MasterPack_v2.0.0/reports/resource-cleanup/next-profile/cpu-feedback-30/fixture-children.json",
+        "sha256": "96a41e5fa15ae4c15f87dde2391d8f6a24245d8428665fddb91ef23462589e76",
+        "bytes": 17894
+      },
+      {
+        "path": "/mnt/c/workspace/videoworkline/localviewworkbench/LVW_Prompt_Service_MasterPack_v2.0.0/reports/resource-cleanup/next-profile/cpu-feedback-30/preflight.json",
+        "sha256": "fbfbd5ec21e24d3a412ad5c2b17697a6fff9573852f960ff57b9b8360142159f",
+        "bytes": 514
+      }
+    ],
+    "counts": {
+      "PASS": 27,
+      "FAIL": 0,
+      "SKIPPED": 0,
+      "NOT_RUN": 0
+    },
+    "pytest_exit": 0,
+    "selected_nodes": [
+      "lvw/tests/test_cleanup_review07.py::test_09_5_the_production_run_settles_after_two_real_debits",
+      "lvw/tests/test_cleanup_review07.py::test_10_2_a_path_that_the_host_cannot_map_leaves_the_audit_unknown",
+      "lvw/tests/test_cleanup_review07.py::test_10_2_the_audit_of_an_ntfs_root_reads_the_windows_path_of_the_native_owner",
+      "lvw/tests/test_cleanup_review07.py::test_10_2_the_audit_of_an_ntfs_root_refuses_any_other_access_rule",
+      "lvw/tests/test_cleanup_review07.py::test_10_6_the_production_run_retains_the_reservation_when_the_root_was_replaced",
+      "lvw/tests/test_cleanup_review07.py::test_11_1_a_malformed_stable_identity_is_never_an_identity[a_string]",
+      "lvw/tests/test_cleanup_review07.py::test_11_1_a_malformed_stable_identity_is_never_an_identity[a_text_part]",
+      "lvw/tests/test_cleanup_review07.py::test_11_1_a_malformed_stable_identity_is_never_an_identity[boolean_volume]",
+      "lvw/tests/test_cleanup_review07.py::test_11_1_a_malformed_stable_identity_is_never_an_identity[float_volume]",
+      "lvw/tests/test_cleanup_review07.py::test_11_1_a_malformed_stable_identity_is_never_an_identity[three_parts]",
+      "lvw/tests/test_cleanup_review07.py::test_11_1_a_probe_that_cannot_answer_the_identity_leaves_the_root_unknown[a_not_a_string]",
+      "lvw/tests/test_cleanup_review07.py::test_11_1_a_probe_that_cannot_answer_the_identity_leaves_the_root_unknown[a_wrong_arity]",
+      "lvw/tests/test_cleanup_review07.py::test_11_1_a_probe_that_cannot_answer_the_identity_leaves_the_root_unknown[a_wrong_attribute]",
+      "lvw/tests/test_cleanup_review07.py::test_11_1_a_probe_that_cannot_answer_the_identity_leaves_the_root_unknown[a_wrong_index]",
+      "lvw/tests/test_cleanup_review07.py::test_11_1_a_probe_that_cannot_answer_the_identity_leaves_the_root_unknown[a_wrong_volume]",
+      "lvw/tests/test_cleanup_review07.py::test_11_1_a_probe_that_cannot_answer_the_identity_leaves_the_root_unknown[an_empty_answer]",
+      "lvw/tests/test_cleanup_review07.py::test_11_1_a_probe_that_cannot_answer_the_identity_leaves_the_root_unknown[an_exception]",
+      "lvw/tests/test_cleanup_review07.py::test_11_1_a_probe_that_cannot_answer_the_identity_leaves_the_root_unknown[an_open_error]",
+      "lvw/tests/test_cleanup_review07.py::test_11_1_a_probe_that_cannot_answer_the_identity_leaves_the_root_unknown[an_unavailable_probe]",
+      "lvw/tests/test_cleanup_review07.py::test_11_1_a_probe_that_cannot_answer_the_identity_leaves_the_root_unknown[another_wrong_arity]",
+      "lvw/tests/test_cleanup_review07.py::test_11_1_a_probe_that_cannot_answer_the_identity_leaves_the_root_unknown[no_identity_field]",
+      "lvw/tests/test_cleanup_review07.py::test_11_1_a_reparse_point_is_an_alias_and_never_the_private_root",
+      "lvw/tests/test_cleanup_review07.py::test_11_1_a_root_on_another_volume_is_never_the_root_of_the_capture",
+      "lvw/tests/test_cleanup_review07.py::test_11_1_a_root_that_changed_during_the_observation_is_refused",
+      "lvw/tests/test_cleanup_review07.py::test_11_1_a_root_with_another_file_identity_is_never_the_root_of_the_capture",
+      "lvw/tests/test_cleanup_review07.py::test_11_1_the_access_control_still_refuses_a_root_with_a_matching_identity",
+      "lvw/tests/test_cleanup_review07.py::test_11_1_the_capture_and_the_final_observation_prove_the_same_ntfs_root"
+    ],
+    "tool_hashes": {
+      "/usr/bin/python3": "e50d468e8b0adfb05733f5b87b3cff34829c4a8c1aea50c865aa8bdfe4bb150f",
+      "/usr/bin/git": "eb54b535467e0975c1284d4c4d08eea779aeb248a5d34b02e2ee171382e22201"
+    },
+    "runner": {
+      "path": "/mnt/c/workspace/videoworkline/localviewworkbench/LVW_Prompt_Service_MasterPack_v2.0.0/reports/resource-cleanup/next-profile/cpu-admission-01.py",
+      "sha256": "213398cee835b12cbb52fd5878790752eb87d4f5207f395b12cbb58f5d819500",
+      "bytes": 4771
+    },
+    "ack_expires_at": "2026-11-24T01:44:03.768687+00:00",
+    "expiry_verified_before_invocation": true,
+    "tracked_children": 98,
+    "all_reaped": true,
+    "forced_children": 0,
+    "scope": {
+      "new_ntfs": 22,
+      "prior_ntfs_seams": 3,
+      "posix_run_regressions": 2
+    },
+    "original_program_touch": false
+  },
+  "native": {
+    "invocations": 1,
+    "raw_command": "/usr/bin/python3 -B /mnt/c/workspace/videoworkline/localviewworkbench/LVW_Prompt_Service_MasterPack_v2.0.0/reports/workflow-rebaseline-2026-11-15/opt-b-14-trusted-stop-cancel/bounded_exec.py /mnt/c/workspace/videoworkline/localviewworkbench/LVW_Prompt_Service_MasterPack_v2.0.0/reports/resource-cleanup/next-profile/native-identity-01/run/request.json",
+    "argv": [
+      "/usr/bin/python3",
+      "-B",
+      "/mnt/c/workspace/videoworkline/localviewworkbench/LVW_Prompt_Service_MasterPack_v2.0.0/reports/workflow-rebaseline-2026-11-15/opt-b-14-trusted-stop-cancel/bounded_exec.py",
+      "/mnt/c/workspace/videoworkline/localviewworkbench/LVW_Prompt_Service_MasterPack_v2.0.0/reports/resource-cleanup/next-profile/native-identity-01/run/request.json"
+    ],
+    "controller_exit": 1,
+    "child_exit": 1,
+    "controller_state": "EXITED_NONZERO",
+    "controller_reaped": true,
+    "controller_elapsed_seconds": 3.2934261890040943,
+    "controller_wall_limit_seconds": 180,
+    "artifacts": [
+      {
+        "path": "/mnt/c/workspace/videoworkline/localviewworkbench/LVW_Prompt_Service_MasterPack_v2.0.0/reports/resource-cleanup/next-profile/native-identity-01/run/request.json",
+        "sha256": "4d1852deac641e195eee579d8331a3fb646c0ac7b20feecb7e7384e57080e714",
+        "bytes": 1309
+      },
+      {
+        "path": "/mnt/c/workspace/videoworkline/localviewworkbench/LVW_Prompt_Service_MasterPack_v2.0.0/reports/resource-cleanup/next-profile/native-identity-01/run/root-ack.json",
+        "sha256": "ca9cdc33de620151b4eca622169c0ee07aeab3937d1699374d6cfb91491bd1e0",
+        "bytes": 139442
+      },
+      {
+        "path": "/mnt/c/workspace/videoworkline/localviewworkbench/LVW_Prompt_Service_MasterPack_v2.0.0/reports/resource-cleanup/next-profile/native-identity-01/run/seal.json",
+        "sha256": "09e0a8a1cb019ce1a78a2cd62d449e5b2a4009408c323554bdf2309b59bb4f10",
+        "bytes": 445
+      },
+      {
+        "path": "/mnt/c/workspace/videoworkline/localviewworkbench/LVW_Prompt_Service_MasterPack_v2.0.0/reports/resource-cleanup/next-profile/native-identity-01/run/controller/receipt.json",
+        "sha256": "38bc19140403da16899a6f067c268b5b0216651193901d2ff59f122ce2971424",
+        "bytes": 1702
+      },
+      {
+        "path": "/mnt/c/workspace/videoworkline/localviewworkbench/LVW_Prompt_Service_MasterPack_v2.0.0/reports/resource-cleanup/next-profile/native-identity-01/run/controller/intent.json",
+        "sha256": "4d1852deac641e195eee579d8331a3fb646c0ac7b20feecb7e7384e57080e714",
+        "bytes": 1309
+      },
+      {
+        "path": "/mnt/c/workspace/videoworkline/localviewworkbench/LVW_Prompt_Service_MasterPack_v2.0.0/reports/resource-cleanup/next-profile/native-identity-01/run/controller/child.json",
+        "sha256": "34b41e8027e1b2c9ea5d5cb361ab9bd2ac5ac24e8ca2f03eae5bcafe3387446d",
+        "bytes": 90
+      },
+      {
+        "path": "/mnt/c/workspace/videoworkline/localviewworkbench/LVW_Prompt_Service_MasterPack_v2.0.0/reports/resource-cleanup/next-profile/native-identity-01/run/controller/stdout.log",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "bytes": 0
+      },
+      {
+        "path": "/mnt/c/workspace/videoworkline/localviewworkbench/LVW_Prompt_Service_MasterPack_v2.0.0/reports/resource-cleanup/next-profile/native-identity-01/run/controller/stderr.log",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "bytes": 0
+      },
+      {
+        "path": "/mnt/c/workspace/videoworkline/localviewworkbench/LVW_Prompt_Service_MasterPack_v2.0.0/reports/resource-cleanup/next-profile/native-identity-01/run/result.json",
+        "sha256": "9e331dc2430c96ba09c9083aa7b0c5d03f43b433ad57cc447f1b9163914a6f6c",
+        "bytes": 7334
+      },
+      {
+        "path": "/mnt/c/workspace/videoworkline/localviewworkbench/LVW_Prompt_Service_MasterPack_v2.0.0/reports/resource-cleanup/next-profile/native-identity-01/run/observations.json",
+        "sha256": "7d17aedf0cc993c9a8af522de9fc5d7413cc28816efca24b2ff521a389aba25e",
+        "bytes": 5182
+      },
+      {
+        "path": "/mnt/c/workspace/videoworkline/localviewworkbench/LVW_Prompt_Service_MasterPack_v2.0.0/reports/resource-cleanup/next-profile/native-identity-01/run/tool-bindings.json",
+        "sha256": "ea788f6e0d45d99a69539d0f73fac04593ee33ca16b11cfca892b89c3d9b6050",
+        "bytes": 1493
+      }
+    ],
+    "status": "FAIL",
+    "error": "AssertionError: real_junction_refused",
+    "check_counts": {
+      "PASS": 4,
+      "FAIL": 1
+    },
+    "tools": {
+      "powershell": {
+        "path": "/mnt/c/Windows/System32/WindowsPowerShell/v1.0/powershell.exe",
+        "sha256": "0ff6f2c94bc7e2833a5f7e16de1622e5dba70396f31c7d5f56381870317e8c46"
+      },
+      "wslpath": {
+        "path": "/usr/bin/wslpath",
+        "sha256": "294113e9adf4194ff8d10825b913bcc57f97f91504126083a7658d41f6536459"
+      },
+      "python": {
+        "path": "/usr/bin/python3",
+        "sha256": "e50d468e8b0adfb05733f5b87b3cff34829c4a8c1aea50c865aa8bdfe4bb150f"
+      },
+      "controller": {
+        "path": "/mnt/c/workspace/videoworkline/localviewworkbench/LVW_Prompt_Service_MasterPack_v2.0.0/reports/workflow-rebaseline-2026-11-15/opt-b-14-trusted-stop-cancel/bounded_exec.py",
+        "sha256": "e3b18a954084c5c89ff1cf7f35e719d4669c8e6df21e652b4d6d54014ff48ba1"
+      },
+      "runner": {
+        "path": "/mnt/c/workspace/videoworkline/localviewworkbench/LVW_Prompt_Service_MasterPack_v2.0.0/reports/resource-cleanup/next-profile/native-identity-01/check.py",
+        "sha256": "4efbd294ffdc2b798ade27517255d7c1bc1e662e014639d4f134a6bee04bfd41"
+      },
+      "profile": {
+        "path": "/tmp/lvw-rc07-cpu30-xry_qsk_/source/LVW_Prompt_Service_MasterPack_v2.0.0/reports/resource-cleanup/next-profile/live_harness_next.py",
+        "sha256": "02068db38ddfd9312070bc38822bdfe22ee9897b8f0b3912efa62a6d17cb2e4a"
+      },
+      "authority": {
+        "path": "/mnt/c/workspace/videoworkline/localviewworkbench/LVW_Prompt_Service_MasterPack_v2.0.0/tools/local_program_authority.py",
+        "sha256": "677998fa2ab5b51017b5437fecd07d6ca31c26473a7ac0acede4637f6470f787"
+      }
+    },
+    "repeat_identity": [
+      2060874852,
+      2533274792349056
+    ],
+    "replacement_identity": [
+      2060874852,
+      4503599629323650
+    ],
+    "replacement_reason": "NTFS_FILE_IDENTITY_MISMATCH",
+    "acl_only_reason": "NTFS_STABLE_IDENTITY_MISSING",
+    "junction": {
+      "reported_tuple": [
+        2060874852,
+        4503599629323650
+      ],
+      "reparse": false,
+      "alias": false,
+      "identity_status": "observed"
+    },
+    "cleanup_proved": true,
+    "owned_parent": "/mnt/c/Users/Administrator/AppData/Local/Temp/lvw-ntfs-identity-15df68f1e67742d3abd78c3aa48c238e",
+    "owned_parent_lexists_after": false,
+    "tracked_children": 16,
+    "tracked_children_reaped": 16,
+    "maximum_process_actions": 32,
+    "authority_seconds": 240,
+    "original_program_id": "AUTH-PROGRAM-V1-COMPLETE-03",
+    "run_id": "rc07-ntfs-identity01-native",
+    "reservations": 1,
+    "bindings": 1,
+    "budget_terminal": "RESERVATION_RETAINED",
+    "limits": {
+      "model_actions": 0,
+      "gpu_actions": 0,
+      "browser_starts": 0,
+      "service_starts": 0,
+      "full_checkpoints": 0,
+      "network": false,
+      "download": false
+    }
+  },
+  "limitations": [
+    "Bounded identity-before/ACL/identity-after window. In-window ABA and power-loss guarantees are outside the evidence.",
+    "Native reaping and removal corroborate cleanup. No separate kernel handle census was made.",
+    "The native runner called the NTFS collector directly for its junction case. The wrapper and exact translation result for that case were not observed.",
+    "No unsealed repro, rerun, broad suite or historical matrix execution."
+  ],
+  "original_program_no_reset": true,
+  "program_global_caps": {
+    "model_actions": 1024,
+    "effective_full_checkpoints": 24,
+    "production_runtime_seconds": 172800
+  },
+  "historical_reuse": {
+    "review_15": {
+      "path": "/mnt/c/workspace/videoworkline/localviewworkbench/LVW_Prompt_Service_MasterPack_v2.0.0/reports/resource-cleanup/independent-review-15/gate-owner-disposition.json",
+      "sha256": "c638becc953f4391d738ec8ca67c67e83fc0bee5cc6bc4e6191dc42f889a8177",
+      "bytes": 814
+    },
+    "native_probe_02": {
+      "path": "/mnt/c/workspace/videoworkline/localviewworkbench/LVW_Prompt_Service_MasterPack_v2.0.0/reports/resource-cleanup/next-profile/native-probe-02/run/result.json",
+      "sha256": "8199c074e5beb9e8c14ce5d70588fda462d043dc3f43fad34ed91edb8a096f65",
+      "bytes": 13969
+    },
+    "native_probe_02_terminal": {
+      "path": "/mnt/c/workspace/videoworkline/localviewworkbench/LVW_Prompt_Service_MasterPack_v2.0.0/reports/resource-cleanup/next-profile/native-probe-02/run/terminal.json",
+      "sha256": "d0d72c8ae754ba0939d9073329c017b8a5597e29681e067c823b1fc4c2b16ba5",
+      "bytes": 481
+    },
+    "basis": "Unchanged Git tree bytes and owners for the historical native runtime/private-root/Job control scope, with no impact on review 15 closed offline paths beyond the collector increment separately checked here.",
+    "unchanged_member_sha256": {
+      "lvw/backend/app/native_runtime.py": "951410b9558623c120777f4e4738e1d2027373a8e64962147566b36db665e689",
+      "lvw/backend/app/native_private.py": "a421a5f124ca8fe734711c994519dae4ad897285dff50f0e6cb3545bbe114100",
+      "lvw/backend/app/native_job.py": "d494ad985258dec24b7cdd6cd8a210a964edea74169b02cda4842372bff699b9",
+      "tools/execution/candidate_membership.py": "736fb34ff76d8ed6ad693784cdfa882c16b07d8edcd3bf3bb111babc94868711"
+    },
+    "native_prior_pass": 6,
+    "native_prior_children_reaped": 19,
+    "native_prior_owned_root_removed": true
+  },
+  "pending": {
+    "loaded_model_restart": "NOT_RUN",
+    "public_image_with_real_model": "NOT_RUN",
+    "headless_ui": "NOT_RUN",
+    "human_signoff": "NOT_RUN"
+  },
+  "coordinate": {
+    "stage_id": "R1",
+    "workpack_id": "WP-R1-U3",
+    "gate": "GATE1_R1_PERSISTENCE_SOURCE_IMPLEMENTATION",
+    "state": "BLOCKED"
+  },
+  "development_outline": [
+    {
+      "stage_id": "V0-S0",
+      "completed_substeps": 1,
+      "total_substeps": 2,
+      "implementation": "ARCHIVED",
+      "machine_acceptance": "NO_GO_HISTORICAL",
+      "independent_review": "COMPLETED_WITH_BLOCKERS",
+      "human_signoff": "NOT_SIGNED"
+    },
+    {
+      "stage_id": "V0-S1",
+      "completed_substeps": 5,
+      "total_substeps": 5,
+      "implementation": "DELIVERED",
+      "machine_acceptance": "ACCEPTED_SCOPE_ONLY",
+      "independent_review": "COMPLETED",
+      "human_signoff": "APPROVED"
+    },
+    {
+      "stage_id": "R0",
+      "completed_substeps": 1,
+      "total_substeps": 2,
+      "implementation": "PARTIAL_REUSED",
+      "machine_acceptance": "SINGLE_IMAGE_SUBSET_ONLY",
+      "independent_review": "NO_SEPARATE_R0_VERDICT",
+      "human_signoff": "NO_SEPARATE_R0_SIGNOFF"
+    },
+    {
+      "stage_id": "R1a",
+      "completed_substeps": 5,
+      "total_substeps": 5,
+      "implementation": "DELIVERED",
+      "machine_acceptance": "ACCEPTED_SCOPE_ONLY",
+      "independent_review": "COMPLETED",
+      "human_signoff": "APPROVED"
+    },
+    {
+      "stage_id": "V0-S2",
+      "completed_substeps": 7,
+      "total_substeps": 8,
+      "implementation": "IMPLEMENTED",
+      "machine_acceptance": "COMPLETE_FIXED9_PASSED",
+      "independent_review": "COMPLETE_FATAL0_MAJOR0_MINOR0",
+      "human_signoff": "PENDING"
+    },
+    {
+      "stage_id": "V0-S3",
+      "completed_substeps": 0,
+      "total_substeps": 6,
+      "implementation": "NOT_DELIVERED",
+      "machine_acceptance": "NOT_RUN",
+      "independent_review": "NOT_RUN",
+      "human_signoff": "NOT_SIGNED"
+    },
+    {
+      "stage_id": "R1",
+      "completed_substeps": 0,
+      "total_substeps": 4,
+      "implementation": "EARLY_SLICE_IMPLEMENTED_FULL_R1_PENDING",
+      "machine_acceptance": "EARLY_SLICE_UM10_ONLY",
+      "independent_review": "EARLY_SLICE_FATAL0_MAJOR0",
+      "human_signoff": "EARLY_SLICE_APPROVED_FULL_R1_PENDING"
+    },
+    {
+      "stage_id": "V1-M1",
+      "completed_substeps": 0,
+      "total_substeps": 3,
+      "implementation": "DESIGN_ONLY",
+      "machine_acceptance": "NOT_RUN",
+      "independent_review": "NOT_RUN",
+      "human_signoff": "NOT_SIGNED"
+    },
+    {
+      "stage_id": "R2",
+      "completed_substeps": 0,
+      "total_substeps": 4,
+      "implementation": "NOT_DELIVERED",
+      "machine_acceptance": "NOT_RUN",
+      "independent_review": "NOT_RUN",
+      "human_signoff": "NOT_SIGNED"
+    },
+    {
+      "stage_id": "R3",
+      "completed_substeps": 0,
+      "total_substeps": 4,
+      "implementation": "NOT_DELIVERED",
+      "machine_acceptance": "NOT_RUN",
+      "independent_review": "NOT_RUN",
+      "human_signoff": "NOT_SIGNED"
+    },
+    {
+      "stage_id": "R4",
+      "completed_substeps": 0,
+      "total_substeps": 4,
+      "implementation": "NOT_DELIVERED",
+      "machine_acceptance": "NOT_RUN",
+      "independent_review": "NOT_RUN",
+      "human_signoff": "NOT_SIGNED"
+    },
+    {
+      "stage_id": "R5a",
+      "completed_substeps": 0,
+      "total_substeps": 4,
+      "implementation": "NOT_DELIVERED",
+      "machine_acceptance": "NOT_RUN",
+      "independent_review": "NOT_RUN",
+      "human_signoff": "NOT_SIGNED"
+    },
+    {
+      "stage_id": "R5b",
+      "completed_substeps": 0,
+      "total_substeps": 4,
+      "implementation": "NOT_DELIVERED",
+      "machine_acceptance": "NOT_RUN",
+      "independent_review": "NOT_RUN",
+      "human_signoff": "NOT_SIGNED"
+    },
+    {
+      "stage_id": "R5c",
+      "completed_substeps": 0,
+      "total_substeps": 4,
+      "implementation": "NOT_DELIVERED",
+      "machine_acceptance": "NOT_RUN",
+      "independent_review": "NOT_RUN",
+      "human_signoff": "NOT_SIGNED"
+    }
+  ],
+  "stage_pass": false,
+  "merge_release_human_authority": false,
+  "workspace-preservation.json": {
+    "worktree": "/home/administrator/orca/workspaces/LocalViewWorkbench/lvw-v1-d0-review",
+    "hash_algorithm": "sha256",
+    "tracked_status_lines": [
+      " M LVW_Prompt_Service_MasterPack_v2.0.0/tools/test_v0_s3_integration.py",
+      "MM LVW_Prompt_Service_MasterPack_v2.0.0/tools/test_v0_s3_supervisor.py",
+      " M LVW_Prompt_Service_MasterPack_v2.0.0/tools/v0_s3_coordinator.py",
+      " M LVW_Prompt_Service_MasterPack_v2.0.0/tools/v0_s3_quality_worker.py",
+      "MM LVW_Prompt_Service_MasterPack_v2.0.0/tools/v0_s3_supervisor.py"
+    ],
+    "records": {
+      "tracked_status": {
+        "argv": [
+          "git",
+          "status",
+          "--porcelain=v1",
+          "-z",
+          "-uno"
+        ],
+        "before": "c3fea616b4b3fcfc823b886443488f445ad37ad24be4eca93c560f428b81f2ea",
+        "after": "c3fea616b4b3fcfc823b886443488f445ad37ad24be4eca93c560f428b81f2ea"
+      },
+      "staged_diff": {
+        "argv": [
+          "git",
+          "diff",
+          "--cached",
+          "--binary",
+          "--no-ext-diff",
+          "--no-textconv"
+        ],
+        "before": "daf5a434a41c7251ce19a90c44c6fffa34f9b269ff3869844df5cd3cd95b5a2a",
+        "after": "daf5a434a41c7251ce19a90c44c6fffa34f9b269ff3869844df5cd3cd95b5a2a"
+      },
+      "unstaged_diff": {
+        "argv": [
+          "git",
+          "diff",
+          "--binary",
+          "--no-ext-diff",
+          "--no-textconv"
+        ],
+        "before": "9e4b0dbe6437fd55d6c074fa3f0f8a9e1753684b604d37ea91d1b034441ffc26",
+        "after": "9e4b0dbe6437fd55d6c074fa3f0f8a9e1753684b604d37ea91d1b034441ffc26"
+      }
+    },
+    "matched": true
+  },
+  "review_artifacts": [
+    {
+      "path": "/home/administrator/orca/workspaces/LocalViewWorkbench/lvw-v1-d0-review/LVW_Prompt_Service_MasterPack_v2.0.0/reports/resource-cleanup/independent-review-16/review.md",
+      "sha256": "be139b2d07cc425ef864b36bc0cf628bb85bf6dbfe6d8620fe155abec01e9a9f",
+      "bytes": 7457
+    },
+    {
+      "path": "/home/administrator/orca/workspaces/LocalViewWorkbench/lvw-v1-d0-review/LVW_Prompt_Service_MasterPack_v2.0.0/reports/resource-cleanup/independent-review-16/findings.json",
+      "sha256": "077a7e32e713cfef5ee5fe75e9147e65734c0ae839f9b0d0312467514a1dd553",
+      "bytes": 2613
+    }
+  ]
+}

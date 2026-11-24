@@ -1,0 +1,35 @@
+{
+  "candidate_sha": "481f3c71c51627de7097c275c39432d522a67365",
+  "scope": "RC-NATIVE-ID01_CURRENT_INCREMENT",
+  "verdict": "CHANGES_REQUIRED",
+  "counts": {
+    "Fatal": 0,
+    "Major": 1,
+    "Minor": 0
+  },
+  "findings": [
+    {
+      "id": "RC-NATIVE-ID01-1",
+      "severity": "Major",
+      "layer": "NTFS evidence profile collector",
+      "location": [
+        "reports/resource-cleanup/next-profile/live_harness_next.py:739-756",
+        "reports/resource-cleanup/next-profile/live_harness_next.py:621-651",
+        "lvw/backend/app/native_runtime.py:33",
+        "reports/resource-cleanup/next-profile/native-identity-01/check.py:116-122"
+      ],
+      "trigger": "Create a Windows directory junction to the owned replacement directory, then pass the junction leaf through the sealed WSL-to-Windows collector.",
+      "expected": "Refuse the junction as a reparse point or report an unprovable identity; never return the target's apparently valid private-root facts.",
+      "actual": "The collector returned reparse=false, alias=false and stable_identity_status=observed with identity [2060874852, 4503599629323650], exactly the identity of the target. The real-junction assertion failed.",
+      "consequence": "The collector can produce a valid-looking target tuple for an alias. The sealed runner did not execute the proof predicate in the junction branch because the reparse conjunct was false. Source inspection shows that pairing the emitted facts with the target's facts satisfies the profile predicate.",
+      "evidence": [
+        "reports/resource-cleanup/next-profile/native-identity-01/run/result.json",
+        "reports/resource-cleanup/next-profile/native-identity-01/run/observations.json",
+        "reports/resource-cleanup/next-profile/native-identity-01/run/controller/receipt.json"
+      ],
+      "attribution": "The observed defect is at the collector boundary. WSL path translation dereferencing the leaf before CreateFileW is the strongest source explanation, but the sealed runner did not record the translated pathname or individual native records. The wrapper's is_symlink guard was bypassed by this direct collector test; full wrapper behavior on this junction remains unobserved. No unsealed repro executed.",
+      "correction": "Preserve or reject the junction leaf across path translation before the native handle probe. Under a fresh exact root ACK, bind the translated input in evidence and check the actual production wrapper as well as the collector. Use the target's own identity as the competing capture in the junction proof."
+    }
+  ],
+  "stage_pass": false
+}
