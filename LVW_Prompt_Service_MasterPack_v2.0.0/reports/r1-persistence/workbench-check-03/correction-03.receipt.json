@@ -1,0 +1,206 @@
+{
+ "kind": "R1_WORKBENCH_SAVE_01_CORRECTION_03_OUTCOME",
+ "state": "READY_FOR_REVIEW",
+ "stage_pass_claimed": false,
+ "gate0_claimed": false,
+ "product_acceptance_claimed": false,
+ "independent_review_claimed": false,
+ "human_signoff_claimed": false,
+ "browser_acceptance_claimed": false,
+ "corrects": {
+  "candidate": "a3bbff1a5edf0cba9df42907dfa4b74d892fd884",
+  "disposition": "CHANGES_REQUIRED of the root source preflight",
+  "review": "reports/r1-persistence/independent-review-01",
+  "same_eight_findings": true,
+  "new_stage": false,
+  "new_independent_review": false,
+  "prior_receipts_rewritten": false
+ },
+ "preflight_corrections": [
+  {
+   "n": 1,
+   "finding": "R1-WB-03",
+   "where": [
+    "lvw/backend/app/workbench.py",
+    "lvw/frontend/src/App.tsx"
+   ],
+   "change": "the legacy body only fingerprint is gone: the record of an earlier candidate that carries no provable operation, target and method identity fails closed with IDEMPOTENCY_CONFLICT, its document and its snapshot stay readable and its row is never rewritten; a new document or an open drops the pending operation of the previous context"
+  },
+  {
+   "n": 2,
+   "finding": "R1-WB-01",
+   "where": [
+    "START_LVW.cmd"
+   ],
+   "change": "the stable root is created only when it is absent and an existing valid directory is reused, a file or an inaccessible path is refused, LOCALAPPDATA is checked itself without a trusted override, and the run owned scratch is never reused so it never becomes the cleanup target of unrelated files"
+  },
+  {
+   "n": 3,
+   "finding": "R1-WB-07",
+   "where": [
+    "lvw/frontend/src/App.tsx"
+   ],
+   "change": "the restore derives the source from the fields the frozen capture really carries: the capture has no kind, the model run decides the source and a capture without one is a manual source; the frozen response is not changed and no cast hides the mismatch"
+  },
+  {
+   "n": 4,
+   "finding": "R1-WB-06",
+   "where": [
+    "lvw/frontend/src/App.tsx"
+   ],
+   "change": "opening a document captures the edit generation: a delayed answer never overwrites the text typed while it was loading, the draft and its dirty state stay and a fresh explicit decision opens the document"
+  },
+  {
+   "n": 5,
+   "finding": "R1-WB-03",
+   "where": [
+    "lvw/frontend/src/api.ts",
+    "lvw/frontend/src/api.test.ts"
+   ],
+   "change": "the thin transport boundary turns a dropped answer into an ambiguous NETWORK_ERROR with its own code, a cancelled request stays a cancellation and a structured rejection keeps its real code; the pending operation keeps its key across the ambiguous answer"
+  },
+  {
+   "n": 6,
+   "finding": "R1-WB-08",
+   "where": [
+    "lvw/backend/app/storage.py",
+    "lvw/backend/app/workbench.py"
+   ],
+   "change": "the admission of the feature runs before the transaction of a save and before any persistent pragma, so a first write against a malformed or a partial feature is refused while the journal, the schema and the data are untouched; the original core compatibility is preserved"
+  },
+  {
+   "n": 7,
+   "finding": "R1-WB-07",
+   "where": [
+    "lvw/frontend/src/App.tsx"
+   ],
+   "change": "the recovery of a stale document has its own history target and its own recovery action: the history is rendered for a fresh browser context, the stale document never becomes the save target of another one and the selected historical content is offered as an explicit save as new"
+  }
+ ],
+ "changed_files": [
+  {
+   "path": "START_LVW.cmd",
+   "sha256": "71e94aabc950e8c8b0ec640a2309205e488c5484e1386232f035088a79e116e6"
+  },
+  {
+   "path": "lvw/backend/app/storage.py",
+   "sha256": "5ca1794afb0c610e2155765ef13d5d05926eab8bebc8dcda62e1b1da0f4c7aa1",
+   "ast_parse": "OK",
+   "functions": 17,
+   "classes": [
+    "Database"
+   ]
+  },
+  {
+   "path": "lvw/backend/app/workbench.py",
+   "sha256": "e7673b794dcad15c8c2fb385fec4b80967a92e08418f7487d4b38413b189f73a",
+   "ast_parse": "OK",
+   "functions": 33,
+   "classes": [
+    "WorkbenchService"
+   ]
+  },
+  {
+   "path": "lvw/frontend/src/App.tsx",
+   "sha256": "1eb0db7c799e75ed7f2ff0134168c25cc0c0fdaa81dcbd32d834f19d4dbac754"
+  },
+  {
+   "path": "lvw/frontend/src/api.test.ts",
+   "sha256": "22ca901be1b3f4099211e3c7a6a76e42fec383a38001ec434fa5ee9e6b1979bc"
+  },
+  {
+   "path": "lvw/frontend/src/api.ts",
+   "sha256": "2ae566aebdc695c59dd78a6eb57986edbae70b9b2f39e1304f28a51e9dccbf01"
+  },
+  {
+   "path": "lvw/tests/test_workbench_save.py",
+   "sha256": "857500d3ee1d61fb35ce6c972828362feff1ed7972e0c70241c4b24dc4246149",
+   "ast_parse": "OK",
+   "functions": 31,
+   "classes": [
+    "ForbiddenProvider",
+    "ForbiddenRuntime",
+    "AuthorizerDatabase"
+   ]
+  }
+ ],
+ "test_node_inventory": {
+  "backend": "lvw/tests/test_workbench_save.py",
+  "obligations": [
+   "test_uw01_six_editor_fields_survive_a_real_save",
+   "test_uw02_a_restart_lists_and_reloads_the_same_document",
+   "test_uw03_the_history_is_immutable_and_a_restore_creates_a_new_revision",
+   "test_uw04_a_failed_write_a_stale_token_and_a_replay",
+   "test_uw05_the_model_source_is_verified_and_kept",
+   "test_uw06_the_independent_fields_survive_the_round_trip",
+   "test_uw07_the_canonical_surface_is_unchanged",
+   "test_uw08_the_feature_installs_and_fails_closed"
+  ],
+  "new_cases": [
+   "the replay of a row of an earlier candidate fails closed and the row is not rewritten",
+   "a first write against a malformed feature is refused and the data, the schema and the journal are unchanged",
+   "a dropped answer is an ambiguous transport failure and a cancelled request stays a cancellation"
+  ],
+  "status": "NOT_RUN",
+  "frontend_tests": [
+   "lvw/frontend/src/domain.test.ts",
+   "lvw/frontend/src/api.test.ts"
+  ],
+  "frontend_status": "NOT_RUN",
+  "pp16": "READ ONLY and unchanged"
+ },
+ "execution": {
+  "imports": 0,
+  "compiles": 0,
+  "collections": 0,
+  "tests": 0,
+  "database_open": 0,
+  "builds": 0,
+  "browser": 0,
+  "model": 0,
+  "gpu": 0,
+  "network": 0,
+  "source_only": true
+ },
+ "unresolved_risks": [
+  "the corrected bytes are NOT executed: the ACK of the previous batch is spent and a fresh candidate bound ACK is needed",
+  "the stable data root of the launcher is a Windows path that WSL reaches through a DrvFs mount; the locking of SQLite on such a mount is not proved by a source argument and the two owned starts of the supported entry must show it",
+  "the launcher now refuses a scratch root that already exists; the acceptance run must bind a fresh scratch for every owned start",
+  "the recovery of a stale document copies a historical version as a new document and the source of that copy is derived from the capture of the version; the server creates its own local adopted base for it",
+  "the stored capture of an adoption is resolved by a scan of the snapshots of the document; the history of one document is short and the scan is bounded by it",
+  "the delayed answers, the cancel, the ambiguous retry and the recovery of a stale document are covered by the source of the new frontend assertions and they need the fresh headless run that the root binds"
+ ],
+ "protected_wip": {
+  "path": "reports/v0-s3/product-gate0/implementation-integration-01/report.md",
+  "sha256": "afc8425781d9cde06a72b691829ec5f71166242ceb3c28a16a8c4f0ffd0fa6eb",
+  "staged": false,
+  "changed": false
+ },
+ "outstanding_commands": {
+  "handle": "baivodatk",
+  "state": "stopped before it produced any evidence",
+  "depends_on_it": false,
+  "used_in_this_handoff": false
+ },
+ "preserved": [
+  "contracts/candidates/r1-workbench-save/overlay.json",
+  "contracts/candidates/r1-workbench-save/storage.sql",
+  "contracts/openapi.json",
+  "lvw/backend/app/models.py",
+  "lvw/backend/app/media.py",
+  "lvw/backend/app/service.py",
+  "lvw/backend/app/provider.py",
+  "lvw/backend/app/runtime.py",
+  "lvw/backend/app/native_runtime.py",
+  "lvw/backend/app/native_private.py",
+  "lvw/backend/app/native_job.py",
+  "lvw/backend/app/resources.py",
+  "lvw/backend/app/resource_cleanup.py",
+  "lvw/tests/test_r1_persistence_slice.py",
+  "the built assets of the frontend",
+  "AGENTS.md",
+  "plans/",
+  "docs/"
+ ],
+ "next_action": "root binds one new candidate bound backend and frontend batch for the corrected candidate"
+}
