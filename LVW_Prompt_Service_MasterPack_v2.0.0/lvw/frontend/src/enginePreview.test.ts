@@ -2,7 +2,8 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {
   COMFY_PROFILE_ID, buildPreviewJson, buildPreviewText, cleanupStateText, executionStateText,
-  classifyCreateOutcome, comfyEngineStatusText, computeBusy, decidePublication, holdsAdmission,
+  acceptStatus, classifyCreateOutcome, comfyEngineStatusText, computeBusy, decidePublication,
+  holdsAdmission,
   isPollingFinished, isSettledRun, resolveEngine,
   isStaleResponse, isTerminalPhase, mayCreateRequest,
   previewErrorText, previewStatusText, shotPromptField, shotPromptText, shotTimeLabel,
@@ -239,4 +240,39 @@ test("the top bar names the state of the Comfy engine on its own", () => {
   assert.match(comfyEngineStatusText({ ...online, model_state: "not_registered" }), /未登记指定 9B 权重/);
   assert.match(comfyEngineStatusText({ ...online, queue_busy: true }), /队列忙/);
   assert.equal(comfyEngineStatusText(online), "Comfy可分析（按需加载）");
+});
+
+function statusOf(revision: number): EnginePreviewStatus {
+  return {
+    ...preview({}), connection: { root_id: "configured", endpoint: "http://127.0.0.1:8188",
+      enabled: true, revision },
+    connection_state: "enabled", recommended_engine: "comfy", service_state: "online",
+    nodes_state: "complete", model_state: "registered", load_state: "on_demand",
+    load_note: "驻留未知", path_state: "configured", state_source: "service",
+    model_relative_paths: ["models/text_encoders/x"], model_file_found: null,
+  } as unknown as EnginePreviewStatus;
+}
+
+test("a delayed answer of an older connection never overwrites a newer one", () => {
+  const older = { ...statusOf(3), connection: { root_id: "configured", endpoint: "http://127.0.0.1:8188", enabled: true, revision: 3 } } as unknown as EnginePreviewStatus;
+  const newer = { ...statusOf(4), connection: { root_id: "local-comfy", endpoint: "http://127.0.0.1:8189", enabled: true, revision: 4 } } as unknown as EnginePreviewStatus;
+  // The newer answer is taken.
+  const taken = acceptStatus(null, newer, 0);
+  assert.equal(taken.revision, 4);
+  assert.equal(taken.status?.connection.revision, 4);
+  // The delayed answer of the older connection is discarded.
+  const late = acceptStatus(taken.status, older, taken.revision);
+  assert.equal(late.revision, 4);
+  assert.equal(late.status?.connection.revision, 4);
+  assert.equal(late.status?.connection.endpoint, "http://127.0.0.1:8189");
+  // The same revision may still refresh the state.
+  const same = acceptStatus(taken.status, newer, taken.revision);
+  assert.equal(same.status?.connection.revision, 4);
+});
+
+test("the top bar does not call an unread queue or a blocked machine ready", () => {
+  const online = statusOf(4);
+  assert.match(comfyEngineStatusText({ ...online, queue_busy: null } as never), /队列状态未知/);
+  assert.match(comfyEngineStatusText({ ...online, admission_blocked: true } as never), /未确认/);
+  assert.match(comfyEngineStatusText({ ...online, service_state: "disabled", load_state: "unknown" } as never), /断开/);
 });

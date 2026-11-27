@@ -1,0 +1,19 @@
+# Engine panel UX1 correction CPU selfcheck log
+# date: 2026-11-27T13:15:34Z
+# base: 628084cc801034bfd897e60f5d0e5d8b99ec9327 (engine control UX1 candidate)
+# python: Python 3.12.3  node: v22.22.1
+
+$ cd lvw && PYTHONPATH=backend python3 -B -m pytest -q tests/test_engine_preview.py -k 'delayed_status or disconnected_connection or model_paths or locations or connection or status_separates'
+..........                                                               [100%]
+exit=0
+
+$ cd lvw && PYTHONPATH=backend python3 -B -m pytest -q tests/test_engine_preview.py tests/test_api.py   # the affected suites
+........................................................................ [ 93%]
+.....                                                                    [100%]
+exit=0
+
+$ cd lvw && PYTHONPATH=backend python3 -B -m pytest tests/test_engine_preview.py tests/test_api.py   # readable summary
+........................................................................ [ 93%]
+.....                                                                    [100%]
+77 passed in 8.14s
+exit=0

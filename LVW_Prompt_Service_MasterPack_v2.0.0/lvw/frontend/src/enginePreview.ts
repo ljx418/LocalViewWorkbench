@@ -169,8 +169,32 @@ export function comfyEngineStatusText(status: EnginePreviewStatus | null): strin
   if (status.path_state !== "configured") return "未选择本机 Comfy 目录，可人工编辑";
   if (status.nodes_state !== "complete") return "Comfy 缺少工作流节点，可人工编辑";
   if (status.model_state !== "registered") return "Comfy 未登记指定 9B 权重，可人工编辑";
+  // An outstanding or unknown admission keeps the machine blocked.
+  if (status.admission_blocked) return "上一轮执行或清理未确认，重负载保持禁用";
+  // An unread queue is not an idle queue.
+  if (status.queue_busy === null) return "Comfy 队列状态未知，暂不提交";
   if (status.queue_busy) return "Comfy 队列忙，空闲后可分析";
   return "Comfy可分析（按需加载）";
+}
+
+export interface StatusDecision {
+  status: EnginePreviewStatus | null;
+  revision: number;
+}
+
+/**
+ * Whether a status answer may replace the one that is shown.
+ *
+ * The connection of the service carries a revision that only grows. An answer
+ * that was taken before a newer connection was applied keeps the older
+ * revision and is discarded, so a delayed answer can never overwrite the
+ * state of a newer connection.
+ */
+export function acceptStatus(current: EnginePreviewStatus | null, next: EnginePreviewStatus,
+                             latestRevision: number): StatusDecision {
+  const revision = next.connection?.revision ?? 0;
+  if (revision < latestRevision) return { status: current, revision: latestRevision };
+  return { status: next, revision };
 }
 
 export function shotTimeLabel(shot: EnginePreviewShot): string {

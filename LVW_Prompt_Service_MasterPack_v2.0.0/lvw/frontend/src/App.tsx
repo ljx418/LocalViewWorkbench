@@ -2,9 +2,9 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { applyEngineConnection, cancelJob, ApiError, cleanupResources, controlOllama, getEngineLocations, getEnginePreviewStatus, getModelRun, getReadiness, getRuntimeStatus, startAnalysis, uploadMedia, waitForJob } from "./api";
 import { cleanupMessage, sampleMessage } from "./cleanup";
 import { adopt, asJson, asText, canAnalyze, emptyDraft, hasContent, type Draft } from "./domain";
-import { comfyEngineStatusText, resolveEngine } from "./enginePreview";
+import { acceptStatus, comfyEngineStatusText, resolveEngine } from "./enginePreview";
 import { EnginePreview } from "./EnginePreview";
-import type { CleanupResult, ContentProfile, EngineKind, EngineLocations, EnginePreviewStatus, Job, MediaRef, Mode, ModelRun, Readiness, RuntimeStatus } from "./types";
+import type { CleanupResult, ContentProfile, EngineConnection, EngineKind, EngineLocations, EnginePreviewStatus, Job, MediaRef, Mode, ModelRun, Readiness, RuntimeStatus } from "./types";
 
 const modes: Array<{ value: Mode; label: string }> = [
   { value: "realistic", label: "写实" }, { value: "cinematic", label: "电影感" },
@@ -47,6 +47,11 @@ export function App() {
   const [endpoint, setEndpoint] = useState("");
   const [connectionNote, setConnectionNote] = useState("");
   const [connectionBusy, setConnectionBusy] = useState(false);
+  // The connection that the service confirmed last. The reconnect uses it
+  // and never the unsaved edits of the form.
+  const [confirmed, setConfirmed] = useState<EngineConnection | null>(null);
+  const revisionRef = useRef(0);
+  const comfyStatusRef = useRef<EnginePreviewStatus | null>(null);
   const [previewBusy, setPreviewBusy] = useState(false);
   const [previewLocked, setPreviewLocked] = useState(false);
   const [adoptedRun, setAdoptedRun] = useState<ModelRun | null>(null);
@@ -86,6 +91,7 @@ export function App() {
         const value = await getEngineLocations();
         if (!active) return;
         setLocations(value);
+        rememberCurrent(value.current);
         setRootId((current) => current || value.current.root_id || value.locations[0]?.id || "");
         setEndpoint((current) => current || value.current.endpoint);
         setEngine((current) => resolveEngine(current, engineChosen.current,
@@ -106,7 +112,7 @@ export function App() {
       try {
         const next = await getEnginePreviewStatus();
         if (!active) return;
-        setComfyStatus(next); setComfyError("");
+        applyStatus(next); setComfyError("");
       } catch (caught) {
         if (active) setComfyError((caught as ApiError).message ?? "无法读取本机 Comfy 状态。");
       }
@@ -153,6 +159,19 @@ export function App() {
     runtimeAction ? "模型服务切换中，完成后可继续分析" : phase === "ready" ? "分析完成，等待你采纳" : phase === "failed" ? "本次分析未完成" :
     readiness === null ? "正在检查本地模型" : readiness.ready ? "模型已就绪，等待图片或视频" : "模型未就绪，可人工编辑";
   const draftHasContent = useMemo(() => hasContent(draft), [draft]);
+  function applyStatus(next: EnginePreviewStatus | null) {
+    if (!next) return;
+    // An answer of an older connection never overwrites a newer one.
+    const decision = acceptStatus(comfyStatusRef.current, next, revisionRef.current);
+    revisionRef.current = decision.revision;
+    if (decision.status) { comfyStatusRef.current = decision.status; setComfyStatus(decision.status); }
+  }
+
+  function rememberCurrent(current: EngineConnection) {
+    setConfirmed(current);
+    setLocations((value) => value ? { ...value, current } : value);
+  }
+
   const previewStateChange = useCallback((state: { busy: boolean; locked: boolean }) => {
     setPreviewBusy(state.busy);
     setPreviewLocked(state.locked);
@@ -172,15 +191,21 @@ export function App() {
     setEngine(next);
   }
 
-  async function applyConnection(enabled: boolean) {
-    if (!rootId || !endpoint.trim()) {
+  async function applyConnection(enabled: boolean, useConfirmed = false) {
+    // Only an explicit apply uses the form. The disconnect and the reconnect
+    // act on the connection that the service confirmed last.
+    const target = useConfirmed
+      ? { root_id: confirmed?.root_id ?? rootId, endpoint: confirmed?.endpoint ?? endpoint }
+      : { root_id: rootId, endpoint: endpoint.trim() };
+    if (!target.root_id || !target.endpoint.trim()) {
       setConnectionNote("请先选择本机目录并填写 loopback 连接地址。");
       return;
     }
     setConnectionBusy(true); setConnectionNote("");
     try {
-      const result = await applyEngineConnection(rootId, endpoint.trim(), enabled);
-      setComfyStatus(result.status);
+      const result = await applyEngineConnection(target.root_id, target.endpoint.trim(), enabled);
+      applyStatus(result.status);
+      rememberCurrent(result.current);
       setConnectionNote(enabled
         ? "已应用本机目录与连接地址（仅本次 LVW 服务会话有效）。"
         : "已断开本项目的连接；共享的 Comfy 服务没有被停止。");
@@ -194,7 +219,7 @@ export function App() {
     setConnectionBusy(true); setConnectionNote("");
     try {
       const next = await getEnginePreviewStatus();
-      setComfyStatus(next);
+      applyStatus(next);
       setConnectionNote(next.service_state === "online"
         ? "本机 Comfy 服务可达；节点与模型登记见上方，权重驻留未知，推理时按需加载。"
         : `本机 Comfy 服务未响应（${next.reason ?? "未知"}）。`);
@@ -205,17 +230,9 @@ export function App() {
   }
 
   async function reconnect() {
-    const current = locations?.current;
-    if (!current) { setConnectionNote("还没有可重新连接的连接配置。"); return; }
-    setConnectionBusy(true); setConnectionNote("");
-    try {
-      const result = await applyEngineConnection(current.root_id ?? rootId, current.endpoint, true);
-      setComfyStatus(result.status);
-      setConnectionNote("已按当前配置重新连接本机 Comfy（仅本次 LVW 服务会话有效）。");
-    } catch (caught) {
-      const value = caught as ApiError;
-      setConnectionNote(`${value.message}${value.code ? `（${value.code}）` : ""}`);
-    } finally { setConnectionBusy(false); }
+    // The reconnect uses the connection that the service confirmed last.
+    if (!confirmed) { setConnectionNote("还没有可重新连接的连接配置。"); return; }
+    await applyConnection(true, true);
   }
 
   function adoptPreview(partial: Partial<Draft>) {
@@ -436,7 +453,7 @@ export function App() {
           <button data-testid="comfy-check" type="button" onClick={() => void checkConnection()} disabled={connectionBusy}>检查连接</button>
           <button data-testid="comfy-apply" type="button" onClick={() => void applyConnection(true)} disabled={connectionBusy}>应用路径与连接</button>
           <button data-testid="comfy-reconnect" type="button" onClick={() => void reconnect()} disabled={connectionBusy}>重新连接</button>
-          <button data-testid="comfy-disconnect" type="button" onClick={() => void applyConnection(false)} disabled={connectionBusy}>断开本项目连接</button>
+          <button data-testid="comfy-disconnect" type="button" onClick={() => void applyConnection(false, true)} disabled={connectionBusy}>断开本项目连接</button>
         </div>
         {connectionNote && <p className="runtime-error" role="status" data-testid="comfy-connection-note">{connectionNote}</p>}
         {comfyError && <p className="runtime-error" role="alert">{comfyError}</p>}

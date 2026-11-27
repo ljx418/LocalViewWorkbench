@@ -1322,3 +1322,73 @@ def test_the_status_separates_the_service_the_model_and_the_residency(tmp_path):
         assert data["model_file_found"] in {True, False, None}
         assert data["state_source"] == "service"
         assert data["recommended_engine"] in {"comfy", "ollama"}
+
+
+def test_a_delayed_status_carries_the_revision_of_its_snapshot(tmp_path):
+    """One answer never mixes the states of two connections."""
+    import asyncio
+
+    root = make_root(tmp_path)
+    entered = asyncio.Event()
+    release = asyncio.Event()
+
+    class SlowComfy(FakeComfy):
+        async def object_info(self):
+            self.calls.append("object_info")
+            # Only the first read waits, so the change that follows can be
+            # applied while that answer is still in flight.
+            if len(self.calls) == 1:
+                entered.set()
+                await release.wait()
+            return self.info
+
+    async def scenario():
+        comfy = SlowComfy()
+        settings = Settings.local(data_root=tmp_path / "data", comfy_root=root)
+        app = create_app(settings, provider=FakeProvider(), runtime=FakeRuntime(), comfy=comfy)
+        async with async_client(app) as http:
+            task = asyncio.create_task(http.get("/api/v1/engine-previews/status"))
+            await entered.wait()
+            changed = await http.post("/api/v1/engine-previews/connection",
+                                      headers={"X-LVW-Control": "local-ui"},
+                                      json={"root_id": "configured",
+                                            "endpoint": "http://127.0.0.1:8189", "enabled": True})
+            assert changed.status_code == 200
+            release.set()
+            data = (await task).json()["data"]
+            # The answer was taken before the change, so it carries the older
+            # revision and the older endpoint of its snapshot.
+            assert data["connection"]["revision"] == 1
+            assert data["connection"]["endpoint"] == "http://127.0.0.1:8188"
+            assert data["endpoint"] == "http://127.0.0.1:8188"
+            # The newer connection is the one that counts now.
+            fresh = (await http.get("/api/v1/engine-previews/status")).json()["data"]
+            assert fresh["connection"]["revision"] == 2
+            assert fresh["connection"]["endpoint"] == "http://127.0.0.1:8189"
+
+    asyncio.run(scenario())
+
+
+def test_a_disconnected_connection_reports_an_unknown_residency(tmp_path):
+    root = make_root(tmp_path)
+    with client_for(tmp_path, FakeComfy(), comfy_root=root) as client:
+        response = client.post("/api/v1/engine-previews/connection",
+                               headers={"X-LVW-Control": "local-ui"},
+                               json={"root_id": "configured", "endpoint": "http://127.0.0.1:8188",
+                                     "enabled": False})
+        data = response.json()["data"]["status"]
+        # Disconnecting never unloads the shared Comfy service.
+        assert data["load_state"] == "unknown"
+        assert "没有被停止" in data["load_note"]
+        assert data["service_state"] == "disabled"
+        assert data["connection_state"] == "disabled"
+
+
+def test_the_model_paths_name_the_known_location_of_the_fixed_file(tmp_path):
+    root = make_root(tmp_path)
+    with client_for(tmp_path, FakeComfy(), comfy_root=root) as client:
+        data = client.get("/api/v1/engine-previews/status").json()["data"]
+        assert "models/text_encoders/Qwen3.5-9B-abliterated_int8_convrot.safetensors" \
+            in data["model_relative_paths"]
+        assert "models/clip/Qwen3.5-9B-abliterated_int8_convrot.safetensors" \
+            in data["model_relative_paths"]

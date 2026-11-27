@@ -184,6 +184,7 @@ export interface EnginePreviewStatus {
   capability_note: string;
   // The separated states of the local service.
   connection: EngineConnection;
+  connection_state: "enabled" | "disabled";
   recommended_engine: EngineKind;
   service_state: "online" | "offline" | "disabled" | "unknown";
   nodes_state: "complete" | "incomplete" | "unknown";

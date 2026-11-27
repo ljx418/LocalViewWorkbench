@@ -926,8 +926,19 @@ class EnginePreviewService:
 
     # ---- status -------------------------------------------------------
     async def status(self) -> dict:
+        # The connection, the root and the client are read once, before the
+        # first await. One answer can therefore never combine the object info
+        # of one endpoint with the queue of another one, and it carries the
+        # revision of the snapshot it was taken from.
         connection = self._connection
         base = self.base()
+        try:
+            client = self._client_instance()
+        except AppError as error:
+            client = None
+            client_error = error
+        else:
+            client_error = None
         result = {
             "profile_id": PROFILE_ID,
             "model": MODEL_FILE_NAME,
@@ -949,7 +960,9 @@ class EnginePreviewService:
             "admission_note": self._admission_note,
             "capability_note": "服务可达只说明节点与模型已登记，不等于视觉质量；真实能力需要一次真实推理确认。",
             # The separated states of this service.
-            "connection": self.connection_state(),
+            "connection": {"root_id": connection.root_id, "endpoint": connection.endpoint,
+                           "enabled": connection.enabled, "revision": connection.revision},
+            "connection_state": "enabled",
             "recommended_engine": self.recommended_engine(),
             "service_state": "unknown",
             "nodes_state": "unknown",
@@ -960,20 +973,34 @@ class EnginePreviewService:
             "load_note": "本机 Comfy 没有按模型查询显存驻留的接口；权重是否已在显存中未知，推理时按需加载。",
             "path_state": "configured" if base is not None else "missing",
             "state_source": "service",
-            "model_relative_paths": [f"models/{MODEL_FILE_NAME}", f"models/clip/{MODEL_FILE_NAME}"],
+            "model_relative_paths": [f"models/text_encoders/{MODEL_FILE_NAME}",
+                                     f"models/clip/{MODEL_FILE_NAME}",
+                                     f"models/{MODEL_FILE_NAME}"],
             "model_file_found": None,
         }
         if not connection.enabled:
             result["reason"] = "CONNECTION_DISABLED"
             result["message"] = "本项目与本机 Comfy 的连接已断开；共享的 Comfy 服务没有被停止。"
             result["service_state"] = "disabled"
-            result["load_state"] = "not_loaded"
+            result["connection_state"] = "disabled"
+            # Disconnecting never unloads the shared Comfy service, so the
+            # residency of the model stays unknown.
+            result["load_state"] = "unknown"
+            result["load_note"] = ("本项目已断开连接；共享的 Comfy 服务没有被停止，"
+                                   "权重是否仍在显存中未知。")
             return result
         if base is not None:
             found = any((base / relative).is_file() for relative in result["model_relative_paths"])
             result["model_file_found"] = found if found else None
+        if client_error is not None:
+            error = client_error
+            result["reason"] = error.code
+            result["message"] = error.message
+            result["service_state"] = "offline"
+            result["nodes_state"] = "unknown"
+            result["model_state"] = "unknown"
+            return result
         try:
-            client = self._client_instance()
             info = await client.object_info()
         except AppError as error:
             result["reason"] = error.code
@@ -1001,7 +1028,7 @@ class EnginePreviewService:
         else:
             result["model_state"] = "not_registered"
         try:
-            queue = await self._client_instance().queue()
+            queue = await client.queue()
             busy, reason = queue_is_busy(queue)
             result["queue_busy"] = busy
             if reason == "QUEUE_UNVERIFIED":
