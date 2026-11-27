@@ -1,8 +1,9 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { cancelJob, ApiError, cleanupResources, controlOllama, getModelRun, getReadiness, getRuntimeStatus, startAnalysis, uploadMedia, waitForJob } from "./api";
 import { cleanupMessage, sampleMessage } from "./cleanup";
 import { adopt, asJson, asText, canAnalyze, emptyDraft, hasContent, type Draft } from "./domain";
-import type { CleanupResult, ContentProfile, Job, MediaRef, Mode, ModelRun, Readiness, RuntimeStatus } from "./types";
+import { EnginePreview } from "./EnginePreview";
+import type { CleanupResult, ContentProfile, EngineKind, Job, MediaRef, Mode, ModelRun, Readiness, RuntimeStatus } from "./types";
 
 const modes: Array<{ value: Mode; label: string }> = [
   { value: "realistic", label: "写实" }, { value: "cinematic", label: "电影感" },
@@ -36,6 +37,8 @@ function CopyButton({ value, label, accessibleName }: { value: string; label: st
 
 export function App() {
   const [inputKind, setInputKind] = useState<"image" | "video">("image");
+  const [engine, setEngine] = useState<EngineKind>("ollama");
+  const [previewBusy, setPreviewBusy] = useState(false);
   const [adoptedRun, setAdoptedRun] = useState<ModelRun | null>(null);
   const [job, setJob] = useState<Job | null>(null);
   const jobId = useRef<string | null>(null);
@@ -65,7 +68,10 @@ export function App() {
 
   useEffect(() => () => { if (preview) URL.revokeObjectURL(preview); }, [preview]);
   useEffect(() => () => { controller.current?.abort(); if (jobId.current) void cancelJob(jobId.current).catch(() => {}); }, []);
+  // The workflow preview path never reads or starts the Ollama service, so the
+  // automatic status probe of Ollama stops while that engine is selected.
   useEffect(() => {
+    if (engine !== "ollama") return;
     let active = true;
     async function check() {
       try {
@@ -90,13 +96,21 @@ export function App() {
     void check();
     const timer = window.setInterval(check, 3000);
     return () => { active = false; window.clearInterval(timer); };
-  }, []);
+  }, [engine]);
   const busy = ["uploading", "analyzing", "cancelling"].includes(phase);
   const spec = phase === "ready" ? run?.parsed_spec ?? null : null;
   const statusText = phase === "cancelling" ? "正在取消并等待资源释放" : phase === "uploading" ? "正在检查媒体" : phase === "analyzing" ? "本地模型正在观察" :
     runtimeAction ? "模型服务切换中，完成后可继续分析" : phase === "ready" ? "分析完成，等待你采纳" : phase === "failed" ? "本次分析未完成" :
     readiness === null ? "正在检查本地模型" : readiness.ready ? "模型已就绪，等待图片或视频" : "模型未就绪，可人工编辑";
   const draftHasContent = useMemo(() => hasContent(draft), [draft]);
+  const previewBusyChange = useCallback((value: boolean) => setPreviewBusy(value), []);
+  const engineUsesOllama = engine === "ollama";
+  const resourceLocked = !engineUsesOllama || previewBusy;
+
+  function adoptPreview(partial: Partial<Draft>) {
+    setDraft((current) => ({ ...current, ...partial }));
+    setDirty(true);
+  }
 
   async function runRuntimeAction(action: "start" | "reset" | "stop") {
     if (busy || runtimePending.current) return;
@@ -255,10 +269,10 @@ export function App() {
         <div><dt>进程归属</dt><dd>{runtime?.ollama.managed ? "LVW 管理" : runtime?.ollama.state === "external" ? "外部服务" : "无"}</dd></div>
       </dl>
       <div className="runtime-actions">
-        <button data-testid="runtime-start" type="button" onClick={() => runRuntimeAction("start")} disabled={busy || !runtime?.actions.can_start || Boolean(runtimeAction)}>{runtimeAction === "start" ? "启动中…" : "启动模型服务"}</button>
-        <button data-testid="runtime-reset" type="button" onClick={() => runRuntimeAction("reset")} disabled={busy || !runtime?.actions.can_reset || Boolean(runtimeAction)}>{runtimeAction === "reset" ? "重置中…" : "重置"}</button>
-        <button data-testid="runtime-stop" type="button" onClick={() => runRuntimeAction("stop")} disabled={busy || !runtime?.actions.can_stop || Boolean(runtimeAction)}>{runtimeAction === "stop" ? "关闭中…" : "关闭"}</button>
-        <button data-testid="resource-cleanup" type="button" onClick={cleanResources} disabled={busy || !runtime || Boolean(runtimeAction)}>{runtimeAction === "cleanup" ? "清理中…" : "资源清理"}</button>
+        <button data-testid="runtime-start" type="button" onClick={() => runRuntimeAction("start")} disabled={busy || resourceLocked || !runtime?.actions.can_start || Boolean(runtimeAction)}>{runtimeAction === "start" ? "启动中…" : "启动模型服务"}</button>
+        <button data-testid="runtime-reset" type="button" onClick={() => runRuntimeAction("reset")} disabled={busy || resourceLocked || !runtime?.actions.can_reset || Boolean(runtimeAction)}>{runtimeAction === "reset" ? "重置中…" : "重置"}</button>
+        <button data-testid="runtime-stop" type="button" onClick={() => runRuntimeAction("stop")} disabled={busy || resourceLocked || !runtime?.actions.can_stop || Boolean(runtimeAction)}>{runtimeAction === "stop" ? "关闭中…" : "关闭"}</button>
+        <button data-testid="resource-cleanup" type="button" onClick={cleanResources} disabled={busy || resourceLocked || !runtime || Boolean(runtimeAction)}>{runtimeAction === "cleanup" ? "清理中…" : "资源清理"}</button>
       </div>
       {runtimeError && <p className="runtime-error" role="alert">{runtimeError}</p>}
       <div className="cleanup-result" aria-live="polite" data-testid="cleanup-result">
@@ -279,6 +293,15 @@ export function App() {
           <button type="button" aria-pressed={inputKind === "image"} disabled={busy} onClick={() => { choose(null); setInputKind("image"); }}>图片</button>
           <button type="button" aria-pressed={inputKind === "video"} disabled={busy} onClick={() => { choose(null); setInputKind("video"); }}>视频</button>
         </div>
+        <div className="engine-picker" role="group" aria-label="分析引擎">
+          <button type="button" data-testid="engine-ollama" aria-pressed={engineUsesOllama}
+            disabled={busy || previewBusy} onClick={() => setEngine("ollama")}>Ollama（现有路径）</button>
+          <button type="button" data-testid="engine-comfy" aria-pressed={engine === "comfy"}
+            disabled={busy || previewBusy} onClick={() => setEngine("comfy")}>Comfy 工作流预览（可选）</button>
+        </div>
+        <p className="profile-hint">{engineUsesOllama
+          ? "使用本机 Ollama 视觉模型；这条路径保持不变。"
+          : "使用本机 Comfy 的固定工作流；不会读取、加载或启动 Ollama，两条路径不并行。"}</p>
         <div className={`frame ${preview ? "has-image" : ""}`} onDragOver={event => event.preventDefault()}
           onDrop={event => { event.preventDefault(); choose(event.dataTransfer.files[0] ?? null); }}>
           <input id="media-file" data-testid={inputKind === "video" ? "video-input" : "image-input"} type="file"
@@ -290,24 +313,26 @@ export function App() {
           <i className="corner corner-a"/><i className="corner corner-b"/><i className="corner corner-c"/><i className="corner corner-d"/>
         </div>
         <label className="file-select" htmlFor="media-file">{file ? "更换文件" : "选择本地文件"}</label>
-        <div className="input-controls">
+        {engineUsesOllama ? <div className="input-controls">
           <div className="analysis-options">
             <label>视觉表达方式<select disabled={busy} value={mode} onChange={(event) => setMode(event.target.value as Mode)}>{modes.map((item) => <option key={item.value} value={item.value}>{item.label}</option>)}</select></label>
             <label>内容处理<select disabled={busy} data-testid="content-profile" value={contentProfile} onChange={(event) => setContentProfile(event.target.value as ContentProfile)}>{contentProfiles.map((item) => <option key={item.value} value={item.value}>{item.label}</option>)}</select></label>
           </div>
           <button data-testid="analyze" className="primary" type="button" onClick={analyze} disabled={Boolean(runtimeAction) || !canAnalyze(Boolean(file), phase, readiness?.ready === true)}>{runtimeAction ? "等待服务切换完成" : busy ? "处理中…" : inputKind === "video" ? "分析这段视频" : "分析这张图片"}</button>
-        </div>
-        {busy && <button className="cancel-action" type="button" onClick={cancelAnalysis} disabled={phase === "cancelling"}>取消本次分析</button>}
-        {job && <p className="job-status" role="status">任务：{job.status} · 进度{job.progress_done ?? 0}/{job.progress_total ?? 1} · 资源：{job.resource_state}</p>}
-        <p className="profile-hint">{contentProfiles.find((item) => item.value === contentProfile)?.hint}</p>
-        <label className="custom-guidance" htmlFor="custom-guidance">
+        </div> : null}
+        {engineUsesOllama ? <label className="custom-guidance" htmlFor="custom-guidance">
           <span>附加分析要求 <small>{customGuidance.length}/800</small></span>
           <textarea id="custom-guidance" data-testid="custom-guidance" maxLength={800}
             disabled={busy} value={customGuidance} onChange={(event) => setCustomGuidance(event.target.value)}
             placeholder="例如：重点描述布光、镜头视角和油画笔触；不要美化皮肤质感。" />
           <small>只作为分析偏好；不能修改固定输出结构或事实／推断边界。</small>
-        </label>
-        {readiness && !readiness.ready && <div className="error" role="status"><strong>本地模型尚未就绪</strong><p>{readiness.model}：{readiness.reason}</p><span>页面会自动重试；人工编辑与导出仍可使用。</span></div>}
+        </label> : null}
+        {engine === "comfy" ? <EnginePreview file={file} disabled={busy || previewBusy}
+          draftHasContent={draftHasContent} onAdopt={adoptPreview} onBusyChange={previewBusyChange} /> : null}
+        {busy && engineUsesOllama && <button className="cancel-action" type="button" onClick={cancelAnalysis} disabled={phase === "cancelling"}>取消本次分析</button>}
+        {job && <p className="job-status" role="status">任务：{job.status} · 进度{job.progress_done ?? 0}/{job.progress_total ?? 1} · 资源：{job.resource_state}</p>}
+        {engineUsesOllama && <p className="profile-hint">{contentProfiles.find((item) => item.value === contentProfile)?.hint}</p>}
+        {readiness && !readiness.ready && engineUsesOllama && <div className="error" role="status"><strong>本地模型尚未就绪</strong><p>{readiness.model}：{readiness.reason}</p><span>页面会自动重试；人工编辑与导出仍可使用。</span></div>}
         {media && <dl className="media-facts"><div><dt>原始尺寸</dt><dd>{media.width} × {media.height}</dd></div><div><dt>文件</dt><dd>{media.display_name}</dd></div><div><dt>内容指纹</dt><dd>{media.sha256.slice(0, 12)}</dd></div></dl>}
         {media?.kind === "video" && <p className="sampling-note">时长{media.duration_seconds?.toFixed(3)}秒；只观察默认四个采样时间点，不保证连续运动或未采样事件。</p>}
         {run?.frames?.length ? <div className="sampling-note"><strong>实际生产采样：{run.frames.length}帧</strong><ul>{run.frames.map(frame => <li key={frame.index}>目标{frame.target_seconds.toFixed(4)}秒 · 实际源PTS {frame.source_pts} × {frame.time_base_num}/{frame.time_base_den} · SHA {frame.sha256.slice(0,12)}</li>)}</ul></div> : null}

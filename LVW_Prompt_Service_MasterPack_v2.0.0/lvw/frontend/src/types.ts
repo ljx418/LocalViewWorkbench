@@ -93,6 +93,70 @@ export interface ResourceSample {
   error: string | null;
 }
 
+export type EngineKind = "ollama" | "comfy";
+export type EnginePreviewPhase = "queued" | "running" | "succeeded" | "failed" | "cancelled";
+export type EngineExecutionState = "not_started" | "running" | "terminal" | "unknown";
+export type EngineCleanupState = "not_started" | "pending" | "released" | "unknown";
+
+export interface EnginePreviewShot {
+  index: number;
+  description: string;
+  video_prompt: string;
+  positive_prompt: string;
+  negative_prompt: string;
+  camera: string;
+  uncertainties: string[];
+  start_seconds: number | null;
+  end_seconds: number | null;
+  source: string;
+}
+
+export interface EnginePreviewError {
+  code: string;
+  message: string;
+  retryable: boolean;
+  details: Record<string, unknown>;
+}
+
+export interface EnginePreview {
+  id: string;
+  media_id: string;
+  media_sha256: string;
+  input_copy_sha256: string | null;
+  profile_id: string;
+  model: string;
+  workflow: "image" | "video";
+  phase: EnginePreviewPhase;
+  execution_state: EngineExecutionState;
+  prompt_id: string | null;
+  shots: EnginePreviewShot[];
+  raw: string | null;
+  warnings: string[];
+  error: EnginePreviewError | null;
+  cleanup_state: EngineCleanupState;
+  keyframes: string[];
+  created_at: number;
+  updated_at: number;
+}
+
+export interface EnginePreviewStatus {
+  profile_id: string;
+  model: string;
+  model_logical_name: string;
+  model_sha256: string;
+  available: boolean;
+  reason: string | null;
+  message: string | null;
+  required_nodes: string[];
+  workflows: Record<string, string[]>;
+  queue_busy: boolean | null;
+  comfy_root_configured: boolean;
+  endpoint: string;
+  admission_blocked: boolean;
+  admission_note: string | null;
+  capability_note: string;
+}
+
 export interface CleanupResult {
   operation_id: string;
   status: "released" | "noop" | "blocked" | "unknown";

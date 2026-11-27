@@ -1,0 +1,35 @@
+{
+  "1": {
+    "class_type": "LoadImage",
+    "inputs": {
+      "image": "lvw-preview-input.png"
+    }
+  },
+  "3": {
+    "class_type": "CLIPLoader",
+    "inputs": {
+      "clip_name": "Qwen3.5-9B-abliterated_int8_convrot.safetensors",
+      "type": "minimax",
+      "device": "default"
+    }
+  },
+  "4": {
+    "class_type": "TextGenerateV2",
+    "inputs": {
+      "clip": ["3", 0],
+      "images.image1": ["1", 0],
+      "prompt": "请用中文客观反推这张照片。只描述可见事实，不猜身份、实际焦段、对白或前后动作。只返回JSON对象，包含observations（主体、服饰、配饰、姿势、环境、光线与质感）、camera（景别、机位、构图，未知焦段明确未知）、positive_prompt（可直接用于生图的一段中文）、negative_prompt（为重建画面建议的约束，并非原图事实）、uncertainties（不清楚的细节）。不要Markdown代码围栏。",
+      "max_length": 2048,
+      "sampling_mode": "off",
+      "thinking": false,
+      "use_default_template": true,
+      "mtp": "off"
+    }
+  },
+  "5": {
+    "class_type": "ShowText|pysssss",
+    "inputs": {
+      "text": ["4", 0]
+    }
+  }
+}

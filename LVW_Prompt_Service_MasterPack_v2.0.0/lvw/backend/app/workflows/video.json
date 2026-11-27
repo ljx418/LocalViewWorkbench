@@ -1,0 +1,69 @@
+{
+  "1": {
+    "class_type": "LoadVideo",
+    "inputs": {
+      "file": "lvw-preview-input.mp4"
+    }
+  },
+  "2": {
+    "class_type": "GetVideoComponents",
+    "inputs": {
+      "video": ["1", 0]
+    }
+  },
+  "3": {
+    "class_type": "CLIPLoader",
+    "inputs": {
+      "clip_name": "Qwen3.5-9B-abliterated_int8_convrot.safetensors",
+      "type": "minimax",
+      "device": "default"
+    }
+  },
+  "4": {
+    "class_type": "ReaVideoBreakdown",
+    "inputs": {
+      "images": ["2", 0],
+      "fps": ["2", 2],
+      "clip": ["3", 0],
+      "sensitivity": 0.5,
+      "min_shot_seconds": 0.24,
+      "frames_per_shot": 3,
+      "max_length": 2048,
+      "temperature": 0.2,
+      "seed": 1001,
+      "language": "zh",
+      "max_side": 512
+    }
+  },
+  "5": {
+    "class_type": "ShowText|pysssss",
+    "inputs": {
+      "text": ["4", 0]
+    }
+  },
+  "6": {
+    "class_type": "ShowText|pysssss",
+    "inputs": {
+      "text": ["4", 1]
+    }
+  },
+  "7": {
+    "class_type": "ShowText|pysssss",
+    "inputs": {
+      "text": ["4", 2]
+    }
+  },
+  "8": {
+    "class_type": "ShowText|pysssss",
+    "inputs": {
+      "text": ["4", 3]
+    }
+  },
+  "9": {
+    "class_type": "SaveImage",
+    "inputs": {
+      "images": ["4", 4],
+      "filename_prefix": "lvw-preview/keyframes"
+    }
+  }
+}

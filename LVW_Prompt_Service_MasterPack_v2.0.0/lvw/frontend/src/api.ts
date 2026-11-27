@@ -1,4 +1,4 @@
-import type { ApiEnvelope, CleanupResult, ContentProfile, Job, MediaRef, ModelRun, Mode, Readiness, RuntimeStatus } from "./types";
+import type { ApiEnvelope, CleanupResult, ContentProfile, EnginePreview, EnginePreviewStatus, Job, MediaRef, ModelRun, Mode, Readiness, RuntimeStatus } from "./types";
 
 export class ApiError extends Error {
   code: string;
@@ -97,3 +97,30 @@ export async function waitForJob(initial: Job, signal?: AbortSignal, onProgress?
 
 // Compatibility for the accepted single-image entry.
 export const uploadImage = uploadMedia;
+
+// ---- optional Comfy/Qwen workflow preview -------------------------------
+// The request carries the media reference and the fixed profile only. The
+// endpoint, the model and the graph stay on the server.
+
+export async function getEnginePreviewStatus(signal?: AbortSignal): Promise<EnginePreviewStatus> {
+  return read(await fetch("/api/v1/engine-previews/status", { signal }));
+}
+
+export async function startEnginePreview(mediaId: string, profileId: string,
+                                         signal?: AbortSignal): Promise<EnginePreview> {
+  return read(await fetch("/api/v1/engine-previews", {
+    method: "POST", signal,
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ media_id: mediaId, profile_id: profileId }),
+  }));
+}
+
+export async function getEnginePreview(id: string, signal?: AbortSignal): Promise<EnginePreview> {
+  return read(await fetch(`/api/v1/engine-previews/${encodeURIComponent(id)}`, { signal }));
+}
+
+export async function cancelEnginePreview(id: string): Promise<EnginePreview> {
+  return read(await fetch(`/api/v1/engine-previews/${encodeURIComponent(id)}/cancel`, {
+    method: "POST", headers: { "X-LVW-Control": "local-ui" },
+  }));
+}

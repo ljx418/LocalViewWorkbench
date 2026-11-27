@@ -10,6 +10,7 @@ from fastapi.staticfiles import StaticFiles
 from .config import Settings
 from .build_info import build_id
 from .errors import AppError
+from .engine_preview import EnginePreviewRequest, EnginePreviewService
 from .media import MediaStore
 from .models import AnalyzeRequest
 from .provider import OllamaProvider
@@ -26,7 +27,7 @@ def envelope(data, request_id: str) -> dict:
     return {"data": value, "request_id": request_id, "schema_version": SCHEMA_VERSION}
 
 
-def create_app(settings: Settings | None = None, provider=None, runtime=None) -> FastAPI:
+def create_app(settings: Settings | None = None, provider=None, runtime=None, comfy=None) -> FastAPI:
     identity = build_id()
     settings = settings or Settings.local()
     settings.data_root.mkdir(parents=True, exist_ok=True)
@@ -38,14 +39,31 @@ def create_app(settings: Settings | None = None, provider=None, runtime=None) ->
     service = AnalysisService(media, provider, runtime=runtime)
     provider._admission_guard = service.ensure_resource_admission
     runtime._active_job_getter = lambda: service._active
+
+    def preview_conflict() -> str | None:
+        """Why a workflow preview may not start right now."""
+        if service._active:
+            return "已有分析正在执行"
+        if any(job.status == "queued" for job in service.jobs.values()):
+            return "已有分析正在排队"
+        if service._controller_busy:
+            return "模型服务正在切换"
+        if getattr(runtime, "_cleanup_pending", None) is not None:
+            return "资源清理尚未确认"
+        return None
+
+    previews = EnginePreviewService(media, settings, client=comfy,
+                                     conflict_probe=preview_conflict)
     app = FastAPI(title="LVW Prompt Service", version="0.1.0", docs_url=None, redoc_url=None)
     app.add_middleware(RequestBodyLimit, upload_limit=MAX_UPLOAD_REQUEST_BYTES)
     app.state.media = media
     app.state.analysis = service
     app.state.runtime = runtime
+    app.state.engine_previews = previews
     app.state.upload_keys = {}
     app.router.add_event_handler("shutdown", service.close)
     app.router.add_event_handler("shutdown", runtime.close)
+    app.router.add_event_handler("shutdown", previews.close)
 
     @app.middleware("http")
     async def local_security_headers(request: Request, call_next):
@@ -113,12 +131,14 @@ def create_app(settings: Settings | None = None, provider=None, runtime=None) ->
     @app.post("/api/v1/runtime/ollama/start")
     async def runtime_start(request: Request):
         require_runtime_control(request)
+        previews.assert_idle()
         return envelope(await service.runtime_control(runtime.start),
                         request.headers.get("X-Request-ID") or uuid.uuid4().hex)
 
     @app.post("/api/v1/runtime/resources/cleanup")
     async def runtime_cleanup(request: Request):
         require_runtime_control(request)
+        previews.assert_idle()
         if request.query_params or await request.body():
             raise AppError("INVALID_REQUEST", "资源清理不接受路径、进程或模型参数", status_code=422)
         return envelope(await service.runtime_control(runtime.cleanup_resources, release_remaining=False),
@@ -127,12 +147,14 @@ def create_app(settings: Settings | None = None, provider=None, runtime=None) ->
     @app.post("/api/v1/runtime/ollama/reset")
     async def runtime_reset(request: Request):
         require_runtime_control(request)
+        previews.assert_idle()
         return envelope(await service.runtime_control(runtime.reset),
                         request.headers.get("X-Request-ID") or uuid.uuid4().hex)
 
     @app.post("/api/v1/runtime/ollama/stop")
     async def runtime_stop(request: Request):
         require_runtime_control(request)
+        previews.assert_idle()
         return envelope(await service.runtime_control(runtime.stop),
                         request.headers.get("X-Request-ID") or uuid.uuid4().hex)
 
@@ -153,12 +175,17 @@ def create_app(settings: Settings | None = None, provider=None, runtime=None) ->
     @app.post("/api/v1/jobs/analyze", status_code=202)
     async def analyze(body: AnalyzeRequest, request: Request, background_tasks: BackgroundTasks,
                       idempotency_key: str = Header(min_length=1, max_length=128)):
+        previews.assert_idle()
         service.ensure_resource_admission()
         ready = await provider.readiness()
         if not ready["ready"]:
             raise AppError("MODEL_UNAVAILABLE", "本地视觉模型尚未就绪", status_code=503,
                            retryable=True, details={"model": ready["model"],
                                                     "reason": ready["reason"]})
+        # The readiness probe was awaited. A workflow preview may have taken
+        # the machine in the meantime, so the admission is checked again right
+        # before the legacy owner submits its work.
+        previews.assert_idle()
         job = service.submit(body, idempotency_key)
         if job.status == "queued":
             background_tasks.add_task(service.run, job.id, body)
@@ -182,6 +209,31 @@ def create_app(settings: Settings | None = None, provider=None, runtime=None) ->
     @app.get("/api/v1/model-runs/{id}")
     async def get_run(id: str, request: Request):
         return envelope(service.get_run(id), request.headers.get("X-Request-ID") or uuid.uuid4().hex)
+
+    # ---- optional Comfy/Qwen workflow preview -------------------------
+    # A separate, optional entry. It never touches the Ollama provider and it
+    # never runs next to the old analysis, the resource cleanup or a service
+    # switch: the owners are serialized by the thin guards above.
+
+    @app.get("/api/v1/engine-previews/status")
+    async def engine_preview_status(request: Request):
+        return envelope(await previews.status(),
+                        request.headers.get("X-Request-ID") or uuid.uuid4().hex)
+
+    @app.post("/api/v1/engine-previews", status_code=202)
+    async def create_engine_preview(body: EnginePreviewRequest, request: Request):
+        return envelope(await previews.submit(body.media_id, body.profile_id),
+                        request.headers.get("X-Request-ID") or uuid.uuid4().hex)
+
+    @app.get("/api/v1/engine-previews/{id}")
+    async def get_engine_preview(id: str, request: Request):
+        return envelope(previews.get(id), request.headers.get("X-Request-ID") or uuid.uuid4().hex)
+
+    @app.post("/api/v1/engine-previews/{id}/cancel")
+    async def cancel_engine_preview(id: str, request: Request):
+        require_runtime_control(request)
+        return envelope(previews.cancel(id),
+                        request.headers.get("X-Request-ID") or uuid.uuid4().hex)
 
     static_root = settings.static_root
     if static_root and (static_root / "index.html").is_file():
