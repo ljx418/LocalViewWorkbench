@@ -25,6 +25,11 @@
 > CPU 纠偏05（在 `467b7ad2` 之上）：只改 `START_LVW.cmd` 的 `:probe_config` 取值命令一行——
 > 去掉管道（`$r=Invoke-WebRequest …; $j=ConvertFrom-Json -InputObject $r.Content; $j.data.comfy_config`），
 > 绕开 cmd/for/f/引号/管道的多层转义；真实 cmd+PowerShell 的语法验证与差异见同目录 `correction-05-receipt.md`。
+>
+> CPU 纠偏06（在 `df15ca12` 之上）：只改图片解析的 observations 兼容——非空文本列表或
+> 「键值均为有效文本的非空分类映射」，映射按稳定顺序渲染为「类别：观察」且只用原文；
+> 嵌套结构、数字、bool、null、空键值、`_raw`/`_error` 与重复标点仍拒绝，既有负例继续有效。
+> 逐条说明与真实 raw fixture 的来源见同目录 `correction-06-receipt.md`。
 
 - 日期：2026-11-27
 - 实施包：`plans/packets/wf-mvp-01/implementation.md`（冻结范围）

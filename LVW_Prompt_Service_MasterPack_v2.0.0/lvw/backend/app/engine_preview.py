@@ -439,14 +439,6 @@ def extract_json(raw: str) -> dict:
     return value
 
 
-def _render_list(value) -> list[str]:
-    if isinstance(value, list):
-        return [item.strip() for item in value if isinstance(item, str) and item.strip()]
-    if isinstance(value, str) and value.strip():
-        return [value.strip()]
-    return []
-
-
 def node_text(history: dict, node_id: str) -> str:
     outputs = history.get("outputs")
     node = outputs.get(node_id) if isinstance(outputs, dict) else None
@@ -540,6 +532,51 @@ def _uncertainty_list(value) -> list[str]:
     return result
 
 
+def _observation_text(value) -> str:
+    """The observations of the photo workflow.
+
+    The workflow allows a list of observations or a mapping of categories to
+    observations. A mapping is rendered in a stable order as "category:
+    observation" and only uses the text of the answer; no missing fact is
+    filled in. A nested object or list, a number, a boolean, a null, an empty
+    key or value, a fallback key and repeated punctuation are refused.
+    """
+    if isinstance(value, list):
+        if not value:
+            raise AppError("PARSE_PARTIAL", "模型回答没有可用的画面描述", status_code=503)
+        parts = []
+        for item in value:
+            if not isinstance(item, str):
+                raise AppError("PARSE_PARTIAL", "模型回答的画面描述不是文本", status_code=503)
+            reason = garbage_reason(item)
+            if reason or _is_structurally_empty(item):
+                raise AppError("PARSE_PARTIAL", "模型回答的画面描述有空占位或不是文本",
+                               status_code=503)
+            parts.append(item.strip())
+        return "；".join(parts)
+    if isinstance(value, dict):
+        if not value:
+            raise AppError("PARSE_PARTIAL", "模型回答没有可用的画面描述", status_code=503)
+        parts = []
+        for key, item in value.items():
+            if not isinstance(key, str) or not key.strip():
+                raise AppError("PARSE_PARTIAL", "模型回答的画面描述有空类别", status_code=503)
+            if key.strip() in {"_raw", "_error"}:
+                raise AppError("PARSE_PARTIAL", "模型回答包含回退占位内容", status_code=503)
+            reason = garbage_reason(key)
+            if reason:
+                raise AppError("PARSE_PARTIAL", "模型回答的画面描述类别不可用", status_code=503)
+            if not isinstance(item, str):
+                raise AppError("PARSE_PARTIAL", "模型回答的画面描述不是文本", status_code=503)
+            item_reason = garbage_reason(item)
+            if item_reason or _is_structurally_empty(item):
+                raise AppError("PARSE_PARTIAL", "模型回答的画面描述有空占位或不是文本",
+                               status_code=503)
+            parts.append(f"{key.strip()}：{item.strip()}")
+        return "；".join(parts)
+    raise AppError("PARSE_PARTIAL", "模型回答的画面描述结构无效", status_code=503)
+
+
 def parse_image_answer(raw: str) -> list[dict]:
     """Normalize the fixed photo workflow answer into one shot card."""
     reason = garbage_reason(raw)
@@ -551,16 +588,11 @@ def parse_image_answer(raw: str) -> list[dict]:
     missing = [name for name in IMAGE_REQUIRED_FIELDS if name not in payload]
     if missing:
         raise AppError("PARSE_PARTIAL", "模型回答缺少字段：" + "、".join(missing), status_code=503)
-    observations = payload.get("observations")
-    if not isinstance(observations, list) or not observations:
-        raise AppError("PARSE_PARTIAL", "模型回答没有可用的画面描述", status_code=503)
-    if any(not isinstance(item, str) or _is_structurally_empty(item) for item in observations):
-        raise AppError("PARSE_PARTIAL", "模型回答的画面描述有空占位或不是文本", status_code=503)
+    description = _observation_text(payload.get("observations"))
     camera = _camera_text(payload.get("camera"))
     positive = _required_text(payload.get("positive_prompt"), "正向提示词")
     negative = _required_text(payload.get("negative_prompt"), "负向约束")
     uncertainties = _uncertainty_list(payload.get("uncertainties"))
-    description = "；".join(_render_list(observations))
     return [{
         "index": 0,
         "description": _checked_text(description, "画面描述"),

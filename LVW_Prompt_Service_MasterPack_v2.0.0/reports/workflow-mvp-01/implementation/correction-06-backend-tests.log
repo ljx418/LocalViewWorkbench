@@ -1,0 +1,17 @@
+# WF-MVP-01 correction06 CPU selfcheck log
+# date: 2026-11-27T09:34:35Z
+# base: df15ca123667f8c582dca727068abce9df0da863 (WF-MVP-01 correction05 candidate)
+# python: Python 3.12.3
+
+$ cd lvw && PYTHONPATH=backend python3 -B -m pytest -q tests/test_engine_preview.py -k 'observations or real_image or image_parser'
+....                                                                     [100%]
+exit=0
+
+$ cd lvw && PYTHONPATH=backend python3 -B -m pytest -q tests/test_engine_preview.py tests/test_api.py   # the affected suites
+..................................................................       [100%]
+exit=0
+
+$ cd lvw && PYTHONPATH=backend python3 -B -m pytest tests/test_engine_preview.py tests/test_api.py   # readable summary
+..................................................................       [100%]
+66 passed in 6.32s
+exit=0

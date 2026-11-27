@@ -22,6 +22,13 @@ from app.engine_preview import (
     garbage_reason, parse_image_answer, parse_video_answer, queue_is_busy, resolve_host_path,
     valid_prompt_id)
 
+# The raw answer of the real image run with prompt_id
+# 2835f46b-c3bc-4cc6-9ca0-c27340477642. Source: the main tree
+# reports/workflow-mvp-01/live-01/image-landscape-terminal.json. It is kept
+# verbatim as a fixture of a known source; it is not a new model result and
+# the recorded failure of that run is not rewritten.
+REAL_IMAGE_RAW = '{\n  "observations": {\n    "主体": "连绵起伏的沙丘，表面有细腻的波纹纹理，点缀着稀疏的灌木和枯草",\n    "服饰": "无",\n    "配饰": "无",\n    "姿势": "无",\n    "环境": "沙漠景观，远处是层叠的山脉，山顶有积雪，天空中有薄云",\n    "光线与质感": "柔和的晨光或夕阳照射在沙丘上，形成温暖的色调，沙丘表面有细腻的纹理，山脉在光影下显得层次分明"\n  },\n  "camera": {\n    "景别": "广角",\n    "机位": "低角度拍摄，突出沙丘的起伏和远处的山脉",\n    "构图": "前景为沙丘，中景为稀疏植被，背景为山脉和天空，层次分明",\n    "未知焦段": "未知"\n  },\n  "positive_prompt": "沙漠景观，连绵起伏的沙丘，细腻的波纹纹理，稀疏的灌木和枯草，远处层叠的山脉，山顶有积雪，柔和的晨光或夕阳照射，温暖的色调，天空中有薄云",\n  "negative_prompt": "过度曝光，阴影过重，色彩失真，模糊不清，细节丢失",\n  "uncertainties": [\n    "具体拍摄时间（早晨还是傍晚）",\n    "沙丘的具体材质和湿度",\n    "山脉的具体名称和高度"\n  ]\n}'
+
 IMAGE_ANSWER = json.dumps({
     "observations": ["画面中央是一只钴蓝色的立方体", "背景是浅灰色墙面"],
     "camera": {"shot": "中景", "angle": "平视"},
@@ -1149,3 +1156,49 @@ def test_a_dangling_token_link_is_not_a_proven_absence(tmp_path):
     assert path.is_symlink()
     assert record.output_state == "unconfirmed"
     assert record.cleanup_state == "unknown"
+
+
+# ---- correction 06: the observations of the real workflow answer --------
+
+def test_the_real_image_answer_of_the_workflow_is_accepted():
+    cards = parse_image_answer(REAL_IMAGE_RAW)
+    assert len(cards) == 1
+    card = cards[0]
+    # The category mapping is rendered as "category: observation" in a stable
+    # order and only uses the text of the answer.
+    assert "主体：连绵起伏的沙丘" in card["description"]
+    assert "服饰：无" in card["description"]
+    assert card["positive_prompt"].startswith("沙漠景观")
+    assert card["negative_prompt"]
+    assert card["camera"].startswith("景别: ")
+    assert card["uncertainties"]
+
+
+def test_the_observations_list_is_still_accepted():
+    cards = parse_image_answer(IMAGE_ANSWER)
+    assert cards[0]["description"] == "画面中央是一只钴蓝色的立方体；背景是浅灰色墙面"
+
+
+def _image_with_observations(observations) -> str:
+    return json.dumps({"observations": observations, "camera": {"shot": "中景"},
+                       "positive_prompt": "一个方块", "negative_prompt": "模糊",
+                       "uncertainties": []}, ensure_ascii=False)
+
+
+def test_the_observations_mapping_refuses_the_wrong_structures():
+    for observations in (
+        {"主体": {"细节": "更深"}},          # a nested object
+        {"主体": ["更深"]},                # a nested list
+        {"主体": 5},                        # a number
+        {"主体": True},                     # a boolean
+        {"主体": None},                     # a null
+        {"": "更深"},                       # an empty key
+        {"主体": ""},                       # an empty value
+        {"主体": "   "},                    # a blank value
+        {"主体": "更深。。。。。。"},          # repeated punctuation
+        {"_raw": "更深"},                   # a fallback key
+        {"_error": "更深"},                 # a fallback key
+        {},                                 # an empty mapping
+    ):
+        with pytest.raises(AppError):
+            parse_image_answer(_image_with_observations(observations))
