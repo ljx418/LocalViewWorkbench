@@ -1,5 +1,5 @@
 import type { Draft } from "./domain";
-import type { EngineKind, EnginePreview, EnginePreviewError, EnginePreviewShot, EnginePreviewStatus } from "./types";
+import type { EngineConnection, EngineKind, EnginePreview, EnginePreviewError, EnginePreviewShot, EnginePreviewStatus } from "./types";
 
 /** The one fixed profile of the optional workflow preview. */
 export const COMFY_PROFILE_ID = "comfy-qwen35-9b-v1";
@@ -204,19 +204,42 @@ export interface StatusDecision {
   revision: number;
 }
 
+/** The connection tuple that the service confirmed last. */
+export type ConnectionTuple = EngineConnection;
+
+export interface ConnectionDecision {
+  /** The status that is shown. */
+  status: EnginePreviewStatus | null;
+  /** The connection tuple that the service confirmed last. */
+  confirmed: ConnectionTuple | null;
+  /** The highest revision that was accepted. */
+  revision: number;
+}
+
 /**
- * Whether a status answer may replace the one that is shown.
+ * Accept one answer of the service.
  *
- * The connection of the service carries a revision that only grows. An answer
- * that was taken before a newer connection was applied keeps the older
- * revision and is discarded, so a delayed answer can never overwrite the
- * state of a newer connection.
+ * The displayed status and the confirmed connection tuple move together and
+ * only forward: the tuple of an accepted status is the actual connection of
+ * the service, and a stale status, a stale action answer or the initial
+ * locations can never roll it back. The tuple that the reconnect and the
+ * disconnect use is therefore the newest accepted one.
  */
-export function acceptStatus(current: EnginePreviewStatus | null, next: EnginePreviewStatus,
-                             latestRevision: number): StatusDecision {
-  const revision = next.connection?.revision ?? 0;
-  if (revision < latestRevision) return { status: current, revision: latestRevision };
-  return { status: next, revision };
+export function acceptConnection(current: ConnectionDecision, status: EnginePreviewStatus | null,
+                                 tuple: ConnectionTuple | null): ConnectionDecision {
+  let revision = current.revision;
+  let confirmed = current.confirmed;
+  for (const candidate of [status?.connection ?? null, tuple]) {
+    if (!candidate || typeof candidate.revision !== "number") continue;
+    if (candidate.revision >= revision) {
+      revision = candidate.revision;
+      confirmed = { root_id: candidate.root_id ?? null, endpoint: candidate.endpoint,
+                    enabled: candidate.enabled, revision: candidate.revision };
+    }
+  }
+  const statusRevision = status?.connection?.revision ?? 0;
+  const displayed = status && statusRevision >= current.revision ? status : current.status;
+  return { status: displayed, confirmed, revision };
 }
 
 export function shotTimeLabel(shot: EnginePreviewShot): string {

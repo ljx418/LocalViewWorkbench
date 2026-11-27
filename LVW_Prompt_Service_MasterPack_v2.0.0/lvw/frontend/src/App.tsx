@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { applyEngineConnection, cancelJob, ApiError, cleanupResources, controlOllama, getEngineLocations, getEnginePreviewStatus, getModelRun, getReadiness, getRuntimeStatus, startAnalysis, uploadMedia, waitForJob } from "./api";
 import { cleanupMessage, sampleMessage } from "./cleanup";
 import { adopt, asJson, asText, canAnalyze, emptyDraft, hasContent, type Draft } from "./domain";
-import { acceptStatus, comfyEngineStatusText, resolveEngine } from "./enginePreview";
+import { acceptConnection, comfyEngineStatusText, resolveEngine, type ConnectionDecision } from "./enginePreview";
 import { EnginePreview } from "./EnginePreview";
 import type { CleanupResult, ContentProfile, EngineConnection, EngineKind, EngineLocations, EnginePreviewStatus, Job, MediaRef, Mode, ModelRun, Readiness, RuntimeStatus } from "./types";
 
@@ -51,8 +51,8 @@ export function App() {
   // and never the unsaved edits of the form.
   const [confirmed, setConfirmed] = useState<EngineConnection | null>(null);
   const revisionRef = useRef(0);
-  const confirmedRevision = useRef(0);
   const comfyStatusRef = useRef<EnginePreviewStatus | null>(null);
+  const decisionRef = useRef<ConnectionDecision>({ status: null, confirmed: null, revision: 0 });
   const [engineSwitchNote, setEngineSwitchNote] = useState("");
   const [previewBusy, setPreviewBusy] = useState(false);
   const [previewLocked, setPreviewLocked] = useState(false);
@@ -93,7 +93,7 @@ export function App() {
         const value = await getEngineLocations();
         if (!active) return;
         setLocations(value);
-        rememberCurrent(value.current);
+        applyConnectionState(null, value.current);
         setRootId((current) => current || value.current.root_id || value.locations[0]?.id || "");
         setEndpoint((current) => current || value.current.endpoint);
         setEngine((current) => resolveEngine(current, engineChosen.current,
@@ -161,21 +161,23 @@ export function App() {
     runtimeAction ? "模型服务切换中，完成后可继续分析" : phase === "ready" ? "分析完成，等待你采纳" : phase === "failed" ? "本次分析未完成" :
     readiness === null ? "正在检查本地模型" : readiness.ready ? "模型已就绪，等待图片或视频" : "模型未就绪，可人工编辑";
   const draftHasContent = useMemo(() => hasContent(draft), [draft]);
-  function applyStatus(next: EnginePreviewStatus | null) {
-    if (!next) return;
-    // An answer of an older connection never overwrites a newer one.
-    const decision = acceptStatus(comfyStatusRef.current, next, revisionRef.current);
+  function applyConnectionState(status: EnginePreviewStatus | null, tuple: EngineConnection | null) {
+    // The shown status and the confirmed connection tuple move together and
+    // only forward. A stale status, a stale action answer or the initial
+    // locations can never roll the tuple back.
+    const decision = acceptConnection(decisionRef.current, status, tuple);
+    decisionRef.current = decision;
     revisionRef.current = decision.revision;
     if (decision.status) { comfyStatusRef.current = decision.status; setComfyStatus(decision.status); }
+    if (decision.confirmed) {
+      setConfirmed(decision.confirmed);
+      setLocations((value) => value ? { ...value, current: decision.confirmed! } : value);
+    }
   }
 
-  function rememberCurrent(current: EngineConnection) {
-    // The confirmed tuple only moves forward: an older answer never rolls it
-    // back, even when the displayed status was already fenced.
-    if (current.revision < confirmedRevision.current) return;
-    confirmedRevision.current = current.revision;
-    setConfirmed(current);
-    setLocations((value) => value ? { ...value, current } : value);
+  function applyStatus(next: EnginePreviewStatus | null) {
+    if (!next) return;
+    applyConnectionState(next, null);
   }
 
   const previewStateChange = useCallback((state: { busy: boolean; locked: boolean }) => {
@@ -227,8 +229,9 @@ export function App() {
     setConnectionBusy(true); setConnectionNote("");
     try {
       const result = await applyEngineConnection(target.root_id, target.endpoint.trim(), enabled);
-      applyStatus(result.status);
-      rememberCurrent(result.current);
+      // The answer of the action and the status it carries move the confirmed
+      // tuple together; an older answer of the action cannot move it back.
+      applyConnectionState(result.status, result.current);
       setConnectionNote(enabled
         ? "已应用本机目录与连接地址（仅本次 LVW 服务会话有效）。"
         : "已断开本项目的连接；共享的 Comfy 服务没有被停止。");

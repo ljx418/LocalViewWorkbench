@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {
   COMFY_PROFILE_ID, buildPreviewJson, buildPreviewText, cleanupStateText, executionStateText,
-  acceptStatus, classifyCreateOutcome, comfyEngineStatusText, comfyRunReadiness, computeBusy,
+  acceptConnection, classifyCreateOutcome, comfyEngineStatusText, comfyRunReadiness, computeBusy,
   decidePublication,
   holdsAdmission,
   isPollingFinished, isSettledRun, resolveEngine,
@@ -255,21 +255,53 @@ function statusOf(revision: number): EnginePreviewStatus {
   } as unknown as EnginePreviewStatus;
 }
 
+function tuple(revision: number, port: number) {
+  return { root_id: "local-comfy", endpoint: `http://127.0.0.1:${port}`, enabled: true, revision };
+}
+
+function statusWith(revision: number, port: number): EnginePreviewStatus {
+  return { ...statusOf(revision), connection: tuple(revision, port) } as unknown as EnginePreviewStatus;
+}
+
 test("a delayed answer of an older connection never overwrites a newer one", () => {
-  const older = { ...statusOf(3), connection: { root_id: "configured", endpoint: "http://127.0.0.1:8188", enabled: true, revision: 3 } } as unknown as EnginePreviewStatus;
-  const newer = { ...statusOf(4), connection: { root_id: "local-comfy", endpoint: "http://127.0.0.1:8189", enabled: true, revision: 4 } } as unknown as EnginePreviewStatus;
+  const older = statusWith(3, 8188);
+  const newer = statusWith(4, 8189);
+  const empty = { status: null, confirmed: null, revision: 0 };
   // The newer answer is taken.
-  const taken = acceptStatus(null, newer, 0);
+  const taken = acceptConnection(empty, newer, null);
   assert.equal(taken.revision, 4);
   assert.equal(taken.status?.connection.revision, 4);
+  assert.equal(taken.confirmed?.endpoint, "http://127.0.0.1:8189");
   // The delayed answer of the older connection is discarded.
-  const late = acceptStatus(taken.status, older, taken.revision);
+  const late = acceptConnection(taken, older, null);
   assert.equal(late.revision, 4);
   assert.equal(late.status?.connection.revision, 4);
   assert.equal(late.status?.connection.endpoint, "http://127.0.0.1:8189");
   // The same revision may still refresh the state.
-  const same = acceptStatus(taken.status, newer, taken.revision);
+  const same = acceptConnection(taken, newer, null);
   assert.equal(same.status?.connection.revision, 4);
+});
+
+test("the confirmed tuple follows the newest accepted status and never regresses", () => {
+  const empty = { status: null, confirmed: null, revision: 0 };
+  // The page applies a root and 8188 explicitly.
+  const applied = acceptConnection(empty, null, tuple(2, 8188));
+  assert.equal(applied.confirmed?.endpoint, "http://127.0.0.1:8188");
+  assert.equal(applied.revision, 2);
+  // Another tab applies the same root with another endpoint. The page reads
+  // the newer accepted status.
+  const newer = acceptConnection(applied, statusWith(3, 18999), null);
+  assert.equal(newer.confirmed?.endpoint, "http://127.0.0.1:18999");
+  assert.equal(newer.revision, 3);
+  // An older answer of an action must not move the tuple behind the highest
+  // accepted revision, so the reconnect cannot revert the connection.
+  const late = acceptConnection(newer, null, tuple(2, 8188));
+  assert.equal(late.confirmed?.endpoint, "http://127.0.0.1:18999");
+  assert.equal(late.revision, 3);
+  // The initial locations answer is older as well and changes nothing.
+  const initial = acceptConnection(late, null, tuple(1, 8188));
+  assert.equal(initial.confirmed?.endpoint, "http://127.0.0.1:18999");
+  assert.equal(initial.revision, 3);
 });
 
 test("the run needs the same effective readiness as the header", () => {
