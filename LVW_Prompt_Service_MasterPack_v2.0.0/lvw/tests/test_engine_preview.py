@@ -1392,3 +1392,90 @@ def test_the_model_paths_name_the_known_location_of_the_fixed_file(tmp_path):
             in data["model_relative_paths"]
         assert "models/clip/Qwen3.5-9B-abliterated_int8_convrot.safetensors" \
             in data["model_relative_paths"]
+
+
+# ---- UX1 independent findings: M1, M4 and the malformed port -------------
+
+class ExplodingComfy:
+    """A transport double that fails on any call, so a refusal is visible."""
+
+    def __init__(self):
+        self.calls: list[str] = []
+
+    async def object_info(self):
+        self.calls.append("object_info")
+        raise AssertionError("no request may leave a disabled connection")
+
+    async def queue(self):
+        self.calls.append("queue")
+        raise AssertionError("no request may leave a disabled connection")
+
+    async def submit(self, graph):
+        self.calls.append("submit")
+        raise AssertionError("no request may leave a disabled connection")
+
+    async def history(self, prompt_id, timeout_seconds=None):
+        self.calls.append("history")
+        raise AssertionError("no request may leave a disabled connection")
+
+
+def test_a_disconnected_connection_refuses_the_preview_creation_before_any_request(tmp_path,
+                                                                                 png_bytes):
+    root = make_root(tmp_path)
+    comfy = ExplodingComfy()
+    with client_for(tmp_path, comfy, comfy_root=root) as client:
+        media = upload(client, png_bytes).json()["data"]
+        disabled = client.post("/api/v1/engine-previews/connection",
+                               headers={"X-LVW-Control": "local-ui"},
+                               json={"root_id": "configured", "endpoint": "http://127.0.0.1:8188",
+                                     "enabled": False})
+        assert disabled.status_code == 200
+        response = submit_preview(client, media["id"])
+        assert response.status_code == 409
+        assert response.json()["error"]["code"] == "CONNECTION_DISABLED"
+        # No metadata call, no preparation and no submission left the process.
+        assert comfy.calls == []
+        # The admission was given back, so enabling again does not leak it.
+        client.app.state.engine_previews._client = FakeComfy()
+        enabled = client.post("/api/v1/engine-previews/connection",
+                              headers={"X-LVW-Control": "local-ui"},
+                              json={"root_id": "configured", "endpoint": "http://127.0.0.1:8188",
+                                    "enabled": True})
+        assert enabled.status_code == 200
+        assert client.app.state.engine_previews.busy() is False
+        assert client.app.state.engine_previews._admission is None
+
+
+def test_a_selected_root_without_an_input_directory_is_not_configured(tmp_path):
+    root = make_root(tmp_path)
+    (root / "input").rmdir()
+    with client_for(tmp_path, FakeComfy(), comfy_root=root) as client:
+        data = client.get("/api/v1/engine-previews/status").json()["data"]
+        assert data["service_state"] == "online"
+        assert data["path_state"] == "missing"
+        assert data["available"] is False
+        assert data["reason"] == "COMFY_ROOT_UNAVAILABLE"
+        assert data["effective_readiness"]["image"] is False
+
+
+def test_a_missing_directory_refuses_the_public_creation(tmp_path, png_bytes):
+    root = make_root(tmp_path)
+    (root / "input").rmdir()
+    with client_for(tmp_path, FakeComfy(), comfy_root=root) as client:
+        media = upload(client, png_bytes).json()["data"]
+        response = submit_preview(client, media["id"])
+        assert response.status_code == 503
+        assert response.json()["error"]["code"] == "COMFY_ROOT_UNAVAILABLE"
+
+
+def test_a_malformed_port_is_a_stable_refusal(tmp_path):
+    root = make_root(tmp_path)
+    with client_for(tmp_path, FakeComfy(), comfy_root=root) as client:
+        for endpoint in ("http://127.0.0.1:99999", "http://127.0.0.1:not-a-port",
+                         "http://127.0.0.1:-1"):
+            response = client.post("/api/v1/engine-previews/connection",
+                                   headers={"X-LVW-Control": "local-ui"},
+                                   json={"root_id": "configured", "endpoint": endpoint,
+                                         "enabled": True})
+            assert response.status_code == 422, endpoint
+            assert response.json()["error"]["code"] == "INVALID_REQUEST"

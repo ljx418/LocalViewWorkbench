@@ -2,7 +2,8 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {
   COMFY_PROFILE_ID, buildPreviewJson, buildPreviewText, cleanupStateText, executionStateText,
-  acceptStatus, classifyCreateOutcome, comfyEngineStatusText, computeBusy, decidePublication,
+  acceptStatus, classifyCreateOutcome, comfyEngineStatusText, comfyRunReadiness, computeBusy,
+  decidePublication,
   holdsAdmission,
   isPollingFinished, isSettledRun, resolveEngine,
   isStaleResponse, isTerminalPhase, mayCreateRequest,
@@ -235,10 +236,11 @@ test("the top bar names the state of the Comfy engine on its own", () => {
   assert.match(comfyEngineStatusText(null), /正在检查/);
   assert.match(comfyEngineStatusText({ ...online, service_state: "disabled" }), /已与本机 Comfy 断开/);
   assert.match(comfyEngineStatusText({ ...online, service_state: "offline" }), /未响应/);
-  assert.match(comfyEngineStatusText({ ...online, path_state: "missing" }), /未选择本机 Comfy 目录/);
-  assert.match(comfyEngineStatusText({ ...online, nodes_state: "incomplete" }), /缺少工作流节点/);
-  assert.match(comfyEngineStatusText({ ...online, model_state: "not_registered" }), /未登记指定 9B 权重/);
+  assert.match(comfyEngineStatusText({ ...online, path_state: "missing" }), /没有可用的 input 目录/);
+  assert.match(comfyEngineStatusText({ ...online, model_state: "not_registered" }), /未登记固定 9B 权重/);
   assert.match(comfyEngineStatusText({ ...online, queue_busy: true }), /队列忙/);
+  assert.match(comfyEngineStatusText({ ...online, queue_busy: null }), /队列状态未知/);
+  assert.match(comfyEngineStatusText({ ...online, admission_blocked: true }), /未确认/);
   assert.equal(comfyEngineStatusText(online), "Comfy可分析（按需加载）");
 });
 
@@ -268,6 +270,30 @@ test("a delayed answer of an older connection never overwrites a newer one", () 
   // The same revision may still refresh the state.
   const same = acceptStatus(taken.status, newer, taken.revision);
   assert.equal(same.status?.connection.revision, 4);
+});
+
+test("the run needs the same effective readiness as the header", () => {
+  const online = {
+    ...statusOf(4), available_by_kind: { image: true, video: false },
+    effective_readiness: { image: true, video: false },
+  } as unknown as EnginePreviewStatus;
+  assert.equal(comfyRunReadiness(online, "image").ready, true);
+  // The kind whose nodes are missing is not ready, even when the other kind is.
+  assert.equal(comfyRunReadiness(online, "video").ready, false);
+  assert.match(comfyRunReadiness(online, "video").reason, /节点不齐/);
+  // A missing directory is never readiness, even with an online registry.
+  const noPath = { ...online, path_state: "missing" } as unknown as EnginePreviewStatus;
+  assert.equal(comfyRunReadiness(noPath, "image").ready, false);
+  assert.match(comfyRunReadiness(noPath, "image").reason, /input 目录/);
+  // A model that is not registered is not readiness.
+  const noModel = { ...online, model_state: "not_registered" } as unknown as EnginePreviewStatus;
+  assert.equal(comfyRunReadiness(noModel, "image").ready, false);
+  // A queue that cannot be read is not an idle queue.
+  const unknownQueue = { ...online, queue_busy: null } as unknown as EnginePreviewStatus;
+  assert.equal(comfyRunReadiness(unknownQueue, "image").ready, false);
+  // A disabled connection is not readiness.
+  const disabled = { ...online, service_state: "disabled" } as unknown as EnginePreviewStatus;
+  assert.equal(comfyRunReadiness(disabled, "image").ready, false);
 });
 
 test("the top bar does not call an unread queue or a blocked machine ready", () => {

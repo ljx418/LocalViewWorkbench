@@ -2,7 +2,8 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { ApiError, cancelEnginePreview, getEnginePreview, startEnginePreview, uploadMedia } from "./api";
 import {
   COMFY_PROFILE_ID, buildPreviewJson, buildPreviewText, cleanupStateText, computeBusy,
-  classifyCreateOutcome, decidePublication, executionStateText, holdsAdmission, isPollingFinished,
+  classifyCreateOutcome, comfyRunReadiness, decidePublication, executionStateText, holdsAdmission,
+  isPollingFinished,
   isSettledRun,
   isStaleResponse, isTerminalPhase, mayCreateRequest, previewErrorText, previewStatusText,
   shotPromptField, shotPromptText, shotTimeLabel, shotsToDraft, type LocalPhase, type TrackedRun,
@@ -338,7 +339,8 @@ export function EnginePreview({ file, mediaKind, disabled, status, draftHasConte
   const busy = computeBusy(localPhase, tracked, status?.admission_blocked ?? null);
   const localBusy = localPhase === "uploading" || localPhase === "submitting" || localPhase === "accepted";
   const locked = holdsAdmission(tracked) || status?.admission_blocked === true;
-  const kindAvailable = status ? status.available_by_kind?.[mediaKind] !== false : true;
+  // The run and the header use the same effective readiness.
+  const readiness = comfyRunReadiness(status, mediaKind);
   // The cards belong to the displayed record, so their kind never follows the
   // kind of the file that is currently selected.
   const shownWorkflow = displayed?.workflow ?? mediaKind;
@@ -357,12 +359,12 @@ export function EnginePreview({ file, mediaKind, disabled, status, draftHasConte
     {status && <dl className="engine-facts">
       <div><dt>profile</dt><dd>{status.profile_id}</dd></div>
       <div><dt>模型</dt><dd>{status.model}</dd></div>
-      <div><dt>本轮类型</dt><dd>{kindAvailable ? "可用" : `不可用（${status.reason ?? "未知"}）`}</dd></div>
+      <div><dt>本轮类型</dt><dd>{readiness.ready ? "可用" : `不可用（${readiness.reason}）`}</dd></div>
       <div><dt>队列</dt><dd>{status.queue_busy === null ? "未知" : status.queue_busy ? "忙" : "空闲"}</dd></div>
     </dl>}
-    {status && !kindAvailable && <p className="engine-note" role="status">
-      当前素材类型的工作流不可用：{status.message ?? status.reason}。
-      {status.comfy_root_configured ? "" : " 请在启动环境中配置本机 Comfy 根目录后重启工作台。"}
+    {!readiness.ready && status && <p className="engine-note" role="status" data-testid="engine-readiness-note">
+      当前不能创建工作流预览：{readiness.reason}。
+      {status.message ? ` ${status.message}` : ""}
     </p>}
     {locked && <p className="engine-note" role="alert">
       本轮的执行终态或清理未确认，重负载保持禁用：{status?.admission_note ?? "未知终态，未谎称已停止"}
@@ -371,7 +373,8 @@ export function EnginePreview({ file, mediaKind, disabled, status, draftHasConte
 
     <div className="engine-actions">
       <button data-testid="engine-preview-run" className="primary" type="button" onClick={run}
-        disabled={!file || busy || disabled || locked || !kindAvailable}>
+        disabled={!file || busy || disabled || locked || !readiness.ready}
+        title={readiness.reason}>
         {localPhase === "uploading" ? "正在上传素材…" : localPhase === "submitting" ? "正在创建工作流预览…"
           : localPhase === "submitting_unknown" ? "等待服务确认本次请求…"
           : busy ? "工作流执行中…" : "运行工作流预览"}</button>

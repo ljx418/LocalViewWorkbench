@@ -51,7 +51,9 @@ export function App() {
   // and never the unsaved edits of the form.
   const [confirmed, setConfirmed] = useState<EngineConnection | null>(null);
   const revisionRef = useRef(0);
+  const confirmedRevision = useRef(0);
   const comfyStatusRef = useRef<EnginePreviewStatus | null>(null);
+  const [engineSwitchNote, setEngineSwitchNote] = useState("");
   const [previewBusy, setPreviewBusy] = useState(false);
   const [previewLocked, setPreviewLocked] = useState(false);
   const [adoptedRun, setAdoptedRun] = useState<ModelRun | null>(null);
@@ -153,7 +155,7 @@ export function App() {
   }, [engine]);
   const busy = ["uploading", "analyzing", "cancelling"].includes(phase);
   const spec = phase === "ready" ? run?.parsed_spec ?? null : null;
-  const comfyStatusText = comfyEngineStatusText(comfyStatus);
+  const comfyStatusText = comfyEngineStatusText(comfyStatus, inputKind);
   const statusText = engine === "comfy" ? comfyStatusText
     : phase === "cancelling" ? "正在取消并等待资源释放" : phase === "uploading" ? "正在检查媒体" : phase === "analyzing" ? "本地模型正在观察" :
     runtimeAction ? "模型服务切换中，完成后可继续分析" : phase === "ready" ? "分析完成，等待你采纳" : phase === "failed" ? "本次分析未完成" :
@@ -168,6 +170,10 @@ export function App() {
   }
 
   function rememberCurrent(current: EngineConnection) {
+    // The confirmed tuple only moves forward: an older answer never rolls it
+    // back, even when the displayed status was already fenced.
+    if (current.revision < confirmedRevision.current) return;
+    confirmedRevision.current = current.revision;
     setConfirmed(current);
     setLocations((value) => value ? { ...value, current } : value);
   }
@@ -185,18 +191,35 @@ export function App() {
     : !runtime.actions.can_start && !runtime.ollama.managed ? "服务不是由 LVW 启动的，启停按钮不适用；外部进程不受本工作台控制。"
     : "";
 
+  const engineSwitchReason = previewBusy || previewLocked
+    ? "工作流预览仍在执行或终态未确认，暂不能切换引擎。"
+    : busy ? "本次分析进行中，暂不能切换引擎。"
+    : runtimeAction ? "模型服务正在切换，暂不能切换引擎。"
+    : "";
+  const engineSwitchBlocked = Boolean(engineSwitchReason);
+
   function chooseEngine(next: EngineKind) {
+    // A switch is refused while either engine owns the machine. The reason is
+    // shown instead of a silent no-op.
+    if (engineSwitchBlocked) { setEngineSwitchNote(engineSwitchReason); return; }
     // A manual choice stays: no later probe takes it back.
     engineChosen.current = true;
     setEngine(next);
+    setEngineSwitchNote("");
   }
 
   async function applyConnection(enabled: boolean, useConfirmed = false) {
     // Only an explicit apply uses the form. The disconnect and the reconnect
     // act on the connection that the service confirmed last.
     const target = useConfirmed
-      ? { root_id: confirmed?.root_id ?? rootId, endpoint: confirmed?.endpoint ?? endpoint }
+      ? { root_id: confirmed?.root_id ?? null, endpoint: confirmed?.endpoint ?? "" }
       : { root_id: rootId, endpoint: endpoint.trim() };
+    if (useConfirmed && !target.root_id) {
+      // Without a confirmed directory there is nothing to reconnect or to
+      // disconnect. The unsaved form is never applied silently.
+      setConnectionNote("还没有已确认的本机目录。请先用「应用路径与连接」确认一次。");
+      return;
+    }
     if (!target.root_id || !target.endpoint.trim()) {
       setConnectionNote("请先选择本机目录并填写 loopback 连接地址。");
       return;
@@ -389,10 +412,13 @@ export function App() {
       <div><span className="mark" aria-hidden="true">LVW</span><h1>本地图文与视频提示词工作台</h1></div>
       <div className="engine-switch" role="group" aria-label="分析引擎">
         <button type="button" data-testid="engine-comfy" aria-pressed={engine === "comfy"}
+          disabled={engineSwitchBlocked} title={engineSwitchReason}
           onClick={() => chooseEngine("comfy")}>ComfyUI</button>
         <button type="button" data-testid="engine-ollama" aria-pressed={engine === "ollama"}
+          disabled={engineSwitchBlocked} title={engineSwitchReason}
           onClick={() => chooseEngine("ollama")}>Ollama</button>
       </div>
+      {engineSwitchNote && <p className="engine-switch-note" role="status">{engineSwitchNote}</p>}
       <div className={`status status-${phase}`}><span aria-hidden="true" />{statusText}</div>
     </header>
 
@@ -498,9 +524,11 @@ export function App() {
             placeholder="例如：重点描述布光、镜头视角和油画笔触；不要美化皮肤质感。" />
           <small>只作为分析偏好；不能修改固定输出结构或事实／推断边界。</small>
         </label> : null}
-        {engine === "comfy" ? <EnginePreview file={file} mediaKind={inputKind} disabled={busy || previewBusy}
-          status={comfyStatus} draftHasContent={draftHasContent} onAdopt={adoptPreview}
-          onStateChange={previewStateChange} /> : null}
+        <div className={engine === "comfy" ? "engine-preview-host" : "engine-preview-host hidden"}>
+          <EnginePreview file={file} mediaKind={inputKind} disabled={busy || previewBusy}
+            status={comfyStatus} draftHasContent={draftHasContent} onAdopt={adoptPreview}
+            onStateChange={previewStateChange} />
+        </div>
         {busy && engineUsesOllama && <button className="cancel-action" type="button" onClick={cancelAnalysis} disabled={phase === "cancelling"}>取消本次分析</button>}
         {job && <p className="job-status" role="status">任务：{job.status} · 进度{job.progress_done ?? 0}/{job.progress_total ?? 1} · 资源：{job.resource_state}</p>}
         {engineUsesOllama && <p className="profile-hint">{contentProfiles.find((item) => item.value === contentProfile)?.hint}</p>}

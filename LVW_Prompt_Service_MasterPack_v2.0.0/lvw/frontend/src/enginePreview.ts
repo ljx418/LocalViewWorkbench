@@ -162,18 +162,40 @@ export function resolveEngine(current: EngineKind | null, chosen: boolean,
  * same as the nodes being there, the model being registered or the model
  * being resident in the memory.
  */
-export function comfyEngineStatusText(status: EnginePreviewStatus | null): string {
-  if (!status) return "正在检查本机 Comfy 服务";
-  if (status.service_state === "disabled") return "本项目已与本机 Comfy 断开，可人工编辑";
-  if (status.service_state !== "online") return "本机 Comfy 服务未响应，可人工编辑";
-  if (status.path_state !== "configured") return "未选择本机 Comfy 目录，可人工编辑";
-  if (status.nodes_state !== "complete") return "Comfy 缺少工作流节点，可人工编辑";
-  if (status.model_state !== "registered") return "Comfy 未登记指定 9B 权重，可人工编辑";
+export interface Readiness {
+  ready: boolean;
+  reason: string;
+}
+
+/**
+ * The effective readiness of one media kind.
+ *
+ * The run needs a usable and trusted directory, the nodes of that kind, the
+ * registered model, a verifiably idle queue and a machine that is not held
+ * by an unknown run. A directory record alone is never readiness.
+ */
+export function comfyRunReadiness(status: EnginePreviewStatus | null,
+                                 kind: "image" | "video"): Readiness {
+  if (!status) return { ready: false, reason: "正在检查本机 Comfy 服务" };
+  if (status.service_state === "disabled") return { ready: false, reason: "本项目已与本机 Comfy 断开" };
+  if (status.service_state !== "online") return { ready: false, reason: "本机 Comfy 服务未响应" };
+  if (status.path_state !== "configured") return { ready: false, reason: "选择的本机 Comfy 目录没有可用的 input 目录" };
+  if (status.model_state !== "registered") return { ready: false, reason: "本机未登记固定 9B 权重" };
   // An outstanding or unknown admission keeps the machine blocked.
-  if (status.admission_blocked) return "上一轮执行或清理未确认，重负载保持禁用";
+  if (status.admission_blocked) return { ready: false, reason: "上一轮执行或清理未确认" };
   // An unread queue is not an idle queue.
-  if (status.queue_busy === null) return "Comfy 队列状态未知，暂不提交";
-  if (status.queue_busy) return "Comfy 队列忙，空闲后可分析";
+  if (status.queue_busy === null) return { ready: false, reason: "Comfy 队列状态未知" };
+  if (status.queue_busy) return { ready: false, reason: "Comfy 队列忙" };
+  const kindReady = status.effective_readiness?.[kind] ?? status.available_by_kind?.[kind];
+  if (kindReady === false) return { ready: false, reason: "该素材类型的工作流节点不齐" };
+  return { ready: true, reason: "" };
+}
+
+export function comfyEngineStatusText(status: EnginePreviewStatus | null,
+                                       kind: "image" | "video" = "image"): string {
+  if (!status) return "正在检查本机 Comfy 服务";
+  const readiness = comfyRunReadiness(status, kind);
+  if (!readiness.ready) return `${readiness.reason}，可人工编辑`;
   return "Comfy可分析（按需加载）";
 }
 

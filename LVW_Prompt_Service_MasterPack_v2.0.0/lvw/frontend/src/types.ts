@@ -170,6 +170,7 @@ export interface EnginePreviewStatus {
   actual_model_sha256: string | null;
   available: boolean;
   available_by_kind: Record<string, boolean>;
+  effective_readiness: Record<string, boolean>;
   reason: string | null;
   message: string | null;
   required_nodes: string[];

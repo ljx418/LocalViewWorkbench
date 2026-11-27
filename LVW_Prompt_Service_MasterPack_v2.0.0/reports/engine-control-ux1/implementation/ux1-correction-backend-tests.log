@@ -1,0 +1,19 @@
+# UX1 correction (M1..M4 + malformed port) CPU selfcheck log
+# date: 2026-11-27T14:53:01Z
+# base: d54860ac4ad7792a240baf4c6d33688229460f45 (engine control UX1 correction candidate)
+# python: Python 3.12.3  node: v22.22.1
+
+$ cd lvw && PYTHONPATH=backend python3 -B -m pytest -q tests/test_engine_preview.py -k 'disconnected_connection or missing_directory or malformed_port or selected_root'
+......                                                                   [100%]
+exit=0
+
+$ cd lvw && PYTHONPATH=backend python3 -B -m pytest -q tests/test_engine_preview.py tests/test_api.py   # the affected suites
+........................................................................ [ 88%]
+.........                                                                [100%]
+exit=0
+
+$ cd lvw && PYTHONPATH=backend python3 -B -m pytest tests/test_engine_preview.py tests/test_api.py   # readable summary
+........................................................................ [ 88%]
+.........                                                                [100%]
+81 passed in 6.51s
+exit=0

@@ -281,9 +281,14 @@ def validate_loopback_endpoint(value) -> str:
     if not isinstance(value, str) or not value.strip():
         raise AppError("ORIGIN_FORBIDDEN", "Comfy 连接地址必须是本机 loopback 地址", status_code=422)
     text = value.strip()
-    parsed = urlsplit(text)
+    try:
+        parsed = urlsplit(text)
+        port = parsed.port
+    except ValueError as exc:
+        # A malformed or out of range port is a refusal, not a crash.
+        raise AppError("INVALID_REQUEST", "连接地址的端口无效", status_code=422) from exc
     if not (parsed.scheme == "http" and parsed.hostname in {"127.0.0.1", "::1"}
-            and parsed.port is not None and parsed.path in {"", "/"}
+            and port is not None and parsed.path in {"", "/"}
             and not parsed.query and not parsed.fragment
             and not parsed.username and not parsed.password):
         raise AppError("ORIGIN_FORBIDDEN", "Comfy 连接地址必须是本机 loopback 地址", status_code=422)
@@ -989,7 +994,15 @@ class EnginePreviewService:
             result["load_note"] = ("本项目已断开连接；共享的 Comfy 服务没有被停止，"
                                    "权重是否仍在显存中未知。")
             return result
+        # The path is configured only when the selected root and its input
+        # directory really exist and are not links. A record of a directory is
+        # not a usable directory.
+        path_ready = False
         if base is not None:
+            input_root = base / "input"
+            path_ready = (base.is_dir() and not is_link(base)
+                          and input_root.is_dir() and not is_link(input_root))
+            result["path_state"] = "configured" if path_ready else "missing"
             found = any((base / relative).is_file() for relative in result["model_relative_paths"])
             result["model_file_found"] = found if found else None
         if client_error is not None:
@@ -1038,12 +1051,25 @@ class EnginePreviewService:
         except AppError:
             result["queue_busy"] = None
         result["available_by_kind"] = {kind: not missing.get(kind) for kind in REQUIRED_NODES}
+        # The effective readiness of one media kind: the path is usable, the
+        # nodes of that kind are there, the model is registered, the queue is
+        # verifiably idle and the machine is not held by an unknown run.
+        result["effective_readiness"] = {
+            kind: bool(result["available_by_kind"].get(kind)
+                       and result["model_state"] == "registered"
+                       and path_ready
+                       and result["queue_busy"] is False
+                       and not result["admission_blocked"])
+            for kind in REQUIRED_NODES}
         result["available"] = (all(result["available_by_kind"].values())
                                and result["model_state"] == "registered"
-                               and base is not None)
+                               and path_ready)
         if base is None:
             result["reason"] = "COMFY_ROOT_NOT_CONFIGURED"
             result["message"] = "未选择本机 Comfy 目录；服务在线状态见上方，与目录缺失分开显示。"
+        elif not path_ready:
+            result["reason"] = "COMFY_ROOT_UNAVAILABLE"
+            result["message"] = "选择的本机 Comfy 目录没有可用的 input 目录，无法创建工作流预览。"
         elif not result["available_by_kind"].get(IMAGE) or not result["available_by_kind"].get(VIDEO):
             result["reason"] = "REQUIRED_NODES_MISSING"
             result["message"] = "缺少工作流节点：" + "、".join(
@@ -1081,6 +1107,11 @@ class EnginePreviewService:
     async def submit(self, media_id: str, profile_id: str) -> dict:
         if profile_id != PROFILE_ID:
             raise AppError("INVALID_REQUEST", "未知的工作流预览 profile", status_code=422)
+        # A disconnected connection refuses the creation before any request
+        # leaves this process: no metadata call, no preparation, no submission.
+        if not self._connection.enabled:
+            raise AppError("CONNECTION_DISABLED", "本项目与本机 Comfy 的连接已断开，无法创建工作流预览",
+                           status_code=409)
         self._reserve()
         try:
             if self.conflict_probe is not None:
@@ -1118,6 +1149,9 @@ class EnginePreviewService:
         return preview_dto(record)
 
     async def _preflight(self, kind: str) -> None:
+        if not self._connection.enabled:
+            raise AppError("CONNECTION_DISABLED", "本项目与本机 Comfy 的连接已断开",
+                           status_code=409)
         input_root, _ = self.roots()
         if input_root is None:
             raise AppError("COMFY_ROOT_NOT_CONFIGURED", "未配置本机 Comfy 根目录，工作流预览不可用",
