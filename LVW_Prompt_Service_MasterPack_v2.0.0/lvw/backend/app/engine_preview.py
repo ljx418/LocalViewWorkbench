@@ -563,8 +563,10 @@ def _observation_text(value) -> str:
                 raise AppError("PARSE_PARTIAL", "模型回答的画面描述有空类别", status_code=503)
             if key.strip() in {"_raw", "_error"}:
                 raise AppError("PARSE_PARTIAL", "模型回答包含回退占位内容", status_code=503)
+            # The key carries the same conditions as a value: it must be
+            # readable text, not only free of a repeated punctuation run.
             reason = garbage_reason(key)
-            if reason:
+            if reason or _is_structurally_empty(key):
                 raise AppError("PARSE_PARTIAL", "模型回答的画面描述类别不可用", status_code=503)
             if not isinstance(item, str):
                 raise AppError("PARSE_PARTIAL", "模型回答的画面描述不是文本", status_code=503)

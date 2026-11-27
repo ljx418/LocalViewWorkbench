@@ -1,0 +1,13 @@
+# WF-MVP-01 correction07 CPU selfcheck log
+# date: 2026-11-27T09:42:53Z
+# base: 8b73842e1fb1fcd8e3970287b553c574d1a91f6d (WF-MVP-01 correction06 candidate)
+# python: Python 3.12.3
+
+$ cd lvw && PYTHONPATH=backend python3 -B -m pytest -q tests/test_engine_preview.py -k 'observations or real_image or image_parser'
+.....                                                                    [100%]
+exit=0
+
+$ cd lvw && PYTHONPATH=backend python3 -B -m pytest tests/test_engine_preview.py -k 'observations or real_image or image_parser'   # readable summary
+.....                                                                    [100%]
+5 passed, 48 deselected in 0.32s
+exit=0

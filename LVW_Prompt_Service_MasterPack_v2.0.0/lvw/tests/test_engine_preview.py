@@ -1202,3 +1202,11 @@ def test_the_observations_mapping_refuses_the_wrong_structures():
     ):
         with pytest.raises(AppError):
             parse_image_answer(_image_with_observations(observations))
+
+
+def test_the_observations_mapping_refuses_a_punctuation_only_key():
+    """A key that carries no readable text is refused like a value."""
+    with pytest.raises(AppError):
+        parse_image_answer(_image_with_observations({"？！": "更深"}))
+    with pytest.raises(AppError):
+        parse_image_answer(_image_with_observations({"---": "更深"}))

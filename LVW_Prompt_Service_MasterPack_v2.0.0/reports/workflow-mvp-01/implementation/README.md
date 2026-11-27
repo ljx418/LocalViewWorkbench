@@ -30,6 +30,9 @@
 > 「键值均为有效文本的非空分类映射」，映射按稳定顺序渲染为「类别：观察」且只用原文；
 > 嵌套结构、数字、bool、null、空键值、`_raw`/`_error` 与重复标点仍拒绝，既有负例继续有效。
 > 逐条说明与真实 raw fixture 的来源见同目录 `correction-06-receipt.md`。
+>
+> CPU 纠偏07（在 `8b73842e` 之上）：只补映射**键**的结构空检查（与值、数组项同一组条件），
+> 纯标点键如 `？！` 被拒；说明见同目录 `correction-07-receipt.md`。
 
 - 日期：2026-11-27
 - 实施包：`plans/packets/wf-mvp-01/implementation.md`（冻结范围）
