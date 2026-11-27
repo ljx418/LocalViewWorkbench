@@ -4,6 +4,7 @@ from pathlib import Path
 import uuid
 
 from fastapi import BackgroundTasks, FastAPI, Header, Request, UploadFile
+from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 
@@ -41,15 +42,21 @@ def create_app(settings: Settings | None = None, provider=None, runtime=None, co
     runtime._active_job_getter = lambda: service._active
 
     def preview_conflict() -> str | None:
-        """Why a workflow preview may not start right now."""
+        """Why a workflow preview may not start right now.
+
+        The legacy lease check is reused as it is. It reads local state only
+        and never calls the Ollama service.
+        """
         if service._active:
             return "已有分析正在执行"
         if any(job.status == "queued" for job in service.jobs.values()):
             return "已有分析正在排队"
         if service._controller_busy:
             return "模型服务正在切换"
-        if getattr(runtime, "_cleanup_pending", None) is not None:
-            return "资源清理尚未确认"
+        try:
+            service.ensure_resource_admission()
+        except AppError as error:
+            return error.message or error.code
         return None
 
     previews = EnginePreviewService(media, settings, client=comfy,
@@ -97,6 +104,16 @@ def create_app(settings: Settings | None = None, provider=None, runtime=None, co
     async def handle_body_limit(request: Request, exc: BodyLimitExceeded):
         return await handle_app_error(request, AppError("MEDIA_LIMIT_EXCEEDED", exc.detail, status_code=422))
 
+    @app.exception_handler(RequestValidationError)
+    async def handle_validation_error(request: Request, exc: RequestValidationError):
+        # A malformed request keeps the same envelope as every other error of
+        # this service.
+        details = {"errors": [{"loc": [str(part) for part in item.get("loc", ())],
+                               "msg": str(item.get("msg", "")), "type": str(item.get("type", ""))}
+                              for item in exc.errors()]}
+        return await handle_app_error(request, AppError("INVALID_REQUEST", "请求内容不符合接口约定",
+                                                         status_code=422, details=details))
+
     @app.get("/health")
     async def health(request: Request):
         return envelope({"status": "ok", "model": settings.model, "scope": "R1-unified", "build_id": identity},
@@ -106,7 +123,9 @@ def create_app(settings: Settings | None = None, provider=None, runtime=None, co
     async def capabilities(request: Request):
         return envelope({"media": ["image", "video"], "modes": ["documentary", "realistic", "scifi",
                          "science", "cinematic", "stylized"], "targets": ["natural", "image", "video"],
-                         "stage": "R1-unified", "build_id": identity}, request.headers.get("X-Request-ID") or uuid.uuid4().hex)
+                         "stage": "R1-unified", "build_id": identity,
+                         "comfy_config": previews.config_signature()},
+                        request.headers.get("X-Request-ID") or uuid.uuid4().hex)
 
     @app.get("/api/v1/readiness")
     async def readiness(request: Request):
@@ -138,9 +157,11 @@ def create_app(settings: Settings | None = None, provider=None, runtime=None, co
     @app.post("/api/v1/runtime/resources/cleanup")
     async def runtime_cleanup(request: Request):
         require_runtime_control(request)
-        previews.assert_idle()
         if request.query_params or await request.body():
             raise AppError("INVALID_REQUEST", "资源清理不接受路径、进程或模型参数", status_code=422)
+        # The preview admission is checked at the control handoff, after the
+        # body was read, so a delayed request cannot cross the guard.
+        previews.assert_idle()
         return envelope(await service.runtime_control(runtime.cleanup_resources, release_remaining=False),
                         request.headers.get("X-Request-ID") or uuid.uuid4().hex)
 

@@ -14,6 +14,12 @@ for /f "delims=" %%I in ('wsl.exe -d %WSL_DISTRO% -e wslpath -a -u "%CD%"') do s
 if not defined WSL_ROOT goto :path_error
 for /f "delims=" %%I in ('wsl.exe -d %WSL_DISTRO% --cd "%WSL_ROOT%" -e python3 -B lvw/print_build_id.py') do set "EXPECTED_BUILD=%%I"
 if not defined EXPECTED_BUILD goto :no_python
+set "COMFY_ENDPOINT=http://127.0.0.1:8188"
+if defined LVW_COMFY_ENDPOINT set "COMFY_ENDPOINT=%LVW_COMFY_ENDPOINT%"
+set "COMFY_ROOT_WSL="
+if defined LVW_COMFY_ROOT call :comfy_root "%LVW_COMFY_ROOT%"
+set "EXPECTED_COMFY_CONFIG=%COMFY_ENDPOINT%;%COMFY_ROOT_WSL%"
+if defined COMFY_ROOT_WSL echo Comfy workflow preview: %COMFY_ROOT_WSL% via %COMFY_ENDPOINT%
 if defined LVW_PORT_OVERRIDE goto :override
 for /l %%P in (18765,1,18775) do call :probe_port %%P
 goto :selected
@@ -33,7 +39,7 @@ echo Project directory: %CD%
 echo Opening %APP_URL%
 echo Start the model from the service panel. Keep this window open.
 if /i not "%LVW_NO_BROWSER%"=="1" start "" /b "%ComSpec%" /d /c call "%~dp0tools\open_lvw_browser.cmd" "%APP_URL%"
-wsl.exe -d %WSL_DISTRO% --cd "%WSL_ROOT%" -e env LVW_PORT=%APP_PORT% "LVW_DATA_ROOT=%WSL_RUN_ROOT%" "LVW_OLLAMA_EXE=%WSL_OLLAMA_EXE%" "LVW_LAUNCH_TOKEN=%LVW_LAUNCH_TOKEN%" "LVW_PROVIDER_LEDGER=%WSL_RUN_ROOT%/provider.jsonl" "LVW_AUTHORIZATION_CHILD=%LVW_AUTHORIZATION_CHILD%" "LVW_REQUIRE_BUDGET=%LVW_REQUIRE_BUDGET%" PYTHONDONTWRITEBYTECODE=1 python3 -B lvw/run_local.py
+wsl.exe -d %WSL_DISTRO% --cd "%WSL_ROOT%" -e env LVW_PORT=%APP_PORT% "LVW_DATA_ROOT=%WSL_RUN_ROOT%" "LVW_OLLAMA_EXE=%WSL_OLLAMA_EXE%" "LVW_LAUNCH_TOKEN=%LVW_LAUNCH_TOKEN%" "LVW_PROVIDER_LEDGER=%WSL_RUN_ROOT%/provider.jsonl" "LVW_AUTHORIZATION_CHILD=%LVW_AUTHORIZATION_CHILD%" "LVW_REQUIRE_BUDGET=%LVW_REQUIRE_BUDGET%" "LVW_COMFY_ROOT=%COMFY_ROOT_WSL%" "LVW_COMFY_ENDPOINT=%COMFY_ENDPOINT%" PYTHONDONTWRITEBYTECODE=1 python3 -B lvw/run_local.py
 set "LVW_EXIT=%ERRORLEVEL%"
 rmdir /s /q "%RUN_ROOT%" >nul 2>&1
 echo LVW stopped. Run-owned temporary files were removed.
@@ -56,10 +62,20 @@ echo ERROR: No free port. An older or incompatible LVW will not be reused.
 :failed
 if /i not "%LVW_NO_PAUSE%"=="1" pause
 exit /b 1
+:comfy_root
+set "COMFY_ROOT_WSL="
+for /f "delims=" %%I in ('wsl.exe -d %WSL_DISTRO% -e wslpath -a -u "%~1" 2^>nul') do set "COMFY_ROOT_WSL=%%I"
+if not defined COMFY_ROOT_WSL set "COMFY_ROOT_WSL=%~1"
+exit /b 0
 :probe_port
 if defined APP_PORT exit /b 0
 curl.exe -fsS --max-time 1 "http://127.0.0.1:%~1/api/v1/capabilities" 2>nul | findstr /c:"%EXPECTED_BUILD%" >nul
 if not errorlevel 1 (
+ curl.exe -fsS --max-time 1 "http://127.0.0.1:%~1/api/v1/capabilities" 2>nul | findstr /c:"%EXPECTED_COMFY_CONFIG%" >nul
+ if errorlevel 1 (
+  echo Port %~1 runs this build with a different Comfy configuration. It is left running and this port is skipped.
+  exit /b 0
+ )
  set "APP_PORT=%~1"
  set "EXISTING_LVW=1"
  exit /b 0

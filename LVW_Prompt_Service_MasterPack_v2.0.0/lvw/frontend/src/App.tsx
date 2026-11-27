@@ -39,6 +39,7 @@ export function App() {
   const [inputKind, setInputKind] = useState<"image" | "video">("image");
   const [engine, setEngine] = useState<EngineKind>("ollama");
   const [previewBusy, setPreviewBusy] = useState(false);
+  const [previewLocked, setPreviewLocked] = useState(false);
   const [adoptedRun, setAdoptedRun] = useState<ModelRun | null>(null);
   const [job, setJob] = useState<Job | null>(null);
   const jobId = useRef<string | null>(null);
@@ -103,12 +104,18 @@ export function App() {
     runtimeAction ? "模型服务切换中，完成后可继续分析" : phase === "ready" ? "分析完成，等待你采纳" : phase === "failed" ? "本次分析未完成" :
     readiness === null ? "正在检查本地模型" : readiness.ready ? "模型已就绪，等待图片或视频" : "模型未就绪，可人工编辑";
   const draftHasContent = useMemo(() => hasContent(draft), [draft]);
-  const previewBusyChange = useCallback((value: boolean) => setPreviewBusy(value), []);
+  const previewStateChange = useCallback((state: { busy: boolean; locked: boolean }) => {
+    setPreviewBusy(state.busy);
+    setPreviewLocked(state.locked);
+  }, []);
   const engineUsesOllama = engine === "ollama";
-  const resourceLocked = !engineUsesOllama || previewBusy;
+  const resourceLocked = !engineUsesOllama || previewBusy || previewLocked;
 
   function adoptPreview(partial: Partial<Draft>) {
+    // The manual draft now mixes sources, so the previous single run
+    // attribution is cleared instead of being carried over.
     setDraft((current) => ({ ...current, ...partial }));
+    setAdoptedRun(null);
     setDirty(true);
   }
 
@@ -157,7 +164,7 @@ export function App() {
   }
 
   function choose(next: File | null) {
-    if (busy) return;
+    if (busy || previewBusy) return;
     epoch.current++;
     controller.current?.abort();
     const kind = next && /\.(mp4|mov)$/i.test(next.name) ? "video" : inputKind;
@@ -290,8 +297,8 @@ export function App() {
       <section className="light-table" aria-labelledby="input-title">
         <div className="section-head"><div><h2 id="input-title">选择观察素材</h2><p>图片与视频只在本机处理，切换素材不会清空人工稿。</p></div><span className="step">输入</span></div>
         <div className="media-tabs" role="group" aria-label="素材类型">
-          <button type="button" aria-pressed={inputKind === "image"} disabled={busy} onClick={() => { choose(null); setInputKind("image"); }}>图片</button>
-          <button type="button" aria-pressed={inputKind === "video"} disabled={busy} onClick={() => { choose(null); setInputKind("video"); }}>视频</button>
+          <button type="button" aria-pressed={inputKind === "image"} disabled={busy || previewBusy} onClick={() => { choose(null); setInputKind("image"); }}>图片</button>
+          <button type="button" aria-pressed={inputKind === "video"} disabled={busy || previewBusy} onClick={() => { choose(null); setInputKind("video"); }}>视频</button>
         </div>
         <div className="engine-picker" role="group" aria-label="分析引擎">
           <button type="button" data-testid="engine-ollama" aria-pressed={engineUsesOllama}
@@ -301,15 +308,17 @@ export function App() {
         </div>
         <p className="profile-hint">{engineUsesOllama
           ? "使用本机 Ollama 视觉模型；这条路径保持不变。"
-          : "使用本机 Comfy 的固定工作流；不会读取、加载或启动 Ollama，两条路径不并行。"}</p>
+          : "使用本机 Comfy 的固定工作流；不会读取、加载或启动 Ollama，两条路径不并行。预览准入：短视频不超过10秒，分析副本8fps、最长边640、最多80帧。"}</p>
         <div className={`frame ${preview ? "has-image" : ""}`} onDragOver={event => event.preventDefault()}
-          onDrop={event => { event.preventDefault(); choose(event.dataTransfer.files[0] ?? null); }}>
+          onDrop={event => { event.preventDefault(); if (busy || previewBusy) return; choose(event.dataTransfer.files[0] ?? null); }}>
           <input id="media-file" data-testid={inputKind === "video" ? "video-input" : "image-input"} type="file"
-            disabled={busy} accept={inputKind === "video" ? ".mp4,.mov" : "image/jpeg,image/png,image/webp"}
+            disabled={busy || previewBusy} accept={inputKind === "video" ? ".mp4,.mov" : "image/jpeg,image/png,image/webp"}
             onChange={event => { choose(event.target.files?.[0] ?? null); event.target.value = ""; }} />
           {preview ? inputKind === "video" ? <video src={preview} controls preload="metadata" aria-label="待分析视频预览" />
             : <img src={preview} alt="待分析图片预览" />
-            : <div className="empty-frame"><strong>选择或拖入{inputKind === "video" ? "一段短视频" : "一张图片"}</strong><span>{inputKind === "video" ? "MP4 / MOV · 最大256 MiB / 60秒 · 默认四帧" : "JPEG / PNG / WebP · 最大20 MiB"}</span></div>}
+            : <div className="empty-frame"><strong>选择或拖入{inputKind === "video" ? "一段短视频" : "一张图片"}</strong><span>{inputKind === "video"
+              ? engineUsesOllama ? "MP4 / MOV · 最大256 MiB / 60秒 · 默认四帧" : "MP4 / MOV · 最大256 MiB / 10秒 · 预览分析副本 8fps"
+              : "JPEG / PNG / WebP · 最大20 MiB"}</span></div>}
           <i className="corner corner-a"/><i className="corner corner-b"/><i className="corner corner-c"/><i className="corner corner-d"/>
         </div>
         <label className="file-select" htmlFor="media-file">{file ? "更换文件" : "选择本地文件"}</label>
@@ -318,7 +327,7 @@ export function App() {
             <label>视觉表达方式<select disabled={busy} value={mode} onChange={(event) => setMode(event.target.value as Mode)}>{modes.map((item) => <option key={item.value} value={item.value}>{item.label}</option>)}</select></label>
             <label>内容处理<select disabled={busy} data-testid="content-profile" value={contentProfile} onChange={(event) => setContentProfile(event.target.value as ContentProfile)}>{contentProfiles.map((item) => <option key={item.value} value={item.value}>{item.label}</option>)}</select></label>
           </div>
-          <button data-testid="analyze" className="primary" type="button" onClick={analyze} disabled={Boolean(runtimeAction) || !canAnalyze(Boolean(file), phase, readiness?.ready === true)}>{runtimeAction ? "等待服务切换完成" : busy ? "处理中…" : inputKind === "video" ? "分析这段视频" : "分析这张图片"}</button>
+          <button data-testid="analyze" className="primary" type="button" onClick={analyze} disabled={Boolean(runtimeAction) || previewLocked || !canAnalyze(Boolean(file), phase, readiness?.ready === true)}>{runtimeAction ? "等待服务切换完成" : previewLocked ? "工作流预览占用中" : busy ? "处理中…" : inputKind === "video" ? "分析这段视频" : "分析这张图片"}</button>
         </div> : null}
         {engineUsesOllama ? <label className="custom-guidance" htmlFor="custom-guidance">
           <span>附加分析要求 <small>{customGuidance.length}/800</small></span>
@@ -327,8 +336,8 @@ export function App() {
             placeholder="例如：重点描述布光、镜头视角和油画笔触；不要美化皮肤质感。" />
           <small>只作为分析偏好；不能修改固定输出结构或事实／推断边界。</small>
         </label> : null}
-        {engine === "comfy" ? <EnginePreview file={file} disabled={busy || previewBusy}
-          draftHasContent={draftHasContent} onAdopt={adoptPreview} onBusyChange={previewBusyChange} /> : null}
+        {engine === "comfy" ? <EnginePreview file={file} mediaKind={inputKind} disabled={busy || previewBusy}
+          draftHasContent={draftHasContent} onAdopt={adoptPreview} onStateChange={previewStateChange} /> : null}
         {busy && engineUsesOllama && <button className="cancel-action" type="button" onClick={cancelAnalysis} disabled={phase === "cancelling"}>取消本次分析</button>}
         {job && <p className="job-status" role="status">任务：{job.status} · 进度{job.progress_done ?? 0}/{job.progress_total ?? 1} · 资源：{job.resource_state}</p>}
         {engineUsesOllama && <p className="profile-hint">{contentProfiles.find((item) => item.value === contentProfile)?.hint}</p>}

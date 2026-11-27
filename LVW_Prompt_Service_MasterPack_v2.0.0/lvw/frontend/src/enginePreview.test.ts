@@ -2,8 +2,9 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {
   COMFY_PROFILE_ID, buildPreviewJson, buildPreviewText, cleanupStateText, executionStateText,
-  isStaleResponse, isTerminalPhase, mergePreviewShots, previewErrorText, previewStatusText,
-  shotPrompt, shotTimeLabel, shotsToDraft,
+  holdsAdmission, isSettledRun, isStaleResponse, isTerminalPhase, mergePreviewShots,
+  previewErrorText, previewStatusText, shotPromptField, shotPromptText, shotTimeLabel,
+  shotsToDraft,
 } from "./enginePreview";
 import type { EnginePreview, EnginePreviewShot } from "./types";
 
@@ -19,9 +20,10 @@ function preview(overrides: Partial<EnginePreview> = {}): EnginePreview {
   return {
     id: "prv_1", media_id: "med_1", media_sha256: "a".repeat(64), input_copy_sha256: null,
     profile_id: COMFY_PROFILE_ID, model: "Qwen3.5-9B-abliterated_int8_convrot.safetensors",
-    workflow: "video", phase: "succeeded", execution_state: "terminal", prompt_id: "pid-1",
+    workflow: "video", workflow_sha256: "c".repeat(64), phase: "succeeded",
+    execution_state: "terminal", submission_state: "identified", prompt_id: "pid-1",
     shots: [shot()], raw: null, warnings: [], error: null, cleanup_state: "released",
-    keyframes: [], created_at: 0, updated_at: 0, ...overrides,
+    output_state: "verified", keyframes: [], created_at: 0, updated_at: 0, ...overrides,
   };
 }
 
@@ -42,14 +44,35 @@ test("a late answer of an older run is stale", () => {
   assert.equal(isStaleResponse(3, 4), true);
 });
 
+test("a cancelled run stays unsettled while the remote execution is unknown", () => {
+  const cancelled = preview({ phase: "cancelled", execution_state: "running",
+    cleanup_state: "pending" });
+  assert.equal(isSettledRun(cancelled), false);
+  assert.equal(holdsAdmission(cancelled), true);
+  const settled = preview({ phase: "cancelled", execution_state: "terminal",
+    cleanup_state: "released" });
+  assert.equal(isSettledRun(settled), true);
+  assert.equal(holdsAdmission(settled), false);
+  const unknown = preview({ phase: "failed", execution_state: "unknown",
+    cleanup_state: "unknown" });
+  assert.equal(isSettledRun(unknown), true);
+  assert.equal(holdsAdmission(unknown), true);
+});
+
 test("the status text never claims a quality that was not measured", () => {
   assert.equal(previewStatusText(null), "还没有运行工作流预览。");
   assert.match(previewStatusText(preview({ phase: "queued" })), /排队/);
   assert.match(previewStatusText(preview({ phase: "running", execution_state: "running" })), /执行/);
   assert.match(previewStatusText(preview({ phase: "running", execution_state: "not_started" })), /准备/);
   assert.match(previewStatusText(preview({ phase: "succeeded" })), /1 个镜头卡/);
-  assert.match(previewStatusText(preview({ phase: "cancelled" })), /取消/);
   assert.match(previewStatusText(preview({ phase: "failed" })), /没有完成/);
+});
+
+test("a cancelled run never claims that the machine stopped", () => {
+  const cancelled = preview({ phase: "cancelled", execution_state: "unknown",
+    cleanup_state: "unknown" });
+  assert.match(previewStatusText(cancelled), /未谎称已停止/);
+  assert.match(previewStatusText(cancelled), /终态仍未确认/);
 });
 
 test("a failure keeps its code and the honest execution state", () => {
@@ -82,30 +105,49 @@ test("an empty answer never replaces the cards", () => {
 test("the shot card shows the workflow time or says that it is unknown", () => {
   assert.equal(shotTimeLabel(shot()), "0.00s – 2.00s");
   assert.equal(shotTimeLabel(shot({ start_seconds: null, end_seconds: null })), "时间未确认");
-  assert.equal(shotPrompt(shot()), "人物缓慢抬手");
-  assert.equal(shotPrompt(shot({ video_prompt: "", positive_prompt: "一个方块" })), "一个方块");
+});
+
+test("a photo card edits the positive prompt and a video card edits the video prompt", () => {
+  assert.equal(shotPromptField("image"), "positive_prompt");
+  assert.equal(shotPromptField("video"), "video_prompt");
+  const photo = shot({ video_prompt: "", positive_prompt: "一个钴蓝色方块" });
+  assert.equal(shotPromptText(photo, "image"), "一个钴蓝色方块");
+  assert.equal(shotPromptText(photo, "video"), "");
+  // A cleared field stays cleared and never falls back to another field.
+  const cleared = shot({ video_prompt: "", positive_prompt: "一个钴蓝色方块" });
+  assert.equal(shotPromptText(cleared, "image"), "一个钴蓝色方块");
+  const video = shot({ video_prompt: "" });
+  assert.equal(shotPromptText(video, "video"), "");
 });
 
 test("the adopted draft keeps the visible description and the prompt of every shot", () => {
-  const draft = shotsToDraft([
+  const cards = [
     shot({ description: "人物抬手", video_prompt: "缓慢抬手" }),
     shot({ index: 1, description: "人物放下手", video_prompt: "放下手臂", negative_prompt: "blur" }),
-  ]);
-  assert.equal(draft.naturalZh, "人物抬手\n人物放下手");
-  assert.equal(draft.videoPrompt, "缓慢抬手\n放下手臂");
-  assert.equal(draft.negative, "blur");
+  ];
+  const video = shotsToDraft(cards, "video");
+  assert.equal(video.naturalZh, "人物抬手\n人物放下手");
+  assert.equal(video.videoPrompt, "缓慢抬手\n放下手臂");
+  assert.equal(video.negative, "blur");
+  const photo = shotsToDraft([shot({ video_prompt: "", positive_prompt: "一个方块",
+    description: "一只方块" })], "image");
+  assert.equal(photo.imagePrompt, "一个方块");
+  assert.equal(photo.videoPrompt, "");
 });
 
 test("the export carries the source of the run and every shot", () => {
   const current = preview({ warnings: ["工作流采样是近似分镜"] });
   const text = buildPreviewText(current, current.shots);
   assert.match(text, /prompt_id：pid-1/);
+  assert.match(text, /工作流图指纹：c{64}/);
   assert.match(text, /镜头 1｜0.00s – 2.00s/);
   assert.match(text, /工作流采样是近似分镜/);
   const parsed = JSON.parse(buildPreviewJson(current, current.shots));
   assert.equal(parsed.schema_version, "lvw.engine.preview/1");
   assert.equal(parsed.source.prompt_id, "pid-1");
+  assert.equal(parsed.source.workflow_sha256, "c".repeat(64));
   assert.equal(parsed.source.execution_state, "terminal");
+  assert.equal(parsed.source.output_state, "verified");
   assert.equal(parsed.shots.length, 1);
   assert.equal(parsed.shots[0].video_prompt, "人物缓慢抬手");
 });

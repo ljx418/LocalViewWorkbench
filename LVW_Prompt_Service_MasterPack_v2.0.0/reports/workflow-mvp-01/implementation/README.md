@@ -2,6 +2,10 @@
 
 状态：**READY_FOR_REVIEW**（实现者自检，不自签 Stage/M1 PASS；真实模型运行与样本绑定由 root 派生）
 
+> 集中纠偏01（在 `786356cf` 之上）：八组 finding 与相关 Minor 的逐条映射见同目录
+> `correction-01-receipt.md`，该轮 CPU 自检原始输出见 `correction-01-backend-tests.log` 与
+> `correction-01-frontend-tests.log`。下文描述的是首轮交付口径，纠偏后的行为以该收据为准。
+
 - 日期：2026-11-27
 - 实施包：`plans/packets/wf-mvp-01/implementation.md`（冻结范围）
 - 基准提交：`b40ef07d5160d9a8d82b4aa303d2a5de0d41028b`
@@ -18,7 +22,7 @@
 
 | 入口 | 行为 |
 | --- | --- |
-| `GET /api/v1/engine-previews/status` | 只读 `object_info` + `queue`；不加载模型、不提交工作流。返回 `available/reason/message/model/model_sha256/required_nodes/workflows/queue_busy/comfy_root_configured/admission_blocked/admission_note/capability_note`。明确写明「服务可达 ≠ 视觉质量」。 |
+| `GET /api/v1/engine-previews/status` | 只读 `object_info` + `queue`；不加载模型、不提交工作流。返回 `available/available_by_kind/reason/message/model/expected_model_sha256/actual_model_sha256/required_nodes/workflows/workflow_sha256/queue_busy/comfy_root_configured/comfy_root_resolved/admission_blocked/admission_note/capability_note`。明确写明「服务可达 ≠ 视觉质量」。 |
 | `POST /api/v1/engine-previews` | 只接受 `media_id` + 固定 `profile_id`（`extra="forbid"`）。202 返回统一 envelope 内的预览对象。 |
 | `GET /api/v1/engine-previews/{id}` | 读取同一预览实例。 |
 | `POST /api/v1/engine-previews/{id}/cancel` | 撤销发布与后续工作；需要 `X-LVW-Control: local-ui`（与既有 runtime 控制一致）。 |
@@ -107,7 +111,7 @@ TXT/JSON 导出带来源。
 - `reports/workflow-mvp-01/implementation/{README.md,backend-tests.log,frontend-tests.log,scratch/}`
 
 修改：
-- `lvw/backend/app/config.py`：仅新增可选本机 Comfy 配置（`comfy_endpoint`/`comfy_root`/`comfy_model`/`comfy_timeout_seconds`，env `LVW_COMFY_ENDPOINT`/`LVW_COMFY_ROOT`/`LVW_COMFY_MODEL`）。
+- `lvw/backend/app/config.py`：仅新增可选本机 Comfy 配置（`comfy_endpoint`/`comfy_root`/`comfy_timeout_seconds`，env `LVW_COMFY_ENDPOINT`/`LVW_COMFY_ROOT`）。模型固定在代码中，不可配置。
 - `lvw/backend/app/main.py`：注册 4 个预览入口 + 薄互斥接线（未重构旧 runtime/service/provider）。
 - `lvw/frontend/src/{App.tsx,api.ts,types.ts,styles.css}`
 - `lvw/frontend/dist/*`（重新构建产物，随源码提交）

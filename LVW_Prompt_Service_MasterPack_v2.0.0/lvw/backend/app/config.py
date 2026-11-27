@@ -16,10 +16,10 @@ class Settings:
     # Optional local Comfy backend for the workflow preview. The endpoint and
     # the shared Comfy root are server side configuration; a client never
     # chooses them. An unset root keeps the preview unavailable with an
-    # explicit reason instead of guessing a path.
+    # explicit reason instead of guessing a path. The model of the preview
+    # profile is fixed in the code and is not configurable.
     comfy_endpoint: str = "http://127.0.0.1:8188"
     comfy_root: Path | None = None
-    comfy_model: str = "Qwen3.5-9B-abliterated_int8_convrot.safetensors"
     comfy_timeout_seconds: int = 90
 
     @classmethod
@@ -30,10 +30,7 @@ class Settings:
         configured_ollama = os.environ.get("LVW_OLLAMA_EXE")
         configured_comfy_root = comfy_root or os.environ.get("LVW_COMFY_ROOT")
         configured_comfy_endpoint = os.environ.get("LVW_COMFY_ENDPOINT") or "http://127.0.0.1:8188"
-        configured_comfy_model = os.environ.get("LVW_COMFY_MODEL") or \
-            "Qwen3.5-9B-abliterated_int8_convrot.safetensors"
         return cls(data_root=root.resolve(), static_root=static_root.resolve() if static_root else None,
                    ollama_executable=Path(configured_ollama).resolve() if configured_ollama else None,
                    comfy_endpoint=configured_comfy_endpoint,
-                   comfy_root=Path(configured_comfy_root) if configured_comfy_root else None,
-                   comfy_model=configured_comfy_model)
+                   comfy_root=Path(configured_comfy_root) if configured_comfy_root else None)

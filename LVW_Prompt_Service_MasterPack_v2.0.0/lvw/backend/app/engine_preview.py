@@ -23,6 +23,7 @@ import asyncio
 import copy
 import hashlib
 import json
+import math
 import os
 import re
 import shutil
@@ -45,7 +46,10 @@ from .models import StrictModel
 PROFILE_ID = "comfy-qwen35-9b-v1"
 MODEL_LOGICAL_NAME = "Qwen3.5-9B-abliterated_int8_convrot"
 MODEL_FILE_NAME = "Qwen3.5-9B-abliterated_int8_convrot.safetensors"
-MODEL_SHA256 = "e7ba909fd9d9e2557eb566e00ffb34226706f3e7425dc3f187246382edc282f6"
+# The expected digest of the pinned model file. It is the expectation of the
+# fixed profile, never a claim about a file that this package did not read.
+# The actual digest of the installed file is bound by the real run.
+EXPECTED_MODEL_SHA256 = "e7ba909fd9d9e2557eb566e00ffb34226706f3e7425dc3f187246382edc282f6"
 CLIP_TYPE = "minimax"
 CLIENT_ID = "lvw-engine-preview"
 
@@ -117,12 +121,58 @@ def _parse_rate(value) -> float:
         return 0.0
 
 
+def _positive_float(value) -> float | None:
+    """A finite positive number, or None when the value is unknown."""
+    if value is None or isinstance(value, bool):
+        return None
+    try:
+        number = float(value)
+    except (TypeError, ValueError):
+        return None
+    if not math.isfinite(number) or number <= 0:
+        return None
+    return number
+
+
 def file_sha256(path: Path) -> str:
     digest = hashlib.sha256()
     with path.open("rb") as stream:
         for block in iter(lambda: stream.read(1024 * 1024), b""):
             digest.update(block)
     return digest.hexdigest()
+
+
+def workflow_digest(workflow: str) -> str:
+    """The digest of the fixed graph asset of this profile."""
+    return file_sha256(WORKFLOW_DIR / f"{workflow}.json")
+
+
+PROMPT_ID_PATTERN = re.compile(r"^[A-Za-z0-9._:-]{1,128}$")
+
+
+def valid_prompt_id(value) -> str | None:
+    """Only a real identifier is accepted as the identity of a submission."""
+    if not isinstance(value, str):
+        return None
+    text = value.strip()
+    return text if PROMPT_ID_PATTERN.match(text) else None
+
+
+def queue_is_busy(queue) -> tuple[bool, str | None]:
+    """Whether the Comfy queue holds work.
+
+    A malformed queue is never read as an idle queue: an unknown queue is
+    treated as busy, because the service offers no atomic queue lease here.
+    """
+    if not isinstance(queue, dict):
+        return True, "QUEUE_UNVERIFIED"
+    running = queue.get("queue_running")
+    pending = queue.get("queue_pending")
+    if not isinstance(running, list) or not isinstance(pending, list):
+        return True, "QUEUE_UNVERIFIED"
+    if running or pending:
+        return True, "QUEUE_BUSY"
+    return False, None
 
 
 class ComfyClient:
@@ -366,29 +416,66 @@ def _checked_text(value: str, label: str) -> str:
     return value.strip()
 
 
+def _is_structurally_empty(value) -> bool:
+    """Whether a value carries no usable content at all.
+
+    An honest "unknown" text is content: only a missing value, an empty
+    collection, an empty string or a string of pure punctuation is empty.
+    """
+    if value is None:
+        return True
+    if isinstance(value, str):
+        text = value.strip()
+        if not text:
+            return True
+        return not any(character.isalnum() for character in text)
+    if isinstance(value, (list, tuple, dict, set)):
+        return not value
+    return False
+
+
+def _required_text(value, label: str) -> str:
+    if _is_structurally_empty(value):
+        raise AppError("PARSE_PARTIAL", f"{label}没有可用内容", status_code=503)
+    if not isinstance(value, str):
+        raise AppError("PARSE_PARTIAL", f"{label}不是文本", status_code=503)
+    return _checked_text(value, label)
+
+
 def parse_image_answer(raw: str) -> list[dict]:
     """Normalize the fixed photo workflow answer into one shot card."""
     reason = garbage_reason(raw)
     if reason:
         raise AppError("PARSE_PARTIAL", f"模型回答不可用（{reason}）", status_code=503)
     payload = extract_json(raw)
+    if "_raw" in payload or "_error" in payload:
+        raise AppError("PARSE_PARTIAL", "模型回答包含回退占位内容", status_code=503)
     missing = [name for name in IMAGE_REQUIRED_FIELDS if name not in payload]
     if missing:
         raise AppError("PARSE_PARTIAL", "模型回答缺少字段：" + "、".join(missing), status_code=503)
-    positive = payload.get("positive_prompt")
-    if not isinstance(positive, str) or not positive.strip():
-        raise AppError("PARSE_PARTIAL", "模型回答缺少正向提示词", status_code=503)
-    observations = _render_list(payload.get("observations"))
-    description = "；".join(observations)
-    if not description.strip():
+    observations = payload.get("observations")
+    if not isinstance(observations, list) or not observations:
         raise AppError("PARSE_PARTIAL", "模型回答没有可用的画面描述", status_code=503)
+    if any(_is_structurally_empty(item) for item in observations):
+        raise AppError("PARSE_PARTIAL", "模型回答的画面描述有空占位", status_code=503)
+    camera = payload.get("camera")
+    if _is_structurally_empty(camera):
+        raise AppError("PARSE_PARTIAL", "模型回答没有可用的镜头信息", status_code=503)
+    positive = _required_text(payload.get("positive_prompt"), "正向提示词")
+    negative = payload.get("negative_prompt")
+    if negative is None:
+        raise AppError("PARSE_PARTIAL", "模型回答的负向约束是空值", status_code=503)
+    uncertainties = payload.get("uncertainties")
+    if uncertainties is None:
+        raise AppError("PARSE_PARTIAL", "模型回答的不确定项是空值", status_code=503)
+    description = "；".join(_render_list(observations))
     return [{
         "index": 0,
         "description": _checked_text(description, "画面描述"),
-        "positive_prompt": _checked_text(positive, "正向提示词"),
-        "negative_prompt": _render_text(payload.get("negative_prompt")),
-        "camera": _render_mapping(payload.get("camera")),
-        "uncertainties": _render_list(payload.get("uncertainties")),
+        "positive_prompt": positive,
+        "negative_prompt": _render_text(negative),
+        "camera": _render_mapping(camera),
+        "uncertainties": _render_list(uncertainties),
         "start_seconds": None,
         "end_seconds": None,
         "source": f"comfy-workflow/{PROFILE_ID}/TextGenerateV2",
@@ -400,44 +487,47 @@ def parse_video_answer(raw: str, duration_seconds: float | None = None) -> tuple
 
     Only index, start, end, description and video_prompt are read. A fallback
     placeholder, an error field or an incomplete shot is a failure, and the
-    original answer stays available as the failure diagnostic.
+    original answer stays available as the failure diagnostic. A time is only
+    published as a finite pair inside the verified analysis span; otherwise
+    both ends stay unknown.
     """
     warnings: list[str] = []
     reason = garbage_reason(raw)
     if reason:
         raise AppError("PARSE_PARTIAL", f"模型回答不可用（{reason}）", status_code=503)
     payload = extract_json(raw)
+    if "_raw" in payload or "_error" in payload:
+        raise AppError("PARSE_PARTIAL", "模型回答包含回退占位内容", status_code=503)
     errors = payload.get("errors")
     if errors:
         raise AppError("PARSE_PARTIAL", "工作流返回了错误：" + str(errors)[:200], status_code=503)
     shots = payload.get("shots")
     if not isinstance(shots, list) or not shots:
         raise AppError("PARSE_PARTIAL", "工作流没有返回镜头", status_code=503)
-    limit = (duration_seconds + 1.0) if duration_seconds else None
+    limit = (duration_seconds + 0.05) if duration_seconds else None
     cards: list[dict] = []
     for index, item in enumerate(shots):
         if not isinstance(item, dict):
             raise AppError("PARSE_PARTIAL", f"第{index + 1}个镜头结构无效", status_code=503)
         if "_error" in item or "_raw" in item:
             raise AppError("PARSE_PARTIAL", f"第{index + 1}个镜头是回退占位内容", status_code=503)
-        video_prompt = item.get("video_prompt")
-        if not isinstance(video_prompt, str) or not video_prompt.strip():
-            raise AppError("PARSE_PARTIAL", f"第{index + 1}个镜头缺少视频提示词", status_code=503)
-        description = item.get("description")
-        description = description.strip() if isinstance(description, str) else ""
-        if not description:
-            warnings.append(f"第{index + 1}个镜头没有描述字段，只保留视频提示词。")
+        video_prompt = _required_text(item.get("video_prompt"), f"第{index + 1}个镜头视频提示词")
+        description = _required_text(item.get("description"), f"第{index + 1}个镜头描述")
         start = _trusted_seconds(item.get("start"))
         end = _trusted_seconds(item.get("end"))
+        if (start is None) != (end is None):
+            warnings.append(f"第{index + 1}个镜头的时间不成对，已标为未知。")
+            start, end = None, None
         if start is not None and end is not None and end < start:
+            warnings.append(f"第{index + 1}个镜头的时间区间无效，已标为未知。")
             start, end = None, None
         if limit is not None and end is not None and end > limit:
-            warnings.append(f"第{index + 1}个镜头时间超出本次分析副本时长，已忽略该时间。")
+            warnings.append(f"第{index + 1}个镜头时间超出本次分析副本时长，已标为未知。")
             start, end = None, None
         cards.append({
             "index": index,
-            "description": _checked_text(description, f"第{index + 1}个镜头描述") if description else "",
-            "video_prompt": _checked_text(video_prompt, f"第{index + 1}个镜头视频提示词"),
+            "description": description,
+            "video_prompt": video_prompt,
             "positive_prompt": "",
             "negative_prompt": "",
             "camera": "",
@@ -468,20 +558,25 @@ class PreviewRecord:
     model: str
     workflow: str
     token: str
+    workflow_sha256: str = ""
     phase: str = "queued"
     execution_state: str = "not_started"
+    submission_state: str = "not_sent"
     prompt_id: str | None = None
     shots: list = field(default_factory=list)
     raw: str | None = None
     warnings: list = field(default_factory=list)
     error: dict | None = None
     cleanup_state: str = "not_started"
+    output_state: str = "not_applicable"
     input_copy_sha256: str | None = None
     keyframes: list = field(default_factory=list)
     created_at: float = 0.0
     updated_at: float = 0.0
     cancel_requested: bool = False
-    scoped_paths: list = field(default_factory=list)
+    created_files: list = field(default_factory=list)
+    created_dirs: list = field(default_factory=list)
+    output_files: list = field(default_factory=list)
     analysis_duration: float | None = None
 
 
@@ -494,14 +589,17 @@ def preview_dto(record: PreviewRecord) -> dict:
         "profile_id": record.profile_id,
         "model": record.model,
         "workflow": record.workflow,
+        "workflow_sha256": record.workflow_sha256,
         "phase": record.phase,
         "execution_state": record.execution_state,
+        "submission_state": record.submission_state,
         "prompt_id": record.prompt_id,
         "shots": record.shots,
         "raw": record.raw,
         "warnings": record.warnings,
         "error": record.error,
         "cleanup_state": record.cleanup_state,
+        "output_state": record.output_state,
         "keyframes": record.keyframes,
         "created_at": record.created_at,
         "updated_at": record.updated_at,
@@ -543,20 +641,36 @@ class EnginePreviewService:
             self._assets[workflow] = json.loads(path.read_text(encoding="utf-8"))
         return copy.deepcopy(self._assets[workflow])
 
+    def config_signature(self) -> str:
+        """A plain signature of the local Comfy configuration.
+
+        The Windows launcher compares it before it reuses an already running
+        instance, so an instance that does not carry the requested Comfy
+        configuration is never reused and never stopped.
+        """
+        root = str(resolve_host_path(self.settings.comfy_root)) \
+            if self.settings.comfy_root is not None else ""
+        return f"{self.settings.comfy_endpoint};{root}"
+
     # ---- status -------------------------------------------------------
     async def status(self) -> dict:
         result = {
             "profile_id": PROFILE_ID,
-            "model": self.settings.comfy_model,
+            "model": MODEL_FILE_NAME,
             "model_logical_name": MODEL_LOGICAL_NAME,
-            "model_sha256": MODEL_SHA256,
+            "expected_model_sha256": EXPECTED_MODEL_SHA256,
+            "actual_model_sha256": None,
             "available": False,
+            "available_by_kind": {IMAGE: False, VIDEO: False},
             "reason": None,
             "message": None,
             "required_nodes": list(REQUIRED_NODES[IMAGE]) + list(REQUIRED_NODES[VIDEO]),
             "workflows": {name: list(nodes) for name, nodes in REQUIRED_NODES.items()},
+            "workflow_sha256": {name: workflow_digest(name) for name in REQUIRED_NODES},
             "queue_busy": None,
             "comfy_root_configured": self.settings.comfy_root is not None,
+            "comfy_root_resolved": str(resolve_host_path(self.settings.comfy_root))
+            if self.settings.comfy_root is not None else None,
             "endpoint": self.settings.comfy_endpoint,
             "admission_blocked": self._admission is not None,
             "admission_note": self._admission_note,
@@ -567,7 +681,7 @@ class EnginePreviewService:
             result["message"] = "未配置本机 Comfy 根目录，工作流预览不可用。"
             return result
         input_root, _ = self.roots()
-        if input_root is None or not input_root.is_dir():
+        if input_root is None or not input_root.is_dir() or input_root.is_symlink():
             result["reason"] = "COMFY_ROOT_UNAVAILABLE"
             result["message"] = "配置的 Comfy 根目录没有可用的 input 目录。"
             return result
@@ -578,29 +692,37 @@ class EnginePreviewService:
             result["reason"] = error.code
             result["message"] = error.message
             return result
-        missing = [node for node in REQUIRED_NODES[IMAGE] + REQUIRED_NODES[VIDEO]
-                   if node not in info]
-        if missing:
-            result["reason"] = "REQUIRED_NODES_MISSING"
-            result["message"] = "缺少工作流节点：" + "、".join(missing)
-            result["missing_nodes"] = missing
-            return result
+        missing = {kind: [node for node in REQUIRED_NODES[kind] if node not in info]
+                   for kind in REQUIRED_NODES}
+        for kind, nodes in missing.items():
+            if nodes:
+                result.setdefault("missing_nodes", {}).setdefault(kind, nodes)
         options = model_options(info)
         if not options:
             result["reason"] = "MODEL_REGISTRY_UNREADABLE"
             result["message"] = "无法读取 CLIPLoader 的模型登记信息。"
             return result
-        if self.settings.comfy_model not in options:
+        if MODEL_FILE_NAME not in options:
             result["reason"] = "MODEL_NOT_INSTALLED"
-            result["message"] = "本机没有登记指定模型：" + self.settings.comfy_model
+            result["message"] = "本机没有登记固定模型：" + MODEL_FILE_NAME
             result["available_models"] = options[:50]
             return result
         try:
             queue = await self._client_instance().queue()
-            result["queue_busy"] = bool(queue.get("queue_running") or queue.get("queue_pending"))
+            busy, reason = queue_is_busy(queue)
+            result["queue_busy"] = busy
+            if reason == "QUEUE_UNVERIFIED":
+                result["reason"] = "QUEUE_UNVERIFIED"
+                result["message"] = "无法确认 Comfy 队列状态，本轮不提交。"
+                return result
         except AppError:
             result["queue_busy"] = None
-        result["available"] = True
+        result["available_by_kind"] = {kind: not missing.get(kind) for kind in REQUIRED_NODES}
+        result["available"] = all(result["available_by_kind"].values())
+        if not result["available"]:
+            result["reason"] = "REQUIRED_NODES_MISSING"
+            result["message"] = "缺少工作流节点：" + "、".join(
+                node for nodes in result.get("missing_nodes", {}).values() for node in nodes)
         return result
 
     # ---- submission ----------------------------------------------------
@@ -651,10 +773,11 @@ class EnginePreviewService:
                 self._admission_note = None
             raise
         now = time.time()
+        workflow = IMAGE if media.kind == "image" else VIDEO
         record = PreviewRecord(
             id="prv_" + uuid.uuid4().hex, media_id=media.id, media_sha256=media.sha256,
-            media_kind=media.kind, profile_id=profile_id, model=self.settings.comfy_model,
-            workflow=IMAGE if media.kind == "image" else VIDEO, token=uuid.uuid4().hex,
+            media_kind=media.kind, profile_id=profile_id, model=MODEL_FILE_NAME,
+            workflow=workflow, token=uuid.uuid4().hex, workflow_sha256=workflow_digest(workflow),
             created_at=now, updated_at=now)
         self.previews[record.id] = record
         self._admission = record.id
@@ -668,8 +791,8 @@ class EnginePreviewService:
         if input_root is None:
             raise AppError("COMFY_ROOT_NOT_CONFIGURED", "未配置本机 Comfy 根目录，工作流预览不可用",
                            status_code=503)
-        if not input_root.is_dir():
-            raise AppError("COMFY_ROOT_UNAVAILABLE", "配置的 Comfy input 目录不存在", status_code=503)
+        if not input_root.is_dir() or input_root.is_symlink():
+            raise AppError("COMFY_ROOT_UNAVAILABLE", "配置的 Comfy input 目录不可用", status_code=503)
         client = self._client_instance()
         info = await client.object_info()
         missing = [node for node in REQUIRED_NODES[kind] if node not in info]
@@ -677,12 +800,15 @@ class EnginePreviewService:
             raise AppError("REQUIRED_NODES_MISSING", "缺少工作流节点：" + "、".join(missing),
                            status_code=503, details={"missing_nodes": missing})
         options = model_options(info)
-        if self.settings.comfy_model not in options:
-            raise AppError("MODEL_NOT_INSTALLED", "本机没有登记指定模型：" + self.settings.comfy_model,
+        if MODEL_FILE_NAME not in options:
+            raise AppError("MODEL_NOT_INSTALLED", "本机没有登记固定模型：" + MODEL_FILE_NAME,
                            status_code=503)
         queue = await client.queue()
-        if queue.get("queue_running") or queue.get("queue_pending"):
-            raise AppError("RESOURCE_BUSY", "Comfy 队列正在忙，本轮没有提交", status_code=409)
+        busy, reason = queue_is_busy(queue)
+        if busy:
+            raise AppError("RESOURCE_BUSY",
+                           "Comfy 队列正在忙" if reason == "QUEUE_BUSY" else "无法确认 Comfy 队列状态",
+                           status_code=409, details={"reason": reason})
 
     def get(self, preview_id: str) -> dict:
         record = self.previews.get(preview_id)
@@ -764,30 +890,58 @@ class EnginePreviewService:
             raise AppError("REQUIRED_NODES_MISSING", "缺少工作流节点：" + "、".join(missing),
                            status_code=503, details={"missing_nodes": missing})
         options = model_options(info)
-        if self.settings.comfy_model not in options:
-            raise AppError("MODEL_NOT_INSTALLED", "本机没有登记指定模型：" + self.settings.comfy_model,
+        if MODEL_FILE_NAME not in options:
+            raise AppError("MODEL_NOT_INSTALLED", "本机没有登记固定模型：" + MODEL_FILE_NAME,
                            status_code=503)
-
-        queue = await client.queue()
-        if queue.get("queue_running") or queue.get("queue_pending"):
-            raise AppError("RESOURCE_BUSY", "Comfy 队列正在忙，本轮没有提交", status_code=409)
 
         input_name = await self._prepare_input(record, path)
         if record.cancel_requested:
             record.phase = "cancelled"
             return
 
+        # The queue is read again right before the single submission, because
+        # the copy preparation above awaited. Comfy offers no atomic queue
+        # lease, so a known occupation is refused and an unreadable queue is
+        # never treated as idle.
+        queue = await client.queue()
+        busy, reason = queue_is_busy(queue)
+        if busy:
+            raise AppError("RESOURCE_BUSY",
+                           "Comfy 队列正在忙，本轮没有提交" if reason == "QUEUE_BUSY"
+                           else "无法确认 Comfy 队列状态，本轮没有提交",
+                           status_code=409, details={"reason": reason})
+        if record.cancel_requested:
+            record.phase = "cancelled"
+            return
+
         graph = self._build_graph(record, input_name)
-        response = await client.submit(graph)
-        prompt_id = response.get("prompt_id")
+        # From here the remote service may have accepted the graph. The
+        # identity of the run is unconfirmed until a valid prompt id arrives.
+        record.submission_state = "identity_unconfirmed"
+        record.execution_state = "unknown"
+        record.updated_at = time.time()
+        try:
+            response = await client.submit(graph)
+        except AppError as error:
+            if error.code == "ENGINE_REJECTED":
+                # A proven rejection never started an execution.
+                record.submission_state = "rejected"
+                record.execution_state = "not_started"
+            else:
+                record.submission_state = "unknown"
+                record.execution_state = "unknown"
+            raise
+        prompt_id = valid_prompt_id(response.get("prompt_id"))
         node_errors = response.get("node_errors")
-        if not prompt_id:
+        if prompt_id is None:
             # A 2xx without a usable prompt id is not a proven rejection. The
             # execution of this run is unknown and its files are kept.
+            record.submission_state = "unknown"
             record.execution_state = "unknown"
             raise AppError("SUBMISSION_UNKNOWN", "Comfy 没有返回可用的 prompt_id；本轮终态未知",
                            status_code=503)
-        record.prompt_id = str(prompt_id)
+        record.prompt_id = prompt_id
+        record.submission_state = "identified"
         record.execution_state = "running"
         record.updated_at = time.time()
 
@@ -796,6 +950,9 @@ class EnginePreviewService:
             record.execution_state = "unknown"
             raise AppError("ENGINE_TIMEOUT", "工作流未在时限内返回终态", status_code=503)
         record.execution_state = "terminal"
+        # The outputs of this run are collected for every terminal state, so a
+        # failed execution still reports what it wrote.
+        self._collect_outputs(record, history)
         if node_errors:
             # A partial graph validation can still queue a valid part. The
             # result is refused, but the request itself was owned and is now
@@ -806,7 +963,6 @@ class EnginePreviewService:
         if status.get("status_str") != "success":
             raise AppError("ENGINE_EXECUTION_FAILED", "工作流执行未成功", status_code=502,
                            details={"status": status})
-        record.keyframes = self._keyframes_of(history, record.workflow)
         raw = node_text(history, JSON_NODE[record.workflow])
         if record.cancel_requested:
             record.phase = "cancelled"
@@ -834,11 +990,21 @@ class EnginePreviewService:
         """Wait for the terminal history of this exact prompt id.
 
         A history record that exists but carries no terminal status is not a
-        terminal state. The run stays unknown when the deadline passes.
+        terminal state. A transient read failure is recovered inside the same
+        total deadline and never turns into a new submission. The run stays
+        unknown when the deadline passes.
         """
         deadline = time.monotonic() + PREVIEW_TIMEOUT_SECONDS
         while True:
-            entry = await client.history(record.prompt_id)
+            try:
+                entry = await client.history(record.prompt_id)
+            except AppError as error:
+                if error.code != "ENGINE_UNAVAILABLE":
+                    raise
+                if time.monotonic() > deadline:
+                    return None
+                await asyncio.sleep(POLL_INTERVAL_SECONDS)
+                continue
             if entry is not None and history_status(entry) is not None:
                 return entry
             if time.monotonic() > deadline:
@@ -846,22 +1012,21 @@ class EnginePreviewService:
             await asyncio.sleep(POLL_INTERVAL_SECONDS)
 
     async def _prepare_input(self, record: PreviewRecord, path: Path) -> str:
-        input_root, output_root = self.roots()
+        input_root, _ = self.roots()
         if input_root is None:
             raise AppError("COMFY_ROOT_NOT_CONFIGURED", "未配置本机 Comfy 根目录", status_code=503)
-        if not input_root.is_dir():
-            raise AppError("COMFY_ROOT_UNAVAILABLE", "配置的 Comfy input 目录不存在", status_code=503)
+        if not input_root.is_dir() or input_root.is_symlink():
+            raise AppError("COMFY_ROOT_UNAVAILABLE", "配置的 Comfy input 目录不可用", status_code=503)
         target = input_root / record.token
         try:
             target.mkdir(parents=False, exist_ok=False)
         except OSError as exc:
             raise AppError("ENGINE_UNAVAILABLE", "无法创建本轮独立的 Comfy 临时目录", status_code=503) from exc
-        record.scoped_paths.append(target)
-        if output_root is not None:
-            record.scoped_paths.append(output_root / record.token)
+        record.created_dirs.append(str(target))
         if record.workflow == IMAGE:
             destination = target / "input.png"
             shutil.copyfile(path, destination)
+            record.created_files.append(str(destination))
             name = f"{record.token}/input.png"
         else:
             name = await self._prepare_video(record, path, target)
@@ -876,8 +1041,16 @@ class EnginePreviewService:
         ffprobe = getattr(self.media.video, "ffprobe", None)
         if not ffmpeg or not ffprobe:
             raise AppError("MODEL_UNAVAILABLE", "本地 FFmpeg/ffprobe 未就绪；不会自动下载", status_code=503)
+        # The upload metadata already carries the probed duration of the
+        # source, so an over long source is refused before any copy is made.
+        media = self.media.refs.get(record.media_id)
+        uploaded_duration = getattr(media, "duration_seconds", None)
+        if uploaded_duration is not None and uploaded_duration > VIDEO_MAX_SECONDS:
+            raise AppError("MEDIA_LIMIT_EXCEEDED",
+                           f"视频时长 {uploaded_duration:.2f} 秒超过 {VIDEO_MAX_SECONDS:.0f} 秒预览上限；不会静默截短",
+                           status_code=422, details={"duration_seconds": uploaded_duration})
         source = await asyncio.to_thread(self._probe_video, ffprobe, path)
-        if source["duration"] > VIDEO_MAX_SECONDS + 0.05:
+        if source["duration"] is not None and source["duration"] > VIDEO_MAX_SECONDS:
             raise AppError("MEDIA_LIMIT_EXCEEDED",
                            f"视频时长 {source['duration']:.2f} 秒超过 {VIDEO_MAX_SECONDS:.0f} 秒预览上限；不会静默截短",
                            status_code=422, details={"duration_seconds": source["duration"]})
@@ -889,20 +1062,35 @@ class EnginePreviewService:
         code = await asyncio.to_thread(self._run_ffmpeg, args)
         if code != 0:
             raise AppError("MEDIA_INVALID", "视频分析副本生成失败", status_code=422)
+        record.created_files.append(str(destination))
         analysis = await asyncio.to_thread(self._probe_video, ffprobe, destination)
-        if analysis["frames"] > VIDEO_MAX_FRAMES:
-            raise AppError("MEDIA_LIMIT_EXCEEDED",
-                           f"分析副本 {analysis['frames']} 帧超过 {VIDEO_MAX_FRAMES} 帧上限",
-                           status_code=422, details={"frames": analysis["frames"]})
-        if analysis["fps"] > VIDEO_FPS + 0.01:
-            raise AppError("MEDIA_LIMIT_EXCEEDED", "分析副本帧率超过预览上限", status_code=422)
-        if max(analysis["width"], analysis["height"]) > VIDEO_LONG_EDGE:
-            raise AppError("MEDIA_LIMIT_EXCEEDED", "分析副本长边超过预览上限", status_code=422)
+        self._require_proven_copy(analysis)
         record.analysis_duration = analysis["duration"]
         record.warnings.append(
             f"视频以 {VIDEO_FPS}fps、最长边 {VIDEO_LONG_EDGE}、{analysis['frames']} 帧的分析副本运行；"
             "帧率与时长是副本事实，不是原片事实。")
         return f"{record.token}/analysis.mp4"
+
+    @staticmethod
+    def _require_proven_copy(analysis: dict) -> None:
+        """The analysis copy must prove its own bounds before it is submitted.
+
+        An unknown value is never read as zero and never passes an upper
+        bound check.
+        """
+        for name in ("duration", "fps", "frames", "width", "height"):
+            value = analysis.get(name)
+            if value is None or not math.isfinite(float(value)) or float(value) <= 0:
+                raise AppError("MEDIA_INVALID", f"分析副本的{name}无法确认", status_code=422,
+                               details={"field": name})
+        if analysis["frames"] > VIDEO_MAX_FRAMES:
+            raise AppError("MEDIA_LIMIT_EXCEEDED",
+                           f"分析副本 {analysis['frames']} 帧超过 {VIDEO_MAX_FRAMES} 帧上限",
+                           status_code=422, details={"frames": analysis["frames"]})
+        if analysis["fps"] > VIDEO_FPS + 0.05:
+            raise AppError("MEDIA_LIMIT_EXCEEDED", "分析副本帧率超过预览上限", status_code=422)
+        if max(analysis["width"], analysis["height"]) > VIDEO_LONG_EDGE:
+            raise AppError("MEDIA_LIMIT_EXCEEDED", "分析副本长边超过预览上限", status_code=422)
 
     def _run_ffmpeg(self, args: list[str]) -> int:
         try:
@@ -924,29 +1112,84 @@ class EnginePreviewService:
         if not isinstance(streams, list) or not streams:
             raise AppError("MEDIA_INVALID", "视频没有可读的视频流", status_code=422)
         stream = streams[0]
-        duration = stream.get("duration")
+        container = value.get("format") or {}
+        duration = container.get("duration")
         if duration is None:
-            duration = (value.get("format") or {}).get("duration")
+            duration = stream.get("duration")
+        frames = stream.get("nb_read_frames")
         try:
-            frames = int(stream.get("nb_read_frames") or 0)
+            frames = int(frames) if frames is not None else None
         except (TypeError, ValueError):
-            frames = 0
-        return {"duration": float(duration or 0.0), "fps": _parse_rate(stream.get("avg_frame_rate")),
-                "frames": frames, "width": int(stream.get("width") or 0),
-                "height": int(stream.get("height") or 0)}
+            frames = None
+        width = stream.get("width")
+        height = stream.get("height")
+        try:
+            width = int(width) if width is not None else None
+            height = int(height) if height is not None else None
+        except (TypeError, ValueError):
+            width = height = None
+        return {"duration": _positive_float(duration), "fps": _positive_float(_parse_rate(
+            stream.get("avg_frame_rate"))), "frames": frames, "width": width, "height": height}
 
     # ---- graph ----------------------------------------------------------
-    def _keyframes_of(self, history: dict, workflow: str) -> list[str]:
-        node = KEYFRAME_NODE[workflow]
+    def _collect_outputs(self, record: PreviewRecord, history: dict) -> None:
+        """Validate the SaveImage receipts of this run.
+
+        Only a file that this run can prove to own is recorded. A receipt that
+        points somewhere else is never deleted and is never reported as
+        cleaned.
+        """
+        node = KEYFRAME_NODE[record.workflow]
         if node is None:
-            return []
+            # The photo graph has no SaveImage node. The speculative video
+            # output directory is never touched by the photo path.
+            record.output_state = "not_applicable"
+            return
         outputs = history.get("outputs")
         entry = outputs.get(node) if isinstance(outputs, dict) else None
         images = entry.get("images") if isinstance(entry, dict) else None
-        if not isinstance(images, list):
-            return []
-        return [str(item.get("filename")) for item in images
-                if isinstance(item, dict) and item.get("filename")]
+        input_root, output_root = self.roots()
+        if output_root is None:
+            record.output_state = "unconfirmed"
+            record.warnings.append("无法定位本机 Comfy 输出目录，未确认任何输出文件的归属。")
+            return
+        if not isinstance(images, list) or not images:
+            # No receipt at all. An empty or missing directory of this run
+            # proves that nothing was written; anything else stays unconfirmed.
+            owned = output_root / record.token
+            if owned.is_dir() and any(owned.iterdir()):
+                record.output_state = "unconfirmed"
+                record.warnings.append("本轮输出目录存在内容但没有回执，未确认归属，未删除任何文件。")
+            else:
+                record.output_state = "absent"
+            return
+        owned_dir = output_root / record.token
+        verified: list[str] = []
+        for item in images:
+            if not isinstance(item, dict):
+                record.output_state = "unconfirmed"
+                break
+            filename = item.get("filename")
+            subfolder = item.get("subfolder")
+            kind = item.get("type")
+            if (not isinstance(filename, str) or not filename or "/" in filename
+                    or "\\" in filename or filename in {".", ".."}):
+                record.output_state = "unconfirmed"
+                break
+            if kind != "output" or subfolder != record.token:
+                record.output_state = "unconfirmed"
+                break
+            path = owned_dir / filename
+            if path.parent != owned_dir or path.is_symlink():
+                record.output_state = "unconfirmed"
+                break
+            verified.append(str(path))
+        if record.output_state == "unconfirmed":
+            record.warnings.append("SaveImage 回执的文件归属无法确认，未删除任何输出文件。")
+            return
+        record.output_state = "verified"
+        record.output_files = verified
+        record.keyframes = [Path(path).name for path in verified]
 
     def _build_graph(self, record: PreviewRecord, input_name: str) -> dict:
         graph = self._asset(record.workflow)
@@ -955,7 +1198,7 @@ class EnginePreviewService:
         else:
             graph["1"]["inputs"]["file"] = input_name
             graph["9"]["inputs"]["filename_prefix"] = f"{record.token}/keyframes"
-        graph["3"]["inputs"]["clip_name"] = self.settings.comfy_model
+        graph["3"]["inputs"]["clip_name"] = MODEL_FILE_NAME
         graph["3"]["inputs"]["type"] = CLIP_TYPE
         return graph
 
@@ -967,32 +1210,56 @@ class EnginePreviewService:
             record.cleanup_state = "unknown"
             record.warnings.append("本轮推理终态未确认，输入副本保留，等待人工协调清理。")
             return
-        input_root, output_root = self.roots()
-        allowed = {root for root in (input_root, output_root) if root is not None}
+        if record.output_state == "unconfirmed":
+            record.cleanup_state = "unknown"
+            record.warnings.append("本轮输出文件的归属未确认，输出文件保持原样。")
+            return
         retained: list[str] = []
-        for path in record.scoped_paths:
-            if not self._remove_scoped(path, record.token, allowed):
-                retained.append(str(path))
+        for path_text in list(record.created_files) + list(record.output_files):
+            if not self._remove_owned_file(Path(path_text), record):
+                retained.append(path_text)
+        for path_text in record.created_dirs:
+            self._remove_empty_dir(Path(path_text))
+        if record.output_state == "verified":
+            _, output_root = self.roots()
+            if output_root is not None:
+                owned = output_root / record.token
+                if owned.is_dir() and not self._remove_empty_dir(owned):
+                    retained.append(str(owned))
         if retained:
             record.cleanup_state = "unknown"
             record.warnings.append("以下本轮临时路径未能确认清理：" + "、".join(retained))
         else:
             record.cleanup_state = "released"
 
-    def _remove_scoped(self, path: Path, token: str, allowed: set[Path]) -> bool:
+    def _remove_owned_file(self, path: Path, record: PreviewRecord) -> bool:
+        """Delete one file that this run created, inside its own directory."""
         try:
-            if path.name != token:
-                return False
+            input_root, output_root = self.roots()
+            allowed = []
+            if input_root is not None:
+                allowed.append(input_root / record.token)
+            if output_root is not None:
+                allowed.append(output_root / record.token)
             if path.parent not in allowed:
                 return False
             if path.is_symlink():
                 return False
             if not path.exists():
                 return True
-            if path.is_dir():
-                shutil.rmtree(path)
-            else:
-                path.unlink()
+            path.unlink()
+            return not path.exists()
+        except OSError:
+            return False
+
+    def _remove_empty_dir(self, path: Path) -> bool:
+        """Remove a directory only when it is empty. Nothing else is touched."""
+        try:
+            if path.is_symlink() or not path.is_dir():
+                return False
+            if any(path.iterdir()):
+                return False
+            path.rmdir()
             return not path.exists()
         except OSError:
             return False
