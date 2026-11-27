@@ -1290,18 +1290,25 @@ class EnginePreviewService:
             record.warnings.append("本机 Comfy 根目录的信任边界未确认，未确认任何输出文件的归属。")
             return
         if not isinstance(images, list) or not images:
-            # No receipt at all. The boundary must be trusted and readable
-            # before the absence of an output can be written down.
+            # No receipt at all. The token of this run is checked as well: a
+            # link, an unreadable path or a path that cannot be proven is
+            # never a proven absence.
             owned = output_root / record.token
-            if not link_free_chain(output_root, output_root.parent):
+            if not link_free_chain(owned, output_root):
                 record.output_state = "unconfirmed"
-                record.warnings.append("本机 Comfy 输出目录的信任边界未确认，未确认任何输出文件的归属。")
+                record.warnings.append("本轮输出路径不是可信路径，未确认任何输出文件的归属。")
                 return
             try:
-                content = any(owned.iterdir()) if owned.is_dir() else False
+                exists = owned.exists()
+                directory = owned.is_dir()
+                content = any(owned.iterdir()) if directory else False
             except OSError:
                 record.output_state = "unconfirmed"
                 record.warnings.append("本轮输出目录无法读取，未确认任何输出文件的归属。")
+                return
+            if exists and not directory:
+                record.output_state = "unconfirmed"
+                record.warnings.append("本轮输出路径不是目录，未确认任何输出文件的归属。")
                 return
             if content:
                 record.output_state = "unconfirmed"

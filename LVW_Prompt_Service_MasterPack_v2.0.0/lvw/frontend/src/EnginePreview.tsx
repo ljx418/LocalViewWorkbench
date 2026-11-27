@@ -2,7 +2,8 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { ApiError, cancelEnginePreview, getEnginePreview, getEnginePreviewStatus, startEnginePreview, uploadMedia } from "./api";
 import {
   COMFY_PROFILE_ID, buildPreviewJson, buildPreviewText, cleanupStateText, computeBusy,
-  decidePublication, executionStateText, holdsAdmission, isPollingFinished, isSettledRun,
+  classifyCreateOutcome, decidePublication, executionStateText, holdsAdmission, isPollingFinished,
+  isSettledRun,
   isStaleResponse, isTerminalPhase, mayCreateRequest, previewErrorText, previewStatusText,
   shotPromptField, shotPromptText, shotTimeLabel, shotsToDraft, type LocalPhase, type TrackedRun,
 } from "./enginePreview";
@@ -10,6 +11,9 @@ import type { Draft } from "./domain";
 import type { EnginePreview, EnginePreviewShot, EnginePreviewStatus } from "./types";
 
 const MAX_READ_FAILURES = 5;
+// The cancel command carries its own deadline so that a hanging command
+// never blocks the read of the run it belongs to.
+const CANCEL_COMMAND_TIMEOUT_MS = 15000;
 
 interface EnginePreviewProps {
   file: File | null;
@@ -225,32 +229,37 @@ export function EnginePreview({ file, mediaKind, disabled, draftHasContent, onAd
       setLocalPhaseBoth("accepted");
       setTrackedBoth(trackedOf(started));
       report();
+      // The read of this identity starts at once and runs on its own. It is
+      // never blocked by the cancel command.
+      setResumeTick((value) => value + 1);
       if (cancelRequestedRef.current) {
         // The create request was already sent. Its identity is kept and the
-        // publication of that identity is withdrawn at once; the execution
-        // stays tracked.
+        // publication of that identity is withdrawn in parallel. The receipt
+        // of the command only confirms the command; it never moves the
+        // physical state.
         setCancelNote("创建请求已发出，已对其撤销结果发布并继续跟踪终态。");
-        try { await cancelEnginePreview(started.id); } catch { /* the state comes from the read */ }
+        void sendCancelCommand(started.id, current);
       }
-      setResumeTick((value) => value + 1);
     } catch (caught) {
       if (isStaleResponse(current, epoch.current)) return;
-      if (cancelRequestedRef.current) {
-        setLocalPhaseBoth("idle");
-        setCancelNote("本次请求已取消。");
-        report();
-        return;
-      }
       const value = caught as ApiError;
-      if (value instanceof ApiError) {
-        // An explicit answer of the service ends the local request.
+      const explicit = value instanceof ApiError;
+      const outcome = classifyCreateOutcome(localPhaseRef.current, explicit);
+      if (outcome === "idle") {
+        // Nothing is outstanding: the upload never left, or the service
+        // refused the request explicitly.
         setLocalPhaseBoth("idle");
-        setError(`${value.message}${value.code ? `（${value.code}）` : ""}`);
+        if (explicit) {
+          setError(`${value.message}${value.code ? `（${value.code}）` : ""}`);
+        } else {
+          setCancelNote("上传已取消，本次没有创建工作流预览。");
+        }
       } else {
-        // The transport gave no answer. The service may still work, so the
-        // admission of the service keeps the machine protected.
+        // The create receipt was lost. The service may still work, so the
+        // outcome stays unknown and the admission of the service protects
+        // the machine. A cancel does not turn that into a proven refusal.
         setLocalPhaseBoth("submitting_unknown");
-        setError("创建请求没有得到回包，远端可能仍在处理；请等待服务状态确认后再重跑。");
+        setError("创建回包未收到，远端可能仍在处理；结果未知，请等待服务状态确认后再重跑。");
       }
       report();
     } finally {
@@ -283,15 +292,26 @@ export function EnginePreview({ file, mediaKind, disabled, draftHasContent, onAd
     }
     const id = acceptedId.current;
     if (!id) { report(); return; }
+    void sendCancelCommand(id, current);
+  }
+
+  /**
+   * The cancel command runs on its own and carries its own deadline. It only
+   * confirms the command: the physical state of the run comes from the read
+   * alone, so a late or missing receipt never moves the state.
+   */
+  async function sendCancelCommand(id: string, current: number) {
+    const controller = new AbortController();
+    const deadline = window.setTimeout(() => controller.abort(), CANCEL_COMMAND_TIMEOUT_MS);
     try {
-      // The cancel answer is a command receipt. The state of the run comes
-      // from the read alone, so an older receipt never overwrites a newer
-      // terminal state.
-      await cancelEnginePreview(id);
+      await cancelEnginePreview(id, controller.signal);
       if (isStaleResponse(current, epoch.current)) return;
       setCancelNote("已撤销本次结果发布；远端执行仍在跟踪。");
     } catch (caught) {
-      setError(`取消请求未确认：${(caught as ApiError).message}。仍在跟踪本次执行。`);
+      if (isStaleResponse(current, epoch.current)) return;
+      setError(`取消请求未确认：${(caught as ApiError).message ?? "无回包"}。仍在跟踪本次执行。`);
+    } finally {
+      window.clearTimeout(deadline);
     }
   }
 

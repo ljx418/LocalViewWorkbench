@@ -2,7 +2,8 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {
   COMFY_PROFILE_ID, buildPreviewJson, buildPreviewText, cleanupStateText, executionStateText,
-  computeBusy, decidePublication, holdsAdmission, isPollingFinished, isSettledRun,
+  classifyCreateOutcome, computeBusy, decidePublication, holdsAdmission, isPollingFinished,
+  isSettledRun,
   isStaleResponse, isTerminalPhase, mayCreateRequest,
   previewErrorText, previewStatusText, shotPromptField, shotPromptText, shotTimeLabel,
   shotsToDraft,
@@ -202,4 +203,15 @@ test("an explicit failure ends the local stage at once", () => {
 test("a cancel during the upload withdraws the request that follows it", () => {
   assert.equal(mayCreateRequest(false), true);
   assert.equal(mayCreateRequest(true), false);
+});
+
+test("a lost create receipt is unknown even when the user had cancelled", () => {
+  // The upload never left: the local request ends.
+  assert.equal(classifyCreateOutcome("uploading", false), "idle");
+  // An explicit refusal of the service ends the local request.
+  assert.equal(classifyCreateOutcome("submitting", true), "idle");
+  // A lost create receipt leaves the outcome unknown; a cancel does not turn
+  // it into a proven refusal.
+  assert.equal(classifyCreateOutcome("submitting", false), "unknown");
+  assert.equal(classifyCreateOutcome("submitting_unknown", false), "unknown");
 });

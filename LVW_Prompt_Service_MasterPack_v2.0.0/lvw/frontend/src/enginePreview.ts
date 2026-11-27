@@ -88,6 +88,18 @@ export function mayCreateRequest(cancelRequested: boolean): boolean {
   return !cancelRequested;
 }
 
+/**
+ * What the page knows about a request that did not answer.
+ *
+ * A refused upload never sent anything, so the local request ends. A lost
+ * create receipt leaves the outcome unknown: the service may still work, so
+ * the admission of the service keeps the machine protected.
+ */
+export function classifyCreateOutcome(stage: LocalPhase, explicitAnswer: boolean): "idle" | "unknown" {
+  if (stage === "uploading") return "idle";
+  return explicitAnswer ? "idle" : "unknown";
+}
+
 export function previewStatusText(run: RunState | null): string {
   if (!run) return "还没有运行工作流预览。";
   switch (run.phase) {

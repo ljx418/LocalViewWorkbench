@@ -18,8 +18,9 @@ from app.errors import AppError
 from app.main import create_app
 from app import engine_preview
 from app.engine_preview import (
-    EXPECTED_MODEL_SHA256, MODEL_FILE_NAME, PROFILE_ID, garbage_reason, parse_image_answer,
-    parse_video_answer, queue_is_busy, resolve_host_path, valid_prompt_id)
+    EXPECTED_MODEL_SHA256, MODEL_FILE_NAME, PROFILE_ID, EnginePreviewService, PreviewRecord,
+    garbage_reason, parse_image_answer, parse_video_answer, queue_is_busy, resolve_host_path,
+    valid_prompt_id)
 
 IMAGE_ANSWER = json.dumps({
     "observations": ["画面中央是一只钴蓝色的立方体", "背景是浅灰色墙面"],
@@ -1122,3 +1123,29 @@ def test_the_time_range_uses_the_documented_rounding_only():
     cards, warnings = parse_video_answer(outside, 4.0)
     assert cards[0]["end_seconds"] is None
     assert warnings
+
+
+def test_a_dangling_token_link_is_not_a_proven_absence(tmp_path):
+    """The token of this run is checked itself, not only its parent.
+
+    A link at the token of the run is never a proven absence: the outcome
+    stays unconfirmed, the cleanup stays unknown and the link is not touched.
+    """
+    import asyncio
+
+    base = tmp_path / "comfy"
+    (base / "input").mkdir(parents=True)
+    (base / "output").mkdir(parents=True)
+    token = "a" * 32
+    path = base / "output" / token
+    path.symlink_to(base / "missing-target", target_is_directory=True)
+    service = EnginePreviewService(None, Settings(data_root=base / "data", comfy_root=str(base)))
+    record = PreviewRecord(id="synthetic", media_id="synthetic", media_sha256="synthetic",
+                           media_kind="video", profile_id="synthetic", model="synthetic",
+                           workflow="video", workflow_sha256="synthetic", token=token,
+                           execution_state="terminal")
+    service._collect_outputs(record, {"outputs": {}})
+    asyncio.run(service._cleanup(record))
+    assert path.is_symlink()
+    assert record.output_state == "unconfirmed"
+    assert record.cleanup_state == "unknown"

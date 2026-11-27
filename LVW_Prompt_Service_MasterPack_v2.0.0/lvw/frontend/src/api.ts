@@ -119,8 +119,8 @@ export async function getEnginePreview(id: string, signal?: AbortSignal): Promis
   return read(await fetch(`/api/v1/engine-previews/${encodeURIComponent(id)}`, { signal }));
 }
 
-export async function cancelEnginePreview(id: string): Promise<EnginePreview> {
+export async function cancelEnginePreview(id: string, signal?: AbortSignal): Promise<EnginePreview> {
   return read(await fetch(`/api/v1/engine-previews/${encodeURIComponent(id)}/cancel`, {
-    method: "POST", headers: { "X-LVW-Control": "local-ui" },
+    method: "POST", headers: { "X-LVW-Control": "local-ui" }, signal,
   }));
 }

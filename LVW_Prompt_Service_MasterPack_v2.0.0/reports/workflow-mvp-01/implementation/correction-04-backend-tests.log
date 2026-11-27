@@ -1,0 +1,17 @@
+# WF-MVP-01 correction04 CPU selfcheck log
+# date: 2026-11-27T09:16:48Z
+# base: 21616584d79b6a10f68550efa914d4e6464d8a42 (WF-MVP-01 correction03 candidate)
+# python: Python 3.12.3  node: v22.22.1
+
+$ cd lvw && PYTHONPATH=backend python3 -B -m pytest -q tests/test_engine_preview.py -k 'dangling_token_link'
+.                                                                        [100%]
+exit=0
+
+$ cd lvw && PYTHONPATH=backend python3 -B -m pytest -q tests/test_engine_preview.py tests/test_api.py   # the affected suites
+...............................................................          [100%]
+exit=0
+
+$ cd lvw && PYTHONPATH=backend python3 -B -m pytest tests/test_engine_preview.py tests/test_api.py   # readable summary
+...............................................................          [100%]
+63 passed in 5.98s
+exit=0

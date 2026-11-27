@@ -16,6 +16,11 @@
 > `correction-03-backend-tests.log` 与 `correction-03-frontend-tests.log`。
 > **最新口径以 `correction-03-receipt.md` 为准**（本地阶段显式失败即释放、取消不触发 POST、
 > 轮询只在清理 released/明确 unknown 时停读、配置信任边界含 base 与祖先、启动器读 `data.comfy_config`）。
+>
+> CPU 纠偏04（在 `21616584` 之上）：只改两条已复现路径——创建 POST 已发出而 ID 未返回时的取消
+> （ID 返回即独立启动 GET，取消命令并行且自带截止时间，回包只作确认；创建回包丢失记为结果未知而非已取消）、
+> 以及视频无 SaveImage 回执时 output/token 悬空链接（核验到 token 本身，链接/不可读/不可证明一律 unconfirmed，
+> 终态 unknown，链接保持不动）。逐条映射与工具时钟时长见同目录 `correction-04-receipt.md`。
 
 - 日期：2026-11-27
 - 实施包：`plans/packets/wf-mvp-01/implementation.md`（冻结范围）
