@@ -21,6 +21,10 @@
 > （ID 返回即独立启动 GET，取消命令并行且自带截止时间，回包只作确认；创建回包丢失记为结果未知而非已取消）、
 > 以及视频无 SaveImage 回执时 output/token 悬空链接（核验到 token 本身，链接/不可读/不可证明一律 unconfirmed，
 > 终态 unknown，链接保持不动）。逐条映射与工具时钟时长见同目录 `correction-04-receipt.md`。
+>
+> CPU 纠偏05（在 `467b7ad2` 之上）：只改 `START_LVW.cmd` 的 `:probe_config` 取值命令一行——
+> 去掉管道（`$r=Invoke-WebRequest …; $j=ConvertFrom-Json -InputObject $r.Content; $j.data.comfy_config`），
+> 绕开 cmd/for/f/引号/管道的多层转义；真实 cmd+PowerShell 的语法验证与差异见同目录 `correction-05-receipt.md`。
 
 - 日期：2026-11-27
 - 实施包：`plans/packets/wf-mvp-01/implementation.md`（冻结范围）

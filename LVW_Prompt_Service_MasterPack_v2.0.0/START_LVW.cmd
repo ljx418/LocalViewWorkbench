@@ -64,7 +64,7 @@ if /i not "%LVW_NO_PAUSE%"=="1" pause
 exit /b 1
 :probe_config
 set "RUNNING_COMFY_CONFIG="
-for /f "usebackq delims=" %%I in (`powershell.exe -NoProfile -NonInteractive -Command "try { ((Invoke-WebRequest -UseBasicParsing -TimeoutSec 3 'http://127.0.0.1:%~1/api/v1/capabilities').Content ^| ConvertFrom-Json).data.comfy_config } catch { '' }"`) do set "RUNNING_COMFY_CONFIG=%%I"
+for /f "usebackq delims=" %%I in (`powershell.exe -NoProfile -NonInteractive -Command "try { $r=Invoke-WebRequest -UseBasicParsing -TimeoutSec 3 'http://127.0.0.1:%~1/api/v1/capabilities'; $j=ConvertFrom-Json -InputObject $r.Content; $j.data.comfy_config } catch { '' }"`) do set "RUNNING_COMFY_CONFIG=%%I"
 if "%RUNNING_COMFY_CONFIG%"=="%EXPECTED_COMFY_CONFIG%" (
  set "APP_PORT=%~1"
  set "EXISTING_LVW=1"
