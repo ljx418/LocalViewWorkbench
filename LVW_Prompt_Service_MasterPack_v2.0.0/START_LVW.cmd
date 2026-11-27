@@ -62,6 +62,16 @@ echo ERROR: No free port. An older or incompatible LVW will not be reused.
 :failed
 if /i not "%LVW_NO_PAUSE%"=="1" pause
 exit /b 1
+:probe_config
+set "RUNNING_COMFY_CONFIG="
+for /f "usebackq delims=" %%I in (`powershell.exe -NoProfile -NonInteractive -Command "try { (Invoke-WebRequest -UseBasicParsing -TimeoutSec 3 'http://127.0.0.1:%~1/api/v1/capabilities').Content ^| ConvertFrom-Json ^| Select-Object -ExpandProperty comfy_config } catch { '' }"`) do set "RUNNING_COMFY_CONFIG=%%I"
+if "%RUNNING_COMFY_CONFIG%"=="%EXPECTED_COMFY_CONFIG%" (
+ set "APP_PORT=%~1"
+ set "EXISTING_LVW=1"
+ exit /b 0
+)
+echo Port %~1 runs this build with a different Comfy configuration. It is left running and this port is skipped.
+exit /b 0
 :comfy_root
 set "COMFY_ROOT_WSL="
 for /f "delims=" %%I in ('wsl.exe -d %WSL_DISTRO% -e wslpath -a -u "%~1" 2^>nul') do set "COMFY_ROOT_WSL=%%I"
@@ -70,16 +80,8 @@ exit /b 0
 :probe_port
 if defined APP_PORT exit /b 0
 curl.exe -fsS --max-time 1 "http://127.0.0.1:%~1/api/v1/capabilities" 2>nul | findstr /c:"%EXPECTED_BUILD%" >nul
-if not errorlevel 1 (
- curl.exe -fsS --max-time 1 "http://127.0.0.1:%~1/api/v1/capabilities" 2>nul | findstr /c:"%EXPECTED_COMFY_CONFIG%" >nul
- if errorlevel 1 (
-  echo Port %~1 runs this build with a different Comfy configuration. It is left running and this port is skipped.
-  exit /b 0
- )
- set "APP_PORT=%~1"
- set "EXISTING_LVW=1"
- exit /b 0
-)
+if not errorlevel 1 call :probe_config %~1
+if defined APP_PORT exit /b 0
 powershell.exe -NoProfile -NonInteractive -Command "$p=%~1; if (@([Net.NetworkInformation.IPGlobalProperties]::GetIPGlobalProperties().GetActiveTcpListeners() | Where-Object {$_.Port -eq $p}).Count) {exit 1} else {exit 0}" >nul 2>&1
 if errorlevel 1 exit /b 0
 wsl.exe -d %WSL_DISTRO% -e python3 -B -c "import socket,sys; s=socket.socket(); s.settimeout(0.3); r=s.connect_ex(('127.0.0.1',%~1)); s.close(); sys.exit(0 if r==111 else 1)" >nul 2>&1

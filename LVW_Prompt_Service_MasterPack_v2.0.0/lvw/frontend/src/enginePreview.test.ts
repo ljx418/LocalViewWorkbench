@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {
   COMFY_PROFILE_ID, buildPreviewJson, buildPreviewText, cleanupStateText, executionStateText,
-  holdsAdmission, isSettledRun, isStaleResponse, isTerminalPhase, mergePreviewShots,
+  decidePublication, holdsAdmission, isSettledRun, isStaleResponse, isTerminalPhase,
   previewErrorText, previewStatusText, shotPromptField, shotPromptText, shotTimeLabel,
   shotsToDraft,
 } from "./enginePreview";
@@ -64,7 +64,7 @@ test("the status text never claims a quality that was not measured", () => {
   assert.match(previewStatusText(preview({ phase: "queued" })), /排队/);
   assert.match(previewStatusText(preview({ phase: "running", execution_state: "running" })), /执行/);
   assert.match(previewStatusText(preview({ phase: "running", execution_state: "not_started" })), /准备/);
-  assert.match(previewStatusText(preview({ phase: "succeeded" })), /1 个镜头卡/);
+  assert.match(previewStatusText(preview({ phase: "succeeded" })), /已完成/);
   assert.match(previewStatusText(preview({ phase: "failed" })), /没有完成/);
 });
 
@@ -84,22 +84,38 @@ test("a failure keeps its code and the honest execution state", () => {
   assert.equal(previewErrorText(preview()), "");
 });
 
-test("a late answer never overwrites text the user already changed", () => {
-  const edited = [shot({ description: "我改过的描述" })];
-  const incoming = [shot({ description: "模型的新描述" })];
-  const kept = mergePreviewShots(edited, incoming, true);
-  assert.equal(kept.cards[0].description, "我改过的描述");
-  assert.equal(kept.pending?.[0].description, "模型的新描述");
-  const accepted = mergePreviewShots(edited, incoming, false);
-  assert.equal(accepted.cards[0].description, "模型的新描述");
-  assert.equal(accepted.pending, null);
+test("a withdrawn request publishes nothing at all", () => {
+  const incoming = preview({ id: "prv_2", shots: [shot({ description: "晚到的答案" })] });
+  const published = decidePublication(null, incoming, true);
+  assert.equal(published.displayed, null);
+  assert.equal(published.pending, null);
 });
 
-test("an empty answer never replaces the cards", () => {
-  const cards = [shot()];
-  const merged = mergePreviewShots(cards, [], false);
-  assert.equal(merged.cards.length, 1);
-  assert.equal(merged.pending, null);
+test("a new result never takes the identity of the result that is shown", () => {
+  const shown = preview({ id: "prv_1", shots: [shot({ description: "旧结果" })] });
+  const incoming = preview({ id: "prv_2", shots: [shot({ description: "新结果" })] });
+  const published = decidePublication(shown, incoming, false);
+  assert.equal(published.displayed?.id, "prv_1");
+  assert.equal(published.pending?.record.id, "prv_2");
+  assert.equal(published.pending?.shots[0].description, "新结果");
+});
+
+test("the first result of a run becomes the shown result", () => {
+  const incoming = preview({ id: "prv_1" });
+  const published = decidePublication(null, incoming, false);
+  assert.equal(published.displayed?.id, "prv_1");
+  assert.equal(published.pending, null);
+});
+
+test("a failed or withdrawn request without an execution ends the busy state", () => {
+  const failed = preview({ phase: "failed", execution_state: "not_started",
+    cleanup_state: "released" });
+  assert.equal(isSettledRun(failed), true);
+  assert.equal(holdsAdmission(failed), false);
+  const cancelled = preview({ phase: "cancelled", execution_state: "not_started",
+    cleanup_state: "released" });
+  assert.equal(isSettledRun(cancelled), true);
+  assert.equal(holdsAdmission(cancelled), false);
 });
 
 test("the shot card shows the workflow time or says that it is unknown", () => {

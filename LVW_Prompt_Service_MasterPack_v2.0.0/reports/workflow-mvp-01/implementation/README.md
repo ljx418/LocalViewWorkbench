@@ -5,6 +5,11 @@
 > 集中纠偏01（在 `786356cf` 之上）：八组 finding 与相关 Minor 的逐条映射见同目录
 > `correction-01-receipt.md`，该轮 CPU 自检原始输出见 `correction-01-backend-tests.log` 与
 > `correction-01-frontend-tests.log`。下文描述的是首轮交付口径，纠偏后的行为以该收据为准。
+>
+> 集中纠偏02（在 `6a87c9a1` 之上）：五组未关闭问题的逐条映射见同目录 `correction-02-receipt.md`，
+> 该轮 CPU 自检原始输出见 `correction-02-backend-tests.log` 与 `correction-02-frontend-tests.log`。
+> **最新口径以 `correction-02-receipt.md` 为准**（跟踪态与展示态分离、取消不发布任何结果、
+> 整条路径链校验、图片字段类型校验、启动器整串配置比较）。
 
 - 日期：2026-11-27
 - 实施包：`plans/packets/wf-mvp-01/implementation.md`（冻结范围）

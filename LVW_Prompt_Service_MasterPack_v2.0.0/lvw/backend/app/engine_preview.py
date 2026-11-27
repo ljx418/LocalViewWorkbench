@@ -77,6 +77,11 @@ VIDEO_MAX_FRAMES = 80
 HTTP_TIMEOUT_SECONDS = 90
 PREVIEW_TIMEOUT_SECONDS = 900
 POLL_INTERVAL_SECONDS = 2.0
+# The shot times and the analysis duration are both rounded to four decimals.
+# The tolerance of the range check is exactly the sum of these two roundings
+# and nothing more; it is not a wider free margin.
+TIME_ROUNDING = 0.0001
+TIME_EPSILON = 2 * TIME_ROUNDING
 
 WINDOWS_DRIVE = re.compile(r"^([A-Za-z]):[\\/](.*)$")
 WSL_DRIVE = re.compile(r"^/mnt/([A-Za-z])/(.*)$")
@@ -148,14 +153,27 @@ def workflow_digest(workflow: str) -> str:
 
 
 PROMPT_ID_PATTERN = re.compile(r"^[A-Za-z0-9._:-]{1,128}$")
+# The name of a SaveImage output of the keyframes prefix of this run.
+KEYFRAME_NAME = re.compile(r"^keyframes_\d+_.*\.png$")
 
 
 def valid_prompt_id(value) -> str | None:
-    """Only a real identifier is accepted as the identity of a submission."""
+    """Only a real identifier is accepted as the identity of a submission.
+
+    A dot path segment is never an identifier: it could name a directory of
+    the shared tree.
+    """
     if not isinstance(value, str):
         return None
     text = value.strip()
-    return text if PROMPT_ID_PATTERN.match(text) else None
+    if not PROMPT_ID_PATTERN.match(text):
+        return None
+    if text in {".", ".."}:
+        return None
+    if any(segment == "" for segment in text.split(".")):
+        # A dot path segment could name a directory of the shared tree.
+        return None
+    return text
 
 
 def queue_is_busy(queue) -> tuple[bool, str | None]:
@@ -268,9 +286,11 @@ class ComfyClient:
                            status_code=503)
         return value
 
-    async def history(self, prompt_id: str) -> dict | None:
+    async def history(self, prompt_id: str, timeout_seconds: float | None = None) -> dict | None:
+        timeout = self.timeout_seconds if timeout_seconds is None else max(1.0, timeout_seconds)
         try:
-            async with self._client() as client:
+            async with httpx.AsyncClient(timeout=timeout, trust_env=False,
+                                         follow_redirects=False) as client:
                 response = await client.get(self.endpoint + "/history/" + quote(prompt_id, safe=""))
                 response.raise_for_status()
                 value = response.json()
@@ -358,31 +378,12 @@ def extract_json(raw: str) -> dict:
     return value
 
 
-def _render_text(value) -> str:
-    if isinstance(value, str):
-        return value.strip()
-    if isinstance(value, (int, float)):
-        return str(value)
-    return ""
-
-
 def _render_list(value) -> list[str]:
     if isinstance(value, list):
         return [item.strip() for item in value if isinstance(item, str) and item.strip()]
     if isinstance(value, str) and value.strip():
         return [value.strip()]
     return []
-
-
-def _render_mapping(value) -> str:
-    if isinstance(value, dict):
-        parts = []
-        for key in sorted(value):
-            rendered = _render_text(value[key])
-            if rendered:
-                parts.append(f"{key}: {rendered}")
-        return "\n".join(parts)
-    return _render_text(value)
 
 
 def node_text(history: dict, node_id: str) -> str:
@@ -442,6 +443,42 @@ def _required_text(value, label: str) -> str:
     return _checked_text(value, label)
 
 
+def _camera_text(value) -> str:
+    """The camera field of the photo workflow.
+
+    The workflow asks for a shot scale, a viewpoint and a composition. The
+    answer is a mapping of readable values or one text. A mapping with a
+    value that is not a text is a wrong structure and never a success.
+    """
+    if isinstance(value, str):
+        return _required_text(value, "镜头信息")
+    if not isinstance(value, dict) or not value:
+        raise AppError("PARSE_PARTIAL", "模型回答的镜头信息结构无效", status_code=503)
+    parts = []
+    for key in sorted(value):
+        item = value[key]
+        if not isinstance(item, str):
+            raise AppError("PARSE_PARTIAL", f"模型回答的镜头信息「{key}」不是文本", status_code=503)
+        rendered = item.strip()
+        if not rendered:
+            raise AppError("PARSE_PARTIAL", f"模型回答的镜头信息「{key}」没有内容", status_code=503)
+        parts.append(f"{key}: {rendered}")
+    return "\n".join(parts)
+
+
+def _uncertainty_list(value) -> list[str]:
+    """The uncertainties of the photo workflow: a list of readable texts."""
+    if not isinstance(value, list):
+        raise AppError("PARSE_PARTIAL", "模型回答的不确定项结构无效", status_code=503)
+    result = []
+    for item in value:
+        if not isinstance(item, str):
+            raise AppError("PARSE_PARTIAL", "模型回答的不确定项不是文本", status_code=503)
+        if item.strip():
+            result.append(item.strip())
+    return result
+
+
 def parse_image_answer(raw: str) -> list[dict]:
     """Normalize the fixed photo workflow answer into one shot card."""
     reason = garbage_reason(raw)
@@ -456,26 +493,20 @@ def parse_image_answer(raw: str) -> list[dict]:
     observations = payload.get("observations")
     if not isinstance(observations, list) or not observations:
         raise AppError("PARSE_PARTIAL", "模型回答没有可用的画面描述", status_code=503)
-    if any(_is_structurally_empty(item) for item in observations):
-        raise AppError("PARSE_PARTIAL", "模型回答的画面描述有空占位", status_code=503)
-    camera = payload.get("camera")
-    if _is_structurally_empty(camera):
-        raise AppError("PARSE_PARTIAL", "模型回答没有可用的镜头信息", status_code=503)
+    if any(not isinstance(item, str) or _is_structurally_empty(item) for item in observations):
+        raise AppError("PARSE_PARTIAL", "模型回答的画面描述有空占位或不是文本", status_code=503)
+    camera = _camera_text(payload.get("camera"))
     positive = _required_text(payload.get("positive_prompt"), "正向提示词")
-    negative = payload.get("negative_prompt")
-    if negative is None:
-        raise AppError("PARSE_PARTIAL", "模型回答的负向约束是空值", status_code=503)
-    uncertainties = payload.get("uncertainties")
-    if uncertainties is None:
-        raise AppError("PARSE_PARTIAL", "模型回答的不确定项是空值", status_code=503)
+    negative = _required_text(payload.get("negative_prompt"), "负向约束")
+    uncertainties = _uncertainty_list(payload.get("uncertainties"))
     description = "；".join(_render_list(observations))
     return [{
         "index": 0,
         "description": _checked_text(description, "画面描述"),
         "positive_prompt": positive,
-        "negative_prompt": _render_text(negative),
-        "camera": _render_mapping(camera),
-        "uncertainties": _render_list(uncertainties),
+        "negative_prompt": negative,
+        "camera": camera,
+        "uncertainties": uncertainties,
         "start_seconds": None,
         "end_seconds": None,
         "source": f"comfy-workflow/{PROFILE_ID}/TextGenerateV2",
@@ -504,7 +535,7 @@ def parse_video_answer(raw: str, duration_seconds: float | None = None) -> tuple
     shots = payload.get("shots")
     if not isinstance(shots, list) or not shots:
         raise AppError("PARSE_PARTIAL", "工作流没有返回镜头", status_code=503)
-    limit = (duration_seconds + 0.05) if duration_seconds else None
+    limit = (duration_seconds + TIME_EPSILON) if duration_seconds else None
     cards: list[dict] = []
     for index, item in enumerate(shots):
         if not isinstance(item, dict):
@@ -996,8 +1027,12 @@ class EnginePreviewService:
         """
         deadline = time.monotonic() + PREVIEW_TIMEOUT_SECONDS
         while True:
+            remaining = deadline - time.monotonic()
+            if remaining <= 0:
+                return None
             try:
-                entry = await client.history(record.prompt_id)
+                # One read never waits longer than the remaining deadline.
+                entry = await client.history(record.prompt_id, timeout_seconds=remaining)
             except AppError as error:
                 if error.code != "ENGINE_UNAVAILABLE":
                     raise
@@ -1025,8 +1060,10 @@ class EnginePreviewService:
         record.created_dirs.append(str(target))
         if record.workflow == IMAGE:
             destination = target / "input.png"
-            shutil.copyfile(path, destination)
+            # The responsibility for this file is registered before it is
+            # written, so a failed copy is still cleaned.
             record.created_files.append(str(destination))
+            shutil.copyfile(path, destination)
             name = f"{record.token}/input.png"
         else:
             name = await self._prepare_video(record, path, target)
@@ -1055,6 +1092,9 @@ class EnginePreviewService:
                            f"视频时长 {source['duration']:.2f} 秒超过 {VIDEO_MAX_SECONDS:.0f} 秒预览上限；不会静默截短",
                            status_code=422, details={"duration_seconds": source["duration"]})
         destination = target / "analysis.mp4"
+        # The transcode may leave a partial file behind. The responsibility is
+        # registered before the write, so a failed transcode is still cleaned.
+        record.created_files.append(str(destination))
         args = [ffmpeg, "-nostdin", "-v", "error", "-n", "-i", str(path), "-map", "0:v:0", "-an",
                 "-vf", f"fps={VIDEO_FPS},scale={VIDEO_LONG_EDGE}:{VIDEO_LONG_EDGE}"
                        ":force_original_aspect_ratio=decrease:force_divisible_by=2",
@@ -1062,7 +1102,6 @@ class EnginePreviewService:
         code = await asyncio.to_thread(self._run_ffmpeg, args)
         if code != 0:
             raise AppError("MEDIA_INVALID", "视频分析副本生成失败", status_code=422)
-        record.created_files.append(str(destination))
         analysis = await asyncio.to_thread(self._probe_video, ffprobe, destination)
         self._require_proven_copy(analysis)
         record.analysis_duration = analysis["duration"]
@@ -1087,8 +1126,9 @@ class EnginePreviewService:
             raise AppError("MEDIA_LIMIT_EXCEEDED",
                            f"分析副本 {analysis['frames']} 帧超过 {VIDEO_MAX_FRAMES} 帧上限",
                            status_code=422, details={"frames": analysis["frames"]})
-        if analysis["fps"] > VIDEO_FPS + 0.05:
-            raise AppError("MEDIA_LIMIT_EXCEEDED", "分析副本帧率超过预览上限", status_code=422)
+        if analysis["fps"] > VIDEO_FPS + 1e-6:
+            raise AppError("MEDIA_LIMIT_EXCEEDED", "分析副本帧率超过预览上限", status_code=422,
+                           details={"fps": analysis["fps"], "limit": VIDEO_FPS})
         if max(analysis["width"], analysis["height"]) > VIDEO_LONG_EDGE:
             raise AppError("MEDIA_LIMIT_EXCEEDED", "分析副本长边超过预览上限", status_code=422)
 
@@ -1137,7 +1177,7 @@ class EnginePreviewService:
 
         Only a file that this run can prove to own is recorded. A receipt that
         points somewhere else is never deleted and is never reported as
-        cleaned.
+        cleaned. A receipt without a file behind it is not a verified output.
         """
         node = KEYFRAME_NODE[record.workflow]
         if node is None:
@@ -1163,7 +1203,6 @@ class EnginePreviewService:
             else:
                 record.output_state = "absent"
             return
-        owned_dir = output_root / record.token
         verified: list[str] = []
         for item in images:
             if not isinstance(item, dict):
@@ -1179,8 +1218,13 @@ class EnginePreviewService:
             if kind != "output" or subfolder != record.token:
                 record.output_state = "unconfirmed"
                 break
-            path = owned_dir / filename
-            if path.parent != owned_dir or path.is_symlink():
+            # The name must be the output of the keyframes prefix of this run.
+            if not KEYFRAME_NAME.match(filename):
+                record.output_state = "unconfirmed"
+                break
+            path = self._owned_file(output_root, record.token, filename)
+            if path is None or not path.is_file():
+                # A receipt without a file behind it proves nothing.
                 record.output_state = "unconfirmed"
                 break
             verified.append(str(path))
@@ -1190,6 +1234,32 @@ class EnginePreviewService:
         record.output_state = "verified"
         record.output_files = verified
         record.keyframes = [Path(path).name for path in verified]
+
+    def _owned_file(self, root: Path, token: str, name: str) -> Path | None:
+        """Resolve one file of this run and prove the whole path chain.
+
+        The configured root, the directory of this run and the file itself
+        must not be a link, and the resolved file must stay directly inside
+        the resolved directory of this run.
+        """
+        try:
+            if root.is_symlink():
+                return None
+            resolved_root = root.resolve()
+            owned_dir = root / token
+            if owned_dir.is_symlink():
+                return None
+            candidate = owned_dir / name
+            if candidate.is_symlink():
+                return None
+            resolved = candidate.resolve()
+            if resolved.parent != owned_dir.resolve():
+                return None
+            if resolved_root not in resolved.parents:
+                return None
+            return candidate
+        except OSError:
+            return None
 
     def _build_graph(self, record: PreviewRecord, input_name: str) -> dict:
         graph = self._asset(record.workflow)
@@ -1219,7 +1289,8 @@ class EnginePreviewService:
             if not self._remove_owned_file(Path(path_text), record):
                 retained.append(path_text)
         for path_text in record.created_dirs:
-            self._remove_empty_dir(Path(path_text))
+            if not self._remove_empty_dir(Path(path_text)):
+                retained.append(path_text)
         if record.output_state == "verified":
             _, output_root = self.roots()
             if output_root is not None:
@@ -1233,22 +1304,25 @@ class EnginePreviewService:
             record.cleanup_state = "released"
 
     def _remove_owned_file(self, path: Path, record: PreviewRecord) -> bool:
-        """Delete one file that this run created, inside its own directory."""
+        """Delete one file that this run created, inside its own directory.
+
+        The whole path chain is proved again before the file is touched.
+        """
         try:
             input_root, output_root = self.roots()
-            allowed = []
-            if input_root is not None:
-                allowed.append(input_root / record.token)
-            if output_root is not None:
-                allowed.append(output_root / record.token)
-            if path.parent not in allowed:
-                return False
-            if path.is_symlink():
-                return False
-            if not path.exists():
-                return True
-            path.unlink()
-            return not path.exists()
+            for root in (input_root, output_root):
+                if root is None:
+                    continue
+                if path.parent != root / record.token:
+                    continue
+                owned = self._owned_file(root, record.token, path.name)
+                if owned is None:
+                    return False
+                if not owned.exists():
+                    return True
+                owned.unlink()
+                return not owned.exists()
+            return False
         except OSError:
             return False
 

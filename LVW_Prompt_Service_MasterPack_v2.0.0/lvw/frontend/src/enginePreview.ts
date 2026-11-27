@@ -1,5 +1,5 @@
 import type { Draft } from "./domain";
-import type { EnginePreview, EnginePreviewShot } from "./types";
+import type { EnginePreview, EnginePreviewError, EnginePreviewShot } from "./types";
 
 /** The one fixed profile of the optional workflow preview. */
 export const COMFY_PROFILE_ID = "comfy-qwen35-9b-v1";
@@ -11,36 +11,54 @@ export function isTerminalPhase(phase: string): boolean {
 }
 
 /**
- * A run is settled when its phase is terminal and the remote execution and
- * the cleanup of that run are no longer in flight. A cancelled run stays
- * unsettled while the remote execution is still unknown to this page.
+ * The tracked state of one request. It is separate from the result that the
+ * page shows: a request can still be running while its result was withdrawn.
  */
-export function isSettledRun(preview: EnginePreview | null): boolean {
-  if (!preview || !isTerminalPhase(preview.phase)) return false;
-  if (preview.execution_state === "running" || preview.execution_state === "not_started") return false;
-  if (preview.cleanup_state === "pending") return false;
+export interface RunState {
+  phase: string;
+  execution_state: string;
+  cleanup_state: string;
+}
+
+export interface TrackedRun extends RunState {
+  id: string;
+  prompt_id: string | null;
+  error: EnginePreviewError | null;
+  warnings: string[];
+}
+
+/**
+ * A run is settled when its phase is terminal and neither the remote
+ * execution nor the cleanup of that run is still in flight. A request that
+ * never started an execution is settled once it failed or was cancelled and
+ * its cleanup is released.
+ */
+export function isSettledRun(run: RunState | null): boolean {
+  if (!run || !isTerminalPhase(run.phase)) return false;
+  if (run.execution_state === "running") return false;
+  if (run.cleanup_state === "pending") return false;
   return true;
 }
 
-/** The admission of the machine is still held by this preview. */
-export function holdsAdmission(preview: EnginePreview | null): boolean {
-  if (!preview) return false;
-  return preview.execution_state === "unknown" || preview.cleanup_state === "unknown"
-    || preview.cleanup_state === "pending";
+/** The admission of the machine is still held by this run. */
+export function holdsAdmission(run: RunState | null): boolean {
+  if (!run) return false;
+  return run.execution_state === "unknown" || run.cleanup_state === "unknown"
+    || run.cleanup_state === "pending";
 }
 
 export function isStaleResponse(epoch: number, currentEpoch: number): boolean {
   return epoch !== currentEpoch;
 }
 
-export function previewStatusText(preview: EnginePreview | null): string {
-  if (!preview) return "还没有运行工作流预览。";
-  switch (preview.phase) {
+export function previewStatusText(run: RunState | null): string {
+  if (!run) return "还没有运行工作流预览。";
+  switch (run.phase) {
     case "queued": return "已排队，等待本机 Comfy 接收。";
-    case "running": return preview.execution_state === "running"
+    case "running": return run.execution_state === "running"
       ? "工作流正在本机执行。" : "正在准备本轮输入。";
-    case "succeeded": return `本次预览完成，共 ${preview.shots.length} 个镜头卡。`;
-    case "cancelled": return holdsAdmission(preview)
+    case "succeeded": return "本次请求已完成。";
+    case "cancelled": return holdsAdmission(run)
       ? "已撤销本次结果发布；远端推理终态仍未确认，未谎称已停止。"
       : "已按你的取消意图撤销本次结果发布。";
     case "failed": return "本次工作流预览没有完成。";
@@ -48,15 +66,15 @@ export function previewStatusText(preview: EnginePreview | null): string {
   }
 }
 
-export function previewErrorText(preview: EnginePreview | null): string {
-  if (!preview?.error) return "";
-  const { code, message } = preview.error;
+export function previewErrorText(run: { error: EnginePreviewError | null } | null): string {
+  if (!run?.error) return "";
+  const { code, message } = run.error;
   return code ? `${message}（${code}）` : message;
 }
 
-export function executionStateText(preview: EnginePreview | null): string {
-  if (!preview) return "";
-  switch (preview.execution_state) {
+export function executionStateText(run: RunState | null): string {
+  if (!run) return "";
+  switch (run.execution_state) {
     case "not_started": return "推理尚未开始";
     case "running": return "推理执行中，远端终态未确认";
     case "terminal": return "推理终态已确认";
@@ -65,9 +83,9 @@ export function executionStateText(preview: EnginePreview | null): string {
   }
 }
 
-export function cleanupStateText(preview: EnginePreview | null): string {
-  if (!preview) return "";
-  switch (preview.cleanup_state) {
+export function cleanupStateText(run: RunState | null): string {
+  if (!run) return "";
+  switch (run.cleanup_state) {
     case "not_started": return "本轮临时文件尚未清理";
     case "pending": return "本轮临时文件清理待确认";
     case "released": return "本轮临时文件已清理";
@@ -94,20 +112,24 @@ export function shotPromptText(shot: EnginePreviewShot, workflow: "image" | "vid
   return workflow === "video" ? shot.video_prompt : shot.positive_prompt;
 }
 
-export interface MergedShots {
-  cards: EnginePreviewShot[];
-  pending: EnginePreviewShot[] | null;
+export interface Publication {
+  displayed: EnginePreview | null;
+  pending: { record: EnginePreview; shots: EnginePreviewShot[] } | null;
 }
 
 /**
- * A late answer never overwrites text the user already changed. The pending
- * shots wait for an explicit adoption.
+ * What the page may show after a run answered.
+ *
+ * A withdrawn request publishes nothing at all. A new result never takes the
+ * identity of the result that is already shown: it waits as pending until
+ * the user replaces it on purpose.
  */
-export function mergePreviewShots(current: EnginePreviewShot[], incoming: EnginePreviewShot[],
-                                  edited: boolean): MergedShots {
-  if (!incoming.length) return { cards: current, pending: null };
-  if (edited && current.length) return { cards: current, pending: incoming };
-  return { cards: incoming, pending: null };
+export function decidePublication(displayed: EnginePreview | null, incoming: EnginePreview,
+                                  cancelled: boolean): Publication {
+  if (cancelled) return { displayed, pending: null };
+  if (incoming.phase !== "succeeded" || !incoming.shots.length) return { displayed, pending: null };
+  if (displayed) return { displayed, pending: { record: incoming, shots: incoming.shots } };
+  return { displayed: incoming, pending: null };
 }
 
 export function shotsToDraft(shots: EnginePreviewShot[], workflow: "image" | "video"): Partial<Draft> {

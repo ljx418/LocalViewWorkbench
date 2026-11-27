@@ -75,7 +75,7 @@ class FakeComfy:
             raise self.submit_error
         return {"prompt_id": "prompt-test-1"}
 
-    async def history(self, prompt_id):
+    async def history(self, prompt_id, timeout_seconds=None):
         self.calls.append("history")
         self.history_calls += 1
         if callable(self.history_value):
@@ -137,11 +137,20 @@ def video_history(text: str = VIDEO_ANSWER, token: str = "token") -> dict:
                                           "subfolder": token, "type": "output"}]}}}
 
 
-def video_history_for(comfy, text: str = VIDEO_ANSWER):
-    """A video terminal record whose SaveImage receipt belongs to this run."""
+def video_history_for(comfy, output_root=None, text: str = VIDEO_ANSWER):
+    """A video terminal record whose SaveImage receipt belongs to this run.
+
+    The service writes the file behind its receipt, so the receipt can be
+    verified and the file can be cleaned.
+    """
     def history(prompt_id, call):
         prefix = comfy.submissions[0]["9"]["inputs"]["filename_prefix"]
-        return video_history(text, prefix.split("/")[0])
+        token = prefix.split("/")[0]
+        if output_root is not None:
+            owned = Path(output_root) / token
+            owned.mkdir(parents=True, exist_ok=True)
+            (owned / "keyframes_00001_.png").write_bytes(b"keyframe")
+        return video_history(text, token)
     return history
 
 
@@ -730,7 +739,7 @@ def test_host_path_resolution_maps_the_other_operating_system():
 def test_video_preview_uses_a_bounded_analysis_copy(tmp_path):
     root = make_root(tmp_path)
     comfy = FakeComfy()
-    comfy.history_value = video_history_for(comfy)
+    comfy.history_value = video_history_for(comfy, root / "output")
     with client_for(tmp_path, comfy, comfy_root=root) as client:
         media = upload_video(client, tmp_path)
         assert media["kind"] == "video"
@@ -749,8 +758,11 @@ def test_video_preview_uses_a_bounded_analysis_copy(tmp_path):
         assert graph["4"]["inputs"]["fps"] == ["2", 2]
         assert data["keyframes"] == ["keyframes_00001_.png"]
         assert any("分析副本" in warning for warning in data["warnings"])
-        # The scoped copy of this run is gone after the terminal state.
+        # The scoped copy of this run is gone after the terminal state, and
+        # the verified keyframe of this run was removed with it.
         assert not (root / "input" / token).exists()
+        assert not (root / "output" / token).exists()
+        assert list((root / "output").iterdir()) == []
 
 
 def test_video_longer_than_the_bound_is_refused_without_truncation(tmp_path):
@@ -958,3 +970,138 @@ def test_the_capabilities_expose_the_local_comfy_configuration(tmp_path):
     with client_for(tmp_path, FakeComfy(), comfy_root=root) as client:
         data = client.get("/api/v1/capabilities").json()["data"]
         assert data["comfy_config"] == f"http://127.0.0.1:8188;{root}"
+
+
+# ---- correction 02: field types, path chain and bounded values -----------
+
+def test_the_image_parser_refuses_a_wrong_field_type(tmp_path):
+    base = {"observations": ["一只方块"], "camera": {"shot": "中景"}, "positive_prompt": "一个方块",
+            "negative_prompt": "模糊", "uncertainties": ["光源未知"]}
+    with pytest.raises(AppError):
+        parse_image_answer(json.dumps({**base, "camera": {"shot": []}}))
+    with pytest.raises(AppError):
+        parse_image_answer(json.dumps({**base, "negative_prompt": {}}))
+    with pytest.raises(AppError):
+        parse_image_answer(json.dumps({**base, "uncertainties": [False]}))
+    with pytest.raises(AppError):
+        parse_image_answer(json.dumps({**base, "negative_prompt": ""}))
+    with pytest.raises(AppError):
+        parse_image_answer(json.dumps({**base, "observations": [5]}))
+    # An honest unknown text is a value and stays allowed.
+    cards = parse_image_answer(json.dumps({**base, "uncertainties": ["unknown"]}))
+    assert cards[0]["uncertainties"] == ["unknown"]
+    assert cards[0]["camera"] == "shot: 中景"
+
+
+def test_a_receipt_without_a_file_behind_it_is_not_a_verified_output(tmp_path):
+    root = make_root(tmp_path)
+    answer = json.dumps({"shots": [{"start": 0, "end": 2, "description": "d",
+                                     "video_prompt": "v"}]})
+
+    def receipt_without_file(prompt_id, call):
+        token = comfy.submissions[0]["9"]["inputs"]["filename_prefix"].split("/")[0]
+        return {"status": {"status_str": "success"},
+                "outputs": {"6": {"text": [answer]},
+                            "9": {"images": [{"filename": "keyframes_00001_.png",
+                                              "subfolder": token, "type": "output"}]}}}
+
+    comfy = FakeComfy(history=receipt_without_file)
+    with client_for(tmp_path, comfy, comfy_root=root) as client:
+        media = upload_video(client, tmp_path)
+        created = submit_preview(client, media["id"]).json()["data"]
+        data = wait_terminal(client, created["id"])
+        assert data["phase"] == "failed"
+        assert data["output_state"] == "unconfirmed"
+        assert data["cleanup_state"] == "unknown"
+        assert data["shots"] == []
+
+
+def test_a_receipt_name_outside_the_keyframe_output_is_refused(tmp_path):
+    root = make_root(tmp_path)
+    answer = json.dumps({"shots": [{"start": 0, "end": 2, "description": "d",
+                                     "video_prompt": "v"}]})
+
+    def receipt_with_other_name(prompt_id, call):
+        token = comfy.submissions[0]["9"]["inputs"]["filename_prefix"].split("/")[0]
+        owned = root / "output" / token
+        owned.mkdir(parents=True, exist_ok=True)
+        (owned / "other.png").write_bytes(b"not a keyframe")
+        return {"status": {"status_str": "success"},
+                "outputs": {"6": {"text": [answer]},
+                            "9": {"images": [{"filename": "other.png", "subfolder": token,
+                                              "type": "output"}]}}}
+
+    comfy = FakeComfy(history=receipt_with_other_name)
+    with client_for(tmp_path, comfy, comfy_root=root) as client:
+        media = upload_video(client, tmp_path)
+        created = submit_preview(client, media["id"]).json()["data"]
+        data = wait_terminal(client, created["id"])
+        assert data["phase"] == "failed"
+        assert data["output_state"] == "unconfirmed"
+        # The file that could not be attributed is kept.
+        token = comfy.submissions[0]["9"]["inputs"]["filename_prefix"].split("/")[0]
+        assert (root / "output" / token / "other.png").exists()
+
+
+def test_a_linked_output_root_is_never_deleted_through(tmp_path):
+    root = make_root(tmp_path)
+    outside = tmp_path / "outside"
+    outside.mkdir()
+    (root / "output").rmdir()
+    (root / "output").symlink_to(outside, target_is_directory=True)
+    answer = json.dumps({"shots": [{"start": 0, "end": 2, "description": "d",
+                                     "video_prompt": "v"}]})
+
+    def receipt(prompt_id, call):
+        token = comfy.submissions[0]["9"]["inputs"]["filename_prefix"].split("/")[0]
+        owned = Path(outside) / token
+        owned.mkdir(parents=True, exist_ok=True)
+        (owned / "keyframes_00001_.png").write_bytes(b"keyframe")
+        return {"status": {"status_str": "success"},
+                "outputs": {"6": {"text": [answer]},
+                            "9": {"images": [{"filename": "keyframes_00001_.png",
+                                              "subfolder": token, "type": "output"}]}}}
+
+    comfy = FakeComfy(history=receipt)
+    with client_for(tmp_path, comfy, comfy_root=root) as client:
+        media = upload_video(client, tmp_path)
+        created = submit_preview(client, media["id"]).json()["data"]
+        data = wait_terminal(client, created["id"])
+        # The linked parent is refused, so nothing outside is deleted.
+        assert data["output_state"] == "unconfirmed"
+        token = comfy.submissions[0]["9"]["inputs"]["filename_prefix"].split("/")[0]
+        assert (outside / token / "keyframes_00001_.png").exists()
+
+
+def test_a_prompt_id_of_a_dot_path_segment_is_refused():
+    assert valid_prompt_id("..") is None
+    assert valid_prompt_id(".") is None
+    assert valid_prompt_id("a..b") is None
+    assert valid_prompt_id("abc-123") == "abc-123"
+
+
+def test_the_analysis_copy_bound_is_not_widened():
+    proven = {"duration": 3.0, "fps": 8.0, "frames": 24, "width": 320, "height": 240}
+    engine_preview.EnginePreviewService._require_proven_copy(proven)
+    with pytest.raises(AppError):
+        engine_preview.EnginePreviewService._require_proven_copy({**proven, "fps": 8.05})
+    with pytest.raises(AppError):
+        engine_preview.EnginePreviewService._require_proven_copy({**proven, "frames": 81})
+    with pytest.raises(AppError):
+        engine_preview.EnginePreviewService._require_proven_copy({**proven, "width": 641})
+    for unknown in ("duration", "fps", "frames", "width", "height"):
+        with pytest.raises(AppError):
+            engine_preview.EnginePreviewService._require_proven_copy({**proven, unknown: None})
+
+
+def test_the_time_range_uses_the_documented_rounding_only():
+    inside = json.dumps({"shots": [{"start": 0.0, "end": 4.0001, "description": "d",
+                                    "video_prompt": "v"}]})
+    cards, warnings = parse_video_answer(inside, 4.0)
+    assert cards[0]["end_seconds"] == 4.0001
+    assert warnings == []
+    outside = json.dumps({"shots": [{"start": 0.0, "end": 4.05, "description": "d",
+                                     "video_prompt": "v"}]})
+    cards, warnings = parse_video_answer(outside, 4.0)
+    assert cards[0]["end_seconds"] is None
+    assert warnings

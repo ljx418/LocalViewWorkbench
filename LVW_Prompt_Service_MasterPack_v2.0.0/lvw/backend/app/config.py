@@ -19,12 +19,12 @@ class Settings:
     # explicit reason instead of guessing a path. The model of the preview
     # profile is fixed in the code and is not configurable.
     comfy_endpoint: str = "http://127.0.0.1:8188"
-    comfy_root: Path | None = None
+    comfy_root: str | None = None
     comfy_timeout_seconds: int = 90
 
     @classmethod
     def local(cls, data_root: Path | None = None, static_root: Path | None = None,
-              comfy_root: Path | None = None) -> "Settings":
+              comfy_root: Path | str | None = None) -> "Settings":
         configured_root = os.environ.get("LVW_DATA_ROOT") if data_root is None else None
         root = data_root or (Path(configured_root) if configured_root else Path.cwd() / ".lvw-runtime")
         configured_ollama = os.environ.get("LVW_OLLAMA_EXE")
@@ -33,4 +33,7 @@ class Settings:
         return cls(data_root=root.resolve(), static_root=static_root.resolve() if static_root else None,
                    ollama_executable=Path(configured_ollama).resolve() if configured_ollama else None,
                    comfy_endpoint=configured_comfy_endpoint,
-                   comfy_root=Path(configured_comfy_root) if configured_comfy_root else None)
+                   # The root stays the text that was configured. It is
+                   # normalised for this host later, so a WSL path and a
+                   # Windows path of the same directory stay comparable.
+                   comfy_root=str(configured_comfy_root) if configured_comfy_root else None)
