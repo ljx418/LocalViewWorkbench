@@ -10,6 +10,12 @@
 > 该轮 CPU 自检原始输出见 `correction-02-backend-tests.log` 与 `correction-02-frontend-tests.log`。
 > **最新口径以 `correction-02-receipt.md` 为准**（跟踪态与展示态分离、取消不发布任何结果、
 > 整条路径链校验、图片字段类型校验、启动器整串配置比较）。
+>
+> CPU 纠偏03（在 `fb0389b1` 之上）：按主树 `cpu-dom-01` 的四条真实 DOM 失败闭环，
+> 逐条调用路径映射见同目录 `correction-03-receipt.md`，该轮原始输出见
+> `correction-03-backend-tests.log` 与 `correction-03-frontend-tests.log`。
+> **最新口径以 `correction-03-receipt.md` 为准**（本地阶段显式失败即释放、取消不触发 POST、
+> 轮询只在清理 released/明确 unknown 时停读、配置信任边界含 base 与祖先、启动器读 `data.comfy_config`）。
 
 - 日期：2026-11-27
 - 实施包：`plans/packets/wf-mvp-01/implementation.md`（冻结范围）

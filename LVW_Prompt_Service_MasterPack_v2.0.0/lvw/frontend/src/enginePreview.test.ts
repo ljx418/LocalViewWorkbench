@@ -2,7 +2,8 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {
   COMFY_PROFILE_ID, buildPreviewJson, buildPreviewText, cleanupStateText, executionStateText,
-  decidePublication, holdsAdmission, isSettledRun, isStaleResponse, isTerminalPhase,
+  computeBusy, decidePublication, holdsAdmission, isPollingFinished, isSettledRun,
+  isStaleResponse, isTerminalPhase, mayCreateRequest,
   previewErrorText, previewStatusText, shotPromptField, shotPromptText, shotTimeLabel,
   shotsToDraft,
 } from "./enginePreview";
@@ -166,4 +167,39 @@ test("the export carries the source of the run and every shot", () => {
   assert.equal(parsed.source.output_state, "verified");
   assert.equal(parsed.shots.length, 1);
   assert.equal(parsed.shots[0].video_prompt, "人物缓慢抬手");
+});
+
+test("the read of a run ends only on a proven or explicitly unknown cleanup", () => {
+  // The synthetic DOM case: a cancelled run whose cleanup is not settled yet
+  // must keep the read going, so a later terminal state is still observed.
+  const transient = preview({ phase: "cancelled", execution_state: "unknown",
+    cleanup_state: "not_started" });
+  assert.equal(isPollingFinished(transient), false);
+  const pending = preview({ phase: "cancelled", execution_state: "unknown",
+    cleanup_state: "pending" });
+  assert.equal(isPollingFinished(pending), false);
+  const released = preview({ phase: "cancelled", execution_state: "terminal",
+    cleanup_state: "released" });
+  assert.equal(isPollingFinished(released), true);
+  const unknown = preview({ phase: "failed", execution_state: "unknown",
+    cleanup_state: "unknown" });
+  assert.equal(isPollingFinished(unknown), true);
+});
+
+test("an explicit failure ends the local stage at once", () => {
+  assert.equal(computeBusy("idle", null, null), false);
+  assert.equal(computeBusy("uploading", null, null), true);
+  assert.equal(computeBusy("submitting", null, null), true);
+  assert.equal(computeBusy("accepted", null, null), true);
+  // A refused upload or create leaves the local stage, the error stays shown.
+  assert.equal(computeBusy("idle", null, null), false);
+  // A transport unknown follows the admission of the service.
+  assert.equal(computeBusy("submitting_unknown", null, true), true);
+  assert.equal(computeBusy("submitting_unknown", null, false), false);
+  assert.equal(computeBusy("submitting_unknown", null, null), false);
+});
+
+test("a cancel during the upload withdraws the request that follows it", () => {
+  assert.equal(mayCreateRequest(false), true);
+  assert.equal(mayCreateRequest(true), false);
 });

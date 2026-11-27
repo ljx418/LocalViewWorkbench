@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ApiError, cancelEnginePreview, getEnginePreview, getEnginePreviewStatus, startEnginePreview, uploadMedia } from "./api";
 import {
-  COMFY_PROFILE_ID, buildPreviewJson, buildPreviewText, cleanupStateText, decidePublication,
-  executionStateText, holdsAdmission, isSettledRun, isStaleResponse, isTerminalPhase,
-  previewErrorText, previewStatusText, shotPromptField, shotPromptText, shotTimeLabel,
-  shotsToDraft, type TrackedRun,
+  COMFY_PROFILE_ID, buildPreviewJson, buildPreviewText, cleanupStateText, computeBusy,
+  decidePublication, executionStateText, holdsAdmission, isPollingFinished, isSettledRun,
+  isStaleResponse, isTerminalPhase, mayCreateRequest, previewErrorText, previewStatusText,
+  shotPromptField, shotPromptText, shotTimeLabel, shotsToDraft, type LocalPhase, type TrackedRun,
 } from "./enginePreview";
 import type { Draft } from "./domain";
 import type { EnginePreview, EnginePreviewShot, EnginePreviewStatus } from "./types";
@@ -55,7 +55,9 @@ export function EnginePreview({ file, mediaKind, disabled, draftHasContent, onAd
   const [cards, setCards] = useState<EnginePreviewShot[]>([]);
   const [pending, setPending] = useState<{ record: EnginePreview; shots: EnginePreviewShot[] } | null>(null);
   const [edited, setEdited] = useState(false);
-  const [running, setRunning] = useState(false);
+  const [localPhase, setLocalPhase] = useState<LocalPhase>("idle");
+  const [cancelRequested, setCancelRequested] = useState(false);
+  const [cancelNote, setCancelNote] = useState("");
   const [error, setError] = useState("");
   const [readFailed, setReadFailed] = useState(false);
   const [resumeTick, setResumeTick] = useState(0);
@@ -65,9 +67,12 @@ export function EnginePreview({ file, mediaKind, disabled, draftHasContent, onAd
   const displayedRef = useRef<EnginePreview | null>(null);
   const acceptedId = useRef<string | null>(null);
   const cancelIntent = useRef(false);
+  const cancelRequestedRef = useRef(false);
+  const localPhaseRef = useRef<LocalPhase>("idle");
   const readFailures = useRef(0);
   const statusRef = useRef<EnginePreviewStatus | null>(null);
   const trackedRef = useRef<TrackedRun | null>(null);
+  const abortRef = useRef<AbortController | null>(null);
 
   function setCardsBoth(next: EnginePreviewShot[]) {
     cardsRef.current = next;
@@ -85,12 +90,18 @@ export function EnginePreview({ file, mediaKind, disabled, draftHasContent, onAd
     trackedRef.current = next;
     setTracked(next);
   }
+  function setLocalPhaseBoth(next: LocalPhase) {
+    localPhaseRef.current = next;
+    setLocalPhase(next);
+  }
 
-  // The parent state is recomputed from the latest tracked run and the latest
-  // status. A status that reports no lock clears an older lock.
+  // The parent state is recomputed from the latest tracked run, the latest
+  // local stage and the latest status. A status that reports no lock clears
+  // an older lock.
   const report = useCallback(() => {
     const run = trackedRef.current;
-    const busyState = run ? !isSettledRun(run) : false;
+    const stage = localPhaseRef.current;
+    const busyState = computeBusy(stage, run, statusRef.current?.admission_blocked ?? null);
     const lockedState = holdsAdmission(run) || statusRef.current?.admission_blocked === true;
     onStateChange({ busy: busyState, locked: lockedState });
   }, [onStateChange]);
@@ -101,12 +112,16 @@ export function EnginePreview({ file, mediaKind, disabled, draftHasContent, onAd
     epoch.current += 1;
     acceptedId.current = null;
     cancelIntent.current = false;
+    cancelRequestedRef.current = false;
     readFailures.current = 0;
+    abortRef.current?.abort();
+    abortRef.current = null;
     setTrackedBoth(null);
     setPending(null);
     setEditedBoth(false);
     setReadFailed(false);
-    setError(""); setRunning(false);
+    setCancelRequested(false); setCancelNote("");
+    setError(""); setLocalPhaseBoth("idle");
     report();
   }, [file, report]);
 
@@ -141,7 +156,7 @@ export function EnginePreview({ file, mediaKind, disabled, draftHasContent, onAd
         readFailures.current = 0;
         setReadFailed(false);
         applyPreview(next);
-        if (!isSettledRun(trackedOf(next))) timer = window.setTimeout(() => { void tick(); }, 1200);
+        if (!isPollingFinished(trackedOf(next))) timer = window.setTimeout(() => { void tick(); }, 1200);
       } catch {
         if (!active) return;
         readFailures.current += 1;
@@ -160,7 +175,7 @@ export function EnginePreview({ file, mediaKind, disabled, draftHasContent, onAd
     if (acceptedId.current && next.id !== acceptedId.current) return;
     // The physical execution is always tracked.
     setTrackedBoth(trackedOf(next));
-    if (isSettledRun(trackedOf(next))) setRunning(false);
+    if (isSettledRun(trackedOf(next))) setLocalPhaseBoth("idle");
     report();
     if (cancelIntent.current) {
       // A withdrawn request publishes nothing: no cards, no raw answer and no
@@ -179,46 +194,102 @@ export function EnginePreview({ file, mediaKind, disabled, draftHasContent, onAd
   }
 
   async function run() {
-    if (!file || running) return;
+    if (!file) return;
     const current = ++epoch.current;
     acceptedId.current = null;
     cancelIntent.current = false;
+    cancelRequestedRef.current = false;
     readFailures.current = 0;
-    setRunning(true); setError(""); setReadFailed(false);
-    setTrackedBoth({ id: "", phase: "queued", execution_state: "not_started",
-      cleanup_state: "not_started", prompt_id: null, error: null, warnings: [] });
+    setCancelRequested(false); setCancelNote("");
+    setError(""); setReadFailed(false);
+    setLocalPhaseBoth("uploading");
+    setTrackedBoth(null);
     report();
+    const abort = new AbortController();
+    abortRef.current = abort;
     try {
-      const uploaded = await uploadMedia(file);
+      const uploaded = await uploadMedia(file, abort.signal);
       if (isStaleResponse(current, epoch.current)) return;
+      if (!mayCreateRequest(cancelRequestedRef.current)) {
+        // The upload was cancelled. No request is created.
+        setLocalPhaseBoth("idle");
+        setCancelNote("上传已取消，本次没有创建工作流预览。");
+        report();
+        return;
+      }
+      setLocalPhaseBoth("submitting");
+      report();
       const started = await startEnginePreview(uploaded.id, COMFY_PROFILE_ID);
       if (isStaleResponse(current, epoch.current)) return;
       acceptedId.current = started.id;
+      setLocalPhaseBoth("accepted");
       setTrackedBoth(trackedOf(started));
       report();
+      if (cancelRequestedRef.current) {
+        // The create request was already sent. Its identity is kept and the
+        // publication of that identity is withdrawn at once; the execution
+        // stays tracked.
+        setCancelNote("创建请求已发出，已对其撤销结果发布并继续跟踪终态。");
+        try { await cancelEnginePreview(started.id); } catch { /* the state comes from the read */ }
+      }
       setResumeTick((value) => value + 1);
     } catch (caught) {
       if (isStaleResponse(current, epoch.current)) return;
+      if (cancelRequestedRef.current) {
+        setLocalPhaseBoth("idle");
+        setCancelNote("本次请求已取消。");
+        report();
+        return;
+      }
       const value = caught as ApiError;
-      setError(`${value.message}${value.code ? `（${value.code}）` : ""}`);
-      setRunning(false);
+      if (value instanceof ApiError) {
+        // An explicit answer of the service ends the local request.
+        setLocalPhaseBoth("idle");
+        setError(`${value.message}${value.code ? `（${value.code}）` : ""}`);
+      } else {
+        // The transport gave no answer. The service may still work, so the
+        // admission of the service keeps the machine protected.
+        setLocalPhaseBoth("submitting_unknown");
+        setError("创建请求没有得到回包，远端可能仍在处理；请等待服务状态确认后再重跑。");
+      }
       report();
+    } finally {
+      abortRef.current = null;
     }
   }
 
   async function cancel() {
-    const id = acceptedId.current;
-    // The publication of this request is withdrawn synchronously. A late
-    // answer can no longer reach the cards, the raw answer or the state.
+    const current = epoch.current;
     cancelIntent.current = true;
-    setPending(null);
-    if (!id) { setRunning(false); report(); return; }
-    try {
-      const next = await cancelEnginePreview(id);
-      if (isStaleResponse(epoch.current, epoch.current)) return;
-      if (acceptedId.current && next.id !== acceptedId.current) return;
-      setTrackedBoth(trackedOf(next));
+    cancelRequestedRef.current = true;
+    setCancelRequested(true);
+    const stage = localPhaseRef.current;
+    if (stage === "uploading") {
+      // Only the local upload is stopped. Nothing was sent yet, so no request
+      // is created and no id is lost.
+      abortRef.current?.abort();
+      abortRef.current = null;
+      setLocalPhaseBoth("idle");
+      setCancelNote("上传已取消，本次没有创建工作流预览。");
       report();
+      return;
+    }
+    if (stage === "submitting") {
+      // The create request is already sent. Its identity is kept; the
+      // publication is withdrawn as soon as the id is known.
+      setCancelNote("创建请求已发出，等待其标识后将立即撤销结果发布并继续跟踪。");
+      report();
+      return;
+    }
+    const id = acceptedId.current;
+    if (!id) { report(); return; }
+    try {
+      // The cancel answer is a command receipt. The state of the run comes
+      // from the read alone, so an older receipt never overwrites a newer
+      // terminal state.
+      await cancelEnginePreview(id);
+      if (isStaleResponse(current, epoch.current)) return;
+      setCancelNote("已撤销本次结果发布；远端执行仍在跟踪。");
     } catch (caught) {
       setError(`取消请求未确认：${(caught as ApiError).message}。仍在跟踪本次执行。`);
     }
@@ -253,13 +324,17 @@ export function EnginePreview({ file, mediaKind, disabled, draftHasContent, onAd
     onAdopt(shotsToDraft(cards, displayed.workflow));
   }
 
-  const busy = running || (tracked !== null && !isSettledRun(tracked));
+  const busy = computeBusy(localPhase, tracked, status?.admission_blocked ?? null);
+  const localBusy = localPhase === "uploading" || localPhase === "submitting" || localPhase === "accepted";
   const locked = holdsAdmission(tracked) || status?.admission_blocked === true;
   const kindAvailable = status ? status.available_by_kind?.[mediaKind] !== false : true;
   // The cards belong to the displayed record, so their kind never follows the
   // kind of the file that is currently selected.
   const shownWorkflow = displayed?.workflow ?? mediaKind;
   const promptField = shotPromptField(shownWorkflow);
+  const statusLine = cancelRequested
+    ? "已请求取消本次结果发布；远端执行仍在跟踪，未谎称已停止。"
+    : previewStatusText(tracked);
 
   return <section className="engine-preview" aria-labelledby="engine-preview-title">
     <div className="section-head">
@@ -286,11 +361,15 @@ export function EnginePreview({ file, mediaKind, disabled, draftHasContent, onAd
     <div className="engine-actions">
       <button data-testid="engine-preview-run" className="primary" type="button" onClick={run}
         disabled={!file || busy || disabled || locked || !kindAvailable}>
-        {busy ? "工作流执行中…" : "运行工作流预览"}</button>
-      {tracked && !isTerminalPhase(tracked.phase) &&
+        {localPhase === "uploading" ? "正在上传素材…" : localPhase === "submitting" ? "正在创建工作流预览…"
+          : localPhase === "submitting_unknown" ? "等待服务确认本次请求…"
+          : busy ? "工作流执行中…" : "运行工作流预览"}</button>
+      {(tracked !== null || localBusy) && !cancelRequested &&
         <button className="cancel-action" type="button" onClick={cancel}>取消本次预览</button>}
-      {tracked && <span className="engine-phase" role="status">{previewStatusText(tracked)}</span>}
+      {tracked && <span className="engine-phase" role="status">{statusLine}</span>}
     </div>
+
+    {cancelNote && <p className="engine-note" role="status">{cancelNote}</p>}
 
     {readFailed && <div className="engine-note" role="alert">
       <p>读取本轮状态连续失败，本页已停止自动读取，但本次执行仍在后台被跟踪。</p>
@@ -309,8 +388,10 @@ export function EnginePreview({ file, mediaKind, disabled, draftHasContent, onAd
       <div><dt>媒体指纹</dt><dd>{displayed.media_sha256.slice(0, 12)}</dd></div>
     </dl>}
 
-    {tracked && !displayed && tracked.phase !== "succeeded" && <ul className="engine-warnings">
-      {(tracked.warnings ?? []).map((warning: string) => <li key={warning}>{warning}</li>)}</ul>}
+    {displayed?.warnings?.length ? <ul className="engine-warnings">
+      {displayed.warnings.map((warning) => <li key={warning}>{warning}</li>)}</ul> : null}
+    {tracked?.warnings?.length && !displayed ? <ul className="engine-warnings">
+      {tracked.warnings.map((warning) => <li key={warning}>{warning}</li>)}</ul> : null}
 
     {pending && <div className="engine-note" role="status">
       <p>本次有新的结果（{pending.record.id}）。当前展示的结果保留自己的来源，需要显式替换。

@@ -147,6 +147,67 @@ def file_sha256(path: Path) -> str:
     return digest.hexdigest()
 
 
+def is_link(path: Path) -> bool:
+    """Whether a path is a link or a junction substitute.
+
+    A junction is not a symbolic link, so the platform specific check is
+    used as well. The identity of a link is never resolved away.
+    """
+    try:
+        if path.is_symlink():
+            return True
+        isjunction = getattr(os.path, "isjunction", None)
+        return bool(isjunction is not None and isjunction(path))
+    except OSError:
+        return True
+
+
+def link_free_chain(path: Path, stop: Path) -> bool:
+    """Whether no component between path and stop is a link.
+
+    The check walks the configured names, it never resolves them, so a link
+    stays visible as a link.
+    """
+    try:
+        current = path
+        while True:
+            if is_link(current):
+                return False
+            if current == stop:
+                return True
+            if current.parent == current:
+                return False
+            current = current.parent
+    except OSError:
+        return False
+
+
+def trusted_base(base: Path) -> bool:
+    """Whether the configured root and its existing ancestors are real.
+
+    The root itself is part of the trust boundary, not only its input and
+    output directories.
+    """
+    try:
+        chain = []
+        current = base
+        while True:
+            chain.append(current)
+            if current.parent == current:
+                break
+            current = current.parent
+        for item in reversed(chain):
+            if is_link(item):
+                return False
+            if not item.exists():
+                continue
+            if not item.is_dir():
+                return False
+        return True
+    except OSError:
+        return False
+
+
 def workflow_digest(workflow: str) -> str:
     """The digest of the fixed graph asset of this profile."""
     return file_sha256(WORKFLOW_DIR / f"{workflow}.json")
@@ -654,11 +715,33 @@ class EnginePreviewService:
         self._assets: dict[str, dict] = {}
 
     # ---- shared roots -------------------------------------------------
-    def roots(self) -> tuple[Path | None, Path | None]:
+    def base(self) -> Path | None:
         if self.settings.comfy_root is None:
+            return None
+        return resolve_host_path(self.settings.comfy_root)
+
+    def roots(self) -> tuple[Path | None, Path | None]:
+        base = self.base()
+        if base is None:
             return None, None
-        base = resolve_host_path(self.settings.comfy_root)
         return base / "input", base / "output"
+
+    def trusted_roots(self) -> tuple[Path | None, Path | None]:
+        """The roots of this run, only when the configured base is trusted.
+
+        The base itself and its existing ancestors must be real directories.
+        A link anywhere in that chain is refused before anything is written,
+        collected or deleted.
+        """
+        base = self.base()
+        if base is None or not trusted_base(base):
+            return None, None
+        input_root, output_root = self.roots()
+        if input_root is None or output_root is None:
+            return None, None
+        if is_link(input_root) or is_link(output_root):
+            return None, None
+        return input_root, output_root
 
     def _client_instance(self) -> ComfyClient:
         if self._client is not None:
@@ -848,15 +931,20 @@ class EnginePreviewService:
         return preview_dto(record)
 
     def cancel(self, preview_id: str) -> dict:
+        """Withdraw the publication of one run.
+
+        The command is a receipt, not a state. The phase and the execution
+        state keep describing the work that is still running, so a reader can
+        never mistake the cancel command for a terminal state.
+        """
         record = self.previews.get(preview_id)
         if record is None:
             raise AppError("PREVIEW_NOT_FOUND", "找不到工作流预览", status_code=404)
         if record.phase in {"succeeded", "failed", "cancelled"}:
             return preview_dto(record)
         record.cancel_requested = True
-        record.phase = "cancelled"
         record.updated_at = time.time()
-        record.warnings.append("已撤销本次结果发布；这不代表远端推理已经停止。")
+        record.warnings.append("已收到取消请求，本次结果不再发布；远端推理仍在跟踪。")
         return preview_dto(record)
 
     async def close(self) -> None:
@@ -871,6 +959,9 @@ class EnginePreviewService:
 
     # ---- execution -----------------------------------------------------
     async def _execute(self, record: PreviewRecord, path: Path) -> None:
+        # While this run works, its cleanup is pending. A reader can never
+        # mistake a waiting run for a settled one.
+        record.cleanup_state = "pending"
         try:
             await self._run(record, path)
         except AppError as error:
@@ -890,6 +981,9 @@ class EnginePreviewService:
             if record.execution_state == "running":
                 record.execution_state = "unknown"
         finally:
+            if record.cancel_requested and record.phase == "running":
+                # The work of this run ended with a withdrawn publication.
+                record.phase = "cancelled"
             await self._cleanup(record)
             record.updated_at = time.time()
             # The admission is only given back when this exact request reached
@@ -1047,10 +1141,12 @@ class EnginePreviewService:
             await asyncio.sleep(POLL_INTERVAL_SECONDS)
 
     async def _prepare_input(self, record: PreviewRecord, path: Path) -> str:
-        input_root, _ = self.roots()
-        if input_root is None:
+        if self.base() is None:
             raise AppError("COMFY_ROOT_NOT_CONFIGURED", "未配置本机 Comfy 根目录", status_code=503)
-        if not input_root.is_dir() or input_root.is_symlink():
+        input_root, _ = self.trusted_roots()
+        if input_root is None:
+            raise AppError("COMFY_ROOT_UNAVAILABLE", "配置的 Comfy 根目录不在可信边界内", status_code=503)
+        if not input_root.is_dir():
             raise AppError("COMFY_ROOT_UNAVAILABLE", "配置的 Comfy input 目录不可用", status_code=503)
         target = input_root / record.token
         try:
@@ -1188,16 +1284,26 @@ class EnginePreviewService:
         outputs = history.get("outputs")
         entry = outputs.get(node) if isinstance(outputs, dict) else None
         images = entry.get("images") if isinstance(entry, dict) else None
-        input_root, output_root = self.roots()
+        input_root, output_root = self.trusted_roots()
         if output_root is None:
             record.output_state = "unconfirmed"
-            record.warnings.append("无法定位本机 Comfy 输出目录，未确认任何输出文件的归属。")
+            record.warnings.append("本机 Comfy 根目录的信任边界未确认，未确认任何输出文件的归属。")
             return
         if not isinstance(images, list) or not images:
-            # No receipt at all. An empty or missing directory of this run
-            # proves that nothing was written; anything else stays unconfirmed.
+            # No receipt at all. The boundary must be trusted and readable
+            # before the absence of an output can be written down.
             owned = output_root / record.token
-            if owned.is_dir() and any(owned.iterdir()):
+            if not link_free_chain(output_root, output_root.parent):
+                record.output_state = "unconfirmed"
+                record.warnings.append("本机 Comfy 输出目录的信任边界未确认，未确认任何输出文件的归属。")
+                return
+            try:
+                content = any(owned.iterdir()) if owned.is_dir() else False
+            except OSError:
+                record.output_state = "unconfirmed"
+                record.warnings.append("本轮输出目录无法读取，未确认任何输出文件的归属。")
+                return
+            if content:
                 record.output_state = "unconfirmed"
                 record.warnings.append("本轮输出目录存在内容但没有回执，未确认归属，未删除任何文件。")
             else:
@@ -1236,26 +1342,22 @@ class EnginePreviewService:
         record.keyframes = [Path(path).name for path in verified]
 
     def _owned_file(self, root: Path, token: str, name: str) -> Path | None:
-        """Resolve one file of this run and prove the whole path chain.
+        """Prove that one file of this run is inside the trusted boundary.
 
-        The configured root, the directory of this run and the file itself
-        must not be a link, and the resolved file must stay directly inside
-        the resolved directory of this run.
+        The names are checked as they are configured. They are never resolved
+        first, so the identity of a link stays visible and is refused.
         """
         try:
-            if root.is_symlink():
+            base = self.base()
+            if base is None or not trusted_base(base):
                 return None
-            resolved_root = root.resolve()
+            if is_link(root):
+                return None
             owned_dir = root / token
-            if owned_dir.is_symlink():
-                return None
             candidate = owned_dir / name
-            if candidate.is_symlink():
+            if candidate.parent != owned_dir:
                 return None
-            resolved = candidate.resolve()
-            if resolved.parent != owned_dir.resolve():
-                return None
-            if resolved_root not in resolved.parents:
+            if not link_free_chain(candidate, root):
                 return None
             return candidate
         except OSError:
@@ -1292,7 +1394,7 @@ class EnginePreviewService:
             if not self._remove_empty_dir(Path(path_text)):
                 retained.append(path_text)
         if record.output_state == "verified":
-            _, output_root = self.roots()
+            _, output_root = self.trusted_roots()
             if output_root is not None:
                 owned = output_root / record.token
                 if owned.is_dir() and not self._remove_empty_dir(owned):
@@ -1309,7 +1411,9 @@ class EnginePreviewService:
         The whole path chain is proved again before the file is touched.
         """
         try:
-            input_root, output_root = self.roots()
+            input_root, output_root = self.trusted_roots()
+            if input_root is None or output_root is None:
+                return False
             for root in (input_root, output_root):
                 if root is None:
                     continue
@@ -1327,9 +1431,14 @@ class EnginePreviewService:
             return False
 
     def _remove_empty_dir(self, path: Path) -> bool:
-        """Remove a directory only when it is empty. Nothing else is touched."""
+        """Remove a directory only when it is empty and inside the boundary."""
         try:
-            if path.is_symlink() or not path.is_dir():
+            input_root, output_root = self.trusted_roots()
+            allowed = [root for root in (input_root, output_root) if root is not None]
+            if not any(path.parent == root / path.parent.name or path.parent == root
+                       for root in allowed):
+                return False
+            if is_link(path) or not path.is_dir():
                 return False
             if any(path.iterdir()):
                 return False

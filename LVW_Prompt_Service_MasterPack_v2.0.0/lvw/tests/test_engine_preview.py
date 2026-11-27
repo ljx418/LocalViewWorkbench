@@ -702,15 +702,23 @@ def test_cancel_withdraws_the_publication_and_keeps_the_execution_honest(tmp_pat
         media = upload(client, png_bytes).json()["data"]
         created = submit_preview(client, media["id"]).json()["data"]
         time.sleep(0.2)
-        cancelled = client.post(f"/api/v1/engine-previews/{created['id']}/cancel",
-                                headers={"X-LVW-Control": "local-ui"})
-        assert cancelled.status_code == 200
-        assert cancelled.json()["data"]["phase"] == "cancelled"
-        state["cancelled"] = True
-        data = wait_terminal(client, created["id"])
-        assert data["phase"] == "cancelled"
-        assert data["shots"] == []
-        assert data["raw"] is None
+        try:
+            cancelled = client.post(f"/api/v1/engine-previews/{created['id']}/cancel",
+                                    headers={"X-LVW-Control": "local-ui"})
+            assert cancelled.status_code == 200
+            # The cancel command is a receipt. The state still describes the
+            # work that is running, and its cleanup is pending.
+            assert cancelled.json()["data"]["phase"] == "running"
+            assert cancelled.json()["data"]["cleanup_state"] == "pending"
+            state["cancelled"] = True
+            data = wait_terminal(client, created["id"])
+            assert data["phase"] == "cancelled"
+            assert data["execution_state"] == "terminal"
+            assert data["cleanup_state"] == "released"
+            assert data["shots"] == []
+            assert data["raw"] is None
+        finally:
+            state["cancelled"] = True
         # The cancel endpoint never stopped somebody else's work.
         assert set(comfy.calls) <= {"object_info", "queue", "submit", "history"}
         assert client.post(f"/api/v1/engine-previews/{created['id']}/cancel").status_code == 403
@@ -968,8 +976,15 @@ def test_a_malformed_request_body_uses_the_service_error_envelope(tmp_path):
 def test_the_capabilities_expose_the_local_comfy_configuration(tmp_path):
     root = make_root(tmp_path)
     with client_for(tmp_path, FakeComfy(), comfy_root=root) as client:
-        data = client.get("/api/v1/capabilities").json()["data"]
-        assert data["comfy_config"] == f"http://127.0.0.1:8188;{root}"
+        response = client.get("/api/v1/capabilities")
+        body = response.json()
+        # The launcher reads this value from data.comfy_config of the real
+        # envelope, so the shape is asserted as it is served.
+        assert set(body) == {"data", "request_id", "schema_version"}
+        assert body["schema_version"] == "lvw.api/1"
+        assert body["data"]["comfy_config"] == f"http://127.0.0.1:8188;{root}"
+        assert ";" in body["data"]["comfy_config"]
+        assert body["data"]["comfy_config"].split(";")[0] == "http://127.0.0.1:8188"
 
 
 # ---- correction 02: field types, path chain and bounded values -----------
@@ -1067,10 +1082,12 @@ def test_a_linked_output_root_is_never_deleted_through(tmp_path):
         media = upload_video(client, tmp_path)
         created = submit_preview(client, media["id"]).json()["data"]
         data = wait_terminal(client, created["id"])
-        # The linked parent is refused, so nothing outside is deleted.
-        assert data["output_state"] == "unconfirmed"
-        token = comfy.submissions[0]["9"]["inputs"]["filename_prefix"].split("/")[0]
-        assert (outside / token / "keyframes_00001_.png").exists()
+        # The linked parent is refused before anything is written, so nothing
+        # outside the boundary is created and nothing is deleted.
+        assert data["phase"] == "failed"
+        assert data["error"]["code"] == "COMFY_ROOT_UNAVAILABLE"
+        assert list(outside.iterdir()) == []
+        assert "submit" not in comfy.calls
 
 
 def test_a_prompt_id_of_a_dot_path_segment_is_refused():

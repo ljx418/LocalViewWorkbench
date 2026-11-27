@@ -1,0 +1,15 @@
+# WF-MVP-01 correction03 CPU selfcheck log
+# date: 2026-11-27T09:07:16Z
+# base: fb0389b148f3e06f80334851e731c0bf953bd8aa (WF-MVP-01 correction02 candidate)
+# python: Python 3.12.3  node: v22.22.1
+
+$ cd lvw && PYTHONPATH=backend python3 -B -m pytest -q tests/test_engine_preview.py tests/test_api.py tests/test_contract.py tests/test_unified_video.py
+........................................................................ [ 93%]
+.....                                                                    [100%]
+exit=0
+
+$ cd lvw && PYTHONPATH=backend python3 -B -m pytest tests/test_engine_preview.py tests/test_api.py tests/test_contract.py tests/test_unified_video.py   # same scope, readable summary
+........................................................................ [ 93%]
+.....                                                                    [100%]
+77 passed in 14.43s
+exit=0

@@ -47,8 +47,45 @@ export function holdsAdmission(run: RunState | null): boolean {
     || run.cleanup_state === "pending";
 }
 
+/**
+ * The read of a run ends only when the cleanup of that run is proven or
+ * explicitly unknown. A transient unknown keeps the read going, so a later
+ * terminal state is still observed.
+ */
+export function isPollingFinished(run: RunState | null): boolean {
+  if (!run || !isTerminalPhase(run.phase)) return false;
+  return run.cleanup_state === "released" || run.cleanup_state === "unknown";
+}
+
 export function isStaleResponse(epoch: number, currentEpoch: number): boolean {
   return epoch !== currentEpoch;
+}
+
+/** The local stage of one request. */
+export type LocalPhase = "idle" | "uploading" | "submitting" | "accepted" | "submitting_unknown";
+
+/**
+ * Whether this page still owns a request.
+ *
+ * An explicit failure ends the local stage at once. A transport unknown keeps
+ * the stage open and follows the admission of the service, because the
+ * service may still be working.
+ */
+export function computeBusy(phase: LocalPhase, run: RunState | null,
+                            admissionBlocked: boolean | null): boolean {
+  if (phase === "uploading" || phase === "submitting" || phase === "accepted") return true;
+  if (phase === "submitting_unknown") return admissionBlocked === true;
+  return run !== null && !isSettledRun(run);
+}
+
+/**
+ * Whether a request may still be created after the upload returned.
+ *
+ * A cancel that arrived during the upload withdraws the creation: the
+ * returned upload must not trigger a request.
+ */
+export function mayCreateRequest(cancelRequested: boolean): boolean {
+  return !cancelRequested;
 }
 
 export function previewStatusText(run: RunState | null): string {
