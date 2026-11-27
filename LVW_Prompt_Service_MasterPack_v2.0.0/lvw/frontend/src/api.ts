@@ -1,4 +1,4 @@
-import type { ApiEnvelope, CleanupResult, ContentProfile, EnginePreview, EnginePreviewStatus, Job, MediaRef, ModelRun, Mode, Readiness, RuntimeStatus } from "./types";
+import type { ApiEnvelope, CleanupResult, ContentProfile, EngineConnection, EngineLocations, EnginePreview, EnginePreviewStatus, Job, MediaRef, ModelRun, Mode, Readiness, RuntimeStatus } from "./types";
 
 export class ApiError extends Error {
   code: string;
@@ -104,6 +104,18 @@ export const uploadImage = uploadMedia;
 
 export async function getEnginePreviewStatus(signal?: AbortSignal): Promise<EnginePreviewStatus> {
   return read(await fetch("/api/v1/engine-previews/status", { signal }));
+}
+
+export async function getEngineLocations(signal?: AbortSignal): Promise<EngineLocations> {
+  return read(await fetch("/api/v1/engine-previews/locations", { signal }));
+}
+
+export async function applyEngineConnection(rootId: string, endpoint: string,
+                                             enabled: boolean): Promise<{ current: EngineConnection; status: EnginePreviewStatus }> {
+  return read(await fetch("/api/v1/engine-previews/connection", {
+    method: "POST", headers: { "Content-Type": "application/json", "X-LVW-Control": "local-ui" },
+    body: JSON.stringify({ root_id: rootId, endpoint, enabled }),
+  }));
 }
 
 export async function startEnginePreview(mediaId: string, profileId: string,

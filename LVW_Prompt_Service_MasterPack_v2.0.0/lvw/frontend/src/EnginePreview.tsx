@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ApiError, cancelEnginePreview, getEnginePreview, getEnginePreviewStatus, startEnginePreview, uploadMedia } from "./api";
+import { ApiError, cancelEnginePreview, getEnginePreview, startEnginePreview, uploadMedia } from "./api";
 import {
   COMFY_PROFILE_ID, buildPreviewJson, buildPreviewText, cleanupStateText, computeBusy,
   classifyCreateOutcome, decidePublication, executionStateText, holdsAdmission, isPollingFinished,
@@ -19,6 +19,9 @@ interface EnginePreviewProps {
   file: File | null;
   mediaKind: "image" | "video";
   disabled: boolean;
+  /** The state of the local service. The page owns it, so the top bar and
+   *  this component never reach different conclusions. */
+  status: EnginePreviewStatus | null;
   draftHasContent: boolean;
   onAdopt: (draft: Partial<Draft>) => void;
   onStateChange: (state: { busy: boolean; locked: boolean }) => void;
@@ -48,8 +51,7 @@ function trackedOf(preview: EnginePreview): TrackedRun {
     error: preview.error, warnings: preview.warnings };
 }
 
-export function EnginePreview({ file, mediaKind, disabled, draftHasContent, onAdopt, onStateChange }: EnginePreviewProps) {
-  const [status, setStatus] = useState<EnginePreviewStatus | null>(null);
+export function EnginePreview({ file, mediaKind, disabled, status, draftHasContent, onAdopt, onStateChange }: EnginePreviewProps) {
   const [statusError, setStatusError] = useState("");
   // The request that is tracked. It never carries a result of that request.
   const [tracked, setTracked] = useState<TrackedRun | null>(null);
@@ -129,22 +131,11 @@ export function EnginePreview({ file, mediaKind, disabled, draftHasContent, onAd
     report();
   }, [file, report]);
 
+  // The page owns the state of the service; this component only follows it.
   useEffect(() => {
-    let active = true;
-    async function check() {
-      try {
-        const next = await getEnginePreviewStatus();
-        if (!active) return;
-        setStatus(next); statusRef.current = next; setStatusError("");
-        report();
-      } catch (caught) {
-        if (active) setStatusError((caught as ApiError).message ?? "无法读取本机引擎状态。");
-      }
-    }
-    void check();
-    const timer = window.setInterval(check, 5000);
-    return () => { active = false; window.clearInterval(timer); };
-  }, [report]);
+    statusRef.current = status;
+    report();
+  }, [status, report]);
 
   // The read of one accepted request is bound to its id. A transient read
   // failure is retried inside a bound and never stops the tracking silently.

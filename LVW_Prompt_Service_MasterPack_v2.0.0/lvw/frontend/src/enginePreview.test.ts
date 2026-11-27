@@ -2,13 +2,13 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {
   COMFY_PROFILE_ID, buildPreviewJson, buildPreviewText, cleanupStateText, executionStateText,
-  classifyCreateOutcome, computeBusy, decidePublication, holdsAdmission, isPollingFinished,
-  isSettledRun,
+  classifyCreateOutcome, comfyEngineStatusText, computeBusy, decidePublication, holdsAdmission,
+  isPollingFinished, isSettledRun, resolveEngine,
   isStaleResponse, isTerminalPhase, mayCreateRequest,
   previewErrorText, previewStatusText, shotPromptField, shotPromptText, shotTimeLabel,
   shotsToDraft,
 } from "./enginePreview";
-import type { EnginePreview, EnginePreviewShot } from "./types";
+import type { EnginePreview, EnginePreviewShot, EnginePreviewStatus } from "./types";
 
 function shot(overrides: Partial<EnginePreviewShot> = {}): EnginePreviewShot {
   return {
@@ -214,4 +214,29 @@ test("a lost create receipt is unknown even when the user had cancelled", () => 
   // it into a proven refusal.
   assert.equal(classifyCreateOutcome("submitting", false), "unknown");
   assert.equal(classifyCreateOutcome("submitting_unknown", false), "unknown");
+});
+
+test("a manual engine choice is never taken back by a later probe", () => {
+  // The recommendation only decides the first start.
+  assert.equal(resolveEngine(null, false, "comfy"), "comfy");
+  assert.equal(resolveEngine(null, false, "ollama"), "ollama");
+  // A manual choice stays, whatever the recommendation says afterwards.
+  assert.equal(resolveEngine("ollama", true, "comfy"), "ollama");
+  assert.equal(resolveEngine("comfy", true, "ollama"), "comfy");
+});
+
+test("the top bar names the state of the Comfy engine on its own", () => {
+  const online = {
+    ...preview({}), service_state: "online", nodes_state: "complete",
+    model_state: "registered", path_state: "configured", queue_busy: false,
+    load_state: "on_demand",
+  } as unknown as EnginePreviewStatus;
+  assert.match(comfyEngineStatusText(null), /正在检查/);
+  assert.match(comfyEngineStatusText({ ...online, service_state: "disabled" }), /已与本机 Comfy 断开/);
+  assert.match(comfyEngineStatusText({ ...online, service_state: "offline" }), /未响应/);
+  assert.match(comfyEngineStatusText({ ...online, path_state: "missing" }), /未选择本机 Comfy 目录/);
+  assert.match(comfyEngineStatusText({ ...online, nodes_state: "incomplete" }), /缺少工作流节点/);
+  assert.match(comfyEngineStatusText({ ...online, model_state: "not_registered" }), /未登记指定 9B 权重/);
+  assert.match(comfyEngineStatusText({ ...online, queue_busy: true }), /队列忙/);
+  assert.equal(comfyEngineStatusText(online), "Comfy可分析（按需加载）");
 });

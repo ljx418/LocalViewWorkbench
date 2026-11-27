@@ -11,7 +11,8 @@ from fastapi.staticfiles import StaticFiles
 from .config import Settings
 from .build_info import build_id
 from .errors import AppError
-from .engine_preview import EnginePreviewRequest, EnginePreviewService
+from .engine_preview import (EngineConnectionRequest, EnginePreviewRequest,
+                              EnginePreviewService)
 from .media import MediaStore
 from .models import AnalyzeRequest
 from .provider import OllamaProvider
@@ -239,6 +240,18 @@ def create_app(settings: Settings | None = None, provider=None, runtime=None, co
     @app.get("/api/v1/engine-previews/status")
     async def engine_preview_status(request: Request):
         return envelope(await previews.status(),
+                        request.headers.get("X-Request-ID") or uuid.uuid4().hex)
+
+    @app.get("/api/v1/engine-previews/locations")
+    async def engine_locations(request: Request):
+        return envelope(previews.locations_payload(),
+                        request.headers.get("X-Request-ID") or uuid.uuid4().hex)
+
+    @app.post("/api/v1/engine-previews/connection")
+    async def engine_connection(body: EngineConnectionRequest, request: Request):
+        require_runtime_control(request)
+        current = previews.apply_connection(body.root_id, body.endpoint, body.enabled)
+        return envelope({"current": current, "status": await previews.status()},
                         request.headers.get("X-Request-ID") or uuid.uuid4().hex)
 
     @app.post("/api/v1/engine-previews", status_code=202)

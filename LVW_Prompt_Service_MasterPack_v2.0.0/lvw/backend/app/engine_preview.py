@@ -57,6 +57,12 @@ IMAGE = "image"
 VIDEO = "video"
 
 WORKFLOW_DIR = Path(__file__).resolve().parent / "workflows"
+# The registered local scope of the product. Only the root that Settings
+# configured and the local path the user named are registered. No other
+# directory is scanned or guessed.
+KNOWN_LOCATION_ID = "local-comfy"
+KNOWN_LOCATION_LABEL = "本机 ComfyUI 安装目录"
+KNOWN_LOCATION_ROOT = r"C:\ComfyUI-aki-v2\ComfyUI"
 REQUIRED_NODES = {
     IMAGE: ("LoadImage", "CLIPLoader", "TextGenerateV2", "ShowText|pysssss"),
     VIDEO: ("LoadVideo", "GetVideoComponents", "CLIPLoader", "ReaVideoBreakdown",
@@ -85,6 +91,18 @@ TIME_EPSILON = 2 * TIME_ROUNDING
 
 WINDOWS_DRIVE = re.compile(r"^([A-Za-z]):[\\/](.*)$")
 WSL_DRIVE = re.compile(r"^/mnt/([A-Za-z])/(.*)$")
+
+
+class EngineConnectionRequest(StrictModel):
+    """The only accepted change of the local connection.
+
+    A directory is named by its registered id, never by a path that the
+    browser chose.
+    """
+
+    root_id: str = Field(min_length=1, max_length=128)
+    endpoint: str = Field(min_length=1, max_length=256)
+    enabled: bool
 
 
 class EnginePreviewRequest(StrictModel):
@@ -254,6 +272,24 @@ def queue_is_busy(queue) -> tuple[bool, str | None]:
     return False, None
 
 
+def validate_loopback_endpoint(value) -> str:
+    """A literal loopback endpoint, without credentials, query or path.
+
+    The same rule is used by the client and by the connection change, so a
+    configuration can never widen the reach of the service.
+    """
+    if not isinstance(value, str) or not value.strip():
+        raise AppError("ORIGIN_FORBIDDEN", "Comfy 连接地址必须是本机 loopback 地址", status_code=422)
+    text = value.strip()
+    parsed = urlsplit(text)
+    if not (parsed.scheme == "http" and parsed.hostname in {"127.0.0.1", "::1"}
+            and parsed.port is not None and parsed.path in {"", "/"}
+            and not parsed.query and not parsed.fragment
+            and not parsed.username and not parsed.password):
+        raise AppError("ORIGIN_FORBIDDEN", "Comfy 连接地址必须是本机 loopback 地址", status_code=422)
+    return text
+
+
 class ComfyClient:
     """Loopback-only ComfyUI client.
 
@@ -263,11 +299,7 @@ class ComfyClient:
     """
 
     def __init__(self, endpoint: str, timeout_seconds: int = HTTP_TIMEOUT_SECONDS):
-        parsed = urlsplit(endpoint)
-        if not (parsed.scheme == "http" and parsed.hostname in {"127.0.0.1", "::1"}
-                and parsed.port is not None and parsed.path in {"", "/"}
-                and not parsed.query and not parsed.fragment and not parsed.username):
-            raise AppError("ORIGIN_FORBIDDEN", "Comfy 只能使用本机 loopback 地址", status_code=503)
+        endpoint = validate_loopback_endpoint(endpoint)
         self.endpoint = endpoint.rstrip("/")
         self.timeout_seconds = timeout_seconds
 
@@ -674,6 +706,16 @@ def _trusted_seconds(value) -> float | None:
     return round(number, 4)
 
 
+@dataclass(frozen=True)
+class EngineConnection:
+    """The connection of this session towards the local Comfy service."""
+
+    root_id: str | None
+    endpoint: str
+    enabled: bool
+    revision: int
+
+
 @dataclass
 class PreviewRecord:
     id: str
@@ -747,12 +789,94 @@ class EnginePreviewService:
         self._admission_note: str | None = None
         self._tasks: set[asyncio.Task] = set()
         self._assets: dict[str, dict] = {}
+        # The connection of this session. It is never written to a permanent
+        # configuration and it is replaced atomically.
+        self._connection = EngineConnection(
+            root_id="configured" if settings.comfy_root else None,
+            endpoint=settings.comfy_endpoint, enabled=True, revision=1)
+
+    # ---- registered local locations -------------------------------------
+    def locations(self) -> list[dict]:
+        """The local roots this product knows.
+
+        Only the root that Settings configured and the local path the user
+        named are registered. No other directory is scanned or guessed.
+        """
+        entries: list[dict] = []
+        configured = self.settings.comfy_root
+        if configured:
+            root = resolve_host_path(configured)
+            entries.append({"id": "configured", "label": "已配置的本机 Comfy 根",
+                            "root": str(root),
+                            "available": (root / "input").is_dir()})
+        known = resolve_host_path(KNOWN_LOCATION_ROOT)
+        if not any(item["root"] == str(known) for item in entries):
+            entries.append({"id": KNOWN_LOCATION_ID, "label": KNOWN_LOCATION_LABEL,
+                            "root": str(known),
+                            "available": (known / "input").is_dir()})
+        return entries
+
+    def location(self, root_id: str | None) -> dict | None:
+        for item in self.locations():
+            if item["id"] == root_id:
+                return item
+        return None
+
+    def recommended_engine(self) -> str:
+        """Which engine the page should start with."""
+        for item in self.locations():
+            if item["available"]:
+                return "comfy"
+        return "ollama"
+
+    def connection_state(self) -> dict:
+        return {"root_id": self._connection.root_id,
+                "endpoint": self._connection.endpoint,
+                "enabled": self._connection.enabled,
+                "revision": self._connection.revision}
+
+    def locations_payload(self) -> dict:
+        return {"locations": self.locations(), "current": self.connection_state(),
+                "recommended_engine": self.recommended_engine()}
+
+    def apply_connection(self, root_id: str, endpoint: str, enabled: bool) -> dict:
+        """Change the connection of this session.
+
+        The change is refused while anything is outstanding, and the mutation
+        itself has no await between the last check and the write.
+        """
+        if not isinstance(root_id, str) or root_id not in {item["id"] for item in self.locations()}:
+            raise AppError("INVALID_REQUEST", "未知的本机目录标识", status_code=422)
+        endpoint_value = validate_loopback_endpoint(endpoint)
+        if not isinstance(enabled, bool):
+            raise AppError("INVALID_REQUEST", "enabled 必须是布尔值", status_code=422)
+        reason = self._connection_conflict()
+        if reason:
+            raise AppError("RESOURCE_BUSY", f"当前不能更改引擎连接：{reason}", status_code=409)
+        # The last check sits directly in front of the mutation.
+        reason = self._connection_conflict()
+        if reason:
+            raise AppError("RESOURCE_BUSY", f"当前不能更改引擎连接：{reason}", status_code=409)
+        self._connection = EngineConnection(
+            root_id=root_id, endpoint=endpoint_value, enabled=enabled,
+            revision=self._connection.revision + 1)
+        return self.connection_state()
+
+    def _connection_conflict(self) -> str | None:
+        """Why the connection of this session may not change right now."""
+        if self._admission is not None:
+            return "已有工作流预览在执行或终态未确认"
+        if self.conflict_probe is not None:
+            return self.conflict_probe()
+        return None
 
     # ---- shared roots -------------------------------------------------
     def base(self) -> Path | None:
-        if self.settings.comfy_root is None:
+        """The root of the effective connection of this session."""
+        location = self.location(self._connection.root_id)
+        if location is None:
             return None
-        return resolve_host_path(self.settings.comfy_root)
+        return resolve_host_path(location["root"])
 
     def roots(self) -> tuple[Path | None, Path | None]:
         base = self.base()
@@ -780,7 +904,7 @@ class EnginePreviewService:
     def _client_instance(self) -> ComfyClient:
         if self._client is not None:
             return self._client
-        return self._client_factory(self.settings.comfy_endpoint,
+        return self._client_factory(self._connection.endpoint,
                                     self.settings.comfy_timeout_seconds)
 
     def _asset(self, workflow: str) -> dict:
@@ -802,6 +926,8 @@ class EnginePreviewService:
 
     # ---- status -------------------------------------------------------
     async def status(self) -> dict:
+        connection = self._connection
+        base = self.base()
         result = {
             "profile_id": PROFILE_ID,
             "model": MODEL_FILE_NAME,
@@ -816,45 +942,64 @@ class EnginePreviewService:
             "workflows": {name: list(nodes) for name, nodes in REQUIRED_NODES.items()},
             "workflow_sha256": {name: workflow_digest(name) for name in REQUIRED_NODES},
             "queue_busy": None,
-            "comfy_root_configured": self.settings.comfy_root is not None,
-            "comfy_root_resolved": str(resolve_host_path(self.settings.comfy_root))
-            if self.settings.comfy_root is not None else None,
-            "endpoint": self.settings.comfy_endpoint,
+            "comfy_root_configured": base is not None,
+            "comfy_root_resolved": str(base) if base is not None else None,
+            "endpoint": connection.endpoint,
             "admission_blocked": self._admission is not None,
             "admission_note": self._admission_note,
             "capability_note": "服务可达只说明节点与模型已登记，不等于视觉质量；真实能力需要一次真实推理确认。",
+            # The separated states of this service.
+            "connection": self.connection_state(),
+            "recommended_engine": self.recommended_engine(),
+            "service_state": "unknown",
+            "nodes_state": "unknown",
+            "model_state": "unknown",
+            # Comfy has no reliable interface for the residency of one named
+            # model, so the residency stays unknown and the load is on demand.
+            "load_state": "on_demand",
+            "load_note": "本机 Comfy 没有按模型查询显存驻留的接口；权重是否已在显存中未知，推理时按需加载。",
+            "path_state": "configured" if base is not None else "missing",
+            "state_source": "service",
+            "model_relative_paths": [f"models/{MODEL_FILE_NAME}", f"models/clip/{MODEL_FILE_NAME}"],
+            "model_file_found": None,
         }
-        if self.settings.comfy_root is None:
-            result["reason"] = "COMFY_ROOT_NOT_CONFIGURED"
-            result["message"] = "未配置本机 Comfy 根目录，工作流预览不可用。"
+        if not connection.enabled:
+            result["reason"] = "CONNECTION_DISABLED"
+            result["message"] = "本项目与本机 Comfy 的连接已断开；共享的 Comfy 服务没有被停止。"
+            result["service_state"] = "disabled"
+            result["load_state"] = "not_loaded"
             return result
-        input_root, _ = self.roots()
-        if input_root is None or not input_root.is_dir() or input_root.is_symlink():
-            result["reason"] = "COMFY_ROOT_UNAVAILABLE"
-            result["message"] = "配置的 Comfy 根目录没有可用的 input 目录。"
-            return result
+        if base is not None:
+            found = any((base / relative).is_file() for relative in result["model_relative_paths"])
+            result["model_file_found"] = found if found else None
         try:
             client = self._client_instance()
             info = await client.object_info()
         except AppError as error:
             result["reason"] = error.code
             result["message"] = error.message
+            result["service_state"] = "offline"
+            result["nodes_state"] = "unknown"
+            result["model_state"] = "unknown"
+            if base is None:
+                # A missing path never means that the service is not running.
+                result["message"] = (f"{error.message}；本机 Comfy 目录尚未选择，"
+                                     "目录缺失与服务状态是分开的两件事。")
             return result
+        result["service_state"] = "online"
         missing = {kind: [node for node in REQUIRED_NODES[kind] if node not in info]
                    for kind in REQUIRED_NODES}
         for kind, nodes in missing.items():
             if nodes:
                 result.setdefault("missing_nodes", {}).setdefault(kind, nodes)
+        result["nodes_state"] = "complete" if not any(missing.values()) else "incomplete"
         options = model_options(info)
         if not options:
-            result["reason"] = "MODEL_REGISTRY_UNREADABLE"
-            result["message"] = "无法读取 CLIPLoader 的模型登记信息。"
-            return result
-        if MODEL_FILE_NAME not in options:
-            result["reason"] = "MODEL_NOT_INSTALLED"
-            result["message"] = "本机没有登记固定模型：" + MODEL_FILE_NAME
-            result["available_models"] = options[:50]
-            return result
+            result["model_state"] = "unknown"
+        elif MODEL_FILE_NAME in options:
+            result["model_state"] = "registered"
+        else:
+            result["model_state"] = "not_registered"
         try:
             queue = await self._client_instance().queue()
             busy, reason = queue_is_busy(queue)
@@ -866,11 +1011,22 @@ class EnginePreviewService:
         except AppError:
             result["queue_busy"] = None
         result["available_by_kind"] = {kind: not missing.get(kind) for kind in REQUIRED_NODES}
-        result["available"] = all(result["available_by_kind"].values())
-        if not result["available"]:
+        result["available"] = (all(result["available_by_kind"].values())
+                               and result["model_state"] == "registered"
+                               and base is not None)
+        if base is None:
+            result["reason"] = "COMFY_ROOT_NOT_CONFIGURED"
+            result["message"] = "未选择本机 Comfy 目录；服务在线状态见上方，与目录缺失分开显示。"
+        elif not result["available_by_kind"].get(IMAGE) or not result["available_by_kind"].get(VIDEO):
             result["reason"] = "REQUIRED_NODES_MISSING"
             result["message"] = "缺少工作流节点：" + "、".join(
                 node for nodes in result.get("missing_nodes", {}).values() for node in nodes)
+        elif result["model_state"] != "registered":
+            result["reason"] = "MODEL_NOT_INSTALLED"
+            result["message"] = "本机没有登记固定模型：" + MODEL_FILE_NAME
+        elif result["queue_busy"]:
+            result["reason"] = "QUEUE_BUSY"
+            result["message"] = "Comfy 队列正在忙，本轮不会提交。"
         return result
 
     # ---- submission ----------------------------------------------------

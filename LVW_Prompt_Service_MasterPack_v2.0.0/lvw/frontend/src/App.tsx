@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { cancelJob, ApiError, cleanupResources, controlOllama, getModelRun, getReadiness, getRuntimeStatus, startAnalysis, uploadMedia, waitForJob } from "./api";
+import { applyEngineConnection, cancelJob, ApiError, cleanupResources, controlOllama, getEngineLocations, getEnginePreviewStatus, getModelRun, getReadiness, getRuntimeStatus, startAnalysis, uploadMedia, waitForJob } from "./api";
 import { cleanupMessage, sampleMessage } from "./cleanup";
 import { adopt, asJson, asText, canAnalyze, emptyDraft, hasContent, type Draft } from "./domain";
+import { comfyEngineStatusText, resolveEngine } from "./enginePreview";
 import { EnginePreview } from "./EnginePreview";
-import type { CleanupResult, ContentProfile, EngineKind, Job, MediaRef, Mode, ModelRun, Readiness, RuntimeStatus } from "./types";
+import type { CleanupResult, ContentProfile, EngineKind, EngineLocations, EnginePreviewStatus, Job, MediaRef, Mode, ModelRun, Readiness, RuntimeStatus } from "./types";
 
 const modes: Array<{ value: Mode; label: string }> = [
   { value: "realistic", label: "写实" }, { value: "cinematic", label: "电影感" },
@@ -37,7 +38,15 @@ function CopyButton({ value, label, accessibleName }: { value: string; label: st
 
 export function App() {
   const [inputKind, setInputKind] = useState<"image" | "video">("image");
-  const [engine, setEngine] = useState<EngineKind>("ollama");
+  const [engine, setEngine] = useState<EngineKind | null>(null);
+  const engineChosen = useRef(false);
+  const [locations, setLocations] = useState<EngineLocations | null>(null);
+  const [comfyStatus, setComfyStatus] = useState<EnginePreviewStatus | null>(null);
+  const [comfyError, setComfyError] = useState("");
+  const [rootId, setRootId] = useState("");
+  const [endpoint, setEndpoint] = useState("");
+  const [connectionNote, setConnectionNote] = useState("");
+  const [connectionBusy, setConnectionBusy] = useState(false);
   const [previewBusy, setPreviewBusy] = useState(false);
   const [previewLocked, setPreviewLocked] = useState(false);
   const [adoptedRun, setAdoptedRun] = useState<ModelRun | null>(null);
@@ -68,6 +77,44 @@ export function App() {
   const controller = useRef<AbortController | null>(null);
 
   useEffect(() => () => { if (preview) URL.revokeObjectURL(preview); }, [preview]);
+  // The registered local locations and the engine that the service suggests.
+  // A manual choice is never taken back by a later probe.
+  useEffect(() => {
+    let active = true;
+    async function load() {
+      try {
+        const value = await getEngineLocations();
+        if (!active) return;
+        setLocations(value);
+        setRootId((current) => current || value.current.root_id || value.locations[0]?.id || "");
+        setEndpoint((current) => current || value.current.endpoint);
+        setEngine((current) => resolveEngine(current, engineChosen.current,
+          value.recommended_engine === "comfy" ? "comfy" : "ollama"));
+      } catch (caught) {
+        if (active) setComfyError((caught as ApiError).message ?? "无法读取本机引擎位置。");
+      }
+    }
+    void load();
+    return () => { active = false; };
+  }, []);
+  // The state of the Comfy service is owned here and handed to the preview,
+  // so the top bar and the preview never reach different conclusions.
+  useEffect(() => {
+    if (engine !== "comfy") return;
+    let active = true;
+    async function check() {
+      try {
+        const next = await getEnginePreviewStatus();
+        if (!active) return;
+        setComfyStatus(next); setComfyError("");
+      } catch (caught) {
+        if (active) setComfyError((caught as ApiError).message ?? "无法读取本机 Comfy 状态。");
+      }
+    }
+    void check();
+    const timer = window.setInterval(check, 5000);
+    return () => { active = false; window.clearInterval(timer); };
+  }, [engine]);
   useEffect(() => () => { controller.current?.abort(); if (jobId.current) void cancelJob(jobId.current).catch(() => {}); }, []);
   // The workflow preview path never reads or starts the Ollama service, so the
   // automatic status probe of Ollama stops while that engine is selected.
@@ -100,7 +147,9 @@ export function App() {
   }, [engine]);
   const busy = ["uploading", "analyzing", "cancelling"].includes(phase);
   const spec = phase === "ready" ? run?.parsed_spec ?? null : null;
-  const statusText = phase === "cancelling" ? "正在取消并等待资源释放" : phase === "uploading" ? "正在检查媒体" : phase === "analyzing" ? "本地模型正在观察" :
+  const comfyStatusText = comfyEngineStatusText(comfyStatus);
+  const statusText = engine === "comfy" ? comfyStatusText
+    : phase === "cancelling" ? "正在取消并等待资源释放" : phase === "uploading" ? "正在检查媒体" : phase === "analyzing" ? "本地模型正在观察" :
     runtimeAction ? "模型服务切换中，完成后可继续分析" : phase === "ready" ? "分析完成，等待你采纳" : phase === "failed" ? "本次分析未完成" :
     readiness === null ? "正在检查本地模型" : readiness.ready ? "模型已就绪，等待图片或视频" : "模型未就绪，可人工编辑";
   const draftHasContent = useMemo(() => hasContent(draft), [draft]);
@@ -108,8 +157,66 @@ export function App() {
     setPreviewBusy(state.busy);
     setPreviewLocked(state.locked);
   }, []);
-  const engineUsesOllama = engine === "ollama";
+  const engineUsesOllama = engine !== "comfy";
   const resourceLocked = !engineUsesOllama || previewBusy || previewLocked;
+
+  const ollamaBlockedReason = !runtime ? "正在检查本机 Ollama 状态。"
+    : busy ? "本次分析进行中，受控按钮暂时不可用。"
+    : previewBusy || previewLocked ? "工作流预览正在占用本机资源，旧引擎的受控按钮暂时不可用。"
+    : !runtime.actions.can_start && !runtime.ollama.managed ? "服务不是由 LVW 启动的，启停按钮不适用；外部进程不受本工作台控制。"
+    : "";
+
+  function chooseEngine(next: EngineKind) {
+    // A manual choice stays: no later probe takes it back.
+    engineChosen.current = true;
+    setEngine(next);
+  }
+
+  async function applyConnection(enabled: boolean) {
+    if (!rootId || !endpoint.trim()) {
+      setConnectionNote("请先选择本机目录并填写 loopback 连接地址。");
+      return;
+    }
+    setConnectionBusy(true); setConnectionNote("");
+    try {
+      const result = await applyEngineConnection(rootId, endpoint.trim(), enabled);
+      setComfyStatus(result.status);
+      setConnectionNote(enabled
+        ? "已应用本机目录与连接地址（仅本次 LVW 服务会话有效）。"
+        : "已断开本项目的连接；共享的 Comfy 服务没有被停止。");
+    } catch (caught) {
+      const value = caught as ApiError;
+      setConnectionNote(`${value.message}${value.code ? `（${value.code}）` : ""}`);
+    } finally { setConnectionBusy(false); }
+  }
+
+  async function checkConnection() {
+    setConnectionBusy(true); setConnectionNote("");
+    try {
+      const next = await getEnginePreviewStatus();
+      setComfyStatus(next);
+      setConnectionNote(next.service_state === "online"
+        ? "本机 Comfy 服务可达；节点与模型登记见上方，权重驻留未知，推理时按需加载。"
+        : `本机 Comfy 服务未响应（${next.reason ?? "未知"}）。`);
+    } catch (caught) {
+      const value = caught as ApiError;
+      setConnectionNote(`无法读取本机 Comfy 状态：${value.message}`);
+    } finally { setConnectionBusy(false); }
+  }
+
+  async function reconnect() {
+    const current = locations?.current;
+    if (!current) { setConnectionNote("还没有可重新连接的连接配置。"); return; }
+    setConnectionBusy(true); setConnectionNote("");
+    try {
+      const result = await applyEngineConnection(current.root_id ?? rootId, current.endpoint, true);
+      setComfyStatus(result.status);
+      setConnectionNote("已按当前配置重新连接本机 Comfy（仅本次 LVW 服务会话有效）。");
+    } catch (caught) {
+      const value = caught as ApiError;
+      setConnectionNote(`${value.message}${value.code ? `（${value.code}）` : ""}`);
+    } finally { setConnectionBusy(false); }
+  }
 
   function adoptPreview(partial: Partial<Draft>) {
     // The manual draft now mixes sources, so the previous single run
@@ -263,34 +370,78 @@ export function App() {
   return <div className="shell">
     <header className="topbar">
       <div><span className="mark" aria-hidden="true">LVW</span><h1>本地图文与视频提示词工作台</h1></div>
+      <div className="engine-switch" role="group" aria-label="分析引擎">
+        <button type="button" data-testid="engine-comfy" aria-pressed={engine === "comfy"}
+          onClick={() => chooseEngine("comfy")}>ComfyUI</button>
+        <button type="button" data-testid="engine-ollama" aria-pressed={engine === "ollama"}
+          onClick={() => chooseEngine("ollama")}>Ollama</button>
+      </div>
       <div className={`status status-${phase}`}><span aria-hidden="true" />{statusText}</div>
     </header>
 
     <section className="runtime-panel" aria-labelledby="runtime-title">
-      <div><h2 id="runtime-title">本地后端服务</h2><p>仅控制由 LVW 启动的 loopback Ollama，不会结束外部进程。</p></div>
-      <dl>
-        <div><dt>LVW API</dt><dd>{runtime ? "运行中" : "检查中"}</dd></div>
-        <div><dt>Ollama</dt><dd data-testid="ollama-state">{runtime?.ollama.state ?? "检查中"}</dd></div>
-        <div><dt>视觉模型</dt><dd data-testid="model-state">{runtime?.ollama.model_ready ? "可用" : runtime?.ollama.reason ?? "检查中"}</dd></div>
-        <div><dt>模型装载</dt><dd data-testid="model-load-state">{runtime?.ollama.model_loaded ? "已加载" : "按需加载"}</dd></div>
-        <div><dt>进程归属</dt><dd>{runtime?.ollama.managed ? "LVW 管理" : runtime?.ollama.state === "external" ? "外部服务" : "无"}</dd></div>
-      </dl>
-      <div className="runtime-actions">
-        <button data-testid="runtime-start" type="button" onClick={() => runRuntimeAction("start")} disabled={busy || resourceLocked || !runtime?.actions.can_start || Boolean(runtimeAction)}>{runtimeAction === "start" ? "启动中…" : "启动模型服务"}</button>
-        <button data-testid="runtime-reset" type="button" onClick={() => runRuntimeAction("reset")} disabled={busy || resourceLocked || !runtime?.actions.can_reset || Boolean(runtimeAction)}>{runtimeAction === "reset" ? "重置中…" : "重置"}</button>
-        <button data-testid="runtime-stop" type="button" onClick={() => runRuntimeAction("stop")} disabled={busy || resourceLocked || !runtime?.actions.can_stop || Boolean(runtimeAction)}>{runtimeAction === "stop" ? "关闭中…" : "关闭"}</button>
-        <button data-testid="resource-cleanup" type="button" onClick={cleanResources} disabled={busy || resourceLocked || !runtime || Boolean(runtimeAction)}>{runtimeAction === "cleanup" ? "清理中…" : "资源清理"}</button>
-      </div>
-      {runtimeError && <p className="runtime-error" role="alert">{runtimeError}</p>}
-      <div className="cleanup-result" aria-live="polite" data-testid="cleanup-result">
-        <p>资源清理会关闭由本轮 LVW 启动的模型服务；下次分析前请重新启动。不删除人工稿、媒体或模型文件。分析中请先取消并等待释放。</p>
-        {cleanupResult && <><p>{cleanupMessage(cleanupResult)}{cleanupResult.reason ? `（${cleanupResult.reason}）` : ""}</p>
-          <p>清理前：{sampleMessage(cleanupResult.before)}</p><p>清理后：{sampleMessage(cleanupResult.after)}</p>
-          <p>以上是整机观察值，其他程序仍可能占用 GPU 和内存。</p></>}
-        {cleanupError && <p role="alert">{cleanupError}</p>}
-        {cleanupStatusError && <p role="alert">{cleanupStatusError}</p>}
-        {(cleanupResult || cleanupError) && <button type="button" disabled={Boolean(runtimeAction)} onClick={() => void recheckCleanupStatus()}>再次检查服务</button>}
-      </div>
+      {engineUsesOllama ? <>
+        <div><h2 id="runtime-title">本地后端服务</h2><p>仅控制由 LVW 启动的 loopback Ollama，不会结束外部进程。</p></div>
+        <dl>
+          <div><dt>LVW API</dt><dd>{runtime ? "运行中" : "检查中"}</dd></div>
+          <div><dt>Ollama</dt><dd data-testid="ollama-state">{runtime?.ollama.state ?? "检查中"}</dd></div>
+          <div><dt>视觉模型</dt><dd data-testid="model-state">{runtime?.ollama.model_ready ? "可用" : runtime?.ollama.reason ?? "检查中"}</dd></div>
+          <div><dt>模型装载</dt><dd data-testid="model-load-state">{runtime?.ollama.model_loaded ? "已加载" : "按需加载"}</dd></div>
+          <div><dt>进程归属</dt><dd>{runtime?.ollama.managed ? "LVW 管理" : runtime?.ollama.state === "external" ? "外部服务" : "无"}</dd></div>
+        </dl>
+        <div className="runtime-actions">
+          <button data-testid="runtime-start" type="button" onClick={() => runRuntimeAction("start")} disabled={busy || resourceLocked || !runtime?.actions.can_start || Boolean(runtimeAction)}>{runtimeAction === "start" ? "启动中…" : "启动模型服务"}</button>
+          <button data-testid="runtime-reset" type="button" onClick={() => runRuntimeAction("reset")} disabled={busy || resourceLocked || !runtime?.actions.can_reset || Boolean(runtimeAction)}>{runtimeAction === "reset" ? "重置中…" : "重置"}</button>
+          <button data-testid="runtime-stop" type="button" onClick={() => runRuntimeAction("stop")} disabled={busy || resourceLocked || !runtime?.actions.can_stop || Boolean(runtimeAction)}>{runtimeAction === "stop" ? "关闭中…" : "关闭"}</button>
+          <button data-testid="resource-cleanup" type="button" onClick={cleanResources} disabled={busy || resourceLocked || !runtime || Boolean(runtimeAction)}>{runtimeAction === "cleanup" ? "清理中…" : "资源清理"}</button>
+        </div>
+        {ollamaBlockedReason && <p className="profile-hint" role="status" data-testid="ollama-blocked-reason">{ollamaBlockedReason}</p>}
+        {runtimeError && <p className="runtime-error" role="alert">{runtimeError}</p>}
+        <div className="cleanup-result" aria-live="polite" data-testid="cleanup-result">
+          <p>资源清理会关闭由本轮 LVW 启动的模型服务；下次分析前请重新启动。不删除人工稿、媒体或模型文件。分析中请先取消并等待释放。</p>
+          {cleanupResult && <><p>{cleanupMessage(cleanupResult)}{cleanupResult.reason ? `（${cleanupResult.reason}）` : ""}</p>
+            <p>清理前：{sampleMessage(cleanupResult.before)}</p><p>清理后：{sampleMessage(cleanupResult.after)}</p>
+            <p>以上是整机观察值，其他程序仍可能占用 GPU 和内存。</p></>}
+          {cleanupError && <p role="alert">{cleanupError}</p>}
+          {cleanupStatusError && <p role="alert">{cleanupStatusError}</p>}
+          {(cleanupResult || cleanupError) && <button type="button" disabled={Boolean(runtimeAction)} onClick={() => void recheckCleanupStatus()}>再次检查服务</button>}
+        </div>
+      </> : <>
+        <div><h2 id="runtime-title">本机 Comfy 连接</h2>
+          <p>只连接本机 loopback 的 Comfy。断开只断开本项目，不会停止共享的 Comfy 服务。</p></div>
+        <dl className="engine-facts" data-testid="comfy-facts">
+          <div><dt>服务</dt><dd data-testid="comfy-service-state">{comfyStatus?.service_state ?? "检查中"}</dd></div>
+          <div><dt>节点</dt><dd data-testid="comfy-nodes-state">{comfyStatus?.nodes_state ?? "未知"}</dd></div>
+          <div><dt>指定模型</dt><dd data-testid="comfy-model-state">{comfyStatus?.model_state ?? "未知"}</dd></div>
+          <div><dt>队列</dt><dd data-testid="comfy-queue-state">{comfyStatus === null || comfyStatus.queue_busy === null ? "未知" : comfyStatus.queue_busy ? "忙" : "空闲"}</dd></div>
+          <div><dt>权重驻留</dt><dd data-testid="comfy-load-state">{comfyStatus?.load_state ?? "未知"}</dd></div>
+        </dl>
+        <div className="comfy-connection">
+          <label>本机目录
+            <select data-testid="comfy-root" value={rootId} disabled={connectionBusy}
+              onChange={(event) => setRootId(event.target.value)}>
+              {locations?.locations.map((item) => <option key={item.id} value={item.id}>
+                {item.label}｜{item.root}{item.available ? "" : "（未检测到 input 目录）"}</option>)}
+            </select>
+          </label>
+          <label>连接地址
+            <input data-testid="comfy-endpoint" value={endpoint} disabled={connectionBusy}
+              onChange={(event) => setEndpoint(event.target.value)} placeholder="http://127.0.0.1:8188" />
+          </label>
+          <p className="profile-hint">权重：{comfyStatus?.model ?? "Qwen3.5-9B-abliterated_int8_convrot.safetensors"}
+            （相对位置 {comfyStatus?.model_relative_paths?.join(" 或 ") ?? "models/…"}）</p>
+          <p className="profile-hint">{comfyStatus?.load_note ?? "Comfy 没有按模型查询显存驻留的接口；权重是否已在显存中未知，推理时按需加载。"}</p>
+        </div>
+        <div className="runtime-actions">
+          <button data-testid="comfy-check" type="button" onClick={() => void checkConnection()} disabled={connectionBusy}>检查连接</button>
+          <button data-testid="comfy-apply" type="button" onClick={() => void applyConnection(true)} disabled={connectionBusy}>应用路径与连接</button>
+          <button data-testid="comfy-reconnect" type="button" onClick={() => void reconnect()} disabled={connectionBusy}>重新连接</button>
+          <button data-testid="comfy-disconnect" type="button" onClick={() => void applyConnection(false)} disabled={connectionBusy}>断开本项目连接</button>
+        </div>
+        {connectionNote && <p className="runtime-error" role="status" data-testid="comfy-connection-note">{connectionNote}</p>}
+        {comfyError && <p className="runtime-error" role="alert">{comfyError}</p>}
+        <p className="profile-hint">目录与连接设置仅在本次 LVW 服务会话内有效；重启工作台不会保留，也不会写入永久配置。</p>
+      </>}
     </section>
 
     <main className="workspace">
@@ -299,12 +450,6 @@ export function App() {
         <div className="media-tabs" role="group" aria-label="素材类型">
           <button type="button" aria-pressed={inputKind === "image"} disabled={busy || previewBusy} onClick={() => { choose(null); setInputKind("image"); }}>图片</button>
           <button type="button" aria-pressed={inputKind === "video"} disabled={busy || previewBusy} onClick={() => { choose(null); setInputKind("video"); }}>视频</button>
-        </div>
-        <div className="engine-picker" role="group" aria-label="分析引擎">
-          <button type="button" data-testid="engine-ollama" aria-pressed={engineUsesOllama}
-            disabled={busy || previewBusy} onClick={() => setEngine("ollama")}>Ollama（现有路径）</button>
-          <button type="button" data-testid="engine-comfy" aria-pressed={engine === "comfy"}
-            disabled={busy || previewBusy} onClick={() => setEngine("comfy")}>Comfy 工作流预览（可选）</button>
         </div>
         <p className="profile-hint">{engineUsesOllama
           ? "使用本机 Ollama 视觉模型；这条路径保持不变。"
@@ -337,7 +482,8 @@ export function App() {
           <small>只作为分析偏好；不能修改固定输出结构或事实／推断边界。</small>
         </label> : null}
         {engine === "comfy" ? <EnginePreview file={file} mediaKind={inputKind} disabled={busy || previewBusy}
-          draftHasContent={draftHasContent} onAdopt={adoptPreview} onStateChange={previewStateChange} /> : null}
+          status={comfyStatus} draftHasContent={draftHasContent} onAdopt={adoptPreview}
+          onStateChange={previewStateChange} /> : null}
         {busy && engineUsesOllama && <button className="cancel-action" type="button" onClick={cancelAnalysis} disabled={phase === "cancelling"}>取消本次分析</button>}
         {job && <p className="job-status" role="status">任务：{job.status} · 进度{job.progress_done ?? 0}/{job.progress_total ?? 1} · 资源：{job.resource_state}</p>}
         {engineUsesOllama && <p className="profile-hint">{contentProfiles.find((item) => item.value === contentProfile)?.hint}</p>}

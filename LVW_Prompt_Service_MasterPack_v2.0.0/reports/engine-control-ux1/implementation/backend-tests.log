@@ -1,0 +1,19 @@
+# WP-WF-ENGINE-CONTROL-UX1 CPU selfcheck log
+# date: 2026-11-27T13:02:22Z
+# base: f0b60f627e36288c1c14fff0916636ad6c9829a1 (WF-MVP-01 correction07 candidate)
+# python: Python 3.12.3  node: v22.22.1
+
+$ cd lvw && PYTHONPATH=backend python3 -B -m pytest -q tests/test_engine_preview.py -k 'locations or connection or status_separates'
+.......                                                                  [100%]
+exit=0
+
+$ cd lvw && PYTHONPATH=backend python3 -B -m pytest -q tests/test_engine_preview.py tests/test_api.py   # the affected suites
+........................................................................ [ 97%]
+..                                                                       [100%]
+exit=0
+
+$ cd lvw && PYTHONPATH=backend python3 -B -m pytest tests/test_engine_preview.py tests/test_api.py   # readable summary
+........................................................................ [ 97%]
+..                                                                       [100%]
+74 passed in 6.11s
+exit=0

@@ -142,6 +142,26 @@ export interface EnginePreview {
   updated_at: number;
 }
 
+export interface EngineLocation {
+  id: string;
+  label: string;
+  root: string;
+  available: boolean;
+}
+
+export interface EngineConnection {
+  root_id: string | null;
+  endpoint: string;
+  enabled: boolean;
+  revision: number;
+}
+
+export interface EngineLocations {
+  locations: EngineLocation[];
+  current: EngineConnection;
+  recommended_engine: EngineKind;
+}
+
 export interface EnginePreviewStatus {
   profile_id: string;
   model: string;
@@ -162,6 +182,18 @@ export interface EnginePreviewStatus {
   admission_blocked: boolean;
   admission_note: string | null;
   capability_note: string;
+  // The separated states of the local service.
+  connection: EngineConnection;
+  recommended_engine: EngineKind;
+  service_state: "online" | "offline" | "disabled" | "unknown";
+  nodes_state: "complete" | "incomplete" | "unknown";
+  model_state: "registered" | "not_registered" | "unknown";
+  load_state: "on_demand" | "not_loaded" | "unknown";
+  load_note: string;
+  path_state: "configured" | "missing";
+  state_source: string;
+  model_relative_paths: string[];
+  model_file_found: boolean | null;
 }
 
 export interface CleanupResult {

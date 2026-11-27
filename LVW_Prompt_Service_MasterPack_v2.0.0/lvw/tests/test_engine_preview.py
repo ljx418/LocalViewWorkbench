@@ -443,7 +443,13 @@ def test_status_without_comfy_root_is_explicit_and_touches_no_service(tmp_path):
         assert data["reason"] == "COMFY_ROOT_NOT_CONFIGURED"
         assert data["model"] == MODEL_FILE_NAME
         assert "TextGenerateV2" in data["required_nodes"]
-        assert comfy.calls == []
+        # A missing path is not a missing service: the metadata of the
+        # service is read, and nothing is submitted or loaded.
+        assert data["path_state"] == "missing"
+        assert data["service_state"] == "online"
+        assert data["load_state"] == "on_demand"
+        assert set(comfy.calls) <= {"object_info", "queue"}
+        assert "submit" not in comfy.calls
 
 
 def test_status_reports_nodes_model_and_does_not_claim_visual_quality(tmp_path):
@@ -1210,3 +1216,109 @@ def test_the_observations_mapping_refuses_a_punctuation_only_key():
         parse_image_answer(_image_with_observations({"？！": "更深"}))
     with pytest.raises(AppError):
         parse_image_answer(_image_with_observations({"---": "更深"}))
+
+
+# ---- engine control: the registered locations and the session connection --
+
+def test_the_locations_enumerate_only_the_registered_roots(tmp_path):
+    root = make_root(tmp_path)
+    with client_for(tmp_path, FakeComfy(), comfy_root=root) as client:
+        body = client.get("/api/v1/engine-previews/locations").json()
+        assert set(body) == {"data", "request_id", "schema_version"}
+        data = body["data"]
+        assert set(data) == {"locations", "current", "recommended_engine"}
+        ids = [item["id"] for item in data["locations"]]
+        assert "configured" in ids
+        assert len(data["locations"]) <= 2
+        for item in data["locations"]:
+            assert set(item) == {"id", "label", "root", "available"}
+        assert data["current"]["root_id"] == "configured"
+        assert data["current"]["endpoint"] == "http://127.0.0.1:8188"
+        assert data["current"]["enabled"] is True
+        assert data["recommended_engine"] in {"comfy", "ollama"}
+
+
+def test_the_connection_refuses_an_unknown_root_and_an_illegal_endpoint(tmp_path):
+    root = make_root(tmp_path)
+    with client_for(tmp_path, FakeComfy(), comfy_root=root) as client:
+        for body in (
+            {"root_id": "not-a-registered-root", "endpoint": "http://127.0.0.1:8188", "enabled": True},
+            {"root_id": "configured", "endpoint": "http://example.com:8188", "enabled": True},
+            {"root_id": "configured", "endpoint": "http://127.0.0.1:8188/api", "enabled": True},
+            {"root_id": "configured", "endpoint": "http://user:pw@127.0.0.1:8188", "enabled": True},
+            {"root_id": "configured", "endpoint": "http://127.0.0.1:8188?x=1", "enabled": True},
+            {"root_id": "configured", "endpoint": "https://127.0.0.1:8188", "enabled": True},
+        ):
+            response = client.post("/api/v1/engine-previews/connection",
+                                   headers={"X-LVW-Control": "local-ui"}, json=body)
+            assert response.status_code == 422, body
+            assert response.json()["error"]["code"] in {"INVALID_REQUEST", "ORIGIN_FORBIDDEN"}
+
+
+def test_the_connection_needs_the_local_control_header(tmp_path):
+    root = make_root(tmp_path)
+    with client_for(tmp_path, FakeComfy(), comfy_root=root) as client:
+        response = client.post("/api/v1/engine-previews/connection",
+                               json={"root_id": "configured", "endpoint": "http://127.0.0.1:8188",
+                                     "enabled": True})
+        assert response.status_code == 403
+        assert response.json()["error"]["code"] == "RUNTIME_CONTROL_FORBIDDEN"
+
+
+def test_a_connection_change_is_applied_for_this_session_only(tmp_path):
+    root = make_root(tmp_path)
+    with client_for(tmp_path, FakeComfy(), comfy_root=root) as client:
+        first = client.post("/api/v1/engine-previews/connection",
+                            headers={"X-LVW-Control": "local-ui"},
+                            json={"root_id": "configured", "endpoint": "http://127.0.0.1:8189",
+                                  "enabled": True}).json()["data"]
+        assert first["current"]["endpoint"] == "http://127.0.0.1:8189"
+        assert first["current"]["revision"] > 1
+        assert first["status"]["endpoint"] == "http://127.0.0.1:8189"
+        # The permanent configuration of the process is untouched.
+        from app.config import Settings
+        assert Settings.local(data_root=tmp_path).comfy_endpoint == "http://127.0.0.1:8188"
+
+
+def test_a_disconnected_connection_is_reported_as_disabled(tmp_path):
+    root = make_root(tmp_path)
+    with client_for(tmp_path, FakeComfy(), comfy_root=root) as client:
+        response = client.post("/api/v1/engine-previews/connection",
+                               headers={"X-LVW-Control": "local-ui"},
+                               json={"root_id": "configured", "endpoint": "http://127.0.0.1:8188",
+                                     "enabled": False})
+        data = response.json()["data"]
+        assert data["current"]["enabled"] is False
+        assert data["status"]["reason"] == "CONNECTION_DISABLED"
+        assert data["status"]["service_state"] == "disabled"
+        assert data["status"]["available"] is False
+
+
+def test_a_connection_change_is_refused_while_a_preview_is_outstanding(tmp_path, png_bytes):
+    root = make_root(tmp_path)
+    comfy = FakeComfy()
+    with client_for(tmp_path, comfy, comfy_root=root) as client:
+        client.app.state.engine_previews._admission = "prv_outstanding"
+        response = client.post("/api/v1/engine-previews/connection",
+                               headers={"X-LVW-Control": "local-ui"},
+                               json={"root_id": "configured", "endpoint": "http://127.0.0.1:8188",
+                                     "enabled": True})
+        assert response.status_code == 409
+        assert response.json()["error"]["code"] == "RESOURCE_BUSY"
+        client.app.state.engine_previews._admission = None
+
+
+def test_the_status_separates_the_service_the_model_and_the_residency(tmp_path):
+    root = make_root(tmp_path)
+    with client_for(tmp_path, FakeComfy(), comfy_root=root) as client:
+        data = client.get("/api/v1/engine-previews/status").json()["data"]
+        assert data["service_state"] == "online"
+        assert data["nodes_state"] == "complete"
+        assert data["model_state"] == "registered"
+        # A registered model is not a resident model: Comfy has no interface
+        # for the residency of one named model.
+        assert data["load_state"] == "on_demand"
+        assert "未知" in data["load_note"]
+        assert data["model_file_found"] in {True, False, None}
+        assert data["state_source"] == "service"
+        assert data["recommended_engine"] in {"comfy", "ollama"}

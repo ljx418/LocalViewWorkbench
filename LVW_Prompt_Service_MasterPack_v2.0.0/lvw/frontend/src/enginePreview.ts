@@ -1,5 +1,5 @@
 import type { Draft } from "./domain";
-import type { EnginePreview, EnginePreviewError, EnginePreviewShot } from "./types";
+import type { EngineKind, EnginePreview, EnginePreviewError, EnginePreviewShot, EnginePreviewStatus } from "./types";
 
 /** The one fixed profile of the optional workflow preview. */
 export const COMFY_PROFILE_ID = "comfy-qwen35-9b-v1";
@@ -141,6 +141,36 @@ export function cleanupStateText(run: RunState | null): string {
     case "unknown": return "本轮临时文件清理未确认";
     default: return "";
   }
+}
+
+/**
+ * The engine the page starts with.
+ *
+ * A manual choice is never taken back by a later probe; the recommendation
+ * only decides the first start.
+ */
+export function resolveEngine(current: EngineKind | null, chosen: boolean,
+                              recommended: EngineKind): EngineKind {
+  if (chosen && current) return current;
+  return recommended;
+}
+
+/**
+ * The top bar text of the Comfy engine.
+ *
+ * Every state is named on its own: the service being reachable is not the
+ * same as the nodes being there, the model being registered or the model
+ * being resident in the memory.
+ */
+export function comfyEngineStatusText(status: EnginePreviewStatus | null): string {
+  if (!status) return "正在检查本机 Comfy 服务";
+  if (status.service_state === "disabled") return "本项目已与本机 Comfy 断开，可人工编辑";
+  if (status.service_state !== "online") return "本机 Comfy 服务未响应，可人工编辑";
+  if (status.path_state !== "configured") return "未选择本机 Comfy 目录，可人工编辑";
+  if (status.nodes_state !== "complete") return "Comfy 缺少工作流节点，可人工编辑";
+  if (status.model_state !== "registered") return "Comfy 未登记指定 9B 权重，可人工编辑";
+  if (status.queue_busy) return "Comfy 队列忙，空闲后可分析";
+  return "Comfy可分析（按需加载）";
 }
 
 export function shotTimeLabel(shot: EnginePreviewShot): string {
