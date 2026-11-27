@@ -1,0 +1,19 @@
+# UX1-M4 trust contract CPU selfcheck log
+# date: 2026-11-27T15:21:28Z
+# base: 5e6efab3fc52e9c06f0a919c5346b56003c786a1 (UX1 M3 follow-up candidate)
+# python: Python 3.12.3
+
+$ cd lvw && PYTHONPATH=backend python3 -B -m pytest -q tests/test_engine_preview.py -k 'linked or trusted_root or selected_root'
+.....                                                                    [100%]
+exit=0
+
+$ cd lvw && PYTHONPATH=backend python3 -B -m pytest -q tests/test_engine_preview.py tests/test_api.py   # the affected suites
+........................................................................ [ 85%]
+............                                                             [100%]
+exit=0
+
+$ cd lvw && PYTHONPATH=backend python3 -B -m pytest tests/test_engine_preview.py tests/test_api.py   # readable summary
+........................................................................ [ 85%]
+............                                                             [100%]
+84 passed in 7.24s
+exit=0

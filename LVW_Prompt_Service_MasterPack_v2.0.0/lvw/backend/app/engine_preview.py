@@ -867,6 +867,26 @@ class EnginePreviewService:
             revision=self._connection.revision + 1)
         return self.connection_state()
 
+    def _trusted_input(self) -> Path | None:
+        """The input root of this run when the owner of the files trusts it.
+
+        This is the one trust contract of the product: the configured base,
+        its existing ancestors and both roots of the run must be real
+        directories and never a link. The status snapshot, the public
+        preflight and the actual preparation all use it, so a path that the
+        owner would refuse is never advertised as ready.
+        """
+        input_root, _ = self.trusted_roots()
+        if input_root is None or not input_root.is_dir():
+            return None
+        return input_root
+
+    def _input_root_problem(self) -> str | None:
+        """Why the input root may not be used, if it may not."""
+        if self.base() is None:
+            return "COMFY_ROOT_NOT_CONFIGURED"
+        return None if self._trusted_input() is not None else "COMFY_ROOT_UNAVAILABLE"
+
     def _connection_conflict(self) -> str | None:
         """Why the connection of this session may not change right now."""
         if self._admission is not None:
@@ -994,16 +1014,14 @@ class EnginePreviewService:
             result["load_note"] = ("本项目已断开连接；共享的 Comfy 服务没有被停止，"
                                    "权重是否仍在显存中未知。")
             return result
-        # The path is configured only when the selected root and its input
-        # directory really exist and are not links. A record of a directory is
-        # not a usable directory.
-        path_ready = False
-        if base is not None:
-            input_root = base / "input"
-            path_ready = (base.is_dir() and not is_link(base)
-                          and input_root.is_dir() and not is_link(input_root))
-            result["path_state"] = "configured" if path_ready else "missing"
-            found = any((base / relative).is_file() for relative in result["model_relative_paths"])
+        # The readiness of the path is the trust of the owner of the files,
+        # not a weaker check of this snapshot.
+        trusted_input = self._trusted_input()
+        path_ready = trusted_input is not None
+        result["path_state"] = "configured" if path_ready else "missing"
+        if trusted_input is not None:
+            found = any((trusted_input.parent / relative).is_file()
+                        for relative in result["model_relative_paths"])
             result["model_file_found"] = found if found else None
         if client_error is not None:
             error = client_error
@@ -1152,12 +1170,16 @@ class EnginePreviewService:
         if not self._connection.enabled:
             raise AppError("CONNECTION_DISABLED", "本项目与本机 Comfy 的连接已断开",
                            status_code=409)
-        input_root, _ = self.roots()
-        if input_root is None:
+        # The same trust contract as the owner of the files, checked before
+        # any request leaves this process.
+        problem = self._input_root_problem()
+        if problem == "COMFY_ROOT_NOT_CONFIGURED":
             raise AppError("COMFY_ROOT_NOT_CONFIGURED", "未配置本机 Comfy 根目录，工作流预览不可用",
                            status_code=503)
-        if not input_root.is_dir() or input_root.is_symlink():
-            raise AppError("COMFY_ROOT_UNAVAILABLE", "配置的 Comfy input 目录不可用", status_code=503)
+        if problem:
+            raise AppError("COMFY_ROOT_UNAVAILABLE",
+                           "配置的 Comfy 根目录不在可信边界内或没有可用的 input 目录",
+                           status_code=503)
         client = self._client_instance()
         info = await client.object_info()
         missing = [node for node in REQUIRED_NODES[kind] if node not in info]

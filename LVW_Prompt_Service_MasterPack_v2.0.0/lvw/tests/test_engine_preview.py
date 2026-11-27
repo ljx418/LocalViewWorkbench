@@ -1094,12 +1094,11 @@ def test_a_linked_output_root_is_never_deleted_through(tmp_path):
     comfy = FakeComfy(history=receipt)
     with client_for(tmp_path, comfy, comfy_root=root) as client:
         media = upload_video(client, tmp_path)
-        created = submit_preview(client, media["id"]).json()["data"]
-        data = wait_terminal(client, created["id"])
-        # The linked parent is refused before anything is written, so nothing
-        # outside the boundary is created and nothing is deleted.
-        assert data["phase"] == "failed"
-        assert data["error"]["code"] == "COMFY_ROOT_UNAVAILABLE"
+        # The owner refuses the linked parent before anything is written, so
+        # nothing outside the boundary is created and nothing is deleted.
+        response = submit_preview(client, media["id"])
+        assert response.status_code == 503
+        assert response.json()["error"]["code"] == "COMFY_ROOT_UNAVAILABLE"
         assert list(outside.iterdir()) == []
         assert "submit" not in comfy.calls
 
@@ -1479,3 +1478,75 @@ def test_a_malformed_port_is_a_stable_refusal(tmp_path):
                                          "enabled": True})
             assert response.status_code == 422, endpoint
             assert response.json()["error"]["code"] == "INVALID_REQUEST"
+
+
+# ---- UX1-M4: one trust contract for readiness, preflight and preparation --
+
+def _linked_ancestor_root(tmp_path) -> Path:
+    """A registered root that sits under a linked parent chain."""
+    outside = tmp_path / "outside"
+    (outside / "comfy" / "input").mkdir(parents=True)
+    (outside / "comfy" / "output").mkdir(parents=True)
+    link = tmp_path / "linked"
+    link.symlink_to(outside, target_is_directory=True)
+    return link / "comfy"
+
+
+def test_a_registered_root_under_a_linked_ancestor_is_refused_before_any_request(tmp_path,
+                                                                                 png_bytes):
+    root = _linked_ancestor_root(tmp_path)
+    with client_for(tmp_path, FakeComfy(), comfy_root=root) as client:
+        media = upload(client, png_bytes).json()["data"]
+        data = client.get("/api/v1/engine-previews/status").json()["data"]
+        # The readiness uses the trust of the owner of the files.
+        assert data["path_state"] == "missing"
+        assert data["available"] is False
+        assert data["effective_readiness"]["image"] is False
+        assert data["reason"] == "COMFY_ROOT_UNAVAILABLE"
+        # From here on every transport call fails, so a request that would
+        # leave the process is visible.
+        exploding = ExplodingComfy()
+        client.app.state.engine_previews._client = exploding
+        response = submit_preview(client, media["id"])
+        assert response.status_code == 503
+        assert response.json()["error"]["code"] == "COMFY_ROOT_UNAVAILABLE"
+        # No metadata call, no write and no submission left the process.
+        assert exploding.calls == []
+        assert client.app.state.engine_previews.busy() is False
+        assert client.app.state.engine_previews._admission is None
+
+
+def test_a_linked_input_or_output_directory_is_refused_before_any_request(tmp_path, png_bytes):
+    for which in ("input", "output"):
+        root = tmp_path / f"comfy-{which}"
+        (root / "input").mkdir(parents=True)
+        (root / "output").mkdir(parents=True)
+        target = tmp_path / f"real-{which}"
+        target.mkdir()
+        (root / which).rmdir()
+        (root / which).symlink_to(target, target_is_directory=True)
+        with client_for(tmp_path, FakeComfy(), comfy_root=root) as client:
+            media = upload(client, png_bytes).json()["data"]
+            data = client.get("/api/v1/engine-previews/status").json()["data"]
+            assert data["path_state"] == "missing", which
+            assert data["available"] is False, which
+            assert data["reason"] == "COMFY_ROOT_UNAVAILABLE", which
+            exploding = ExplodingComfy()
+            client.app.state.engine_previews._client = exploding
+            response = submit_preview(client, media["id"])
+            assert response.status_code == 503, which
+            assert response.json()["error"]["code"] == "COMFY_ROOT_UNAVAILABLE", which
+            assert exploding.calls == [], which
+            assert client.app.state.engine_previews._admission is None, which
+
+
+def test_an_ordinary_trusted_root_stays_available(tmp_path, png_bytes):
+    root = make_root(tmp_path)
+    with client_for(tmp_path, FakeComfy(history=image_history()), comfy_root=root) as client:
+        media = upload(client, png_bytes).json()["data"]
+        data = client.get("/api/v1/engine-previews/status").json()["data"]
+        assert data["path_state"] == "configured"
+        assert data["available"] is True
+        assert data["effective_readiness"]["image"] is True
+        created = submit_preview(client, media["id"]).json()["data"]
+        assert wait_terminal(client, created["id"])["phase"] == "succeeded"
