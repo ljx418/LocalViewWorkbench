@@ -19,9 +19,9 @@
 | `getRuntimeStatus`（381，手动检查 `refreshRuntime`） | Ollama 观测 | 发送前 `issue()` | `accepts(token)`；`finally settle(token)`；返回**刚读到的那次观测** | — |
 | `getEnginePreviewStatus`（410，手动 Comfy 检查） | Comfy 观测 | 发送前 `issue()` | `accepts(token)` + 版本接受；`finally settle(token)`；被顶掉时说明「结果已被更新的状态取代」 | — |
 | `controlOllama`（550，高级管理的启停） | **原先绕过围栏** → 现为 Ollama 观测 | 发送前 `issue()` | 经 `applyRuntimeObservation` 走同一围栏；`finally settle(token)` | 动作归属标记与资源权限不变 |
-| `cleanupResources`（570） | 清理结果 + 状态快照 | 快照 `issue()` | 快照经围栏；`finally settle(token)` | **清理结论（verdict）是独立结果**，即使其状态快照陈旧或被拒绝也**照常保留** |
-| `getRuntimeStatus`（595，`recheckCleanupStatus`） | **原先在回包后才取身份** → 现为 Ollama 观测 | **GET 之前** `issue()` | `accepts(token)`；`finally settle(token)` | 清理结论独立 |
-| `getReadiness`（644，分析前置检查） | 分析前置 | 取消令牌 + epoch | **不再**能让分析重新启用：写入前先看 `analysisAllowed`（最新元数据读取失败 / 本页断开即禁用） | 已被接受的作业**不会**因元数据失败被取消 |
+| `cleanupResources`（570） | 清理结果 + 状态快照 | **恰好一个** `issue()`，**在 POST 之前** | 快照用**同一个**令牌接受（`accepts(token)`），**在 finally 里结算这个令牌**（无快照或出错时同样结算）；**回包时不再新发令牌** | **清理结论（verdict）是独立结果**，即使其状态快照陈旧或被拒绝也**照常保留** |
+| `getRuntimeStatus`（595，`recheckCleanupStatus`） | Ollama 观测 | **GET 之前** `issue()` | `accepts(token)`；`finally settle(token)`；**最新的一次失败**还会走**规范的失败观测更新**（摘要与分析一并 fail closed）；**陈旧的失败**不覆盖较新已接受响应的错误与新鲜度 | 清理结论独立 |
+| `getReadiness`（644，分析前置检查） | 分析前置 | 取消令牌 + epoch | **一处刻意独立的写入**：把这次前置检查的 readiness 写进显示状态，**由当前的「新的分析资格」`analysisAllowed` 守卫**（最新元数据读取失败 / 本页断开即禁用）——它**不是** runtime 观测的所有者，因此**不声称**唯一；它**不能**让分析重新启用 | 已被接受的作业**不会**因元数据失败被取消 |
 | `applyRuntimeObservation`（366–374） | 唯一的 runtime/readiness 写入者 | 由调用者传入令牌 | 令牌不是最新即**完全不写** | — |
 | `applyRuntime`（原 559–561） | **已删除** | — | 不再有绕过围栏的直接 runtime/readiness 写入 | — |
 | `chooseEngine` / 延后推荐（298/440） | 选择写入者 | — | 保留**明确手选**的保护；切换时清掉上一个提供方的动作反馈 | 草稿、展示结果与组件挂载不变 |
@@ -55,6 +55,19 @@
 - 「an old success after a newer failure keeps the analysis disabled」：
   启用的清理保留其结论，被挂起的复查被顶掉，旧的成功**不能**恢复较新的失败 → 分析保持禁用，结论独立存活。
 - 既有的观测归属、版本围栏、本地断开、中文状态与动作反馈隔离全部继续通过。
+
+## 本轮（收尾）更正的源码事实
+
+上一版收据的两处表述与代码不符，这里按**实际代码**更正（root 在启动新的验证之前发现的）：
+
+1. `cleanResources` 原先在 `await cleanupResources()` **之后**才为状态快照发令牌，这与「发送前身份」的说法矛盾。
+   现在**恰好一个**令牌在 **POST 之前**发出，状态快照用**同一个**令牌接受，并在**外层 finally** 里结算
+   （无快照或出错时同样结算），回包时**不再新发令牌**。
+2. `recheckCleanupStatus` 的 catch 原先只设置 `cleanupStatusError`。现在**最新的一次失败**还会走
+   **规范的失败观测更新**（摘要与分析一并 fail closed）；**陈旧的失败**不覆盖较新已接受响应的错误与新鲜度。
+
+分析前置检查的 readiness 写入是**一处刻意独立的写入**（见上表），由当前的分析资格守卫，
+因此本收据**不称**任何写入者是唯一的。
 
 ## CPU 自检（原始输出见同目录）
 

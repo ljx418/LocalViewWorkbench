@@ -589,3 +589,38 @@ test("an old success after a newer failure keeps the analysis disabled", async (
   // The verdict of the cleanup is independent and survives.
   assert.equal(cleanupVerdict, "released");
 });
+
+test("a held cleanup owns its observation and a poll issues no second read", async () => {
+  const gate = createObservationGate();
+  // The cleanup takes exactly one identity before its POST.
+  const token = gate.issue();
+  assert.equal(gate.busy(), true);
+  // While the cleanup is in flight the automatic poll issues no second read.
+  const background = gate.busy() ? null : gate.issue();
+  assert.equal(background, null);
+  // A later allowed observation makes the snapshot of the cleanup stale.
+  const later = gate.issue();
+  assert.equal(gate.accepts(later), true);
+  assert.equal(gate.accepts(token), false);
+  // The stale snapshot may not change the observation.
+  const state = { failed: true, ready: false };
+  if (gate.accepts(token)) { state.failed = false; state.ready = true; }
+  assert.equal(state.failed, true);
+  assert.equal(analysisAllowedState(state.ready, state.failed, false), false);
+  // The exact completion releases only itself.
+  gate.settle(token);
+  assert.equal(gate.busy(), true);
+  gate.settle(later);
+  assert.equal(gate.busy(), false);
+});
+
+test("the newest failed recheck closes the analysis, a stale one does not", () => {
+  // The newest failed observation of the provider.
+  assert.equal(analysisAllowedState(true, true, false), false);
+  // A stale failure may not overwrite the state of a newer accepted response.
+  const gate = createObservationGate();
+  const stale = gate.issue();
+  const newest = gate.issue();
+  assert.equal(gate.accepts(stale), false);
+  assert.equal(gate.accepts(newest), true);
+});

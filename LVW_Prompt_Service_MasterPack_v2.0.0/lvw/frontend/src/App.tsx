@@ -566,16 +566,16 @@ export function App() {
     if (busy || runtimePending.current) return;
     runtimePending.current = true;
     setRuntimeAction("cleanup"); setCleanupError(""); setCleanupStatusError(""); setCleanupResult(null);
+    // Exactly one observation identity for this action, taken before the POST
+    // and settled in the outer finally, also when there is no snapshot.
+    const token = ollamaGate.current.issue();
     try {
       const result = await cleanupResources();
       // The verdict of the cleanup is an independent result and is kept even
       // when its status snapshot is stale or rejected.
       setCleanupResult(result);
-      if (result.runtime) {
-        const token = ollamaGate.current.issue();
-        try {
-          applyRuntimeObservation(result.runtime, false, token);
-        } finally { ollamaGate.current.settle(token); }
+      if (result.runtime && ollamaGate.current.accepts(token)) {
+        applyRuntimeObservation(result.runtime, false, token);
       }
     }
     catch (caught) {
@@ -583,7 +583,10 @@ export function App() {
       setCleanupError(value.code === "ENDPOINT_NOT_FOUND"
         ? "当前后端尚不支持资源清理。请关闭旧启动窗口，再双击启动 LVW。"
         : `资源清理未完成：${value.message}${value.code ? `（${value.code}）` : ""}`);
-    } finally { setRuntimeAction(""); runtimePending.current = false; }
+    } finally {
+      ollamaGate.current.settle(token);
+      setRuntimeAction(""); runtimePending.current = false;
+    }
     // Refresh is independent of the cleanup verdict; a status failure must not erase it.
     await recheckCleanupStatus();
   }
@@ -597,6 +600,10 @@ export function App() {
       applyRuntimeObservation(next, false, token);
       setCleanupStatusError("");
     } catch {
+      // A stale failure may not overwrite the state of a newer accepted
+      // response. A newest failure closes the summary and the analysis.
+      if (!ollamaGate.current.accepts(token)) return;
+      applyRuntimeObservation(null, true, token, "服务状态检查失败，请确认启动窗口仍在运行。");
       setCleanupStatusError("服务状态检查失败，请确认启动窗口仍在运行。");
     } finally { ollamaGate.current.settle(token); }
   }

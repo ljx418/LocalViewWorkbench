@@ -1,0 +1,87 @@
+# UX2 writer fact correction CPU selfcheck log
+# date: 2026-11-28T03:27:50Z
+# base: 3d87408433a38d59e1f36ff7bf74b57571f5add4 (UX2 all-writer candidate)
+# node: v22.22.1
+
+$ cd lvw/frontend && npm test
+ok 1 - readiness uses the public same-origin endpoint
+ok 2 - runtime controls use only fixed actions and the local control header
+ok 3 - analysis sends visual mode, bounded content profile, and custom guidance
+ok 4 - cleanup verdict requires proof; missing telemetry is never zero
+ok 5 - cleanup uses fixed POST endpoint, control header, no arbitrary parameters
+ok 6 - only HTTP404 means a missing backend endpoint
+ok 7 - adopt is explicit and creates a new draft
+ok 8 - manual export remains valid without a model run
+ok 9 - tags are normalized only at export
+ok 10 - analysis is gated by file, idle phase, and model readiness
+ok 11 - video target compiles observed joint motion without another analysis
+ok 12 - cancel wait cannot start overlapping inference
+ok 13 - the profile is the one fixed value of the preview entry
+ok 14 - only a terminal phase ends the wait of a run
+ok 15 - a late answer of an older run is stale
+ok 16 - a cancelled run stays unsettled while the remote execution is unknown
+ok 17 - the status text never claims a quality that was not measured
+ok 18 - a cancelled run never claims that the machine stopped
+ok 19 - a failure keeps its code and the honest execution state
+ok 20 - a withdrawn request publishes nothing at all
+ok 21 - a new result never takes the identity of the result that is shown
+ok 22 - the first result of a run becomes the shown result
+ok 23 - a failed or withdrawn request without an execution ends the busy state
+ok 24 - the shot card shows the workflow time or says that it is unknown
+ok 25 - a photo card edits the positive prompt and a video card edits the video prompt
+ok 26 - the adopted draft keeps the visible description and the prompt of every shot
+ok 27 - the export carries the source of the run and every shot
+ok 28 - the read of a run ends only on a proven or explicitly unknown cleanup
+ok 29 - an explicit failure ends the local stage at once
+ok 30 - a cancel during the upload withdraws the request that follows it
+ok 31 - a lost create receipt is unknown even when the user had cancelled
+ok 32 - a manual engine choice is never taken back by a later probe
+ok 33 - the top bar names the state of the Comfy engine on its own
+ok 34 - a delayed answer of an older connection never overwrites a newer one
+ok 35 - the confirmed tuple follows the newest accepted status and never regresses
+ok 36 - the run needs the same effective readiness as the header
+ok 37 - the top bar does not call an unread queue or a blocked machine ready
+ok 38 - the environment summary is Chinese and never a raw token
+ok 39 - a reachable Ollama without the model is a missing model, not a missing service
+ok 40 - the Comfy form is pending until it is applied
+ok 41 - a refresh never undoes the local disconnect of the Ollama environment
+ok 42 - a failed metadata read is not a fresh observation
+ok 43 - a runtime read is an observation only when it succeeded
+ok 44 - a late success after a newer failure does not restore the readiness
+ok 45 - a rejected lower revision may not clear the failed read state
+ok 46 - a background tick does not issue a second read while one is in flight
+ok 47 - a slow sole read can still finish and recover the readiness
+ok 48 - a rejected old apply observation keeps the newer failure and its acknowledgement
+ok 49 - a new analysis needs a fresh observation
+ok 50 - an old success after a newer failure keeps the analysis disabled
+ok 51 - a held cleanup owns its observation and a poll issues no second read
+ok 52 - the newest failed recheck closes the analysis, a stale one does not
+# tests 52
+# pass 52
+# fail 0
+# skipped 0
+exit=0
+
+$ cd lvw/frontend && npm run typecheck
+
+> lvw-r1a-frontend@0.1.0 typecheck
+> tsc -b --pretty false
+
+exit=0
+
+$ cd lvw/frontend && npm run build
+
+> lvw-r1a-frontend@0.1.0 build
+> tsc -b && vite build
+
+vite v8.3.5 building client environment for production...
+transforming...
+✓ 21 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                   0.53 kB │ gzip:  0.36 kB
+dist/assets/index-CVgZTkw-.css   14.72 kB │ gzip:  3.69 kB
+dist/assets/index-B5BKAS3P.js   281.06 kB │ gzip: 86.45 kB
+
+✓ built in 218ms
+exit=0
