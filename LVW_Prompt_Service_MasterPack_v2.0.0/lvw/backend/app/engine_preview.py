@@ -722,20 +722,49 @@ def _optional_text(value) -> str | None:
 
 
 def _optional_number(value) -> float | None:
-    """A finite number, never a boolean and never a malformed value."""
+    """A finite number, never a boolean and never a malformed value.
+
+    A scalar that cannot be converted into a finite float is unknown; it never
+    breaks the otherwise valid answer.
+    """
     if isinstance(value, bool) or not isinstance(value, (int, float)):
         return None
-    number = float(value)
+    try:
+        number = float(value)
+    except (OverflowError, TypeError, ValueError):
+        return None
     return number if math.isfinite(number) else None
+
+
+def _node_raw_text(history: dict, node_id: str):
+    """The raw text value of an output node, without any coercion."""
+    outputs = history.get("outputs")
+    entry = outputs.get(node_id) if isinstance(outputs, dict) else None
+    return entry.get("text") if isinstance(entry, dict) else None
+
+
+def _report_text(value) -> str | None:
+    """A report text is a string or a list of strings, nothing else.
+
+    A malformed or mixed list makes that report unavailable instead of
+    turning its items into a readable string.
+    """
+    if isinstance(value, str):
+        text = value
+    elif isinstance(value, list) and all(isinstance(item, str) for item in value):
+        text = "\n".join(value)
+    else:
+        return None
+    return text if text.strip() else None
 
 
 def collect_workflow_reports(history: dict, prompt_id: str | None) -> dict:
     """The original reports of this exact prompt, read from its own history.
 
-    Only the output nodes of the fixed graph of this run are read. A missing
-    or wrongly typed text stays unavailable; no report is synthesised.
+    Only the output nodes of the fixed graph of this run are read. A missing,
+    empty or wrongly typed text stays unavailable; no report is synthesised.
     """
-    values = {name: (node_text(history, node) or None)
+    values = {name: _report_text(_node_raw_text(history, node))
               for name, node in WORKFLOW_REPORT_NODES.items()}
     return {
         "video_md": values["video_md"],

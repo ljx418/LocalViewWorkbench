@@ -540,14 +540,24 @@ export const PROVENANCE_LABELS: Record<ProvenanceKind, string> = {
 export function fieldProvenance(field: VisualFieldName, current: string | null | undefined,
                                original: EnginePreviewShot | undefined): FieldProvenance {
   const source_field = field;
-  const originalValue = (original?.[field] as string | null | undefined) ?? null;
-  const currentValue = current ?? null;
+  // The emptiness is normalized for the comparison and for the display, but
+  // no valid text is rewritten.
+  const originalRaw = (original?.[field] as string | null | undefined) ?? null;
+  const originalValue = originalRaw && originalRaw.trim() ? originalRaw : null;
+  const currentRaw = current ?? null;
+  const currentValue = currentRaw && currentRaw.trim() ? currentRaw : null;
   if (currentValue === null) {
-    // The current value is unknown, whatever the answer once said.
-    return { kind: "unknown", original_value: originalValue, source_field };
+    if (originalValue === null) {
+      // Nothing was ever there and nothing is there now.
+      return { kind: "unknown", original_value: null, source_field };
+    }
+    // A known field that the user cleared is a human edit; the model never
+    // supplied the empty text.
+    return { kind: "human_edit", original_value: originalValue, source_field };
   }
   if (originalValue === null) {
-    return { kind: "unknown", original_value: null, source_field };
+    // The machine baseline is unknown, so nonempty text is a human edit.
+    return { kind: "human_edit", original_value: null, source_field };
   }
   if (currentValue !== originalValue) {
     return { kind: "human_edit", original_value: originalValue, source_field };

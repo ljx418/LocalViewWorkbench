@@ -660,8 +660,19 @@ test("the provenance of a visual field names its origin", () => {
     "model_estimate");
   assert.equal(fieldProvenance("shot_size", "close_up edited", original).kind, "human_edit");
   assert.equal(fieldProvenance("shot_size", "close_up edited", original).original_value, "close_up");
-  assert.equal(fieldProvenance("lighting", null, original).kind, "unknown");
+  // A reverted field is the model value again.
+  assert.equal(fieldProvenance("shot_size", "close_up", original).kind, "model_output_unverified");
+  // A known field that the user cleared is a human edit of the model value.
+  assert.equal(fieldProvenance("lighting", null, original).kind, "human_edit");
+  assert.equal(fieldProvenance("lighting", null, original).original_value, "Natural daylight");
+  // Nothing was ever there and nothing is there now.
   assert.equal(fieldProvenance("lighting", null, undefined).kind, "unknown");
+  assert.equal(fieldProvenance("lighting", null, undefined).original_value, null);
+  // A nonempty user text with an unknown machine baseline is a human edit.
+  assert.equal(fieldProvenance("style", "manually supplied style", undefined).kind, "human_edit");
+  assert.equal(fieldProvenance("style", "manually supplied style", undefined).original_value, null);
+  assert.equal(fieldProvenance("style", "manually supplied style",
+    { ...original, style: null } as EnginePreviewShot).kind, "human_edit");
 });
 
 test("the video export is version two and keeps the machine original", () => {

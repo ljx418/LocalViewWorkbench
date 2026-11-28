@@ -1917,11 +1917,12 @@ def test_the_generated_field_map_and_export_fixture_are_produced_by_the_owner(tm
     """
     fixture = archived_fixture()
     root = make_root(tmp_path)
+    reports = fixture["workflow_reports"]
     comfy = FakeComfy(history={"status": {"status_str": "success"},
                                 "outputs": {"6": {"text": [fixture["raw"]]},
-                                             "5": {"text": ["# original video md"]},
-                                             "7": {"text": ["original prompts"]},
-                                             "8": {"text": ["original summary"]}}})
+                                             "5": {"text": reports["video_md"]},
+                                             "7": {"text": reports["prompts"]},
+                                             "8": {"text": reports["summary"]}}})
     with client_for(tmp_path, comfy, comfy_root=root) as client:
         media = upload_video(client, tmp_path, name="minute.mp4", seconds=60.0, key="generated")
         created = submit_preview(client, media["id"]).json()["data"]
@@ -1944,7 +1945,8 @@ def test_the_generated_field_map_and_export_fixture_are_produced_by_the_owner(tm
     generated = {
         "kind": "GENERATED_BY_THE_PUBLIC_OWNER_WITH_FAKE_COMFY_TRANSPORT",
         "source_fixture": "nasa-60s-archived-raw.json",
-        "source_prompt_id": fixture["source"]["prompt_id"],
+        "archived_source_prompt_id": fixture["source"]["archived_prompt_id"],
+        "transport_run_prompt_id": data["prompt_id"],
         "field_map": field_map,
         "workflow_measurements": data["shots"][0]["workflow_measurements"],
         "workflow_reports": data["workflow_reports"],
@@ -1954,3 +1956,60 @@ def test_the_generated_field_map_and_export_fixture_are_produced_by_the_owner(tm
     target.write_text(json.dumps(generated, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
     assert json.loads(target.read_text(encoding="utf-8"))["field_map"]["shot_size"]["published"] == \
         original["shot_size"]
+
+
+def test_a_number_that_cannot_be_converted_is_unknown_and_not_a_crash():
+    """A scalar that overflows a float is unknown; the answer stays usable."""
+    answer = json.dumps({"shots": [{"index": 0, "start": 0.0, "end": 1.0, "description": "画面",
+        "video_prompt": "提示词", "pan_px_per_s": 10 ** 1000, "zoom_pct_per_s": -2.5,
+        "shot_size": "close_up"}]})
+    cards, warnings = parse_video_answer(answer, 4.0)
+    card = cards[0]
+    assert card["workflow_measurements"]["pan_px_per_s"] is None
+    # A negative number and a zero stay valid values.
+    assert card["workflow_measurements"]["zoom_pct_per_s"] == -2.5
+    # The rest of the answer is unaffected.
+    assert card["description"] == "画面"
+    assert card["video_prompt"] == "提示词"
+    assert card["shot_size"] == "close_up"
+
+
+def test_a_malformed_report_is_unavailable_instead_of_a_coerced_string(tmp_path):
+    root = make_root(tmp_path)
+    comfy = FakeComfy(history={"status": {"status_str": "success"},
+                                "outputs": {"6": {"text": [json.dumps({"shots": [
+                                    {"index": 0, "start": 0.0, "end": 1.0, "description": "画面",
+                                     "video_prompt": "提示词"}]})]},
+                                             "5": {"text": [{"not": "text"}]},
+                                             "7": {"text": [False]},
+                                             "8": {"text": ["   "]}}})
+    with client_for(tmp_path, comfy, comfy_root=root) as client:
+        media = upload_video(client, tmp_path, name="minute.mp4", seconds=60.0, key="malformed")
+        created = submit_preview(client, media["id"]).json()["data"]
+        data = wait_terminal(client, created["id"])
+    assert data["phase"] == "succeeded"
+    reports = data["workflow_reports"]
+    # A malformed or empty report is unavailable; nothing is coerced into text.
+    assert reports["video_md"] is None
+    assert reports["prompts"] is None
+    assert reports["summary"] is None
+    assert reports["source"]["prompt_id"] == data["prompt_id"]
+
+
+def test_a_report_of_several_text_chunks_keeps_its_content(tmp_path):
+    root = make_root(tmp_path)
+    comfy = FakeComfy(history={"status": {"status_str": "success"},
+                                "outputs": {"6": {"text": [json.dumps({"shots": [
+                                    {"index": 0, "start": 0.0, "end": 1.0, "description": "画面",
+                                     "video_prompt": "提示词"}]})]},
+                                             "5": {"text": ["first line", "second line"]},
+                                             "7": {"text": "one text"},
+                                             "8": {"text": ["summary text"]}}})
+    with client_for(tmp_path, comfy, comfy_root=root) as client:
+        media = upload_video(client, tmp_path, name="minute.mp4", seconds=60.0, key="chunks")
+        created = submit_preview(client, media["id"]).json()["data"]
+        data = wait_terminal(client, created["id"])
+    reports = data["workflow_reports"]
+    assert reports["video_md"] == "first line\nsecond line"
+    assert reports["prompts"] == "one text"
+    assert reports["summary"] == "summary text"

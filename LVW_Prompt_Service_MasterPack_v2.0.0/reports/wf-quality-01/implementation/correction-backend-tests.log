@@ -1,0 +1,19 @@
+# WF-QUALITY-01 pre-check correction CPU selfcheck log
+# date: 2026-11-28T12:55:34Z
+# base: 9af44b7520f7f6ee7cf3ca4aaba5f9306cf08f92 (WF-QUALITY-01 candidate, NOT_ACCEPTED before root verification)
+# python: Python 3.12.3  node: v22.22.1
+
+$ cd lvw && PYTHONPATH=backend python3 -B -m pytest -q tests/test_engine_preview.py -k 'number_that_cannot or malformed_report or several_text_chunks or generated_field_map or public_preview_dto'
+.....                                                                    [100%]
+exit=0
+
+$ cd lvw && PYTHONPATH=backend python3 -B -m pytest -q tests/test_engine_preview.py tests/test_api.py tests/test_contract.py tests/test_unified_video.py
+........................................................................ [ 61%]
+.............................................                            [100%]
+exit=0
+
+$ cd lvw && PYTHONPATH=backend python3 -B -m pytest tests/test_engine_preview.py tests/test_api.py tests/test_contract.py tests/test_unified_video.py   # readable summary
+........................................................................ [ 61%]
+.............................................                            [100%]
+117 passed in 26.56s
+exit=0
