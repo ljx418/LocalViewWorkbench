@@ -242,6 +242,91 @@ export function acceptConnection(current: ConnectionDecision, status: EnginePrev
   return { status: displayed, confirmed, revision };
 }
 
+export type EnvironmentKind = "comfy" | "ollama";
+
+export interface EnvironmentInput {
+  engine: EnvironmentKind;
+  kind: "image" | "video";
+  comfy: EnginePreviewStatus | null;
+  ollamaReady: boolean | null;
+  ollamaReason: string | null;
+  ollamaDisabled: boolean;
+  analyzing: boolean;
+}
+
+export interface EnvironmentView {
+  summary: string;
+  detail: string;
+}
+
+/**
+ * The Chinese summary of the environment.
+ *
+ * The default surface never shows the raw enum of the service. The loading
+ * text stays truthful: Comfy loads on demand and its residency is unknown.
+ */
+export function environmentView(input: EnvironmentInput): EnvironmentView {
+  if (input.analyzing) return { summary: "正在分析", detail: "" };
+  if (input.engine === "ollama") {
+    if (input.ollamaDisabled) return { summary: "环境未连接", detail: "本页已断开，不停止本机服务" };
+    if (input.ollamaReady === null) return { summary: "正在检查", detail: "" };
+    if (!input.ollamaReady) return { summary: "环境未连接", detail: input.ollamaReason ?? "本机 Ollama 未就绪" };
+    return { summary: "可以分析", detail: "" };
+  }
+  const status = input.comfy;
+  if (!status) return { summary: "正在检查", detail: "" };
+  if (status.service_state === "disabled") return { summary: "环境未连接", detail: "本项目已与本机 Comfy 断开" };
+  if (status.service_state !== "online") return { summary: "环境未连接", detail: "本机 Comfy 服务未响应" };
+  if (status.path_state !== "configured") return { summary: "环境未连接", detail: "选择的本机 Comfy 目录没有可用的 input 目录" };
+  if (status.model_state !== "registered") return { summary: "模型不可用", detail: "本机未登记固定 9B 权重" };
+  if (status.admission_blocked) return { summary: "执行状态待确认", detail: status.admission_note ?? "上一轮终态未确认" };
+  if (status.queue_busy !== false) {
+    return { summary: "服务忙，请稍候", detail: status.queue_busy ? "Comfy 队列忙" : "Comfy 队列状态未知" };
+  }
+  const readiness = comfyRunReadiness(status, input.kind);
+  if (!readiness.ready) return { summary: "服务忙，请稍候", detail: readiness.reason };
+  return { summary: "可以分析", detail: "按需加载，权重驻留未知" };
+}
+
+/**
+ * Whether the Comfy form differs from the connection the service confirmed.
+ *
+ * The form is never applied silently: a difference is shown as pending until
+ * an explicit apply succeeds.
+ */
+export function comfyParamsPending(form: { root_id: string; endpoint: string },
+                                  confirmed: ConnectionTuple | null): boolean {
+  if (!confirmed) return true;
+  return form.root_id !== (confirmed.root_id ?? "")
+    || form.endpoint.trim() !== confirmed.endpoint.trim();
+}
+
+/**
+ * The local connection state of this page towards the Ollama service.
+ *
+ * Only an explicit action changes it. A refresh or a poll never undoes the
+ * local disable, and switching the environment never undoes it either.
+ */
+export function ollamaLocalState(disabled: boolean, action: "none" | "disconnect" | "connect"): boolean {
+  if (action === "disconnect") return true;
+  if (action === "connect") return false;
+  return disabled;
+}
+
+/**
+ * Whether the analysis of this page may run.
+ *
+ * The local disconnect of the Ollama environment is honoured by the button
+ * and by the handler, and the polling never clears it.
+ */
+export function ollamaAnalysisAllowed(engine: EnvironmentKind,
+                                     ollamaDisabled: boolean): { allowed: boolean; reason: string } {
+  if (engine === "ollama" && ollamaDisabled) {
+    return { allowed: false, reason: "本页已断开与本机 Ollama 的连接；请先在「本地模型环境」里检查环境并应用配置。" };
+  }
+  return { allowed: true, reason: "" };
+}
+
 export function shotTimeLabel(shot: EnginePreviewShot): string {
   if (shot.start_seconds === null || shot.end_seconds === null) return "时间未确认";
   return `${shot.start_seconds.toFixed(2)}s – ${shot.end_seconds.toFixed(2)}s`;

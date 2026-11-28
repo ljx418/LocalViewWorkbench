@@ -2,10 +2,11 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {
   COMFY_PROFILE_ID, buildPreviewJson, buildPreviewText, cleanupStateText, executionStateText,
-  acceptConnection, classifyCreateOutcome, comfyEngineStatusText, comfyRunReadiness, computeBusy,
+  acceptConnection, classifyCreateOutcome, comfyEngineStatusText, comfyParamsPending,
+  comfyRunReadiness, computeBusy, environmentView,
   decidePublication,
   holdsAdmission,
-  isPollingFinished, isSettledRun, resolveEngine,
+  isPollingFinished, isSettledRun, ollamaAnalysisAllowed, ollamaLocalState, resolveEngine,
   isStaleResponse, isTerminalPhase, mayCreateRequest,
   previewErrorText, previewStatusText, shotPromptField, shotPromptText, shotTimeLabel,
   shotsToDraft,
@@ -333,4 +334,72 @@ test("the top bar does not call an unread queue or a blocked machine ready", () 
   assert.match(comfyEngineStatusText({ ...online, queue_busy: null } as never), /队列状态未知/);
   assert.match(comfyEngineStatusText({ ...online, admission_blocked: true } as never), /未确认/);
   assert.match(comfyEngineStatusText({ ...online, service_state: "disabled", load_state: "unknown" } as never), /断开/);
+});
+
+test("the environment summary is Chinese and never a raw token", () => {
+  const comfy = { ...statusOf(4), service_state: "online", nodes_state: "complete",
+    model_state: "registered", path_state: "configured", queue_busy: false,
+    admission_blocked: false } as unknown as EnginePreviewStatus;
+  assert.equal(environmentView({ engine: "comfy", kind: "image", comfy, ollamaReady: null,
+    ollamaReason: null, ollamaDisabled: false, analyzing: false }).summary, "可以分析");
+  // The residency stays truthful in the default surface.
+  assert.match(environmentView({ engine: "comfy", kind: "image", comfy, ollamaReady: null,
+    ollamaReason: null, ollamaDisabled: false, analyzing: false }).detail, /按需加载/);
+  assert.equal(environmentView({ engine: "comfy", kind: "image", comfy: null, ollamaReady: null,
+    ollamaReason: null, ollamaDisabled: false, analyzing: false }).summary, "正在检查");
+  assert.equal(environmentView({ engine: "comfy", kind: "image", comfy,
+    ollamaReady: null, ollamaReason: null, ollamaDisabled: false, analyzing: true }).summary, "正在分析");
+  assert.equal(environmentView({ engine: "comfy", kind: "image",
+    comfy: { ...comfy, service_state: "disabled" } as unknown as EnginePreviewStatus,
+    ollamaReady: null, ollamaReason: null, ollamaDisabled: false, analyzing: false }).summary,
+    "环境未连接");
+  assert.equal(environmentView({ engine: "comfy", kind: "image",
+    comfy: { ...comfy, model_state: "not_registered" } as unknown as EnginePreviewStatus,
+    ollamaReady: null, ollamaReason: null, ollamaDisabled: false, analyzing: false }).summary,
+    "模型不可用");
+  assert.equal(environmentView({ engine: "comfy", kind: "image",
+    comfy: { ...comfy, queue_busy: true } as unknown as EnginePreviewStatus,
+    ollamaReady: null, ollamaReason: null, ollamaDisabled: false, analyzing: false }).summary,
+    "服务忙，请稍候");
+  assert.equal(environmentView({ engine: "comfy", kind: "image",
+    comfy: { ...comfy, admission_blocked: true } as unknown as EnginePreviewStatus,
+    ollamaReady: null, ollamaReason: null, ollamaDisabled: false, analyzing: false }).summary,
+    "执行状态待确认");
+  // The Ollama environment.
+  assert.equal(environmentView({ engine: "ollama", kind: "image", comfy: null, ollamaReady: null,
+    ollamaReason: null, ollamaDisabled: false, analyzing: false }).summary, "正在检查");
+  assert.equal(environmentView({ engine: "ollama", kind: "image", comfy: null, ollamaReady: true,
+    ollamaReason: null, ollamaDisabled: false, analyzing: false }).summary, "可以分析");
+  assert.equal(environmentView({ engine: "ollama", kind: "image", comfy: null, ollamaReady: false,
+    ollamaReason: "未就绪", ollamaDisabled: false, analyzing: false }).summary, "环境未连接");
+  assert.equal(environmentView({ engine: "ollama", kind: "image", comfy: null, ollamaReady: true,
+    ollamaReason: null, ollamaDisabled: true, analyzing: false }).summary, "环境未连接");
+});
+
+test("the Comfy form is pending until it is applied", () => {
+  const confirmed = { root_id: "local-comfy", endpoint: "http://127.0.0.1:8188",
+    enabled: true, revision: 2 };
+  assert.equal(comfyParamsPending({ root_id: "local-comfy", endpoint: "http://127.0.0.1:8188" },
+    confirmed), false);
+  assert.equal(comfyParamsPending({ root_id: "local-comfy", endpoint: "http://127.0.0.1:8189" },
+    confirmed), true);
+  assert.equal(comfyParamsPending({ root_id: "configured", endpoint: "http://127.0.0.1:8188" },
+    confirmed), true);
+  // Nothing confirmed yet is pending as well.
+  assert.equal(comfyParamsPending({ root_id: "local-comfy", endpoint: "http://127.0.0.1:8188" },
+    null), true);
+});
+
+test("a refresh never undoes the local disconnect of the Ollama environment", () => {
+  assert.equal(ollamaLocalState(false, "disconnect"), true);
+  // A refresh or a poll changes nothing.
+  assert.equal(ollamaLocalState(true, "none"), true);
+  assert.equal(ollamaLocalState(false, "none"), false);
+  // Only an explicit apply clears it.
+  assert.equal(ollamaLocalState(true, "connect"), false);
+  // The analysis of this page is guarded by it.
+  assert.equal(ollamaAnalysisAllowed("ollama", true).allowed, false);
+  assert.match(ollamaAnalysisAllowed("ollama", true).reason, /已断开/);
+  assert.equal(ollamaAnalysisAllowed("ollama", false).allowed, true);
+  assert.equal(ollamaAnalysisAllowed("comfy", true).allowed, true);
 });

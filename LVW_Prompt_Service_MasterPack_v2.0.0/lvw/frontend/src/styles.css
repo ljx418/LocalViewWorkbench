@@ -29,11 +29,22 @@ h1 { margin: 0; font: 520 clamp(18px, 2vw, 24px)/1.2 Bahnschrift, "Microsoft YaH
 .status-uploading span, .status-analyzing span { background: #8fb0ff; animation: pulse 1.3s ease-in-out infinite; }
 .status-ready span { background: #8fbea9; }
 .status-failed span { background: #ef8a62; }
-.runtime-panel { display: grid; grid-template-columns: minmax(220px, 1.2fr) minmax(420px, 2fr) auto; align-items: center; gap: 22px; padding: 16px clamp(18px, 3vw, 44px); background: #f4f7f7; border-bottom: 1px solid var(--line); }
-.runtime-panel > * { min-width: 0; }
-.runtime-panel h2 { margin-bottom: 4px; font-size: 16px; }.runtime-panel p { margin-bottom: 0; color: var(--muted); font-size: 12px; overflow-wrap: anywhere; }
-.runtime-panel dl { display: grid; grid-template-columns: repeat(5, minmax(78px, 1fr)); gap: 1px; margin: 0; background: var(--line); border: 1px solid var(--line); }
-.runtime-panel dl div { min-width: 0; padding: 8px 10px; background: white; }.runtime-panel dt { color: var(--muted); font-size: 10px; }.runtime-panel dd { margin: 3px 0 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; }
+.environment-panel { display: grid; gap: 14px; padding: 16px clamp(14px, 2.4vw, 30px); background: #f4f7f7; border-bottom: 1px solid var(--line); }
+.environment-head { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; flex-wrap: wrap; }
+.environment-head h2 { margin: 0; font-size: 16px; }
+.environment-summary { margin: 0; color: var(--muted); font-size: 13px; overflow-wrap: anywhere; }
+.environment-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 18px; }
+.environment-grid label { display: grid; gap: 6px; min-width: 0; color: var(--muted); font-size: 12px; }
+.environment-grid select, .environment-grid input { width: 100%; min-height: 44px; padding: 8px 10px; border: 1px solid #9bacb1; background: white; color: var(--ink); font-size: 13px; }
+.env-readonly { display: block; min-height: 44px; padding: 8px 10px; border: 1px dashed #c3ced1; background: #fbfdfd; color: var(--muted); font-size: 13px; overflow-wrap: anywhere; }
+.environment-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+.environment-actions button { min-height: 44px; padding: 8px 16px; border: 1px solid #9bacb1; border-radius: 3px; background: white; color: var(--ink); }
+.environment-note { margin: 0; padding: 8px 10px; background: white; border-left: 3px solid var(--blue); color: var(--muted); font-size: 12px; }
+.environment-error { margin: 0; padding: 8px 10px; background: #fff2ed; border-left: 3px solid var(--orange); color: #9b3f25; font-size: 12px; }
+.environment-details { border: 1px solid var(--line); background: white; padding: 0 12px; }
+.environment-details > summary { cursor: pointer; padding: 10px 0; font-size: 13px; color: var(--ink); }
+.environment-advanced { display: grid; gap: 10px; padding-bottom: 12px; }
+.environment-advanced p { margin: 0; color: var(--muted); font-size: 12px; }
 .runtime-actions { display: flex; flex-wrap: wrap; gap: 7px; }.runtime-actions button { min-height: 38px; padding: 7px 11px; border: 1px solid #9bacb1; border-radius: 3px; background: white; color: var(--ink); }
 .cleanup-result { grid-column: 1 / -1; padding: 8px 12px; border: 1px solid var(--line); background: white; }
 .cleanup-result p + p { margin-top: 6px; }
@@ -119,3 +130,9 @@ footer { display: flex; justify-content: space-between; gap: 16px; padding: 10px
 
 .engine-preview-host.hidden { display: none; }
 .engine-switch-note { position:absolute; right:clamp(18px,3vw,44px); top:56px; max-width:320px; margin:0; padding:6px 10px; background:#fff2ed; border-left:3px solid var(--orange); color:#9b3f25; font-size:12px; }
+
+@media (max-width: 480px) {
+  .environment-grid { grid-template-columns: 1fr; }
+  .environment-actions button { flex: 1 1 100%; }
+  .environment-details .engine-facts { grid-template-columns: 1fr; }
+}
