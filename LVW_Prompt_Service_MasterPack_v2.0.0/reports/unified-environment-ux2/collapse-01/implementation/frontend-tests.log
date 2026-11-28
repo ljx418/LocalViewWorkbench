@@ -1,0 +1,35 @@
+# UX2 collapse-01 CPU selfcheck log
+# date: 2026-11-28T07:28:42Z
+# base: b076327c77344c5dbcdd87c00875d328b9e3a82b (UX2 business-negative candidate)
+# node: v22.22.1
+
+$ cd lvw/frontend && npm test
+# tests 58
+# pass 58
+# fail 0
+# skipped 0
+exit=0
+
+$ cd lvw/frontend && npm run typecheck
+
+> lvw-r1a-frontend@0.1.0 typecheck
+> tsc -b --pretty false
+
+exit=0
+
+$ cd lvw/frontend && npm run build
+
+> lvw-r1a-frontend@0.1.0 build
+> tsc -b && vite build
+
+vite v8.3.5 building client environment for production...
+transforming...
+✓ 21 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                   0.53 kB │ gzip:  0.36 kB
+dist/assets/index-DA4ZxJyt.css   15.58 kB │ gzip:  3.88 kB
+dist/assets/index-Cbm74thE.js   282.61 kB │ gzip: 86.79 kB
+
+✓ built in 243ms
+exit=0

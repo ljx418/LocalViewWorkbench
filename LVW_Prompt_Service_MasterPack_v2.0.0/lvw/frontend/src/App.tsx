@@ -285,6 +285,9 @@ export function App() {
   // The common actions stay guarded until the initial selection resolved.
   const selectionPending = engine === null;
   const shownProvider: EngineKind = engineUsesOllama ? "ollama" : "comfy";
+  // A small marker derived from the existing feedback of the shown provider.
+  const environmentNotice = Boolean((feedback.provider === shownProvider && feedback.error)
+    || (metadataAlert && metadataAlert.provider === shownProvider));
   // The header carries a plain status summary. The navigation of the
   // environments lives in the panel below.
   const statusText = phase === "cancelling" ? "正在取消并等待资源释放"
@@ -785,15 +788,20 @@ export function App() {
         <span aria-hidden="true" />{statusText}</div>
     </header>
 
-    <section className="environment-panel" aria-labelledby="environment-title">
-      <div className="environment-head">
-        <div>
-          <h2 id="environment-title">本地模型环境</h2>
-          <p className="environment-summary" role="status" data-testid="environment-summary">
-            {environmentState.summary}{environmentState.detail ? ` · ${environmentState.detail}` : ""}
-          </p>
-        </div>
-      </div>
+    <details className="environment-panel" data-testid="environment-panel">
+      <summary className="environment-head" data-testid="environment-toggle">
+        <h2 id="environment-title">本地模型环境</h2>
+        <span className="environment-current" data-testid="environment-current">
+          {engine === "comfy" ? "ComfyUI" : "Ollama"}
+        </span>
+        <span className="environment-summary" role="status" data-testid="environment-summary">
+          {environmentState.summary}{environmentState.detail ? ` · ${environmentState.detail}` : ""}
+        </span>
+        {environmentNotice && <span className="environment-badge" data-testid="environment-badge">有提示</span>}
+        <span className="environment-chevron" aria-hidden="true">▾</span>
+        <span className="env-visually-hidden">展开或收起本地模型环境</span>
+      </summary>
+      <div className="environment-body">
 
       <div className="environment-grid">
         <label>运行环境
@@ -906,7 +914,8 @@ export function App() {
           </>}
         </dl>
       </details>
-    </section>
+      </div>
+    </details>
 
     <main className="workspace">
       <section className="light-table" aria-labelledby="input-title">

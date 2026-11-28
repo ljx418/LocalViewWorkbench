@@ -29,10 +29,18 @@ h1 { margin: 0; font: 520 clamp(18px, 2vw, 24px)/1.2 Bahnschrift, "Microsoft YaH
 .status-uploading span, .status-analyzing span { background: #8fb0ff; animation: pulse 1.3s ease-in-out infinite; }
 .status-ready span { background: #8fbea9; }
 .status-failed span { background: #ef8a62; }
-.environment-panel { display: grid; gap: 14px; padding: 16px clamp(14px, 2.4vw, 30px); background: #f4f7f7; border-bottom: 1px solid var(--line); }
-.environment-head { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; flex-wrap: wrap; }
-.environment-head h2 { margin: 0; font-size: 16px; }
-.environment-summary { margin: 0; color: var(--muted); font-size: 13px; overflow-wrap: anywhere; }
+.environment-panel { display: block; background: #f4f7f7; border-bottom: 1px solid var(--line); }
+.environment-panel > summary { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; min-height: 44px; padding: 12px clamp(14px, 2.4vw, 30px); cursor: pointer; list-style: none; }
+.environment-panel > summary::-webkit-details-marker { display: none; }
+.environment-panel > summary:focus-visible { outline: 2px solid var(--blue); outline-offset: -2px; }
+.environment-head h2 { margin: 0; font-size: 15px; }
+.environment-current { padding: 2px 8px; border: 1px solid #9bacb1; border-radius: 2px; background: white; color: var(--ink); font-size: 12px; }
+.environment-summary { flex: 1 1 220px; min-width: 0; margin: 0; color: var(--muted); font-size: 12px; overflow-wrap: anywhere; }
+.environment-badge { padding: 2px 8px; border: 1px solid var(--orange); background: #fff2ed; color: #9b3f25; font-size: 11px; }
+.environment-chevron { margin-left: auto; color: var(--muted); transition: transform .15s ease; }
+.environment-panel[open] .environment-chevron { transform: rotate(180deg); }
+.environment-body { display: grid; gap: 14px; padding: 0 clamp(14px, 2.4vw, 30px) 16px; }
+.env-visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .environment-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 18px; }
 .environment-grid label { display: grid; gap: 6px; min-width: 0; color: var(--muted); font-size: 12px; }
 .environment-grid select, .environment-grid input { width: 100%; min-height: 44px; padding: 8px 10px; border: 1px solid #9bacb1; background: white; color: var(--ink); font-size: 13px; }
@@ -132,6 +140,8 @@ footer { display: flex; justify-content: space-between; gap: 16px; padding: 10px
 .engine-switch-note { position:absolute; right:clamp(18px,3vw,44px); top:56px; max-width:320px; margin:0; padding:6px 10px; background:#fff2ed; border-left:3px solid var(--orange); color:#9b3f25; font-size:12px; }
 
 @media (max-width: 480px) {
+  .environment-panel > summary { gap: 8px; }
+  .environment-summary { flex: 1 1 100%; order: 3; }
   .environment-grid { grid-template-columns: 1fr; }
   .environment-actions button { flex: 1 1 100%; }
   .environment-details .engine-facts { grid-template-columns: 1fr; }
