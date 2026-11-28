@@ -77,6 +77,14 @@ export function App() {
   const deferredEngine = useRef<EngineKind | null>(null);
   // The current selection, readable without waiting for a render.
   const engineRef = useRef<EngineKind | null>(null);
+  // The current state of the environment, readable without a render.
+  const ollamaReadFailedRef = useRef(false);
+  const ollamaDisabledRef = useRef(false);
+  const ollamaReadyRef = useRef<boolean | null>(null);
+  // The invalidation generation. It rises on every authoritative negative
+  // change: a failed observation, the local disconnect and a provider change.
+  // A pending preparation that started before it may not create a job.
+  const environmentInvalidation = useRef(0);
   // The guard of the common actions. It serializes them across the provider
   // selection and keeps an in flight action from undoing a later one.
   const [actionPending, setActionPending] = useState(false);
@@ -295,6 +303,8 @@ export function App() {
     }
     // A manual choice stays: no later probe takes it back.
     engineChosen.current = true;
+    // A provider change invalidates a preparation that is still pending.
+    environmentInvalidation.current += 1;
     selectEngine(next);
     setEngineSwitchNote("");
     // The feedback of the previous provider does not follow the selection.
@@ -364,12 +374,18 @@ export function App() {
     if (!ollamaGate.current.accepts(token)) return;
     if (!failed && next) {
       setRuntime(next);
+      ollamaReadyRef.current = Boolean(next.ollama.model_ready);
+      ollamaReadFailedRef.current = false;
       setOllamaReadFailed(false);
       setRuntimeError("");
       setReadiness({ ready: next.ollama.model_ready, model: next.ollama.model,
         reason: next.ollama.reason, loaded: next.ollama.model_loaded });
       return;
     }
+    // A failed observation is an authoritative negative change.
+    ollamaReadFailedRef.current = true;
+    ollamaReadyRef.current = null;
+    environmentInvalidation.current += 1;
     setOllamaReadFailed(true);
     setReadiness({ ready: false, model: "gemma4:26b", reason: "SERVICE_UNAVAILABLE", loaded: false });
     setRuntimeError(message ?? "无法读取本地后端状态，页面会自动重试。");
@@ -395,6 +411,14 @@ export function App() {
     } finally {
       ollamaGate.current.settle(token);
     }
+  }
+
+  /** Whether a new analysis may run, read from the current state. */
+  function currentAnalysisAllowed(): boolean {
+    if (engineRef.current !== "ollama") return true;
+    if (ollamaDisabledRef.current) return false;
+    if (ollamaReadFailedRef.current) return false;
+    return ollamaReadyRef.current === true;
   }
 
   function selectEngine(next: EngineKind | null) {
@@ -498,6 +522,7 @@ export function App() {
       const observation = await refreshRuntime();
       if (!observation) return;   // a newer read owns the state
       if (!observation.failed && observation.ready) {
+        ollamaDisabledRef.current = false;
         setOllamaLocalDisabled((current) => ollamaLocalState(current, "connect"));
         setFeedback({ provider: "ollama", note: "已确认本机 Ollama 的服务启动配置，本页可以使用该环境。", error: "" });
       } else {
@@ -525,6 +550,8 @@ export function App() {
   async function disconnectEnvironmentInner() {
     if (engineUsesOllama) {
       // Only this page is disconnected. The service on the machine keeps running.
+      ollamaDisabledRef.current = true;
+      environmentInvalidation.current += 1;
       setOllamaLocalDisabled((current) => ollamaLocalState(current, "disconnect"));
       setFeedback({ provider: "ollama", note: "本页已断开，不停止本机服务。", error: "" });
       return;
@@ -627,7 +654,10 @@ export function App() {
 
   async function analyze() {
     if (!file || busy || runtimeAction) return;
-    if (engineUsesOllama && !analysisAllowed) {
+    // The current state decides, not the values of the render that started
+    // the work. The generation rises on every authoritative negative change.
+    const invalidation = environmentInvalidation.current;
+    if (engineUsesOllama && !currentAnalysisAllowed()) {
       setError(ollamaReadFailed
         ? "最近一次本机状态读取失败，请先在「本地模型环境」里检查环境。"
         : "本页已断开与本机 Ollama 的连接，请先在「本地模型环境」里检查环境。");
@@ -650,19 +680,35 @@ export function App() {
     try {
       const ready = await getReadiness(abort.signal);
       if (generation !== epoch.current) return;
-      // The preflight may not re-enable an analysis while the newest metadata
-      // read failed or this page disconnected the environment.
-      if (!analysisAllowed) {
+      // After the readiness answer the current state decides again: an older
+      // ready answer may not re-enable an analysis and may not create a job.
+      if (environmentInvalidation.current !== invalidation || !currentAnalysisAllowed()) {
         throw new ApiError("MODEL_UNAVAILABLE",
-          ollamaReadFailed ? "最近一次本机状态读取失败，请先在「本地模型环境」里检查环境。"
-            : "本页已断开与本机 Ollama 的连接，请先在「本地模型环境」里检查环境。", true);
+          environmentInvalidation.current !== invalidation
+            ? "环境状态在准备期间发生变化，本次分析未创建。"
+            : ollamaReadFailedRef.current
+              ? "最近一次本机状态读取失败，请先在「本地模型环境」里检查环境。"
+              : "本页已断开与本机 Ollama 的连接，请先在「本地模型环境」里检查环境。", true);
       }
       setReadiness(ready);
       if (!ready.ready) throw new ApiError("MODEL_UNAVAILABLE", `本地模型未就绪：${ready.reason ?? "UNKNOWN"}`, true);
       const uploaded = await uploadMedia(file, abort.signal);
       if (generation !== epoch.current) return;
+      // The upload is not a creation either: the current state decides again.
+      if (environmentInvalidation.current !== invalidation || !currentAnalysisAllowed()) {
+        throw new ApiError("MODEL_UNAVAILABLE",
+          environmentInvalidation.current !== invalidation
+            ? "环境状态在上传期间发生变化，本次分析未创建。"
+            : ollamaReadFailedRef.current
+              ? "最近一次本机状态读取失败，请先在「本地模型环境」里检查环境。"
+              : "本页已断开与本机 Ollama 的连接，请先在「本地模型环境」里检查环境。", true);
+      }
       setMedia(uploaded);
       if (cancelRequested.current) return;
+      // Immediately before the creation the current state has the last word.
+      if (environmentInvalidation.current !== invalidation || !currentAnalysisAllowed()) {
+        throw new ApiError("MODEL_UNAVAILABLE", "环境状态在创建前发生变化，本次分析未创建。", true);
+      }
       submitted.current = true; setPhase("analyzing");
       const initial = await startAnalysis(uploaded.id, mode, contentProfile,
         customGuidance.trim(), abort.signal);
