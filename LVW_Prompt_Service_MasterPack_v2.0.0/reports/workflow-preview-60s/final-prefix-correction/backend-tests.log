@@ -1,0 +1,19 @@
+# WF preview 60s final prefix correction CPU selfcheck log
+# date: 2026-11-28T09:20:01Z
+# base: 3317b622 (WF60 review-correction-02 candidate)
+# python: Python 3.12.3
+
+$ cd lvw && PYTHONPATH=backend python3 -B -m pytest -q tests/test_engine_preview.py -k 'degenerated_field or frozen_repetition or real_sixty or repeated_keys or public_owner_ingests'
+.....                                                                    [100%]
+exit=0
+
+$ cd lvw && PYTHONPATH=backend python3 -B -m pytest -q tests/test_engine_preview.py tests/test_api.py tests/test_contract.py tests/test_unified_video.py
+........................................................................ [ 66%]
+....................................                                     [100%]
+exit=0
+
+$ cd lvw && PYTHONPATH=backend python3 -B -m pytest tests/test_engine_preview.py tests/test_api.py tests/test_contract.py tests/test_unified_video.py   # readable summary
+........................................................................ [ 66%]
+....................................                                     [100%]
+108 passed in 19.82s
+exit=0

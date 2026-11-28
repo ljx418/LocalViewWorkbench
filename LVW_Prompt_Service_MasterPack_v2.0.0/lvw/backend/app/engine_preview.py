@@ -444,8 +444,9 @@ def periodic_repetition_reason(text: str) -> str | None:
     length = len(value)
     if length < 24:
         return None
-    # The dominant period is found with the prefix function, so a unit of a
-    # sentence length is detected like a short one and the scan stays linear.
+    # The prefix table is evaluated over the prefixes that may dominate the
+    # field, so a repeated prefix with a short unmatched ending is detected as
+    # well. The scan stays linear in the length of the field.
     prefix = [0] * length
     matched = 0
     for index in range(1, length):
@@ -454,12 +455,13 @@ def periodic_repetition_reason(text: str) -> str | None:
         if value[index] == value[matched]:
             matched += 1
         prefix[index] = matched
-    period = length - prefix[length - 1]
-    if period <= 0:
-        return None
-    repeats = length // period
-    if repeats >= 8 and repeats * period >= length * 0.9:
-        return "repetitive_text"
+    for size in range(math.ceil(length * 0.9), length + 1):
+        period = size - prefix[size - 1]
+        if period <= 0:
+            continue
+        copies = size // period
+        if copies >= 8 and copies * period >= length * 0.9:
+            return "repetitive_text"
     return None
 
 

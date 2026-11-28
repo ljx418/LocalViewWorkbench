@@ -1710,6 +1710,42 @@ def test_a_degenerated_field_is_still_refused():
     long_unit = ("A person walks through a bright office, opens a laptop on the desk "
                  "and looks at the screen. ") * 20
     assert garbage_reason(long_unit) == "repetitive_text"
+    # The exact counterexamples of the closure: a repeated prefix with a short
+    # unmatched ending still covers far more than ninety percent.
+    assert garbage_reason("人物正在走路" * 40 + "，镜头结束。") == "repetitive_text"
+    assert garbage_reason("a person walking outdoors " * 40 + "Fade to black.") == "repetitive_text"
+    assert garbage_reason("A woman walks through the park holding a phone. " * 20
+                          + "The clip ends.") == "repetitive_text"
+    with pytest.raises(AppError):
+        parse_video_answer(json.dumps({"shots": [{"start": 0, "end": 1,
+            "description": "人物正在走路" * 40 + "，镜头结束。", "video_prompt": "画面"}]}), 4.0)
+    with pytest.raises(AppError):
+        parse_video_answer(json.dumps({"shots": [{"start": 0, "end": 1,
+            "description": "画面",
+            "video_prompt": "a person walking outdoors " * 40 + "Fade to black."}]}), 4.0)
+    with pytest.raises(AppError):
+        parse_video_answer(json.dumps({"shots": [{"start": 0, "end": 1,
+            "description": "A woman walks through the park holding a phone. " * 20
+                           + "The clip ends.", "video_prompt": "画面"}]}), 4.0)
+
+
+def test_the_frozen_repetition_threshold_is_explicit():
+    """Eight copies over ninety percent are refused, just below are not.
+
+    The unit is diverse enough that the character, word and refusal gates do
+    not confound the repetition check.
+    """
+    unit = "alpha bravo charlie delta echo foxtrot golf hotel india juliet kilo lima "
+    tail = ("zulu yankee xray whiskey victor uniform tango sierra romeo quebec papa "
+            "oscar nemo ") * 2
+    exact = unit * 9 + tail[:len(unit)]
+    below = unit * 9 + tail[:len(unit) + 1]
+    assert len(unit * 9) / len(exact) == pytest.approx(0.9, abs=1e-6)
+    assert len(unit * 9) / len(below) < 0.9
+    assert garbage_reason(exact) == "repetitive_text"
+    assert garbage_reason(below) is None
+    # Seven copies are not the frozen eight.
+    assert garbage_reason(unit * 7 + "a different ending here.") is None
     with pytest.raises(AppError):
         parse_video_answer(json.dumps({"shots": [{"start": 0, "end": 1,
             "description": "A woman walks through the park holding a phone. " * 20,
