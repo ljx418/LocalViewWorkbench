@@ -1638,3 +1638,66 @@ def test_an_ordinary_trusted_root_stays_available(tmp_path, png_bytes):
         assert data["effective_readiness"]["image"] is True
         created = submit_preview(client, media["id"]).json()["data"]
         assert wait_terminal(client, created["id"])["phase"] == "succeeded"
+
+
+# ---- correction: the 60 second answer of the real run -------------------
+# The raw answer of the real 60 second run, taken verbatim from the main
+# package: reports/workflow-preview-60s/live-02/history-82cb44e7-64d4-4fc3-a8bf-ede677acca92.json
+# (node 6, sha256 a7668d1d8308c73279bd9b4ca5075b36c29b5feed098594a47c801b9205129c1,
+# prompt id 82cb44e7-64d4-4fc3-a8bf-ede677acca92). It is an offline
+# regression fixture only: no production path reads it and it is not an
+# answer that the product may produce.
+REAL_VIDEO_60_RAW = "{\"format\": \"videomd-like\", \"subformat\": \"rea-video-comfyui-vlm\", \"reader\": \"native ComfyUI VLM text encoder (clip.tokenize -> generate -> decode); no clip_vision\", \"video\": {\"duration\": 60.0, \"fps\": 8.0, \"width\": 640, \"height\": 360, \"frames\": 480}, \"card\": {\"shots\": 4, \"duration\": 60.0, \"composition\": {\"live_action\": 0.66, \"screen_capture\": 0.34}}, \"shots\": [{\"index\": 0, \"start_frame\": 0, \"end_frame\": 73, \"start\": 0.0, \"end\": 9.125, \"duration\": 9.125, \"transition_in\": \"cut\", \"boundary_score\": 0.323, \"camera\": \"smooth_move\", \"pan_px_per_s\": 2.0, \"zoom_pct_per_s\": 0.31, \"description\": \"A close-up shot focuses on a person's hands holding a white smartphone, with the screen displaying the 'clouds' app interface. The user's thumb taps on the green button labeled 'Review / Send My Cloud Observations'. The background is a soft-focus outdoor scene with natural lighting and green tones. Text overlay in the upper right corner reads 'Open the app and choose Clouds.'\", \"made_of\": \"live_action\", \"made_of_reason\": \"The subtle skin texture, natural hand movements, and depth of field indicate real-world filming rather than digital animation.\", \"shot_size\": \"close_up\", \"camera_move\": \"Fixed frame with very slight handheld drift\", \"subject_motion\": \"The user's thumb presses down on the green button on the phone screen, causing a visual press effect.\", \"lighting\": \"Natural daylight with soft shadows\", \"style\": \"Clean, instructional commercial style with a shallow depth of field\", \"video_prompt\": \"Close-up shot of a person's hands holding a white smartphone outdoors in natural light, the screen displays the clouds app interface, the user's thumb taps the green Review button, text overlay reads Open the app and choose Clouds\"}, {\"index\": 1, \"start_frame\": 73, \"end_frame\": 107, \"start\": 9.125, \"end\": 13.375, \"duration\": 4.25, \"transition_in\": \"cut\", \"boundary_score\": 0.857, \"camera\": \"smooth_move\", \"pan_px_per_s\": 1.5, \"zoom_pct_per_s\": 0.46, \"description\": \"\u7279\u5199\u955c\u5934\u5c55\u793a\u4e00\u53ea\u624b\u63e1\u6301\u4e00\u90e8\u767d\u8272\u667a\u80fd\u624b\u673a\uff0c\u5c4f\u5e55\u4e0a\u663e\u793a\u7740\u4e00\u4e2a\u5e26\u6709\u8f93\u5165\u6846\u548c\u6309\u94ae\u7684\u5e94\u7528\u7a0b\u5e8f\u754c\u9762\u3002\u80cc\u666f\u662f\u6a21\u7cca\u7684\u6237\u5916\u7eff\u8272\u8349\u5730\uff0c\u5149\u7ebf\u67d4\u548c\u81ea\u7136\u3002\u5c4f\u5e55\u4e0a\u7684\u6587\u5b57\u6e05\u6670\u53ef\u89c1\uff0c\u5305\u62ec\u65e5\u671f\u3001\u65f6\u95f4\u548c\u5750\u6807\u8f93\u5165\u5b57\u6bb5\u3002\", \"made_of\": \"live_action\", \"made_of_reason\": \"\u624b\u6307\u5728\u5c4f\u5e55\u4e0a\u7684\u7ec6\u5fae\u79fb\u52a8\u548c\u81ea\u7136\u7684\u666f\u6df1\u865a\u5316\u6548\u679c\u8868\u660e\u8fd9\u662f\u771f\u5b9e\u76f8\u673a\u62cd\u6444\u7684\u753b\u9762\u3002\", \"shot_size\": \"close_up\", \"camera_move\": \"\u56fa\u5b9a\uff0c\u8f7b\u5fae\u63a8\u8fd1\", \"subject_motion\": \"\u624b\u6307\u5728\u5c4f\u5e55\u4e0b\u65b9\u533a\u57df\u8fdb\u884c\u5fae\u5c0f\u7684\u6ed1\u52a8\u64cd\u4f5c\uff0c\u624b\u673a\u672c\u8eab\u4fdd\u6301\u76f8\u5bf9\u7a33\u5b9a\u3002\", \"lighting\": \"\u67d4\u548c\u7684\u81ea\u7136\u5149\uff0c\u65e0\u660e\u663e\u9634\u5f71\uff0c\u9002\u5408\u6237\u5916\u573a\u666f\u3002\", \"style\": \"\u5199\u5b9e\u98ce\u683c\uff0c\u8272\u5f69\u81ea\u7136\uff0c\u7126\u70b9\u96c6\u4e2d\u5728\u624b\u673a\u5c4f\u5e55\u5185\u5bb9\u4e0a\u3002\", \"video_prompt\": \"A close-up shot of a hand holding a white smartphone outdoors with soft natural lighting. The screen displays an app interface with input fields for date, time, and coordinates. A finger gently slides on the lower part of the screen while the background remains a blurred green grassy field.\"}, {\"index\": 2, \"start_frame\": 107, \"end_frame\": 317, \"start\": 13.375, \"end\": 39.625, \"duration\": 26.25, \"transition_in\": \"cut\", \"boundary_score\": 0.855, \"camera\": \"smooth_move\", \"pan_px_per_s\": 1.7, \"zoom_pct_per_s\": -0.84, \"description\": \"\u4e00\u4f4d\u5377\u53d1\u5973\u6027\u8eab\u7a7f\u9ed1\u8272\u8fde\u5e3d\u5916\u5957\uff0c\u4f4e\u5934\u6ce8\u89c6\u624b\u4e2d\u7684\u767d\u8272\u624b\u673a\u5c4f\u5e55\u3002\u80cc\u666f\u4e3a\u865a\u5316\u7684\u6237\u5916\u6811\u6797\uff0c\u9633\u5149\u900f\u8fc7\u6811\u53f6\u6d12\u4e0b\u6591\u9a73\u5149\u5f71\u3002\u753b\u9762\u53f3\u4e0a\u89d2\u51fa\u73b0\u767d\u8272\u6587\u5b57\u201cVerify the time\u201d\u3002\u6574\u4f53\u8272\u8c03\u81ea\u7136\u6e29\u6696\uff0c\u98ce\u683c\u5199\u5b9e\u3002\", \"made_of\": \"live_action\", \"made_of_reason\": \"\u4eba\u7269\u76ae\u80a4\u7eb9\u7406\u3001\u8863\u7269\u8936\u76b1\u53ca\u80cc\u666f\u666f\u6df1\u5747\u5448\u73b0\u771f\u5b9e\u76f8\u673a\u62cd\u6444\u7279\u5f81\uff0c\u65e0\u5408\u6210\u6216\u52a8\u753b\u75d5\u8ff9\u3002\", \"shot_size\": \"close_up\", \"camera_move\": \"\u7f13\u6162\u53f3\u6447\u5e76\u8f7b\u5fae\u63a8\u8fd1\uff0c\u901f\u5ea6\u5e73\u7a33\uff0c\u6a21\u62df\u624b\u6301\u8ddf\u968f\u611f\u3002\", \"subject_motion\": \"\u5973\u6027\u5934\u90e8\u5fae\u503e\uff0c\u76ee\u5149\u805a\u7126\u4e8e\u624b\u673a\uff0c\u624b\u6307\u8f7b\u89e6\u5c4f\u5e55\uff0c\u52a8\u4f5c\u7ec6\u817b\u81ea\u7136\u3002\", \"lighting\": \"\u81ea\u7136\u65e5\u5149\uff0c\u67d4\u548c\u4fa7\u5149\uff0c\u9762\u90e8\u53d7\u5149\u5747\u5300\uff0c\u80cc\u666f\u6709\u6811\u5f71\u6591\u9a73\u3002\", \"style\": \"\u7eaa\u5b9e\u98ce\u683c\uff0c\u8272\u5f69\u771f\u5b9e\uff0c\u5bf9\u6bd4\u9002\u4e2d\uff0c\u7a81\u51fa\u4eba\u7269\u4e13\u6ce8\u795e\u60c5\u3002\", \"video_prompt\": \"A close-up shot of a woman with curly hair wearing a black hoodie, outdoors in a sunlit forest, gently looking down at her white smartphone as she verifies the time, with soft natural lighting and shallow depth of field blurring the trees behind her, camera slowly panning right and slightly zooming in while following her subtle hand movements.\"}, {\"index\": 3, \"start_frame\": 317, \"end_frame\": 480, \"start\": 39.625, \"end\": 60.0, \"duration\": 20.375, \"transition_in\": \"cut\", \"boundary_score\": 0.0, \"camera\": \"smooth_move\", \"pan_px_per_s\": 4.3, \"zoom_pct_per_s\": 0.28, \"description\": \"\u7279\u5199\u955c\u5934\u5c55\u793a\u4e86\u4e00\u53cc\u624b\u6301\u7740\u4e00\u90e8\u667a\u80fd\u624b\u673a\uff0c\u5c4f\u5e55\u4e0a\u663e\u793a\u7740\u4e00\u4e2a\u5730\u56fe\u5e94\u7528\u754c\u9762\u3002\u624b\u6307\u5728\u5c4f\u5e55\u4e0a\u6ed1\u52a8\u548c\u70b9\u51fb\uff0c\u64cd\u4f5c\u7740\u5e94\u7528\u7a0b\u5e8f\u3002\u80cc\u666f\u6a21\u7cca\uff0c\u7a81\u51fa\u4e86\u624b\u673a\u5c4f\u5e55\u4e0a\u7684\u5185\u5bb9\u3002\u53f3\u4e0a\u89d2\u6709\u6587\u5b57\u201cVerify the time and location.\u201d\uff0c\u63d0\u793a\u7528\u6237\u9a8c\u8bc1\u65f6\u95f4\u548c\u4f4d\u7f6e\u3002\", \"made_of\": \"screen_capture\", \"made_of_reason\": \"\u753b\u9762\u4e3b\u8981\u805a\u7126\u4e8e\u624b\u673a\u5c4f\u5e55\u4e0a\u7684\u5e94\u7528\u754c\u9762\uff0c\u624b\u6307\u7684\u4ea4\u4e92\u52a8\u4f5c\u6e05\u6670\u53ef\u89c1\uff0c\u7b26\u5408\u5c4f\u5e55\u5f55\u5236\u7684\u7279\u5f81\u3002\", \"shot_size\": \"close_up\", \"camera_move\": \"\u56fa\u5b9a\uff0c\u8f7b\u5fae\u63a8\u8fd1\", \"subject_motion\": \"\u624b\u6307\u5728\u5c4f\u5e55\u4e0a\u6ed1\u52a8\u548c\u70b9\u51fb\uff0c\u64cd\u4f5c\u5730\u56fe\u5e94\u7528\", \"lighting\": \"\u81ea\u7136\u5149\uff0c\u67d4\u548c\u5747\u5300\", \"style\": \"\u73b0\u4ee3\u3001\u7b80\u6d01\u3001\u5b9e\u7528\", \"video_prompt\": \"\u7279\u5199\u955c\u5934\uff0c\u624b\u6301\u667a\u80fd\u624b\u673a\uff0c\u5c4f\u5e55\u4e0a\u663e\u793a\u5730\u56fe\u5e94\u7528\uff0c\u624b\u6307\u5728\u5c4f\u5e55\u4e0a\u6ed1\u52a8\u548c\u70b9\u51fb\uff0c\u64cd\u4f5c\u5e94\u7528\u7a0b\u5e8f\uff0c\u80cc\u666f\u6a21\u7cca\uff0c\u53f3\u4e0a\u89d2\u6709\u6587\u5b57\u201cVerify the time and location.\u201d\uff0c\u81ea\u7136\u5149\uff0c\u73b0\u4ee3\u7b80\u6d01\u98ce\u683c\"}]}"
+
+
+def test_the_real_sixty_second_answer_is_parsed_into_its_shots():
+    cards, warnings = parse_video_answer(REAL_VIDEO_60_RAW, 60.0)
+    assert len(cards) == 4
+    assert [card["index"] for card in cards] == [0, 1, 2, 3]
+    assert cards[0]["start_seconds"] == 0.0
+    assert cards[-1]["end_seconds"] == 60.0
+    assert "smartphone" in cards[0]["description"]
+    assert cards[0]["video_prompt"]
+    assert all(card["source"].endswith("ReaVideoBreakdown") for card in cards)
+
+
+def test_a_long_answer_with_repeated_keys_is_not_a_degeneration():
+    """A valid long answer with repeated structural keys must pass."""
+    answer = json.dumps({
+        "format": "videomd-like", "subformat": "rea-video-comfyui-vlm",
+        "reader": "native ComfyUI VLM text encoder",
+        "video": {"duration": 60.0, "fps": 8.0, "width": 640, "height": 360, "frames": 480},
+        "shots": [{"index": index, "start": index * 15.0, "end": (index + 1) * 15.0,
+                   "description": "A person walks through a bright office and opens a laptop "
+                                  "on the desk while the camera follows from the side.",
+                   "video_prompt": "A person walks through a bright office and opens a laptop "
+                                   "on the desk while the camera follows from the side."}
+                  for index in range(4)],
+    }, ensure_ascii=False)
+    assert garbage_reason(answer) is None
+    cards, warnings = parse_video_answer(answer, 60.0)
+    assert len(cards) == 4
+    assert cards[-1]["end_seconds"] == 60.0
+
+
+def test_a_degenerated_field_is_still_refused():
+    with pytest.raises(AppError):
+        parse_video_answer(json.dumps({"shots": [{"start": 0, "end": 1,
+            "description": "的的的的的的的的的的的的的", "video_prompt": "好的"}]}), 4.0)
+    with pytest.raises(AppError):
+        parse_video_answer(json.dumps({"shots": [{"start": 0, "end": 1,
+            "description": "画面", "video_prompt": "scene scene scene scene scene scene scene scene"}]}), 4.0)
+
+
+def test_the_public_owner_ingests_the_real_sixty_second_answer(tmp_path):
+    root = make_root(tmp_path)
+    comfy = FakeComfy(history={"status": {"status_str": "success"},
+                                "outputs": {"6": {"text": [REAL_VIDEO_60_RAW]}}})
+    with client_for(tmp_path, comfy, comfy_root=root) as client:
+        media = upload_video(client, tmp_path, name="minute.mp4", seconds=60.0, key="real60")
+        created = submit_preview(client, media["id"]).json()["data"]
+        data = wait_terminal(client, created["id"])
+    assert data["phase"] == "succeeded", data
+    assert len(data["shots"]) == 4
+    assert data["shots"][0]["start_seconds"] == 0.0
+    assert data["shots"][-1]["end_seconds"] == 60.0

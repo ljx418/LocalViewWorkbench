@@ -21,6 +21,7 @@ from __future__ import annotations
 
 import asyncio
 import copy
+from collections import Counter
 import hashlib
 import json
 import math
@@ -433,6 +434,28 @@ REPEATED_PUNCTUATION = re.compile(r"([，。！？、,.;:!?~～\-_=*#|/\\])\1{4,
 CONTROL_CHARACTERS = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f]")
 
 
+def repetition_reason(text: str) -> str | None:
+    """Length safe detection of a degenerated text.
+
+    The unique character ratio of a whole answer is length biased: a valid
+    long JSON with repeated keys and a valid long English or Chinese answer
+    have few distinct characters. A text is degenerated when one character or
+    one word dominates it and almost nothing else is present.
+    """
+    value = text.strip()
+    if len(value) < 12:
+        return None
+    characters = Counter(value)
+    if len(characters) <= 3 and characters.most_common(1)[0][1] / len(value) >= 0.5:
+        return "repetitive_text"
+    words = re.findall(r"[A-Za-z]{2,}", value)
+    if len(words) >= 8:
+        counts = Counter(words)
+        if len(counts) <= 3 and counts.most_common(1)[0][1] / len(words) >= 0.5:
+            return "repetitive_text"
+    return None
+
+
 def garbage_reason(text: str) -> str | None:
     """Return why a model answer is unusable, or None when it looks usable.
 
@@ -451,8 +474,9 @@ def garbage_reason(text: str) -> str | None:
         return "control_characters"
     if REPEATED_PUNCTUATION.search(value):
         return "repeated_punctuation"
-    if len(value) >= 24 and len(set(value)) / len(value) < 0.08:
-        return "repetitive_text"
+    repetition = repetition_reason(value)
+    if repetition:
+        return repetition
     lowered = " ".join(value.lower().split())
     for marker in REFUSAL_MARKERS:
         if marker in lowered:
