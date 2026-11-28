@@ -98,6 +98,14 @@ export type EnginePreviewPhase = "queued" | "running" | "succeeded" | "failed" |
 export type EngineExecutionState = "not_started" | "running" | "terminal" | "unknown";
 export type EngineCleanupState = "not_started" | "pending" | "released" | "unknown";
 
+export interface EngineWorkflowMeasurements {
+  camera_label: string | null;
+  pan_px_per_s: number | null;
+  zoom_pct_per_s: number | null;
+  source: "workflow_reported_global_motion_estimate";
+  verified: false;
+}
+
 export interface EnginePreviewShot {
   index: number;
   description: string;
@@ -109,6 +117,25 @@ export interface EnginePreviewShot {
   start_seconds: number | null;
   end_seconds: number | null;
   source: string;
+  // The visual language of the original workflow. They are unverified model
+  // outputs; a missing or unusable value stays null.
+  shot_size?: string | null;
+  camera_move?: string | null;
+  subject_motion?: string | null;
+  lighting?: string | null;
+  style?: string | null;
+  // The readonly motion estimate that the workflow itself reported.
+  workflow_measurements?: EngineWorkflowMeasurements;
+}
+
+export interface EngineWorkflowReports {
+  video_md: string | null;
+  prompts: string | null;
+  summary: string | null;
+  source: {
+    prompt_id: string | null;
+    output_nodes: { video_md: string; prompts: string; summary: string };
+  };
 }
 
 export interface EnginePreviewError {
@@ -138,6 +165,9 @@ export interface EnginePreview {
   cleanup_state: EngineCleanupState;
   output_state: "not_applicable" | "absent" | "verified" | "unconfirmed";
   keyframes: string[];
+  /** The original reports of this exact prompt, published only with a
+   *  successful and cleaned result. */
+  workflow_reports?: EngineWorkflowReports | null;
   created_at: number;
   updated_at: number;
 }

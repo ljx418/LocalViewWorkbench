@@ -1,17 +1,21 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ApiError, cancelEnginePreview, getEnginePreview, startEnginePreview, uploadMedia } from "./api";
 import {
-  COMFY_PROFILE_ID, buildPreviewJson, buildPreviewText, cleanupStateText, computeBusy,
-  classifyCreateOutcome, comfyRunReadiness, decidePublication, executionStateText, holdsAdmission,
-  isPollingFinished,
-  isSettledRun,
-  isStaleResponse, isTerminalPhase, mayCreateRequest, previewErrorText, previewStatusText,
-  shotPromptField, shotPromptText, shotTimeLabel, shotsToDraft, type LocalPhase, type TrackedRun,
+  COMFY_PROFILE_ID, PROVENANCE_LABELS, VISUAL_FIELDS, buildPreviewJson, buildPreviewText,
+  buildWorkflowReportText, cleanupStateText, computeBusy, classifyCreateOutcome,
+  comfyRunReadiness, decidePublication, executionStateText, fieldProvenance, holdsAdmission,
+  isPollingFinished, isSettledRun, isStaleResponse, isTerminalPhase, mayCreateRequest,
+  previewErrorText, previewStatusText, shotPromptField, shotPromptText, shotTimeLabel,
+  shotsToDraft, type LocalPhase, type TrackedRun,
 } from "./enginePreview";
 import type { Draft } from "./domain";
 import type { EnginePreview, EnginePreviewShot, EnginePreviewStatus } from "./types";
 
 const MAX_READ_FAILURES = 5;
+
+/** The fields the user may change inside a shot card. */
+type EditableField = "description" | "positive_prompt" | "video_prompt"
+  | "shot_size" | "camera_move" | "subject_motion" | "lighting" | "style";
 // The cancel command carries its own deadline so that a hanging command
 // never blocks the read of the run it belongs to.
 const CANCEL_COMMAND_TIMEOUT_MS = 15000;
@@ -316,8 +320,7 @@ export function EnginePreview({ file, mediaKind, disabled, status, statusFailed,
     }
   }
 
-  function updateCard(index: number, field: "description" | "positive_prompt" | "video_prompt",
-                      value: string) {
+  function updateCard(index: number, field: EditableField, value: string) {
     const next = cardsRef.current.map((card, position) => position === index ? { ...card, [field]: value } : card);
     setCardsBoth(next);
     setEditedBoth(true);
@@ -426,7 +429,7 @@ export function EnginePreview({ file, mediaKind, disabled, status, statusFailed,
     </div>}
 
     {cards.length && displayed ? <div className="shot-cards">
-      {cards.map((card) => <article className="shot-card" key={card.index}>
+      {cards.map((card, position) => <article className="shot-card" key={card.index}>
         <div className="shot-head"><strong>镜头 {card.index + 1}</strong><span>{shotTimeLabel(card)}</span></div>
         <label>描述
           <textarea value={card.description} onChange={(event) => updateCard(card.index, "description", event.target.value)} />
@@ -435,6 +438,30 @@ export function EnginePreview({ file, mediaKind, disabled, status, statusFailed,
           <textarea value={shotPromptText(card, shownWorkflow)}
             onChange={(event) => updateCard(card.index, promptField, event.target.value)} />
         </label>
+        {shownWorkflow === "video" ? <div className="visual-fields">
+          {VISUAL_FIELDS.map((field) => {
+            const value = (card[field.name] as string | null | undefined) ?? null;
+            const original = displayed?.shots?.[position];
+            const provenance = fieldProvenance(field.name, value, original);
+            return <label key={field.name}>
+              <span className="visual-label">{field.label}
+                <em className={`provenance provenance-${provenance.kind}`}>{PROVENANCE_LABELS[provenance.kind]}</em>
+              </span>
+              <textarea value={value ?? ""} placeholder="未知"
+                onChange={(event) => updateCard(card.index, field.name, event.target.value)} />
+              <CopyButton value={value ?? ""} label={`复制${field.label}`} />
+            </label>;
+          })}
+          {card.workflow_measurements ? <div className="workflow-measurements" data-testid="workflow-measurements">
+            <p>工作流报告的全局运动估计（只读；来自工作流的 CPU/全局图像运动估计，
+              不是独立测量，也不是真实摄影机运动）</p>
+            <dl>
+              <div><dt>camera_label</dt><dd>{card.workflow_measurements.camera_label ?? "未知"}</dd></div>
+              <div><dt>pan_px_per_s</dt><dd>{card.workflow_measurements.pan_px_per_s ?? "未知"}</dd></div>
+              <div><dt>zoom_pct_per_s</dt><dd>{card.workflow_measurements.zoom_pct_per_s ?? "未知"}</dd></div>
+            </dl>
+          </div> : null}
+        </div> : null}
         <div className="shot-actions">
           <CopyButton value={shotPromptText(card, shownWorkflow)} label="复制提示词" />
           <CopyButton value={card.description} label="复制描述" />
@@ -449,6 +476,26 @@ export function EnginePreview({ file, mediaKind, disabled, status, statusFailed,
         <button type="button" onClick={clearDisplayed}>清空这次展示</button>
       </div>
     </div> : null}
+
+    {displayed?.workflow_reports ? <section className="workflow-reports" data-testid="workflow-reports">
+      <h4>原工作流报告</h4>
+      <p className="profile-hint">原工作流报告，未包含人工编辑。来源 prompt_id：
+        {displayed.workflow_reports.source.prompt_id ?? "未确认"}；
+        输出节点 {displayed.workflow_reports.source.output_nodes.video_md} /
+        {displayed.workflow_reports.source.output_nodes.prompts} /
+        {displayed.workflow_reports.source.output_nodes.summary}。</p>
+      <div className="report-block"><strong>video_md</strong>
+        <pre>{displayed.workflow_reports.video_md ?? "（不可用）"}</pre></div>
+      <div className="report-block"><strong>prompts</strong>
+        <pre>{displayed.workflow_reports.prompts ?? "（不可用）"}</pre></div>
+      <div className="report-block"><strong>summary</strong>
+        <pre>{displayed.workflow_reports.summary ?? "（不可用）"}</pre></div>
+      <div className="shot-actions">
+        <CopyButton value={buildWorkflowReportText(displayed)} label="复制原工作流报告" />
+        <button type="button" onClick={() => download("lvw-engine-workflow-reports.txt",
+          buildWorkflowReportText(displayed), "text/plain;charset=utf-8")}>下载原报告 TXT</button>
+      </div>
+    </section> : null}
 
     {displayed?.raw ? <details className="raw"><summary>查看工作流原始回答</summary><pre>{displayed.raw}</pre></details> : null}
 

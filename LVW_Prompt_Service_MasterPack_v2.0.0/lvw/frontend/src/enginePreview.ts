@@ -503,6 +503,59 @@ export function shotsToDraft(shots: EnginePreviewShot[], workflow: "image" | "vi
   return { naturalZh: description, imagePrompt: positive, videoPrompt: video, negative };
 }
 
+/** The five visual language fields of the original workflow. */
+export const VISUAL_FIELDS = [
+  { name: "shot_size", label: "景别" },
+  { name: "camera_move", label: "运镜" },
+  { name: "subject_motion", label: "主体动作" },
+  { name: "lighting", label: "光线" },
+  { name: "style", label: "视觉风格" },
+] as const;
+
+export type VisualFieldName = typeof VISUAL_FIELDS[number]["name"];
+
+export type ProvenanceKind = "model_output_unverified" | "model_estimate" | "human_edit" | "unknown";
+
+export interface FieldProvenance {
+  kind: ProvenanceKind;
+  original_value: string | null;
+  source_field: string;
+}
+
+export const PROVENANCE_LABELS: Record<ProvenanceKind, string> = {
+  model_output_unverified: "模型输出（未经验证）",
+  model_estimate: "模型估计（未经验证）",
+  human_edit: "人工修改",
+  unknown: "未知",
+};
+
+/**
+ * The provenance of one visual field.
+ *
+ * The current value is compared with the immutable parsed baseline. A value
+ * that was changed by the user is a human edit, a value that came from the
+ * model is unverified model output, and a field the answer did not provide
+ * stays unknown. The camera move is an estimate of the model.
+ */
+export function fieldProvenance(field: VisualFieldName, current: string | null | undefined,
+                               original: EnginePreviewShot | undefined): FieldProvenance {
+  const source_field = field;
+  const originalValue = (original?.[field] as string | null | undefined) ?? null;
+  const currentValue = current ?? null;
+  if (currentValue === null) {
+    // The current value is unknown, whatever the answer once said.
+    return { kind: "unknown", original_value: originalValue, source_field };
+  }
+  if (originalValue === null) {
+    return { kind: "unknown", original_value: null, source_field };
+  }
+  if (currentValue !== originalValue) {
+    return { kind: "human_edit", original_value: originalValue, source_field };
+  }
+  const kind: ProvenanceKind = field === "camera_move" ? "model_estimate" : "model_output_unverified";
+  return { kind, original_value: originalValue, source_field };
+}
+
 export function buildPreviewText(preview: EnginePreview, cards: EnginePreviewShot[]): string {
   const lines = [
     `工作流预览导出`,
@@ -516,13 +569,29 @@ export function buildPreviewText(preview: EnginePreview, cards: EnginePreviewSho
     `清理：${preview.cleanup_state}`,
     "",
   ];
-  cards.forEach((shot) => {
+  cards.forEach((shot, position) => {
+    const original = preview.shots?.[position];
     lines.push(`镜头 ${shot.index + 1}｜${shotTimeLabel(shot)}`);
     if (shot.description) lines.push(`描述：${shot.description}`);
     const prompt = shotPromptText(shot, preview.workflow);
     if (prompt) lines.push(`提示词：${prompt}`);
     if (shot.negative_prompt) lines.push(`负向：${shot.negative_prompt}`);
     if (shot.camera) lines.push(`镜头信息：${shot.camera}`);
+    if (preview.workflow === "video") {
+      for (const field of VISUAL_FIELDS) {
+        const value = (shot[field.name] as string | null | undefined) ?? null;
+        const provenance = fieldProvenance(field.name, value, original);
+        lines.push(`${field.label}（${field.name}）：${value ?? "未知"}`
+          + `［${PROVENANCE_LABELS[provenance.kind]}］`);
+      }
+      const measurements = shot.workflow_measurements;
+      if (measurements) {
+        lines.push(`工作流报告的全局运动估计（只读、未经验证、不是独立测量或真实摄影机运动）：`
+          + `camera_label=${measurements.camera_label ?? "未知"}`
+          + `，pan_px_per_s=${measurements.pan_px_per_s ?? "未知"}`
+          + `，zoom_pct_per_s=${measurements.zoom_pct_per_s ?? "未知"}`);
+      }
+    }
     if (shot.uncertainties.length) lines.push(`不确定：${shot.uncertainties.join("；")}`);
     lines.push(`来源：${shot.source}`);
     lines.push("");
@@ -534,7 +603,79 @@ export function buildPreviewText(preview: EnginePreview, cards: EnginePreviewSho
   return lines.join("\n");
 }
 
+export function buildWorkflowReportText(preview: EnginePreview): string {
+  const reports = preview.workflow_reports;
+  if (!reports) return "";
+  const lines = [
+    "原工作流报告，未包含人工编辑",
+    `prompt_id：${reports.source.prompt_id ?? "未确认"}`,
+    "",
+  ];
+  const entries: Array<[keyof typeof reports, string]> = [
+    ["video_md", "原 video_md"], ["prompts", "原 prompts"], ["summary", "原 summary"],
+  ];
+  for (const [name, label] of entries) {
+    const value = reports[name];
+    lines.push(`—— ${label} ——`);
+    lines.push(typeof value === "string" && value.length ? value : "（不可用）");
+    lines.push("");
+  }
+  return lines.join("\n");
+}
+
 export function buildPreviewJson(preview: EnginePreview, cards: EnginePreviewShot[]): string {
+  if (preview.workflow === "video") {
+    return JSON.stringify({
+      schema_version: "lvw.engine.preview/2",
+      source: {
+        type: "workflow_preview",
+        profile_id: preview.profile_id,
+        model: preview.model,
+        workflow: preview.workflow,
+        workflow_sha256: preview.workflow_sha256 || null,
+        prompt_id: preview.prompt_id,
+        submission_state: preview.submission_state,
+        media_sha256: preview.media_sha256,
+        input_copy_sha256: preview.input_copy_sha256,
+        execution_state: preview.execution_state,
+        cleanup_state: preview.cleanup_state,
+        output_state: preview.output_state,
+      },
+      shots: cards.map((shot, position) => {
+        const original = preview.shots?.[position];
+        const provenance: Record<string, FieldProvenance> = {};
+        for (const field of VISUAL_FIELDS) {
+          provenance[field.name] = fieldProvenance(field.name,
+            (shot[field.name] as string | null | undefined) ?? null, original);
+        }
+        return {
+          index: shot.index,
+          start_seconds: shot.start_seconds,
+          end_seconds: shot.end_seconds,
+          description: shot.description,
+          video_prompt: shot.video_prompt,
+          positive_prompt: shot.positive_prompt,
+          negative_prompt: shot.negative_prompt,
+          camera: shot.camera,
+          uncertainties: shot.uncertainties,
+          source: shot.source,
+          shot_size: shot.shot_size ?? null,
+          camera_move: shot.camera_move ?? null,
+          subject_motion: shot.subject_motion ?? null,
+          lighting: shot.lighting ?? null,
+          style: shot.style ?? null,
+          workflow_measurements: shot.workflow_measurements ?? null,
+          provenance,
+        };
+      }),
+      machine_original: {
+        raw: preview.raw,
+        shots: preview.shots,
+        workflow_reports: preview.workflow_reports ?? null,
+      },
+      warnings: preview.warnings,
+    }, null, 2);
+  }
   return JSON.stringify({
     schema_version: "lvw.engine.preview/1",
     source: {

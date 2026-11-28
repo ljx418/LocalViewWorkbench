@@ -1802,3 +1802,155 @@ def test_a_container_with_a_longer_audio_track_discloses_the_mismatch(tmp_path):
     assert "分析副本时长 58" in warnings
     assert "并未覆盖或证明完整" in warnings
     assert "音频没有被分析" in warnings
+
+
+# ---- WF-QUALITY-01: the fidelity of the original workflow output ----------
+
+FIXTURE_DIR = Path(__file__).resolve().parent / "fixtures"
+
+
+def archived_fixture() -> dict:
+    """The offline archived answer of the real sixty second run.
+
+    It is a fixture of a known source, never a fresh inference and never a
+    production fallback.
+    """
+    return json.loads((FIXTURE_DIR / "nasa-60s-archived-raw.json").read_text(encoding="utf-8"))
+
+
+def test_the_archived_answer_keeps_its_visual_language_verbatim():
+    fixture = archived_fixture()
+    cards, warnings = parse_video_answer(fixture["raw"], 60.0)
+    assert len(cards) == 4
+    original = json.loads(fixture["raw"])["shots"][0]
+    card = cards[0]
+    for name in ("shot_size", "camera_move", "subject_motion", "lighting", "style"):
+        assert card[name] == original[name], name
+    # The readonly motion estimate comes from the workflow itself.
+    measurements = card["workflow_measurements"]
+    assert measurements["camera_label"] == original["camera"]
+    assert measurements["pan_px_per_s"] == original["pan_px_per_s"]
+    assert measurements["zoom_pct_per_s"] == original["zoom_pct_per_s"]
+    assert measurements["source"] == "workflow_reported_global_motion_estimate"
+    assert measurements["verified"] is False
+
+
+def test_the_public_preview_dto_publishes_the_visual_language_verbatim(tmp_path):
+    fixture = archived_fixture()
+    root = make_root(tmp_path)
+    comfy = FakeComfy(history={"status": {"status_str": "success"},
+                                "outputs": {"6": {"text": [fixture["raw"]]},
+                                             "5": {"text": ["# original video md"]},
+                                             "7": {"text": ["original prompts"]},
+                                             "8": {"text": ["original summary"]}}})
+    with client_for(tmp_path, comfy, comfy_root=root) as client:
+        media = upload_video(client, tmp_path, name="minute.mp4", seconds=60.0, key="quality")
+        created = submit_preview(client, media["id"]).json()["data"]
+        data = wait_terminal(client, created["id"])
+    assert data["phase"] == "succeeded", data
+    original = json.loads(fixture["raw"])["shots"][0]
+    published = data["shots"][0]
+    for name in ("shot_size", "camera_move", "subject_motion", "lighting", "style"):
+        assert published[name] == original[name], name
+    assert published["workflow_measurements"]["camera_label"] == original["camera"]
+    # The original reports of this exact prompt are published with the result.
+    reports = data["workflow_reports"]
+    assert reports["video_md"] == "# original video md"
+    assert reports["prompts"] == "original prompts"
+    assert reports["summary"] == "original summary"
+    assert reports["source"]["prompt_id"] == data["prompt_id"]
+    assert reports["source"]["output_nodes"] == {"video_md": "5", "prompts": "7", "summary": "8"}
+    # The original answer itself is untouched.
+    assert data["raw"] == fixture["raw"]
+
+
+def test_a_missing_or_unusable_visual_field_stays_unknown():
+    answer = json.dumps({"shots": [{"index": 0, "start": 0.0, "end": 1.0, "description": "画面",
+                                    "video_prompt": "提示词", "shot_size": "", "camera_move": 5,
+                                    "lighting": None, "style": []}]})
+    cards, warnings = parse_video_answer(answer, 4.0)
+    card = cards[0]
+    assert card["shot_size"] is None
+    assert card["camera_move"] is None
+    assert card["lighting"] is None
+    assert card["style"] is None
+    # The required answer stays usable and the unknown fields are named.
+    assert card["description"] == "画面"
+    assert card["video_prompt"] == "提示词"
+    assert len(card["uncertainties"]) == 5
+    assert any("景别" in note for note in card["uncertainties"])
+    assert any("运镜" in note for note in card["uncertainties"])
+
+
+def test_the_workflow_reports_are_not_published_without_a_successful_result(tmp_path):
+    root = make_root(tmp_path)
+    comfy = FakeComfy(history={"status": {"status_str": "error"},
+                                "outputs": {"6": {"text": ["not a terminal answer"]},
+                                             "5": {"text": ["# original video md"]}}})
+    with client_for(tmp_path, comfy, comfy_root=root) as client:
+        media = upload_video(client, tmp_path, name="minute.mp4", seconds=60.0, key="failed")
+        created = submit_preview(client, media["id"]).json()["data"]
+        data = wait_terminal(client, created["id"])
+    assert data["phase"] == "failed"
+    # A failed run publishes no report at all.
+    assert data["workflow_reports"] is None
+
+
+def test_the_image_path_has_no_visual_language_fields(tmp_path, png_bytes):
+    root = make_root(tmp_path)
+    with client_for(tmp_path, FakeComfy(history=image_history()), comfy_root=root) as client:
+        media = upload(client, png_bytes).json()["data"]
+        created = submit_preview(client, media["id"]).json()["data"]
+        data = wait_terminal(client, created["id"])
+    assert data["phase"] == "succeeded"
+    assert data["workflow"] == "image"
+    assert data["workflow_reports"] is None
+    assert "shot_size" not in data["shots"][0]
+
+
+def test_the_generated_field_map_and_export_fixture_are_produced_by_the_owner(tmp_path):
+    """The field map and the export fixture are generated, not handwritten.
+
+    The public owner runs with the archived answer and the fake Comfy
+    transport, and the artifacts it produces are archived next to the source
+    fixture with their digests.
+    """
+    fixture = archived_fixture()
+    root = make_root(tmp_path)
+    comfy = FakeComfy(history={"status": {"status_str": "success"},
+                                "outputs": {"6": {"text": [fixture["raw"]]},
+                                             "5": {"text": ["# original video md"]},
+                                             "7": {"text": ["original prompts"]},
+                                             "8": {"text": ["original summary"]}}})
+    with client_for(tmp_path, comfy, comfy_root=root) as client:
+        media = upload_video(client, tmp_path, name="minute.mp4", seconds=60.0, key="generated")
+        created = submit_preview(client, media["id"]).json()["data"]
+        data = wait_terminal(client, created["id"])
+    assert data["phase"] == "succeeded"
+
+    original = json.loads(fixture["raw"])["shots"][0]
+    field_map = {}
+    for name in ("shot_size", "camera_move", "subject_motion", "lighting", "style"):
+        field_map[name] = {
+            "raw_path": f"shots[].{name}",
+            "dto_path": f"shots[].{name}",
+            "published": data["shots"][0][name],
+            "expected_from_raw": original.get(name),
+            "provenance": "model_output_unverified" if name != "camera_move" else "model_estimate",
+            "ui": "镜头卡的可编辑字段与来源标记",
+            "export": f"shots[].{name} 与 shots[].provenance.{name}",
+        }
+        assert field_map[name]["published"] == original.get(name), name
+    generated = {
+        "kind": "GENERATED_BY_THE_PUBLIC_OWNER_WITH_FAKE_COMFY_TRANSPORT",
+        "source_fixture": "nasa-60s-archived-raw.json",
+        "source_prompt_id": fixture["source"]["prompt_id"],
+        "field_map": field_map,
+        "workflow_measurements": data["shots"][0]["workflow_measurements"],
+        "workflow_reports": data["workflow_reports"],
+        "export_versions": {"image": "lvw.engine.preview/1", "video": "lvw.engine.preview/2"},
+    }
+    target = FIXTURE_DIR / "generated-preview-field-map.json"
+    target.write_text(json.dumps(generated, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+    assert json.loads(target.read_text(encoding="utf-8"))["field_map"]["shot_size"]["published"] == \
+        original["shot_size"]

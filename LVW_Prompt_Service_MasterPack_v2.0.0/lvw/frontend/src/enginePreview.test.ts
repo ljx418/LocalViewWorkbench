@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
-  COMFY_PROFILE_ID, buildPreviewJson, buildPreviewText, cleanupStateText, executionStateText,
+  COMFY_PROFILE_ID, buildWorkflowReportText, buildPreviewJson, buildPreviewText, cleanupStateText, executionStateText,
   acceptConnection, acceptsObservation, analysisAllowedState, classifyCreateOutcome, comfyEngineStatusText,
   comfyParamsPending, createObservationGate,
-  comfyRunReadiness, computeBusy, environmentView,
+  comfyRunReadiness, computeBusy, environmentView, fieldProvenance,
   decidePublication,
   holdsAdmission,
   isPollingFinished, isSettledRun, ollamaAnalysisAllowed, ollamaLocalState, ollamaReasonLabel,
@@ -166,7 +166,8 @@ test("the export carries the source of the run and every shot", () => {
   assert.match(text, /镜头 1｜0.00s – 2.00s/);
   assert.match(text, /工作流采样是近似分镜/);
   const parsed = JSON.parse(buildPreviewJson(current, current.shots));
-  assert.equal(parsed.schema_version, "lvw.engine.preview/1");
+  // The video export is explicitly version two; the image export stays one.
+  assert.equal(parsed.schema_version, "lvw.engine.preview/2");
   assert.equal(parsed.source.prompt_id, "pid-1");
   assert.equal(parsed.source.workflow_sha256, "c".repeat(64));
   assert.equal(parsed.source.execution_state, "terminal");
@@ -623,4 +624,90 @@ test("the newest failed recheck closes the analysis, a stale one does not", () =
   const newest = gate.issue();
   assert.equal(gate.accepts(stale), false);
   assert.equal(gate.accepts(newest), true);
+});
+
+// ---- WF-QUALITY-01: the fidelity of the original workflow output --------
+
+function videoShot(overrides: Partial<EnginePreviewShot> = {}): EnginePreviewShot {
+  return {
+    index: 0, description: "A close-up of hands holding a phone.",
+    video_prompt: "Close-up of hands holding a phone outdoors.", positive_prompt: "",
+    negative_prompt: "", camera: "", uncertainties: [], start_seconds: 0, end_seconds: 9.125,
+    source: "comfy-workflow/comfy-qwen35-9b-v1/ReaVideoBreakdown",
+    shot_size: "close_up", camera_move: "Fixed frame with very slight handheld drift",
+    subject_motion: "The thumb presses the green button.", lighting: "Natural daylight",
+    style: "Clean instructional commercial style",
+    workflow_measurements: { camera_label: "smooth_move", pan_px_per_s: 2, zoom_pct_per_s: 0.31,
+      source: "workflow_reported_global_motion_estimate", verified: false },
+    ...overrides,
+  };
+}
+
+function videoPreview(overrides: Partial<EnginePreview> = {}): EnginePreview {
+  return {
+    ...preview({ workflow: "video" }), shots: [videoShot()], raw: '{"shots": []}',
+    workflow_reports: { video_md: "# original md", prompts: "original prompts",
+      summary: "original summary",
+      source: { prompt_id: "pid-1", output_nodes: { video_md: "5", prompts: "7", summary: "8" } } },
+    ...overrides,
+  };
+}
+
+test("the provenance of a visual field names its origin", () => {
+  const original = videoShot();
+  assert.equal(fieldProvenance("shot_size", "close_up", original).kind, "model_output_unverified");
+  assert.equal(fieldProvenance("camera_move", original.camera_move ?? null, original).kind,
+    "model_estimate");
+  assert.equal(fieldProvenance("shot_size", "close_up edited", original).kind, "human_edit");
+  assert.equal(fieldProvenance("shot_size", "close_up edited", original).original_value, "close_up");
+  assert.equal(fieldProvenance("lighting", null, original).kind, "unknown");
+  assert.equal(fieldProvenance("lighting", null, undefined).kind, "unknown");
+});
+
+test("the video export is version two and keeps the machine original", () => {
+  const current = videoPreview();
+  const edited = [videoShot({ shot_size: "close_up edited" })];
+  const parsed = JSON.parse(buildPreviewJson(current, edited));
+  assert.equal(parsed.schema_version, "lvw.engine.preview/2");
+  assert.equal(parsed.shots[0].shot_size, "close_up edited");
+  assert.equal(parsed.shots[0].provenance.shot_size.kind, "human_edit");
+  assert.equal(parsed.shots[0].provenance.shot_size.original_value, "close_up");
+  assert.equal(parsed.shots[0].workflow_measurements.verified, false);
+  assert.equal(parsed.shots[0].workflow_measurements.source, "workflow_reported_global_motion_estimate");
+  assert.equal(parsed.machine_original.raw, current.raw);
+  assert.equal(parsed.machine_original.shots[0].shot_size, "close_up");
+  assert.equal(parsed.machine_original.workflow_reports.video_md, "# original md");
+  assert.equal(parsed.shots[0].description, current.shots[0].description);
+  assert.equal(parsed.shots[0].video_prompt, current.shots[0].video_prompt);
+  assert.equal(parsed.source.prompt_id, current.prompt_id);
+});
+
+test("the image export stays version one", () => {
+  const image = preview({ workflow: "image" });
+  const parsed = JSON.parse(buildPreviewJson(image, image.shots));
+  assert.equal(parsed.schema_version, "lvw.engine.preview/1");
+  assert.equal(parsed.machine_original, undefined);
+});
+
+test("the text export names the visual fields, the provenance and the measurements", () => {
+  const current = videoPreview();
+  const edited = [videoShot({ lighting: "Soft indoor light" })];
+  const text = buildPreviewText(current, edited);
+  assert.match(text, /景别（shot_size）：close_up/);
+  assert.match(text, /运镜（camera_move）：Fixed frame with very slight handheld drift/);
+  assert.match(text, /光线（lighting）：Soft indoor light［人工修改］/);
+  assert.match(text, /工作流报告的全局运动估计（只读/);
+  assert.match(text, /pan_px_per_s=2/);
+  assert.match(text, /prompt_id：pid-1/);
+});
+
+test("the original workflow report is exported as plaintext with its identity", () => {
+  const current = videoPreview();
+  const text = buildWorkflowReportText(current);
+  assert.match(text, /原工作流报告，未包含人工编辑/);
+  assert.match(text, /prompt_id：pid-1/);
+  assert.match(text, /# original md/);
+  assert.match(text, /original prompts/);
+  assert.match(text, /original summary/);
+  assert.equal(buildWorkflowReportText(videoPreview({ workflow_reports: null })), "");
 });

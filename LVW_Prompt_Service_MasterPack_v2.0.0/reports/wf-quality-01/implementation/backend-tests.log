@@ -1,0 +1,19 @@
+# WF-QUALITY-01 CPU selfcheck log
+# date: 2026-11-28T12:47:50Z
+# base: eaa19bd8d05938b31c90a2eae1113faeaa330880
+# python: Python 3.12.3  node: v22.22.1
+
+$ cd lvw && PYTHONPATH=backend python3 -B -m pytest -q tests/test_engine_preview.py -k 'archived or public_preview_dto or visual_field or workflow_reports or image_path_has_no or generated_field_map'
+......                                                                   [100%]
+exit=0
+
+$ cd lvw && PYTHONPATH=backend python3 -B -m pytest -q tests/test_engine_preview.py tests/test_api.py tests/test_contract.py tests/test_unified_video.py
+........................................................................ [ 63%]
+..........................................                               [100%]
+exit=0
+
+$ cd lvw && PYTHONPATH=backend python3 -B -m pytest tests/test_engine_preview.py tests/test_api.py tests/test_contract.py tests/test_unified_video.py   # readable summary
+........................................................................ [ 63%]
+..........................................                               [100%]
+114 passed in 23.37s
+exit=0

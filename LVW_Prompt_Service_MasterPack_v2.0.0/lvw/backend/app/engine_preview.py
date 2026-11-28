@@ -706,6 +706,45 @@ def parse_image_answer(raw: str) -> list[dict]:
     }]
 
 
+OPTIONAL_VIDEO_FIELDS = ("shot_size", "camera_move", "subject_motion", "lighting", "style")
+OPTIONAL_VIDEO_FIELD_LABELS = {
+    "shot_size": "景别", "camera_move": "运镜", "subject_motion": "主体动作",
+    "lighting": "光线", "style": "视觉风格",
+}
+WORKFLOW_REPORT_NODES = {"video_md": "5", "prompts": "7", "summary": "8"}
+
+
+def _optional_text(value) -> str | None:
+    """A valid nonempty text is kept verbatim, anything else is unknown."""
+    if not isinstance(value, str) or not value.strip():
+        return None
+    return value
+
+
+def _optional_number(value) -> float | None:
+    """A finite number, never a boolean and never a malformed value."""
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        return None
+    number = float(value)
+    return number if math.isfinite(number) else None
+
+
+def collect_workflow_reports(history: dict, prompt_id: str | None) -> dict:
+    """The original reports of this exact prompt, read from its own history.
+
+    Only the output nodes of the fixed graph of this run are read. A missing
+    or wrongly typed text stays unavailable; no report is synthesised.
+    """
+    values = {name: (node_text(history, node) or None)
+              for name, node in WORKFLOW_REPORT_NODES.items()}
+    return {
+        "video_md": values["video_md"],
+        "prompts": values["prompts"],
+        "summary": values["summary"],
+        "source": {"prompt_id": prompt_id, "output_nodes": dict(WORKFLOW_REPORT_NODES)},
+    }
+
+
 def parse_video_answer(raw: str, duration_seconds: float | None = None) -> tuple[list[dict], list[str]]:
     """Whitelist read the fixed video workflow answer.
 
@@ -748,7 +787,7 @@ def parse_video_answer(raw: str, duration_seconds: float | None = None) -> tuple
         if limit is not None and end is not None and end > limit:
             warnings.append(f"第{index + 1}个镜头时间超出本次分析副本时长，已标为未知。")
             start, end = None, None
-        cards.append({
+        card = {
             "index": index,
             "description": description,
             "video_prompt": video_prompt,
@@ -759,7 +798,24 @@ def parse_video_answer(raw: str, duration_seconds: float | None = None) -> tuple
             "start_seconds": start,
             "end_seconds": end,
             "source": f"comfy-workflow/{PROFILE_ID}/ReaVideoBreakdown",
-        })
+        }
+        # The visual language of the original workflow is kept verbatim when it
+        # is there, and it stays honestly unknown when it is not. No value is
+        # invented and the original answer is untouched.
+        for name in OPTIONAL_VIDEO_FIELDS:
+            value = _optional_text(item.get(name))
+            card[name] = value
+            if value is None:
+                card["uncertainties"].append(
+                    f"{OPTIONAL_VIDEO_FIELD_LABELS[name]}（{name}）未知：原回答没有给出可用文本。")
+        card["workflow_measurements"] = {
+            "camera_label": _optional_text(item.get("camera")),
+            "pan_px_per_s": _optional_number(item.get("pan_px_per_s")),
+            "zoom_pct_per_s": _optional_number(item.get("zoom_pct_per_s")),
+            "source": "workflow_reported_global_motion_estimate",
+            "verified": False,
+        }
+        cards.append(card)
     return cards, warnings
 
 
@@ -812,6 +868,7 @@ class PreviewRecord:
     created_dirs: list = field(default_factory=list)
     output_files: list = field(default_factory=list)
     analysis_duration: float | None = None
+    workflow_reports: dict | None = None
 
 
 def preview_dto(record: PreviewRecord) -> dict:
@@ -835,6 +892,7 @@ def preview_dto(record: PreviewRecord) -> dict:
         "cleanup_state": record.cleanup_state,
         "output_state": record.output_state,
         "keyframes": record.keyframes,
+        "workflow_reports": record.workflow_reports,
         "created_at": record.created_at,
         "updated_at": record.updated_at,
     }
@@ -1445,6 +1503,11 @@ class EnginePreviewService:
             record.phase = "cancelled"
             return
         record.shots = cards
+        # The original reports are published only with the successful and
+        # cleaned result of this run, and only for the video workflow that
+        # produces them.
+        if record.workflow == VIDEO:
+            record.workflow_reports = collect_workflow_reports(history, record.prompt_id)
         record.phase = "succeeded"
 
     # ---- input preparation ---------------------------------------------
