@@ -23,6 +23,9 @@ interface EnginePreviewProps {
   /** The state of the local service. The page owns it, so the top bar and
    *  this component never reach different conclusions. */
   status: EnginePreviewStatus | null;
+  /** The last read of that state failed. The shown values are then the last
+   *  known ones and never a fresh observation. */
+  statusFailed?: boolean;
   draftHasContent: boolean;
   onAdopt: (draft: Partial<Draft>) => void;
   onStateChange: (state: { busy: boolean; locked: boolean }) => void;
@@ -52,7 +55,7 @@ function trackedOf(preview: EnginePreview): TrackedRun {
     error: preview.error, warnings: preview.warnings };
 }
 
-export function EnginePreview({ file, mediaKind, disabled, status, draftHasContent, onAdopt, onStateChange }: EnginePreviewProps) {
+export function EnginePreview({ file, mediaKind, disabled, status, statusFailed, draftHasContent, onAdopt, onStateChange }: EnginePreviewProps) {
   const [statusError, setStatusError] = useState("");
   // The request that is tracked. It never carries a result of that request.
   const [tracked, setTracked] = useState<TrackedRun | null>(null);
@@ -340,7 +343,10 @@ export function EnginePreview({ file, mediaKind, disabled, status, draftHasConte
   const localBusy = localPhase === "uploading" || localPhase === "submitting" || localPhase === "accepted";
   const locked = holdsAdmission(tracked) || status?.admission_blocked === true;
   // The run and the header use the same effective readiness.
-  const readiness = comfyRunReadiness(status, mediaKind);
+  // A failed read is not a fresh observation, so the run stays disabled.
+  const readiness = statusFailed
+    ? { ready: false, reason: "上次读取本机 Comfy 状态失败，正在重新检查" }
+    : comfyRunReadiness(status, mediaKind);
   // The cards belong to the displayed record, so their kind never follows the
   // kind of the file that is currently selected.
   const shownWorkflow = displayed?.workflow ?? mediaKind;

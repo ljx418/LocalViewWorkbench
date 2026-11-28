@@ -248,10 +248,24 @@ export interface EnvironmentInput {
   engine: EnvironmentKind;
   kind: "image" | "video";
   comfy: EnginePreviewStatus | null;
+  /** The last read of the Comfy metadata failed. The old values are kept
+   *  for the details, but they are not a fresh observation. */
+  comfyFailed: boolean;
   ollamaReady: boolean | null;
-  ollamaReason: string | null;
+  ollamaReachable: boolean | null;
+  ollamaReasonText: string;
   ollamaDisabled: boolean;
   analyzing: boolean;
+}
+
+/** The Chinese explanation of an Ollama reason, without the raw enum. */
+export function ollamaReasonLabel(reason: string | null): string {
+  if (!reason) return "";
+  if (reason === "OLLAMA_UNAVAILABLE") return "本机 Ollama 服务不可达";
+  if (reason === "MODEL_NOT_INSTALLED") return "本机 Ollama 没有安装该视觉模型，请在高级管理中启动服务或安装模型";
+  if (reason === "MODEL_IDENTITY_AMBIGUOUS") return "本机 Ollama 上有多个同名模型，无法确定使用哪一个";
+  if (reason === "RESOURCE_RELEASE_PENDING") return "资源释放尚未确认，请先完成资源清理";
+  return "本机 Ollama 的视觉模型尚未就绪";
 }
 
 export interface EnvironmentView {
@@ -270,11 +284,21 @@ export function environmentView(input: EnvironmentInput): EnvironmentView {
   if (input.engine === "ollama") {
     if (input.ollamaDisabled) return { summary: "环境未连接", detail: "本页已断开，不停止本机服务" };
     if (input.ollamaReady === null) return { summary: "正在检查", detail: "" };
-    if (!input.ollamaReady) return { summary: "环境未连接", detail: input.ollamaReason ?? "本机 Ollama 未就绪" };
+    // A reachable service without the model is a missing model, not a missing
+    // service.
+    if (input.ollamaReachable === false) {
+      return { summary: "环境未连接", detail: input.ollamaReasonText || "本机 Ollama 服务不可达" };
+    }
+    if (!input.ollamaReady) {
+      return { summary: "模型不可用", detail: input.ollamaReasonText || "本机 Ollama 的视觉模型尚未就绪" };
+    }
     return { summary: "可以分析", detail: "" };
   }
   const status = input.comfy;
   if (!status) return { summary: "正在检查", detail: "" };
+  // A failed read is not a fresh observation. The last known values stay in
+  // the details, but the summary does not claim readiness.
+  if (input.comfyFailed) return { summary: "正在检查", detail: "上次读取本机 Comfy 状态失败，正在重新检查" };
   if (status.service_state === "disabled") return { summary: "环境未连接", detail: "本项目已与本机 Comfy 断开" };
   if (status.service_state !== "online") return { summary: "环境未连接", detail: "本机 Comfy 服务未响应" };
   if (status.path_state !== "configured") return { summary: "环境未连接", detail: "选择的本机 Comfy 目录没有可用的 input 目录" };

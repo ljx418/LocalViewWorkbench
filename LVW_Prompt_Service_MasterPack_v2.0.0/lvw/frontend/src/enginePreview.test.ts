@@ -6,7 +6,8 @@ import {
   comfyRunReadiness, computeBusy, environmentView,
   decidePublication,
   holdsAdmission,
-  isPollingFinished, isSettledRun, ollamaAnalysisAllowed, ollamaLocalState, resolveEngine,
+  isPollingFinished, isSettledRun, ollamaAnalysisAllowed, ollamaLocalState, ollamaReasonLabel,
+  resolveEngine,
   isStaleResponse, isTerminalPhase, mayCreateRequest,
   previewErrorText, previewStatusText, shotPromptField, shotPromptText, shotTimeLabel,
   shotsToDraft,
@@ -340,40 +341,47 @@ test("the environment summary is Chinese and never a raw token", () => {
   const comfy = { ...statusOf(4), service_state: "online", nodes_state: "complete",
     model_state: "registered", path_state: "configured", queue_busy: false,
     admission_blocked: false } as unknown as EnginePreviewStatus;
-  assert.equal(environmentView({ engine: "comfy", kind: "image", comfy, ollamaReady: null,
-    ollamaReason: null, ollamaDisabled: false, analyzing: false }).summary, "可以分析");
+  const view = (overrides: Partial<Parameters<typeof environmentView>[0]>) => environmentView({
+    engine: "comfy", kind: "image", comfy, comfyFailed: false, ollamaReady: null,
+    ollamaReachable: null, ollamaReasonText: "", ollamaDisabled: false, analyzing: false,
+    ...overrides });
+  assert.equal(view({}).summary, "可以分析");
   // The residency stays truthful in the default surface.
-  assert.match(environmentView({ engine: "comfy", kind: "image", comfy, ollamaReady: null,
-    ollamaReason: null, ollamaDisabled: false, analyzing: false }).detail, /按需加载/);
-  assert.equal(environmentView({ engine: "comfy", kind: "image", comfy: null, ollamaReady: null,
-    ollamaReason: null, ollamaDisabled: false, analyzing: false }).summary, "正在检查");
-  assert.equal(environmentView({ engine: "comfy", kind: "image", comfy,
-    ollamaReady: null, ollamaReason: null, ollamaDisabled: false, analyzing: true }).summary, "正在分析");
-  assert.equal(environmentView({ engine: "comfy", kind: "image",
-    comfy: { ...comfy, service_state: "disabled" } as unknown as EnginePreviewStatus,
-    ollamaReady: null, ollamaReason: null, ollamaDisabled: false, analyzing: false }).summary,
+  assert.match(view({}).detail, /按需加载/);
+  assert.equal(view({ comfy: null }).summary, "正在检查");
+  assert.equal(view({ analyzing: true }).summary, "正在分析");
+  assert.equal(view({ comfy: { ...comfy, service_state: "disabled" } as unknown as EnginePreviewStatus }).summary,
     "环境未连接");
-  assert.equal(environmentView({ engine: "comfy", kind: "image",
-    comfy: { ...comfy, model_state: "not_registered" } as unknown as EnginePreviewStatus,
-    ollamaReady: null, ollamaReason: null, ollamaDisabled: false, analyzing: false }).summary,
+  assert.equal(view({ comfy: { ...comfy, model_state: "not_registered" } as unknown as EnginePreviewStatus }).summary,
     "模型不可用");
-  assert.equal(environmentView({ engine: "comfy", kind: "image",
-    comfy: { ...comfy, queue_busy: true } as unknown as EnginePreviewStatus,
-    ollamaReady: null, ollamaReason: null, ollamaDisabled: false, analyzing: false }).summary,
+  assert.equal(view({ comfy: { ...comfy, queue_busy: true } as unknown as EnginePreviewStatus }).summary,
     "服务忙，请稍候");
-  assert.equal(environmentView({ engine: "comfy", kind: "image",
-    comfy: { ...comfy, admission_blocked: true } as unknown as EnginePreviewStatus,
-    ollamaReady: null, ollamaReason: null, ollamaDisabled: false, analyzing: false }).summary,
+  assert.equal(view({ comfy: { ...comfy, admission_blocked: true } as unknown as EnginePreviewStatus }).summary,
     "执行状态待确认");
-  // The Ollama environment.
-  assert.equal(environmentView({ engine: "ollama", kind: "image", comfy: null, ollamaReady: null,
-    ollamaReason: null, ollamaDisabled: false, analyzing: false }).summary, "正在检查");
-  assert.equal(environmentView({ engine: "ollama", kind: "image", comfy: null, ollamaReady: true,
-    ollamaReason: null, ollamaDisabled: false, analyzing: false }).summary, "可以分析");
-  assert.equal(environmentView({ engine: "ollama", kind: "image", comfy: null, ollamaReady: false,
-    ollamaReason: "未就绪", ollamaDisabled: false, analyzing: false }).summary, "环境未连接");
-  assert.equal(environmentView({ engine: "ollama", kind: "image", comfy: null, ollamaReady: true,
-    ollamaReason: null, ollamaDisabled: true, analyzing: false }).summary, "环境未连接");
+  // A failed read is not a fresh observation, so the summary does not claim
+  // readiness any more.
+  assert.equal(view({ comfyFailed: true }).summary, "正在检查");
+});
+
+test("a reachable Ollama without the model is a missing model, not a missing service", () => {
+  const view = (overrides: Partial<Parameters<typeof environmentView>[0]>) => environmentView({
+    engine: "ollama", kind: "image", comfy: null, comfyFailed: false, ollamaReady: false,
+    ollamaReachable: true, ollamaReasonText: ollamaReasonLabel("MODEL_NOT_INSTALLED"),
+    ollamaDisabled: false, analyzing: false, ...overrides });
+  assert.equal(view({}).summary, "模型不可用");
+  assert.match(view({}).detail, /没有安装该视觉模型/);
+  // The raw enum never reaches the default surface.
+  assert.doesNotMatch(view({}).detail, /MODEL_NOT_INSTALLED/);
+  // An unreachable service stays an unconnected environment.
+  assert.equal(view({ ollamaReachable: false, ollamaReasonText: ollamaReasonLabel("OLLAMA_UNAVAILABLE") }).summary,
+    "环境未连接");
+  assert.equal(view({ ollamaReady: true, ollamaReachable: true }).summary, "可以分析");
+  // A local disconnect is visible and does not claim a stopped service.
+  assert.equal(view({ ollamaDisabled: true }).summary, "环境未连接");
+  assert.match(view({ ollamaDisabled: true }).detail, /不停止本机服务/);
+  // The reason labels stay Chinese.
+  assert.equal(ollamaReasonLabel("OLLAMA_UNAVAILABLE"), "本机 Ollama 服务不可达");
+  assert.match(ollamaReasonLabel("MODEL_NOT_INSTALLED"), /视觉模型/);
 });
 
 test("the Comfy form is pending until it is applied", () => {
@@ -402,4 +410,16 @@ test("a refresh never undoes the local disconnect of the Ollama environment", ()
   assert.match(ollamaAnalysisAllowed("ollama", true).reason, /已断开/);
   assert.equal(ollamaAnalysisAllowed("ollama", false).allowed, true);
   assert.equal(ollamaAnalysisAllowed("comfy", true).allowed, true);
+});
+
+test("a failed metadata read is not a fresh observation", () => {
+  // The Comfy summary and the run gate both refuse a stale ready state.
+  const stale = { ...statusOf(4), service_state: "online", nodes_state: "complete",
+    model_state: "registered", path_state: "configured", queue_busy: false,
+    admission_blocked: false } as unknown as EnginePreviewStatus;
+  const view = environmentView({ engine: "comfy", kind: "image", comfy: stale,
+    comfyFailed: true, ollamaReady: null, ollamaReachable: null, ollamaReasonText: "",
+    ollamaDisabled: false, analyzing: false });
+  assert.equal(view.summary, "正在检查");
+  assert.doesNotMatch(view.summary, /可以分析/);
 });
