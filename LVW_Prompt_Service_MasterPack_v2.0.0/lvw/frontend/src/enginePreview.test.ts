@@ -2,7 +2,8 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {
   COMFY_PROFILE_ID, buildPreviewJson, buildPreviewText, cleanupStateText, executionStateText,
-  acceptConnection, classifyCreateOutcome, comfyEngineStatusText, comfyParamsPending,
+  acceptConnection, acceptsObservation, classifyCreateOutcome, comfyEngineStatusText,
+  comfyParamsPending, createObservationGate,
   comfyRunReadiness, computeBusy, environmentView,
   decidePublication,
   holdsAdmission,
@@ -448,4 +449,45 @@ test("a runtime read is an observation only when it succeeded", () => {
     reason: "OLLAMA_UNAVAILABLE" } } as unknown as RuntimeStatus, false);
   assert.equal(unreachable.reachable, false);
   assert.equal(unreachable.ready, false);
+});
+
+test("a late success after a newer failure does not restore the readiness", async () => {
+  // The ordering owner of the observations, driven with deferred answers.
+  const gate = createObservationGate();
+  const state = { failed: false, ready: false };
+  const read = async (answer: Promise<boolean>) => {
+    const token = gate.issue();
+    const ok = await answer;
+    if (!gate.accepts(token)) return;
+    state.failed = !ok;
+    state.ready = ok;
+  };
+  let releasePoll: (value: boolean) => void = () => {};
+  const poll = new Promise<boolean>((resolve) => { releasePoll = resolve; });
+  const pollRead = read(poll);
+  // A newer check fails first.
+  await read(Promise.resolve(false));
+  assert.equal(state.failed, true);
+  assert.equal(state.ready, false);
+  // The older success arrives afterwards and may not change anything.
+  releasePoll(true);
+  await pollRead;
+  assert.equal(state.failed, true);
+  assert.equal(state.ready, false);
+  // A fresh accepted read recovers.
+  await read(Promise.resolve(true));
+  assert.equal(state.failed, false);
+  assert.equal(state.ready, true);
+});
+
+test("a rejected lower revision may not clear the failed read state", () => {
+  const decision = { status: null, confirmed: null, revision: 2 };
+  const older = statusWith(1, 8188);
+  assert.equal(acceptsObservation(decision, older), false);
+  // The older status is not applied and the revision does not regress.
+  const next = acceptConnection(decision, older, null);
+  assert.equal(next.status, null);
+  assert.equal(next.revision, 2);
+  // A newer revision is accepted.
+  assert.equal(acceptsObservation(decision, statusWith(3, 18999)), true);
 });

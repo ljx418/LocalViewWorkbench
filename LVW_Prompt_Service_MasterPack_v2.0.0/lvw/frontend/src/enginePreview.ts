@@ -207,6 +207,34 @@ export interface StatusDecision {
 /** The connection tuple that the service confirmed last. */
 export type ConnectionTuple = EngineConnection;
 
+export interface ObservationGate {
+  /** Take a token before a request is issued. */
+  issue(): number;
+  /** Whether the answer of that token may still change the observation. */
+  accepts(token: number): boolean;
+}
+
+/**
+ * The ordering owner of the observations of one provider.
+ *
+ * Every read takes a token before its request is issued and only the newest
+ * token may change the observation, so an older answer that arrives late
+ * cannot restore a readiness that a newer failure has already invalidated.
+ */
+export function createObservationGate(): ObservationGate {
+  let latest = 0;
+  return {
+    issue: () => ++latest,
+    accepts: (token: number) => token === latest,
+  };
+}
+
+/** Whether a status may be accepted as a fresh observation of the service. */
+export function acceptsObservation(decision: ConnectionDecision, status: EnginePreviewStatus | null): boolean {
+  if (!status) return false;
+  return (status.connection?.revision ?? 0) >= decision.revision;
+}
+
 export interface ConnectionDecision {
   /** The status that is shown. */
   status: EnginePreviewStatus | null;

@@ -2,9 +2,9 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { applyEngineConnection, cancelJob, ApiError, cleanupResources, controlOllama, getEngineLocations, getEnginePreviewStatus, getModelRun, getReadiness, getRuntimeStatus, startAnalysis, uploadMedia, waitForJob } from "./api";
 import { cleanupMessage, sampleMessage } from "./cleanup";
 import { adopt, asJson, asText, canAnalyze, emptyDraft, hasContent, type Draft } from "./domain";
-import { acceptConnection, comfyParamsPending, environmentView, ollamaAnalysisAllowed,
-  ollamaLocalState, ollamaReasonLabel, resolveEngine, runtimeObservation,
-  type ConnectionDecision, type RuntimeObservation } from "./enginePreview";
+import { acceptConnection, acceptsObservation, comfyParamsPending, createObservationGate,
+  environmentView, ollamaAnalysisAllowed, ollamaLocalState, ollamaReasonLabel, resolveEngine,
+  runtimeObservation, type ConnectionDecision, type RuntimeObservation } from "./enginePreview";
 import { EnginePreview } from "./EnginePreview";
 import type { CleanupResult, ContentProfile, EngineConnection, EngineKind, EngineLocations, EnginePreviewStatus, Job, MediaRef, Mode, ModelRun, Readiness, RuntimeStatus } from "./types";
 
@@ -57,12 +57,23 @@ export function App() {
   // The local connection of this page towards the Ollama service. Only an
   // explicit action changes it; a refresh or a poll never undoes it.
   const [ollamaLocalDisabled, setOllamaLocalDisabled] = useState(false);
-  const [environmentNote, setEnvironmentNote] = useState("");
-  const [environmentError, setEnvironmentError] = useState("");
   // The freshest observation of each environment. A failed read is not a
   // fresh observation, so the last known values stay in the details only.
   const [comfyReadFailed, setComfyReadFailed] = useState(false);
   const [ollamaReadFailed, setOllamaReadFailed] = useState(false);
+  // The feedback of an action belongs to the provider it was issued for.
+  const [feedback, setFeedback] = useState<{ provider: EngineKind; note: string; error: string }>(
+    { provider: "comfy", note: "", error: "" });
+  // A transient failure of a metadata read is a separate source: it is
+  // cleared by the next accepted read of that provider, never by an unrelated
+  // action.
+  const [metadataAlert, setMetadataAlert] = useState<{ provider: EngineKind; message: string } | null>(null);
+  // Every read of a provider takes a token before its request is issued. Only
+  // the newest read may update the observation of that provider.
+  const ollamaGate = useRef(createObservationGate());
+  const comfyGate = useRef(createObservationGate());
+  // The recommendation that arrived while an action owned the panel.
+  const deferredEngine = useRef<EngineKind | null>(null);
   // The guard of the common actions. It serializes them across the provider
   // selection and keeps an in flight action from undoing a later one.
   const [actionPending, setActionPending] = useState(false);
@@ -108,10 +119,20 @@ export function App() {
         applyConnectionState(null, value.current);
         setRootId((current) => current || value.current.root_id || value.locations[0]?.id || "");
         setEndpoint((current) => current || value.current.endpoint);
-        setEngine((current) => resolveEngine(current, engineChosen.current,
-          value.recommended_engine === "comfy" ? "comfy" : "ollama"));
+        const recommended = value.recommended_engine === "comfy" ? "comfy" : "ollama";
+        if (actionPending) {
+          // An action owns the panel, so the recommendation waits for it.
+          deferredEngine.current = recommended;
+        } else {
+          setEngine((current) => resolveEngine(current, engineChosen.current, recommended));
+        }
       } catch (caught) {
-        if (active) setEnvironmentError((caught as ApiError).message ?? "无法读取本机引擎位置。");
+        if (!active) return;
+        // The initialization failed. The selection becomes a definite and
+        // recoverable one, so the manual drafting and the actions stay usable.
+        setEngine("ollama");
+        setFeedback({ provider: "ollama", note: "",
+          error: (caught as ApiError).message ?? "无法读取本机引擎位置；已按 Ollama 环境继续，可稍后重试。" });
       }
     }
     void load();
@@ -123,14 +144,23 @@ export function App() {
     if (engine !== "comfy") return;
     let active = true;
     async function check() {
+      const token = comfyGate.current.issue();
       try {
         const next = await getEnginePreviewStatus();
-        if (!active) return;
-        applyStatus(next); setComfyReadFailed(false);
+        if (!active || !comfyGate.current.accepts(token)) return;
+        // A rejected revision keeps the newer observation: it may not clear a
+        // newer failure.
+        const accepted = acceptsObservation(decisionRef.current, next);
+        applyStatus(next);
+        if (accepted) {
+          setComfyReadFailed(false);
+          setMetadataAlert((current) => current?.provider === "comfy" ? null : current);
+        }
       } catch (caught) {
-        if (!active) return;
+        if (!active || !comfyGate.current.accepts(token)) return;
         setComfyReadFailed(true);
-        setEnvironmentError((caught as ApiError).message ?? "无法读取本机 Comfy 状态。");
+        setMetadataAlert({ provider: "comfy",
+          message: (caught as ApiError).message ?? "无法读取本机 Comfy 状态。" });
       }
     }
     void check();
@@ -144,15 +174,20 @@ export function App() {
     if (engine !== "ollama") return;
     let active = true;
     async function check() {
+      const token = ollamaGate.current.issue();
       try {
         const next = await getRuntimeStatus();
-        if (active) applyRuntimeObservation(next, false);
+        if (!active || !ollamaGate.current.accepts(token)) return;
+        applyRuntimeObservation(next, false, token);
+        setMetadataAlert((current) => current?.provider === "ollama" ? null : current);
       } catch (caught) {
-        if (!active) return;
+        if (!active || !ollamaGate.current.accepts(token)) return;
         const value = caught as ApiError;
-        applyRuntimeObservation(null, true, value.code === "ENDPOINT_NOT_FOUND"
+        const message = value.code === "ENDPOINT_NOT_FOUND"
           ? "当前页面连接到了旧版 LVW 后端。请关闭旧启动窗口，再重新运行 START_LVW.cmd。"
-          : "无法读取本地后端状态，页面会自动重试。");
+          : "无法读取本地后端状态，页面会自动重试。";
+        applyRuntimeObservation(null, true, token, message);
+        setMetadataAlert({ provider: "ollama", message });
       }
     }
     void check();
@@ -216,6 +251,9 @@ export function App() {
     ? false
     : comfyParamsPending({ root_id: rootId, endpoint }, confirmed);
   const configLocked = engineSwitchBlocked || actionPending;
+  // The common actions stay guarded until the initial selection resolved.
+  const selectionPending = engine === null;
+  const shownProvider: EngineKind = engineUsesOllama ? "ollama" : "comfy";
   // The header carries a plain status summary. The navigation of the
   // environments lives in the panel below.
   const statusText = phase === "cancelling" ? "正在取消并等待资源释放"
@@ -237,6 +275,8 @@ export function App() {
     engineChosen.current = true;
     setEngine(next);
     setEngineSwitchNote("");
+    // The feedback of the previous provider does not follow the selection.
+    setFeedback({ provider: next, note: "", error: "" });
   }
 
   async function applyConnection(enabled: boolean, useConfirmed = false) {
@@ -248,14 +288,16 @@ export function App() {
     if (useConfirmed && !target.root_id) {
       // Without a confirmed directory there is nothing to reconnect or to
       // disconnect. The unsaved form is never applied silently.
-      setEnvironmentError("还没有已确认的本机目录。请先用「应用配置并连接」确认一次。");
+      setFeedback({ provider: "comfy", note: "",
+        error: "还没有已确认的本机目录。请先用「应用配置并连接」确认一次。" });
       return;
     }
     if (!target.root_id || !target.endpoint.trim()) {
-      setEnvironmentError("请先选择本机目录并填写 loopback 连接地址。");
+      setFeedback({ provider: "comfy", note: "", error: "请先选择本机目录并填写 loopback 连接地址。" });
       return;
     }
-    setConnectionBusy(true); setEnvironmentNote(""); setEnvironmentError("");
+    setConnectionBusy(true);
+    setFeedback({ provider: "comfy", note: "", error: "" });
     try {
       const result = await applyEngineConnection(target.root_id, target.endpoint.trim(), enabled);
       // The answer of the action and the status it carries move the confirmed
@@ -265,14 +307,15 @@ export function App() {
       // The configuration was applied. That is not a claim that the service is
       // connected, that the model is loaded or that an inference is ready.
       const online = result.status?.service_state === "online";
-      setEnvironmentNote(enabled
+      setFeedback({ provider: "comfy", note: enabled
         ? (online ? "配置已应用，本机 Comfy 已连接（连接不代表模型已加载或可以推理）。"
                   : "配置已应用，但本机 Comfy 当前未连接。")
-        : "已断开本项目的连接；共享的 Comfy 服务没有被停止。");
+        : "已断开本项目的连接；共享的 Comfy 服务没有被停止。", error: "" });
     } catch (caught) {
       const value = caught as ApiError;
       // A failed change keeps the confirmed connection and the dirty form.
-      setEnvironmentError(`${value.message}${value.code ? `（${value.code}）` : ""}`);
+      setFeedback({ provider: "comfy", note: "",
+        error: `${value.message}${value.code ? `（${value.code}）` : ""}` });
     } finally { setConnectionBusy(false); }
   }
 
@@ -284,7 +327,10 @@ export function App() {
    * marks it. A failed read keeps the last known values for the details and
    * never clears the local disconnect.
    */
-  function applyRuntimeObservation(next: RuntimeStatus | null, failed: boolean, message?: string) {
+  function applyRuntimeObservation(next: RuntimeStatus | null, failed: boolean, token: number,
+                                   message?: string) {
+    // An older read may not change the observation of the provider.
+    if (!ollamaGate.current.accepts(token)) return;
     if (!failed && next) {
       setRuntime(next);
       setOllamaReadFailed(false);
@@ -298,54 +344,86 @@ export function App() {
     setRuntimeError(message ?? "无法读取本地后端状态，页面会自动重试。");
   }
 
-  async function refreshRuntime(): Promise<RuntimeObservation> {
+  async function refreshRuntime(): Promise<RuntimeObservation | null> {
+    const token = ollamaGate.current.issue();
     try {
       const next = await getRuntimeStatus();
-      applyRuntimeObservation(next, false);
+      if (!ollamaGate.current.accepts(token)) return null;
+      applyRuntimeObservation(next, false, token);
+      setMetadataAlert((current) => current?.provider === "ollama" ? null : current);
       return runtimeObservation(next, false);
     } catch (caught) {
+      if (!ollamaGate.current.accepts(token)) return null;
       const value = caught as ApiError;
-      applyRuntimeObservation(null, true, value.code === "ENDPOINT_NOT_FOUND"
+      const message = value.code === "ENDPOINT_NOT_FOUND"
         ? "当前页面连接到了旧版 LVW 后端。请关闭旧启动窗口，再重新运行 START_LVW.cmd。"
-        : "无法读取本地后端状态，页面会自动重试。");
+        : "无法读取本地后端状态，页面会自动重试。";
+      applyRuntimeObservation(null, true, token, message);
+      setMetadataAlert({ provider: "ollama", message });
       return runtimeObservation(null, true);
     }
   }
 
   async function checkConnection() {
-    setConnectionBusy(true); setEnvironmentNote(""); setEnvironmentError("");
+    const token = comfyGate.current.issue();
+    setConnectionBusy(true);
+    setFeedback({ provider: "comfy", note: "", error: "" });
     try {
       const next = await getEnginePreviewStatus();
+      if (!comfyGate.current.accepts(token)) return;
+      const accepted = acceptsObservation(decisionRef.current, next);
       applyStatus(next);
+      if (!accepted) return;
       setComfyReadFailed(false);
-      setEnvironmentNote(next.service_state === "online"
-        ? "本机 Comfy 服务可达；节点与模型登记见详情，权重驻留未知，推理时按需加载。"
-        : "本机 Comfy 服务当前未响应，配置已保留。");
+      setMetadataAlert((current) => current?.provider === "comfy" ? null : current);
+      setFeedback({ provider: "comfy", note: next.service_state === "disabled"
+        ? "本项目已断开与本机 Comfy 的连接；共享的 Comfy 服务没有被停止。"
+        : next.service_state === "online"
+          ? "本机 Comfy 服务可达；节点与模型登记见详情，权重驻留未知，推理时按需加载。"
+          : "本机 Comfy 服务当前未响应，配置已保留。", error: "" });
     } catch (caught) {
+      if (!comfyGate.current.accepts(token)) return;
       const value = caught as ApiError;
       setComfyReadFailed(true);
-      setEnvironmentError(`无法读取本机 Comfy 状态：${value.message}`);
+      setMetadataAlert({ provider: "comfy", message: `无法读取本机 Comfy 状态：${value.message}` });
+      setFeedback({ provider: "comfy", note: "", error: `无法读取本机 Comfy 状态：${value.message}` });
     } finally { setConnectionBusy(false); }
   }
 
+  function releaseDeferredEngine() {
+    if (!deferredEngine.current || engineChosen.current) return;
+    const recommended = deferredEngine.current;
+    deferredEngine.current = null;
+    setEngine(recommended);
+  }
+
   async function checkEnvironment() {
-    setEnvironmentNote(""); setEnvironmentError("");
-    if (configLocked) { setEnvironmentError(engineSwitchReason); return; }
-    if (actionPending) { setEnvironmentError("上一项环境操作仍在进行，请稍候。"); return; }
+    const provider = engineUsesOllama ? "ollama" : "comfy";
+    setFeedback({ provider, note: "", error: "" });
+    if (selectionPending) {
+      setFeedback({ provider, note: "", error: "正在确定运行环境，请稍候。" });
+      return;
+    }
+    if (configLocked) { setFeedback({ provider, note: "", error: engineSwitchReason }); return; }
+    if (actionPending) {
+      setFeedback({ provider, note: "", error: "上一项环境操作仍在进行，请稍候。" });
+      return;
+    }
     setActionPending(true);
     try {
       if (engineUsesOllama) {
         // The description uses the observation that was just read, never the
         // value that was captured before the read.
         const observation = await refreshRuntime();
+        if (!observation) return;   // a newer read owns the state
         if (observation.failed) {
-          setEnvironmentNote("本机 Ollama 状态读取失败，正在重新检查；上一次已知的值不代表当前状态。");
+          setFeedback({ provider: "ollama", note: "本机 Ollama 状态读取失败，正在重新检查；上一次已知的值不代表当前状态。", error: "" });
         } else if (observation.reachable === false) {
-          setEnvironmentNote("本机 Ollama 服务不可达：" + (observation.reasonText || "请在高级管理中启动服务。"));
+          setFeedback({ provider: "ollama", note: "本机 Ollama 服务不可达：" + (observation.reasonText || "请在高级管理中启动服务。"), error: "" });
         } else if (!observation.ready) {
-          setEnvironmentNote("本机 Ollama 服务可达，但没有可用的视觉模型：" + (observation.reasonText || "请在高级管理中检查。"));
+          setFeedback({ provider: "ollama", note: "本机 Ollama 服务可达，但没有可用的视觉模型：" + (observation.reasonText || "请在高级管理中检查。"), error: "" });
         } else {
-          setEnvironmentNote("本机 Ollama 服务可达，视觉模型已就绪。");
+          setFeedback({ provider: "ollama", note: "本机 Ollama 服务可达，视觉模型已就绪。", error: "" });
         }
         return;
       }
@@ -354,11 +432,16 @@ export function App() {
   }
 
   async function applyEnvironment() {
-    setEnvironmentNote(""); setEnvironmentError("");
-    if (configLocked) { setEnvironmentError(engineSwitchReason); return; }
-    if (actionPending) { setEnvironmentError("上一项环境操作仍在进行，请稍候。"); return; }
+    const provider = engineUsesOllama ? "ollama" : "comfy";
+    setFeedback({ provider, note: "", error: "" });
+    if (selectionPending) { setFeedback({ provider, note: "", error: "正在确定运行环境，请稍候。" }); return; }
+    if (configLocked) { setFeedback({ provider, note: "", error: engineSwitchReason }); return; }
+    if (actionPending) {
+      setFeedback({ provider, note: "", error: "上一项环境操作仍在进行，请稍候。" });
+      return;
+    }
     setActionPending(true);
-    try { await applyEnvironmentInner(); } finally { setActionPending(false); }
+    try { await applyEnvironmentInner(); } finally { setActionPending(false); releaseDeferredEngine(); }
   }
 
   async function applyEnvironmentInner() {
@@ -366,11 +449,13 @@ export function App() {
       // The server configuration of Ollama is read only. Applying confirms it
       // by reading it again; it never starts, generates or changes it.
       const observation = await refreshRuntime();
+      if (!observation) return;   // a newer read owns the state
       if (!observation.failed && observation.ready) {
         setOllamaLocalDisabled((current) => ollamaLocalState(current, "connect"));
-        setEnvironmentNote("已确认本机 Ollama 的服务启动配置，本页可以使用该环境。");
+        setFeedback({ provider: "ollama", note: "已确认本机 Ollama 的服务启动配置，本页可以使用该环境。", error: "" });
       } else {
-        setEnvironmentError("未能连接本机 Ollama：请先在「高级管理」中启动由本工作台管理的服务，或确认外部服务已就绪。");
+        setFeedback({ provider: "ollama", note: "",
+          error: "未能连接本机 Ollama：请先在「高级管理」中启动由本工作台管理的服务，或确认外部服务已就绪。" });
       }
       return;
     }
@@ -378,18 +463,23 @@ export function App() {
   }
 
   async function disconnectEnvironment() {
-    setEnvironmentNote(""); setEnvironmentError("");
-    if (configLocked) { setEnvironmentError(engineSwitchReason); return; }
-    if (actionPending) { setEnvironmentError("上一项环境操作仍在进行，请稍候。"); return; }
+    const provider = engineUsesOllama ? "ollama" : "comfy";
+    setFeedback({ provider, note: "", error: "" });
+    if (selectionPending) { setFeedback({ provider, note: "", error: "正在确定运行环境，请稍候。" }); return; }
+    if (configLocked) { setFeedback({ provider, note: "", error: engineSwitchReason }); return; }
+    if (actionPending) {
+      setFeedback({ provider, note: "", error: "上一项环境操作仍在进行，请稍候。" });
+      return;
+    }
     setActionPending(true);
-    try { await disconnectEnvironmentInner(); } finally { setActionPending(false); }
+    try { await disconnectEnvironmentInner(); } finally { setActionPending(false); releaseDeferredEngine(); }
   }
 
   async function disconnectEnvironmentInner() {
     if (engineUsesOllama) {
       // Only this page is disconnected. The service on the machine keeps running.
       setOllamaLocalDisabled((current) => ollamaLocalState(current, "disconnect"));
-      setEnvironmentNote("本页已断开，不停止本机服务。");
+      setFeedback({ provider: "ollama", note: "本页已断开，不停止本机服务。", error: "" });
       return;
     }
     await applyConnection(false, true);
@@ -604,19 +694,25 @@ export function App() {
 
       <div className="environment-actions">
         <button data-testid="env-check" type="button" onClick={() => void checkEnvironment()}
-          disabled={connectionBusy || actionPending || busy}>检查环境</button>
+          disabled={connectionBusy || actionPending || busy || selectionPending}>检查环境</button>
         <button data-testid="env-apply" type="button" onClick={() => void applyEnvironment()}
-          disabled={connectionBusy || configLocked}>应用配置并连接</button>
+          disabled={connectionBusy || configLocked || selectionPending}>应用配置并连接</button>
         <button data-testid="env-disconnect" type="button" onClick={() => void disconnectEnvironment()}
-          disabled={connectionBusy || configLocked}>断开连接</button>
+          disabled={connectionBusy || configLocked || selectionPending}>断开连接</button>
       </div>
 
+      {selectionPending && <p className="environment-note" role="status" data-testid="environment-selecting">
+        正在确定运行环境，请稍候。</p>}
       {configLocked && <p className="environment-note" role="status" data-testid="environment-locked">
         {actionPending && !engineSwitchBlocked ? "环境操作仍在进行，请稍候。" : engineSwitchReason}</p>}
       {engineSwitchNote && <p className="environment-note" role="status">{engineSwitchNote}</p>}
       {paramsPending && <p className="environment-note" role="status" data-testid="env-pending">配置尚未应用：表单与已确认的连接不同，需要显式应用。</p>}
-      {environmentNote && <p className="environment-note" role="status" data-testid="env-note">{environmentNote}</p>}
-      {environmentError && <p className="environment-error" role="alert" data-testid="env-error">{environmentError}</p>}
+      {feedback.provider === shownProvider && feedback.note &&
+        <p className="environment-note" role="status" data-testid="env-note">{feedback.note}</p>}
+      {feedback.provider === shownProvider && feedback.error &&
+        <p className="environment-error" role="alert" data-testid="env-error">{feedback.error}</p>}
+      {metadataAlert && metadataAlert.provider === shownProvider &&
+        <p className="environment-error" role="alert" data-testid="env-metadata-alert">{metadataAlert.message}</p>}
 
       <details className="environment-details">
         <summary>高级管理</summary>
