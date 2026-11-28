@@ -2,9 +2,10 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { applyEngineConnection, cancelJob, ApiError, cleanupResources, controlOllama, getEngineLocations, getEnginePreviewStatus, getModelRun, getReadiness, getRuntimeStatus, startAnalysis, uploadMedia, waitForJob } from "./api";
 import { cleanupMessage, sampleMessage } from "./cleanup";
 import { adopt, asJson, asText, canAnalyze, emptyDraft, hasContent, type Draft } from "./domain";
-import { acceptConnection, acceptsObservation, comfyParamsPending, createObservationGate,
-  environmentView, ollamaAnalysisAllowed, ollamaLocalState, ollamaReasonLabel, resolveEngine,
-  runtimeObservation, type ConnectionDecision, type RuntimeObservation } from "./enginePreview";
+import { acceptConnection, acceptsObservation, analysisAllowedState, comfyParamsPending,
+  createObservationGate, environmentView, ollamaAnalysisAllowed, ollamaLocalState,
+  ollamaReasonLabel, resolveEngine, runtimeObservation, type ConnectionDecision,
+  type RuntimeObservation } from "./enginePreview";
 import { EnginePreview } from "./EnginePreview";
 import type { CleanupResult, ContentProfile, EngineConnection, EngineKind, EngineLocations, EnginePreviewStatus, Job, MediaRef, Mode, ModelRun, Readiness, RuntimeStatus } from "./types";
 
@@ -74,6 +75,8 @@ export function App() {
   const comfyGate = useRef(createObservationGate());
   // The recommendation that arrived while an action owned the panel.
   const deferredEngine = useRef<EngineKind | null>(null);
+  // The current selection, readable without waiting for a render.
+  const engineRef = useRef<EngineKind | null>(null);
   // The guard of the common actions. It serializes them across the provider
   // selection and keeps an in flight action from undoing a later one.
   const [actionPending, setActionPending] = useState(false);
@@ -124,15 +127,19 @@ export function App() {
           // An action owns the panel, so the recommendation waits for it.
           deferredEngine.current = recommended;
         } else {
-          setEngine((current) => resolveEngine(current, engineChosen.current, recommended));
+          const next = resolveEngine(engineRef.current, engineChosen.current, recommended);
+          selectEngine(next);
         }
       } catch (caught) {
         if (!active) return;
-        // The initialization failed. The selection becomes a definite and
-        // recoverable one, so the manual drafting and the actions stay usable.
-        setEngine("ollama");
-        setFeedback({ provider: "ollama", note: "",
-          error: (caught as ApiError).message ?? "无法读取本机引擎位置；已按 Ollama 环境继续，可稍后重试。" });
+        // The initialization failed. An already selected or manually chosen
+        // provider is kept; only an unresolved selection falls back.
+        const current = engineRef.current;
+        if (!current) selectEngine("ollama");
+        // The initialization failure is a transient metadata problem, not a
+        // connection failure of one provider and not an action feedback.
+        setMetadataAlert({ provider: current ?? "ollama",
+          message: (caught as ApiError).message ?? "无法读取本机引擎位置；可稍后重试，当前选择仍然可用。" });
       }
     }
     void load();
@@ -257,6 +264,11 @@ export function App() {
     ollamaReasonText: ollamaReasonLabel(ollamaReason),
     ollamaDisabled: ollamaLocalDisabled, analyzing: busy,
   });
+  // A new analysis needs a fresh observation. A failed metadata read or the
+  // local disconnect keeps it disabled, and the button and the handler use
+  // the same value.
+  const analysisAllowed = analysisAllowedState(readiness?.ready ?? null, ollamaReadFailed,
+    ollamaLocalDisabled);
   const paramsPending = engineUsesOllama
     ? false
     : comfyParamsPending({ root_id: rootId, endpoint }, confirmed);
@@ -283,7 +295,7 @@ export function App() {
     }
     // A manual choice stays: no later probe takes it back.
     engineChosen.current = true;
-    setEngine(next);
+    selectEngine(next);
     setEngineSwitchNote("");
     // The feedback of the previous provider does not follow the selection.
     setFeedback({ provider: next, note: "", error: "" });
@@ -385,6 +397,11 @@ export function App() {
     }
   }
 
+  function selectEngine(next: EngineKind | null) {
+    engineRef.current = next;
+    setEngine(next);
+  }
+
   async function checkConnection() {
     const token = comfyGate.current.issue();
     setConnectionBusy(true);
@@ -410,8 +427,9 @@ export function App() {
       if (!comfyGate.current.accepts(token)) return;
       const value = caught as ApiError;
       setComfyReadFailed(true);
+      // A failed read is a transient metadata problem. It is not duplicated
+      // into the persistent feedback of an action.
       setMetadataAlert({ provider: "comfy", message: `无法读取本机 Comfy 状态：${value.message}` });
-      setFeedback({ provider: "comfy", note: "", error: `无法读取本机 Comfy 状态：${value.message}` });
     } finally { comfyGate.current.settle(token); setConnectionBusy(false); }
   }
 
@@ -419,7 +437,7 @@ export function App() {
     if (!deferredEngine.current || engineChosen.current) return;
     const recommended = deferredEngine.current;
     deferredEngine.current = null;
-    setEngine(recommended);
+    selectEngine(recommended);
   }
 
   async function checkEnvironment() {
@@ -446,7 +464,7 @@ export function App() {
           return;
         }
         if (observation.failed) {
-          setFeedback({ provider: "ollama", note: "本机 Ollama 状态读取失败，正在重新检查；上一次已知的值不代表当前状态。", error: "" });
+          // The transient channel already shows the failed read.
         } else if (observation.reachable === false) {
           setFeedback({ provider: "ollama", note: "本机 Ollama 服务不可达：" + (observation.reasonText || "请在高级管理中启动服务。"), error: "" });
         } else if (!observation.ready) {
@@ -526,15 +544,22 @@ export function App() {
     if (busy || runtimePending.current) return;
     runtimePending.current = true;
     setRuntimeAction(action); setRuntimeError("");
+    // The identity of this status bearing action is taken before the request.
+    const token = ollamaGate.current.issue();
     try {
       const next = await controlOllama(action);
-      setRuntime(next);
-      setReadiness({ ready: next.ollama.model_ready, model: next.ollama.model,
-        reason: next.ollama.reason, loaded: next.ollama.model_loaded });
+      // The answer is owned like every other read of the provider.
+      applyRuntimeObservation(next, false, token);
+      if (ollamaGate.current.accepts(token)) {
+        setMetadataAlert((current) => current?.provider === "ollama" ? null : current);
+      }
     } catch (caught) {
       const value = caught as ApiError;
       setRuntimeError(`${value.message}${value.code ? `（${value.code}）` : ""}`);
-    } finally { setRuntimeAction(""); runtimePending.current = false; }
+    } finally {
+      ollamaGate.current.settle(token);
+      setRuntimeAction(""); runtimePending.current = false;
+    }
   }
 
   async function cleanResources() {
@@ -542,8 +567,16 @@ export function App() {
     runtimePending.current = true;
     setRuntimeAction("cleanup"); setCleanupError(""); setCleanupStatusError(""); setCleanupResult(null);
     try {
-      const result = await cleanupResources(); setCleanupResult(result);
-      if (result.runtime) applyRuntime(result.runtime);
+      const result = await cleanupResources();
+      // The verdict of the cleanup is an independent result and is kept even
+      // when its status snapshot is stale or rejected.
+      setCleanupResult(result);
+      if (result.runtime) {
+        const token = ollamaGate.current.issue();
+        try {
+          applyRuntimeObservation(result.runtime, false, token);
+        } finally { ollamaGate.current.settle(token); }
+      }
     }
     catch (caught) {
       const value = caught as ApiError;
@@ -555,15 +588,17 @@ export function App() {
     await recheckCleanupStatus();
   }
 
-  function applyRuntime(next: RuntimeStatus) {
-    setRuntime(next);
-    setReadiness({ ready: next.ollama.model_ready, model: next.ollama.model,
-      reason: next.ollama.reason, loaded: next.ollama.model_loaded });
-  }
-
   async function recheckCleanupStatus() {
-    try { applyRuntime(await getRuntimeStatus()); setCleanupStatusError(""); }
-    catch { setCleanupStatusError("服务状态检查失败，请确认启动窗口仍在运行。"); }
+    // The identity is taken before the request, not on its answer.
+    const token = ollamaGate.current.issue();
+    try {
+      const next = await getRuntimeStatus();
+      if (!ollamaGate.current.accepts(token)) return;
+      applyRuntimeObservation(next, false, token);
+      setCleanupStatusError("");
+    } catch {
+      setCleanupStatusError("服务状态检查失败，请确认启动窗口仍在运行。");
+    } finally { ollamaGate.current.settle(token); }
   }
 
   function choose(next: File | null) {
@@ -585,6 +620,13 @@ export function App() {
 
   async function analyze() {
     if (!file || busy || runtimeAction) return;
+    if (engineUsesOllama && !analysisAllowed) {
+      setError(ollamaReadFailed
+        ? "最近一次本机状态读取失败，请先在「本地模型环境」里检查环境。"
+        : "本页已断开与本机 Ollama 的连接，请先在「本地模型环境」里检查环境。");
+      setPhase("failed");
+      return;
+    }
     const allowed = ollamaAnalysisAllowed(engineUsesOllama ? "ollama" : "comfy", ollamaLocalDisabled);
     if (!allowed.allowed) {
       // The analysis of this page stays guarded, also when the handler is
@@ -601,6 +643,13 @@ export function App() {
     try {
       const ready = await getReadiness(abort.signal);
       if (generation !== epoch.current) return;
+      // The preflight may not re-enable an analysis while the newest metadata
+      // read failed or this page disconnected the environment.
+      if (!analysisAllowed) {
+        throw new ApiError("MODEL_UNAVAILABLE",
+          ollamaReadFailed ? "最近一次本机状态读取失败，请先在「本地模型环境」里检查环境。"
+            : "本页已断开与本机 Ollama 的连接，请先在「本地模型环境」里检查环境。", true);
+      }
       setReadiness(ready);
       if (!ready.ready) throw new ApiError("MODEL_UNAVAILABLE", `本地模型未就绪：${ready.reason ?? "UNKNOWN"}`, true);
       const uploaded = await uploadMedia(file, abort.signal);
@@ -829,7 +878,7 @@ export function App() {
             <label>视觉表达方式<select disabled={busy} value={mode} onChange={(event) => setMode(event.target.value as Mode)}>{modes.map((item) => <option key={item.value} value={item.value}>{item.label}</option>)}</select></label>
             <label>内容处理<select disabled={busy} data-testid="content-profile" value={contentProfile} onChange={(event) => setContentProfile(event.target.value as ContentProfile)}>{contentProfiles.map((item) => <option key={item.value} value={item.value}>{item.label}</option>)}</select></label>
           </div>
-          <button data-testid="analyze" className="primary" type="button" onClick={analyze} disabled={Boolean(runtimeAction) || previewLocked || (engineUsesOllama && ollamaLocalDisabled) || !canAnalyze(Boolean(file), phase, readiness?.ready === true)}>{runtimeAction ? "等待服务切换完成" : previewLocked ? "工作流预览占用中" : engineUsesOllama && ollamaLocalDisabled ? "本页已断开 Ollama" : busy ? "处理中…" : inputKind === "video" ? "分析这段视频" : "分析这张图片"}</button>
+          <button data-testid="analyze" className="primary" type="button" onClick={analyze} disabled={Boolean(runtimeAction) || previewLocked || !canAnalyze(Boolean(file), phase, analysisAllowed)}>{runtimeAction ? "等待服务切换完成" : previewLocked ? "工作流预览占用中" : engineUsesOllama && ollamaLocalDisabled ? "本页已断开 Ollama" : ollamaReadFailed ? "本机状态读取失败" : busy ? "处理中…" : inputKind === "video" ? "分析这段视频" : "分析这张图片"}</button>
         </div> : null}
         {engineUsesOllama ? <label className="custom-guidance" htmlFor="custom-guidance">
           <span>附加分析要求 <small>{customGuidance.length}/800</small></span>

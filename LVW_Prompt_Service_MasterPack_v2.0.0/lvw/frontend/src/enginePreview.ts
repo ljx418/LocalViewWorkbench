@@ -162,6 +162,17 @@ export function resolveEngine(current: EngineKind | null, chosen: boolean,
  * same as the nodes being there, the model being registered or the model
  * being resident in the memory.
  */
+/**
+ * Whether a new analysis may run.
+ *
+ * A failed metadata read or the local disconnect keeps it disabled, and the
+ * button and the handler use this one value.
+ */
+export function analysisAllowedState(ready: boolean | null, readFailed: boolean,
+                                    locallyDisabled: boolean): boolean {
+  return !readFailed && !locallyDisabled && ready === true;
+}
+
 export interface Readiness {
   ready: boolean;
   reason: string;

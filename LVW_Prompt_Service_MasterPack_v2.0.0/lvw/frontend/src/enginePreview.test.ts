@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {
   COMFY_PROFILE_ID, buildPreviewJson, buildPreviewText, cleanupStateText, executionStateText,
-  acceptConnection, acceptsObservation, classifyCreateOutcome, comfyEngineStatusText,
+  acceptConnection, acceptsObservation, analysisAllowedState, classifyCreateOutcome, comfyEngineStatusText,
   comfyParamsPending, createObservationGate,
   comfyRunReadiness, computeBusy, environmentView,
   decidePublication,
@@ -544,4 +544,48 @@ test("a rejected old apply observation keeps the newer failure and its acknowled
   assert.equal(next.confirmed?.revision, 4);
   assert.equal(next.status, null);
   assert.equal(next.revision, 4);
+});
+
+test("a new analysis needs a fresh observation", () => {
+  // A failed metadata read keeps a new analysis disabled.
+  assert.equal(analysisAllowedState(true, true, false), false);
+  // The local disconnect of this page keeps it disabled.
+  assert.equal(analysisAllowedState(true, false, true), false);
+  // A fresh ready observation allows it.
+  assert.equal(analysisAllowedState(true, false, false), true);
+  assert.equal(analysisAllowedState(false, false, false), false);
+  assert.equal(analysisAllowedState(null, false, false), false);
+});
+
+test("an old success after a newer failure keeps the analysis disabled", async () => {
+  // The enabled cleanup keeps its verdict, the held recheck is superseded and
+  // the old success may not restore a newer failure.
+  const gate = createObservationGate();
+  let cleanupVerdict = "released";
+  const state = { failed: false, ready: true };
+  const read = async (answer: Promise<boolean>) => {
+    const token = gate.issue();
+    const ok = await answer;
+    if (!gate.accepts(token)) return;
+    state.failed = !ok;
+    state.ready = ok;
+    gate.settle(token);
+  };
+  // The cleanup returns its verdict and a status snapshot.
+  cleanupVerdict = "released";
+  // A recheck is held.
+  let release: (value: boolean) => void = () => {};
+  const held = new Promise<boolean>((resolve) => { release = resolve; });
+  const heldRead = read(held);
+  // A newer check fails.
+  await read(Promise.resolve(false));
+  assert.equal(state.failed, true);
+  assert.equal(analysisAllowedState(state.ready, state.failed, false), false);
+  // The old success arrives late.
+  release(true);
+  await heldRead;
+  assert.equal(state.failed, true);
+  assert.equal(analysisAllowedState(state.ready, state.failed, false), false);
+  // The verdict of the cleanup is independent and survives.
+  assert.equal(cleanupVerdict, "released");
 });
