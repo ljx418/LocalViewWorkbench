@@ -434,6 +434,28 @@ REPEATED_PUNCTUATION = re.compile(r"([，。！？、,.;:!?~～\-_=*#|/\\])\1{4,
 CONTROL_CHARACTERS = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f]")
 
 
+def periodic_repetition_reason(text: str) -> str | None:
+    """A text that is materially one repeated span is degenerated.
+
+    A valid long answer is not periodic, not even when it repeats structural
+    keys. A phrase or a word group that is copied over and over is.
+    """
+    value = text.strip()
+    length = len(value)
+    if length < 24:
+        return None
+    for period in range(1, min(32, length // 8) + 1):
+        unit = value[:period]
+        index = 0
+        repeats = 0
+        while index + period <= length and value[index:index + period] == unit:
+            index += period
+            repeats += 1
+        if repeats >= 8 and index >= length * 0.9:
+            return "repetitive_text"
+    return None
+
+
 def repetition_reason(text: str) -> str | None:
     """Length safe detection of a degenerated text.
 
@@ -453,6 +475,9 @@ def repetition_reason(text: str) -> str | None:
         counts = Counter(words)
         if len(counts) <= 3 and counts.most_common(1)[0][1] / len(words) >= 0.5:
             return "repetitive_text"
+    periodic = periodic_repetition_reason(value)
+    if periodic:
+        return periodic
     return None
 
 

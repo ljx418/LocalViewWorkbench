@@ -1687,6 +1687,16 @@ def test_a_degenerated_field_is_still_refused():
     with pytest.raises(AppError):
         parse_video_answer(json.dumps({"shots": [{"start": 0, "end": 1,
             "description": "画面", "video_prompt": "scene scene scene scene scene scene scene scene"}]}), 4.0)
+    # The exact counterexamples of the review: a repeated phrase and a
+    # repeated word group are degenerated answers.
+    assert garbage_reason("人物正在走路" * 40) == "repetitive_text"
+    assert garbage_reason("a person walking outdoors " * 40) == "repetitive_text"
+    with pytest.raises(AppError):
+        parse_video_answer(json.dumps({"shots": [{"start": 0, "end": 1,
+            "description": "人物正在走路" * 40, "video_prompt": "画面"}]}), 4.0)
+    with pytest.raises(AppError):
+        parse_video_answer(json.dumps({"shots": [{"start": 0, "end": 1,
+            "description": "画面", "video_prompt": "a person walking outdoors " * 40}]}), 4.0)
 
 
 def test_the_public_owner_ingests_the_real_sixty_second_answer(tmp_path):

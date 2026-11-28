@@ -1,6 +1,6 @@
-# WF preview 60s correction-01 CPU selfcheck log
-# date: 2026-11-28T08:52:46Z
-# base: 4a88317a (WF preview 60s candidate)
+# WF preview 60s correction-01 (revised) CPU selfcheck log
+# date: 2026-11-28T08:56:32Z
+# base: bd95da83 (correction-01 candidate, NOT_ACCEPTED until root checks)
 # python: Python 3.12.3
 
 $ cd lvw && PYTHONPATH=backend python3 -B -m pytest -q tests/test_engine_preview.py -k 'real_sixty or repeated_keys or degenerated_field or public_owner_ingests'
@@ -10,10 +10,4 @@ exit=0
 $ cd lvw && PYTHONPATH=backend python3 -B -m pytest -q tests/test_engine_preview.py tests/test_api.py tests/test_contract.py tests/test_unified_video.py
 ........................................................................ [ 67%]
 ..................................                                       [100%]
-exit=0
-
-$ cd lvw && PYTHONPATH=backend python3 -B -m pytest tests/test_engine_preview.py tests/test_api.py tests/test_contract.py tests/test_unified_video.py   # readable summary
-........................................................................ [ 67%]
-..................................                                       [100%]
-106 passed in 17.33s
 exit=0
