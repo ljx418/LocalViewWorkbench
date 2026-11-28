@@ -144,6 +144,9 @@ export function App() {
     if (engine !== "comfy") return;
     let active = true;
     async function check() {
+      // A background tick never issues a second read while an observation of
+      // this provider is in flight.
+      if (comfyGate.current.busy()) return;
       const token = comfyGate.current.issue();
       try {
         const next = await getEnginePreviewStatus();
@@ -161,6 +164,8 @@ export function App() {
         setComfyReadFailed(true);
         setMetadataAlert({ provider: "comfy",
           message: (caught as ApiError).message ?? "无法读取本机 Comfy 状态。" });
+      } finally {
+        comfyGate.current.settle(token);
       }
     }
     void check();
@@ -174,6 +179,9 @@ export function App() {
     if (engine !== "ollama") return;
     let active = true;
     async function check() {
+      // A background tick never issues a second read while an observation of
+      // this provider is in flight.
+      if (ollamaGate.current.busy()) return;
       const token = ollamaGate.current.issue();
       try {
         const next = await getRuntimeStatus();
@@ -188,6 +196,8 @@ export function App() {
           : "无法读取本地后端状态，页面会自动重试。";
         applyRuntimeObservation(null, true, token, message);
         setMetadataAlert({ provider: "ollama", message });
+      } finally {
+        ollamaGate.current.settle(token);
       }
     }
     void check();
@@ -298,12 +308,21 @@ export function App() {
     }
     setConnectionBusy(true);
     setFeedback({ provider: "comfy", note: "", error: "" });
+    // The identity of this status bearing action is taken before the request
+    // is sent.
+    const token = comfyGate.current.issue();
     try {
       const result = await applyEngineConnection(target.root_id, target.endpoint.trim(), enabled);
       // The answer of the action and the status it carries move the confirmed
       // tuple together; an older answer of the action cannot move it back.
+      // That acknowledgement of the mutation is independent of the freshness.
       applyConnectionState(result.status, result.current);
-      setComfyReadFailed(false);
+      // The freshness is cleared only by the newest accepted observation.
+      if (comfyGate.current.accepts(token)
+          && acceptsObservation(decisionRef.current, result.status)) {
+        setComfyReadFailed(false);
+        setMetadataAlert((current) => current?.provider === "comfy" ? null : current);
+      }
       // The configuration was applied. That is not a claim that the service is
       // connected, that the model is loaded or that an inference is ready.
       const online = result.status?.service_state === "online";
@@ -316,7 +335,7 @@ export function App() {
       // A failed change keeps the confirmed connection and the dirty form.
       setFeedback({ provider: "comfy", note: "",
         error: `${value.message}${value.code ? `（${value.code}）` : ""}` });
-    } finally { setConnectionBusy(false); }
+    } finally { comfyGate.current.settle(token); setConnectionBusy(false); }
   }
 
   /**
@@ -361,6 +380,8 @@ export function App() {
       applyRuntimeObservation(null, true, token, message);
       setMetadataAlert({ provider: "ollama", message });
       return runtimeObservation(null, true);
+    } finally {
+      ollamaGate.current.settle(token);
     }
   }
 
@@ -370,7 +391,11 @@ export function App() {
     setFeedback({ provider: "comfy", note: "", error: "" });
     try {
       const next = await getEnginePreviewStatus();
-      if (!comfyGate.current.accepts(token)) return;
+      if (!comfyGate.current.accepts(token)) {
+        setFeedback({ provider: "comfy",
+          note: "本次检查的结果已被更新的状态取代，以上不是一次新的检查结果。", error: "" });
+        return;
+      }
       const accepted = acceptsObservation(decisionRef.current, next);
       applyStatus(next);
       if (!accepted) return;
@@ -387,7 +412,7 @@ export function App() {
       setComfyReadFailed(true);
       setMetadataAlert({ provider: "comfy", message: `无法读取本机 Comfy 状态：${value.message}` });
       setFeedback({ provider: "comfy", note: "", error: `无法读取本机 Comfy 状态：${value.message}` });
-    } finally { setConnectionBusy(false); }
+    } finally { comfyGate.current.settle(token); setConnectionBusy(false); }
   }
 
   function releaseDeferredEngine() {
@@ -415,7 +440,11 @@ export function App() {
         // The description uses the observation that was just read, never the
         // value that was captured before the read.
         const observation = await refreshRuntime();
-        if (!observation) return;   // a newer read owns the state
+        if (!observation) {
+          setFeedback({ provider: "ollama",
+            note: "本次检查的结果已被更新的状态取代，以上不是一次新的检查结果。", error: "" });
+          return;
+        }
         if (observation.failed) {
           setFeedback({ provider: "ollama", note: "本机 Ollama 状态读取失败，正在重新检查；上一次已知的值不代表当前状态。", error: "" });
         } else if (observation.reachable === false) {

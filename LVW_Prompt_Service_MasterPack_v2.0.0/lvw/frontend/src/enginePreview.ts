@@ -212,6 +212,10 @@ export interface ObservationGate {
   issue(): number;
   /** Whether the answer of that token may still change the observation. */
   accepts(token: number): boolean;
+  /** Release the ownership of exactly this token. */
+  settle(token: number): void;
+  /** Whether an observation of this provider is in flight. */
+  busy(): boolean;
 }
 
 /**
@@ -220,12 +224,22 @@ export interface ObservationGate {
  * Every read takes a token before its request is issued and only the newest
  * token may change the observation, so an older answer that arrives late
  * cannot restore a readiness that a newer failure has already invalidated.
+ * The gate also owns the reads that are in flight: a background poll skips
+ * while an observation of that provider is outstanding, so a foreground read
+ * is never superseded by the next tick and a slow read can still finish.
  */
 export function createObservationGate(): ObservationGate {
   let latest = 0;
+  const inFlight = new Set<number>();
   return {
-    issue: () => ++latest,
+    issue: () => {
+      const token = ++latest;
+      inFlight.add(token);
+      return token;
+    },
     accepts: (token: number) => token === latest,
+    settle: (token: number) => { inFlight.delete(token); },
+    busy: () => inFlight.size > 0,
   };
 }
 

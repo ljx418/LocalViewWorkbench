@@ -491,3 +491,57 @@ test("a rejected lower revision may not clear the failed read state", () => {
   // A newer revision is accepted.
   assert.equal(acceptsObservation(decision, statusWith(3, 18999)), true);
 });
+
+test("a background tick does not issue a second read while one is in flight", () => {
+  const gate = createObservationGate();
+  const issueBackground = () => (gate.busy() ? null : gate.issue());
+  const poll = issueBackground();
+  assert.notEqual(poll, null);
+  // The next background tick coalesces while the read is outstanding.
+  assert.equal(issueBackground(), null);
+  // A manual read supersedes the old poll.
+  const manual = gate.issue();
+  assert.equal(gate.accepts(manual), true);
+  assert.equal(gate.accepts(poll as number), false);
+  // The exact completion releases only itself.
+  gate.settle(poll as number);
+  assert.equal(gate.busy(), true);
+  gate.settle(manual);
+  assert.equal(gate.busy(), false);
+});
+
+test("a slow sole read can still finish and recover the readiness", async () => {
+  const gate = createObservationGate();
+  const state = { failed: true, ready: false };
+  const read = async (answer: Promise<boolean>) => {
+    const token = gate.issue();
+    const ok = await answer;
+    if (!gate.accepts(token)) return;
+    state.failed = !ok;
+    state.ready = ok;
+    gate.settle(token);
+  };
+  let release: (value: boolean) => void = () => {};
+  const slow = new Promise<boolean>((resolve) => { release = resolve; });
+  const pending = read(slow);
+  // No background tick supersedes the slow read.
+  assert.equal(gate.busy(), true);
+  release(true);
+  await pending;
+  assert.equal(state.failed, false);
+  assert.equal(state.ready, true);
+  assert.equal(gate.busy(), false);
+});
+
+test("a rejected old apply observation keeps the newer failure and its acknowledgement", () => {
+  const decision = { status: null, confirmed: null, revision: 3 };
+  const older = statusWith(2, 8188);
+  assert.equal(acceptsObservation(decision, older), false);
+  // The acknowledgement of the mutation still advances the confirmed tuple,
+  // independently of the freshness of its status.
+  const next = acceptConnection(decision, older, { root_id: "local-comfy",
+    endpoint: "http://127.0.0.1:8188", enabled: true, revision: 4 });
+  assert.equal(next.confirmed?.revision, 4);
+  assert.equal(next.status, null);
+  assert.equal(next.revision, 4);
+});
