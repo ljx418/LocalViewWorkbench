@@ -225,3 +225,83 @@ test("a healthy preflight reaches the creation and an accepted job survives a la
   await driver.tick();
   assert.equal(driver.id("analyze").props.disabled, true, "the new analysis is closed");
 });
+
+const UNAVAILABLE_DTO = {
+  ollama: { reachable: false, model_ready: false, model: "fixture", reason: "OLLAMA_UNAVAILABLE",
+    model_loaded: false, state: "stopped", managed: false },
+  actions: { can_start: true, can_reset: false, can_stop: false },
+};
+
+const MISSING_MODEL_DTO = {
+  ollama: { reachable: true, model_ready: false, model: "fixture", reason: "MODEL_NOT_INSTALLED",
+    model_loaded: false, state: "external", managed: false },
+  actions: { can_start: false, can_reset: false, can_stop: false },
+};
+
+async function ollamaReady(driver: ReturnType<typeof buildDriver>) {
+  driver.draw();
+  driver.requests.locations.shift()!.resolve(LOCATIONS);
+  await driver.tick();
+  driver.select("ollama");
+  driver.requests.runtime.shift()!.resolve(RUNTIME);
+  await driver.tick();
+}
+
+test("an accepted negative observation invalidates the pending preparation", async () => {
+  const driver = buildDriver();
+  await ollamaReady(driver);
+  chooseImage(driver);
+  driver.click("analyze");
+  driver.requests.readiness.shift()!.resolve({ ready: true, model: "fixture", reason: null, loaded: false });
+  await driver.tick();
+  assert.equal(driver.requests.upload.length, 1);
+  // The upload is held while an accepted but unavailable answer arrives and
+  // the provider recovers afterwards.
+  driver.poll(3000)();
+  driver.requests.runtime.shift()!.resolve(UNAVAILABLE_DTO);
+  await driver.tick();
+  driver.poll(3000)();
+  driver.requests.runtime.shift()!.resolve(RUNTIME);
+  await driver.tick();
+  driver.requests.upload.shift()!.resolve({ id: "fixture-media", kind: "image", sha256: "fixture" });
+  await driver.tick();
+  assert.equal(driver.requests.jobs.length, 0, "an accepted negative observation invalidates the preparation");
+});
+
+test("an accepted answer without a ready model invalidates the pending preparation", async () => {
+  const driver = buildDriver();
+  await ollamaReady(driver);
+  chooseImage(driver);
+  driver.click("analyze");
+  driver.requests.readiness.shift()!.resolve({ ready: true, model: "fixture", reason: null, loaded: false });
+  await driver.tick();
+  assert.equal(driver.requests.upload.length, 1);
+  driver.poll(3000)();
+  driver.requests.runtime.shift()!.resolve(MISSING_MODEL_DTO);
+  await driver.tick();
+  driver.poll(3000)();
+  driver.requests.runtime.shift()!.resolve(RUNTIME);
+  await driver.tick();
+  driver.requests.upload.shift()!.resolve({ id: "fixture-media", kind: "image", sha256: "fixture" });
+  await driver.tick();
+  assert.equal(driver.requests.jobs.length, 0, "a missing model invalidates the preparation");
+});
+
+test("repeated positive observations keep a slow preparation alive", async () => {
+  const driver = buildDriver();
+  await ollamaReady(driver);
+  chooseImage(driver);
+  driver.click("analyze");
+  driver.requests.readiness.shift()!.resolve({ ready: true, model: "fixture", reason: null, loaded: false });
+  await driver.tick();
+  assert.equal(driver.requests.upload.length, 1);
+  // Positive polls do not invalidate the preparation.
+  for (let round = 0; round < 2; round += 1) {
+    driver.poll(3000)();
+    driver.requests.runtime.shift()!.resolve(RUNTIME);
+    await driver.tick();
+  }
+  driver.requests.upload.shift()!.resolve({ id: "fixture-media", kind: "image", sha256: "fixture" });
+  await driver.tick();
+  assert.equal(driver.requests.jobs.length, 1, "a positive poll does not invalidate a slow preparation");
+});

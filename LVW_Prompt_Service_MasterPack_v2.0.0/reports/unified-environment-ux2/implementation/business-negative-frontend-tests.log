@@ -1,0 +1,93 @@
+# UX2 business negative observation CPU selfcheck log
+# date: 2026-11-28T03:48:47Z
+# base: 7ed9faa2eb55492573ae4bf37e56a91cfbe7c637 (UX2 pre-admission candidate)
+# node: v22.22.1
+
+$ cd lvw/frontend && npm test
+ok 1 - readiness uses the public same-origin endpoint
+ok 2 - runtime controls use only fixed actions and the local control header
+ok 3 - analysis sends visual mode, bounded content profile, and custom guidance
+ok 4 - the pre-admission of an analysis follows the current state
+ok 5 - an upload that is held by a newer failure creates no job
+ok 6 - a healthy preflight reaches the creation and an accepted job survives a later failure
+ok 7 - an accepted negative observation invalidates the pending preparation
+ok 8 - an accepted answer without a ready model invalidates the pending preparation
+ok 9 - repeated positive observations keep a slow preparation alive
+ok 10 - cleanup verdict requires proof; missing telemetry is never zero
+ok 11 - cleanup uses fixed POST endpoint, control header, no arbitrary parameters
+ok 12 - only HTTP404 means a missing backend endpoint
+ok 13 - adopt is explicit and creates a new draft
+ok 14 - manual export remains valid without a model run
+ok 15 - tags are normalized only at export
+ok 16 - analysis is gated by file, idle phase, and model readiness
+ok 17 - video target compiles observed joint motion without another analysis
+ok 18 - cancel wait cannot start overlapping inference
+ok 19 - the profile is the one fixed value of the preview entry
+ok 20 - only a terminal phase ends the wait of a run
+ok 21 - a late answer of an older run is stale
+ok 22 - a cancelled run stays unsettled while the remote execution is unknown
+ok 23 - the status text never claims a quality that was not measured
+ok 24 - a cancelled run never claims that the machine stopped
+ok 25 - a failure keeps its code and the honest execution state
+ok 26 - a withdrawn request publishes nothing at all
+ok 27 - a new result never takes the identity of the result that is shown
+ok 28 - the first result of a run becomes the shown result
+ok 29 - a failed or withdrawn request without an execution ends the busy state
+ok 30 - the shot card shows the workflow time or says that it is unknown
+ok 31 - a photo card edits the positive prompt and a video card edits the video prompt
+ok 32 - the adopted draft keeps the visible description and the prompt of every shot
+ok 33 - the export carries the source of the run and every shot
+ok 34 - the read of a run ends only on a proven or explicitly unknown cleanup
+ok 35 - an explicit failure ends the local stage at once
+ok 36 - a cancel during the upload withdraws the request that follows it
+ok 37 - a lost create receipt is unknown even when the user had cancelled
+ok 38 - a manual engine choice is never taken back by a later probe
+ok 39 - the top bar names the state of the Comfy engine on its own
+ok 40 - a delayed answer of an older connection never overwrites a newer one
+ok 41 - the confirmed tuple follows the newest accepted status and never regresses
+ok 42 - the run needs the same effective readiness as the header
+ok 43 - the top bar does not call an unread queue or a blocked machine ready
+ok 44 - the environment summary is Chinese and never a raw token
+ok 45 - a reachable Ollama without the model is a missing model, not a missing service
+ok 46 - the Comfy form is pending until it is applied
+ok 47 - a refresh never undoes the local disconnect of the Ollama environment
+ok 48 - a failed metadata read is not a fresh observation
+ok 49 - a runtime read is an observation only when it succeeded
+ok 50 - a late success after a newer failure does not restore the readiness
+ok 51 - a rejected lower revision may not clear the failed read state
+ok 52 - a background tick does not issue a second read while one is in flight
+ok 53 - a slow sole read can still finish and recover the readiness
+ok 54 - a rejected old apply observation keeps the newer failure and its acknowledgement
+ok 55 - a new analysis needs a fresh observation
+ok 56 - an old success after a newer failure keeps the analysis disabled
+ok 57 - a held cleanup owns its observation and a poll issues no second read
+ok 58 - the newest failed recheck closes the analysis, a stale one does not
+# tests 58
+# pass 58
+# fail 0
+# skipped 0
+exit=0
+
+$ cd lvw/frontend && npm run typecheck
+
+> lvw-r1a-frontend@0.1.0 typecheck
+> tsc -b --pretty false
+
+exit=0
+
+$ cd lvw/frontend && npm run build
+
+> lvw-r1a-frontend@0.1.0 build
+> tsc -b && vite build
+
+vite v8.3.5 building client environment for production...
+transforming...
+✓ 21 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                   0.53 kB │ gzip:  0.36 kB
+dist/assets/index-CVgZTkw-.css   14.72 kB │ gzip:  3.69 kB
+dist/assets/index-CW8nGm1l.js   282.06 kB │ gzip: 86.66 kB
+
+✓ built in 216ms
+exit=0

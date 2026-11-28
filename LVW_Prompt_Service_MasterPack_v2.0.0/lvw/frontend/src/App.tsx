@@ -2,10 +2,10 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { applyEngineConnection, cancelJob, ApiError, cleanupResources, controlOllama, getEngineLocations, getEnginePreviewStatus, getModelRun, getReadiness, getRuntimeStatus, startAnalysis, uploadMedia, waitForJob } from "./api";
 import { cleanupMessage, sampleMessage } from "./cleanup";
 import { adopt, asJson, asText, canAnalyze, emptyDraft, hasContent, type Draft } from "./domain";
-import { acceptConnection, acceptsObservation, analysisAllowedState, comfyParamsPending,
-  createObservationGate, environmentView, ollamaAnalysisAllowed, ollamaLocalState,
-  ollamaReasonLabel, resolveEngine, runtimeObservation, type ConnectionDecision,
-  type RuntimeObservation } from "./enginePreview";
+import { acceptConnection, acceptsObservation, analysisAllowedState, analysisRefusalText,
+  comfyParamsPending, createObservationGate, environmentView, observationIsNegative,
+  ollamaAnalysisAllowed, ollamaLocalState, ollamaReasonLabel, resolveEngine, runtimeObservation,
+  type ConnectionDecision, type RuntimeObservation } from "./enginePreview";
 import { EnginePreview } from "./EnginePreview";
 import type { CleanupResult, ContentProfile, EngineConnection, EngineKind, EngineLocations, EnginePreviewStatus, Job, MediaRef, Mode, ModelRun, Readiness, RuntimeStatus } from "./types";
 
@@ -81,6 +81,7 @@ export function App() {
   const ollamaReadFailedRef = useRef(false);
   const ollamaDisabledRef = useRef(false);
   const ollamaReadyRef = useRef<boolean | null>(null);
+  const runtimeRef = useRef<RuntimeStatus | null>(null);
   // The invalidation generation. It rises on every authoritative negative
   // change: a failed observation, the local disconnect and a provider change.
   // A pending preparation that started before it may not create a job.
@@ -374,7 +375,17 @@ export function App() {
     if (!ollamaGate.current.accepts(token)) return;
     if (!failed && next) {
       setRuntime(next);
-      ollamaReadyRef.current = Boolean(next.ollama.model_ready);
+      runtimeRef.current = next;
+      if (observationIsNegative(next)) {
+        // An accepted answer that says the provider is unreachable or that
+        // the model is not ready is an authoritative negative change, exactly
+        // like a failed read. It invalidates the pending preparation before
+        // the current readiness is updated.
+        environmentInvalidation.current += 1;
+        ollamaReadyRef.current = false;
+      } else {
+        ollamaReadyRef.current = Boolean(next.ollama.model_ready);
+      }
       ollamaReadFailedRef.current = false;
       setOllamaReadFailed(false);
       setRuntimeError("");
@@ -658,9 +669,7 @@ export function App() {
     // the work. The generation rises on every authoritative negative change.
     const invalidation = environmentInvalidation.current;
     if (engineUsesOllama && !currentAnalysisAllowed()) {
-      setError(ollamaReadFailed
-        ? "最近一次本机状态读取失败，请先在「本地模型环境」里检查环境。"
-        : "本页已断开与本机 Ollama 的连接，请先在「本地模型环境」里检查环境。");
+      setError(analysisRefusalText(ollamaReadFailed, runtimeRef.current?.ollama.reason ?? null));
       setPhase("failed");
       return;
     }
@@ -686,9 +695,7 @@ export function App() {
         throw new ApiError("MODEL_UNAVAILABLE",
           environmentInvalidation.current !== invalidation
             ? "环境状态在准备期间发生变化，本次分析未创建。"
-            : ollamaReadFailedRef.current
-              ? "最近一次本机状态读取失败，请先在「本地模型环境」里检查环境。"
-              : "本页已断开与本机 Ollama 的连接，请先在「本地模型环境」里检查环境。", true);
+            : analysisRefusalText(ollamaReadFailedRef.current, runtimeRef.current?.ollama.reason ?? null), true);
       }
       setReadiness(ready);
       if (!ready.ready) throw new ApiError("MODEL_UNAVAILABLE", `本地模型未就绪：${ready.reason ?? "UNKNOWN"}`, true);
@@ -699,9 +706,7 @@ export function App() {
         throw new ApiError("MODEL_UNAVAILABLE",
           environmentInvalidation.current !== invalidation
             ? "环境状态在上传期间发生变化，本次分析未创建。"
-            : ollamaReadFailedRef.current
-              ? "最近一次本机状态读取失败，请先在「本地模型环境」里检查环境。"
-              : "本页已断开与本机 Ollama 的连接，请先在「本地模型环境」里检查环境。", true);
+            : analysisRefusalText(ollamaReadFailedRef.current, runtimeRef.current?.ollama.reason ?? null), true);
       }
       setMedia(uploaded);
       if (cancelRequested.current) return;

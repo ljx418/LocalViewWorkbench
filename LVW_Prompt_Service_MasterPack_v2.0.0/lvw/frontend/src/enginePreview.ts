@@ -173,6 +173,29 @@ export function analysisAllowedState(ready: boolean | null, readFailed: boolean,
   return !readFailed && !locallyDisabled && ready === true;
 }
 
+/**
+ * Whether an accepted runtime observation is an authoritative negative.
+ *
+ * The production DTO defines the eligibility of the provider: the service
+ * must be reachable and the model must be ready. An accepted answer that
+ * says otherwise is as authoritative as a failed read.
+ */
+export function observationIsNegative(runtime: RuntimeStatus | null): boolean {
+  if (!runtime) return true;
+  const reason = runtime.ollama.reason;
+  const reachable = reason !== "OLLAMA_UNAVAILABLE";
+  return !reachable || !runtime.ollama.model_ready;
+}
+
+/** The reason a new analysis may not run, in the words of the page. */
+export function analysisRefusalText(readFailed: boolean, reason: string | null): string {
+  if (readFailed) return "最近一次本机状态读取失败，请先在「本地模型环境」里检查环境。";
+  if (reason === "MODEL_NOT_INSTALLED" || reason === "MODEL_IDENTITY_AMBIGUOUS") {
+    return "本机 Ollama 没有可用的视觉模型，请先在「本地模型环境」里检查环境。";
+  }
+  return "本页已断开与本机 Ollama 的连接，请先在「本地模型环境」里检查环境。";
+}
+
 export interface Readiness {
   ready: boolean;
   reason: string;
