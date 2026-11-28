@@ -1,0 +1,75 @@
+{
+  "http_status": 200,
+  "body": {
+    "data": {
+      "id": "prv_2b25d3be125741cc93709a7c9e245780",
+      "media_id": "med_e43102eed5f04dbda3f10984146c2bec",
+      "media_sha256": "b3e7f3a1333282a390e61db23a221b1e665291acad9a40eec867dbc4ec6184d5",
+      "input_copy_sha256": "165f7ad89540ae121e078ac4719331a5aa91c565c43f02d7e0c37353e937a679",
+      "profile_id": "comfy-qwen35-9b-v1",
+      "model": "Qwen3.5-9B-abliterated_int8_convrot.safetensors",
+      "workflow": "video",
+      "workflow_sha256": "a58c2aade34feb28e94761ef48a9db18d2a6ff8043c6f65edcde8018a3cad727",
+      "phase": "succeeded",
+      "execution_state": "terminal",
+      "submission_state": "identified",
+      "prompt_id": "prompt-test-1",
+      "shots": [
+        {
+          "index": 0,
+          "description": "画面",
+          "video_prompt": "提示词",
+          "positive_prompt": "",
+          "negative_prompt": "",
+          "camera": "",
+          "uncertainties": [
+            "运镜（camera_move）未知：原回答没有给出可用文本。",
+            "主体动作（subject_motion）未知：原回答没有给出可用文本。",
+            "视觉风格（style）未知：原回答没有给出可用文本。"
+          ],
+          "start_seconds": 0.0,
+          "end_seconds": 1.0,
+          "source": "comfy-workflow/comfy-qwen35-9b-v1/ReaVideoBreakdown",
+          "shot_size": "近景  特写",
+          "camera_move": null,
+          "subject_motion": null,
+          "lighting": "自然光 ☀ 🌙",
+          "style": null,
+          "workflow_measurements": {
+            "camera_label": null,
+            "pan_px_per_s": null,
+            "zoom_pct_per_s": null,
+            "source": "workflow_reported_global_motion_estimate",
+            "verified": false
+          }
+        }
+      ],
+      "raw": "{\"shots\": [{\"index\": 0, \"start\": 0.0, \"end\": 1.0, \"description\": \"\\u753b\\u9762\", \"video_prompt\": \"\\u63d0\\u793a\\u8bcd\", \"style\": \"\\ud800\", \"camera\": \"\\ud800\", \"shot_size\": \"\\u8fd1\\u666f  \\u7279\\u5199\", \"lighting\": \"\\u81ea\\u7136\\u5149 \\u2600 \\ud83c\\udf19\"}]}",
+      "warnings": [
+        "视频以 8fps、最长边 640、480 帧的分析副本运行；源容器时长 60.00 秒，分析副本时长 60.00 秒；源与副本是不同且近似的时间轴，音频没有被分析。",
+        "工作流采样是近似分镜与近似时间，未验证完整动作覆盖；不生成正式时间线。"
+      ],
+      "error": null,
+      "cleanup_state": "released",
+      "output_state": "absent",
+      "keyframes": [],
+      "workflow_reports": {
+        "video_md": null,
+        "prompts": null,
+        "summary": "summary",
+        "source": {
+          "prompt_id": "prompt-test-1",
+          "output_nodes": {
+            "video_md": "5",
+            "prompts": "7",
+            "summary": "8"
+          }
+        }
+      },
+      "created_at": 1795871989.932471,
+      "updated_at": 1795871990.8050606
+    },
+    "request_id": "fd37a4c8cccd4454b1e9d9aa570cfe19",
+    "schema_version": "lvw.api/1"
+  }
+}

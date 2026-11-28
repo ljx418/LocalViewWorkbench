@@ -453,7 +453,7 @@ export function EnginePreview({ file, mediaKind, disabled, status, statusFailed,
             </label>;
           })}
           {card.workflow_measurements ? <div className="workflow-measurements" data-testid="workflow-measurements">
-            <p>工作流报告的全局运动估计（只读；来自工作流的 CPU/全局图像运动估计，
+            <p>工作流报告的全局图像运动估计（只读；确切来源未经验证，
               不是独立测量，也不是真实摄影机运动）</p>
             <dl>
               <div><dt>camera_label</dt><dd>{card.workflow_measurements.camera_label ?? "未知"}</dd></div>

@@ -714,9 +714,28 @@ OPTIONAL_VIDEO_FIELD_LABELS = {
 WORKFLOW_REPORT_NODES = {"video_md": "5", "prompts": "7", "summary": "8"}
 
 
+def _utf8_representable(value: str) -> bool:
+    """Whether a text can be published as UTF-8.
+
+    A lone surrogate cannot be encoded, so publishing it would break the
+    answer of the service instead of describing it.
+    """
+    try:
+        value.encode("utf-8")
+    except UnicodeEncodeError:
+        return False
+    return True
+
+
 def _optional_text(value) -> str | None:
-    """A valid nonempty text is kept verbatim, anything else is unknown."""
+    """A valid nonempty text is kept verbatim, anything else is unknown.
+
+    A text that cannot be represented as UTF-8 is unknown as well: it is
+    never rewritten and never normalised.
+    """
     if not isinstance(value, str) or not value.strip():
+        return None
+    if not _utf8_representable(value):
         return None
     return value
 
@@ -755,7 +774,9 @@ def _report_text(value) -> str | None:
         text = "\n".join(value)
     else:
         return None
-    return text if text.strip() else None
+    if not text.strip() or not _utf8_representable(text):
+        return None
+    return text
 
 
 def collect_workflow_reports(history: dict, prompt_id: str | None) -> dict:

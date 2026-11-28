@@ -596,7 +596,7 @@ export function buildPreviewText(preview: EnginePreview, cards: EnginePreviewSho
       }
       const measurements = shot.workflow_measurements;
       if (measurements) {
-        lines.push(`工作流报告的全局运动估计（只读、未经验证、不是独立测量或真实摄影机运动）：`
+        lines.push(`工作流报告的全局图像运动估计（只读、未经验证、不是独立测量或真实摄影机运动）：`
           + `camera_label=${measurements.camera_label ?? "未知"}`
           + `，pan_px_per_s=${measurements.pan_px_per_s ?? "未知"}`
           + `，zoom_pct_per_s=${measurements.zoom_pct_per_s ?? "未知"}`);

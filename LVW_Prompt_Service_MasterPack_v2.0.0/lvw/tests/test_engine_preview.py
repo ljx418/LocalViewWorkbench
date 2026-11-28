@@ -2013,3 +2013,66 @@ def test_a_report_of_several_text_chunks_keeps_its_content(tmp_path):
     assert reports["video_md"] == "first line\nsecond line"
     assert reports["prompts"] == "one text"
     assert reports["summary"] == "summary text"
+
+
+def _unpublishable(value) -> bool:
+    """Whether a published value holds a text that cannot be encoded as UTF-8."""
+    if isinstance(value, str):
+        try:
+            value.encode("utf-8")
+        except UnicodeEncodeError:
+            return True
+        return False
+    if isinstance(value, dict):
+        return any(_unpublishable(item) for item in value.values())
+    if isinstance(value, list):
+        return any(_unpublishable(item) for item in value)
+    return False
+
+
+def test_a_malformed_optional_value_does_not_break_the_answer(tmp_path):
+    """An optional value that cannot be published is unknown, not a crash.
+
+    The raw answer keeps its escaped form, the result stays readable and the
+    valid values are published verbatim.
+    """
+    root = make_root(tmp_path)
+    answer = json.dumps({"shots": [{"index": 0, "start": 0.0, "end": 1.0,
+        "description": "画面", "video_prompt": "提示词",
+        "style": "\ud800", "camera": "\ud800",
+        "shot_size": "近景  特写", "lighting": "自然光 \u2600 \ud83c\udf19"}]},
+        ensure_ascii=True)
+    assert "\\ud800" in answer  # the answer keeps the escaped form
+    comfy = FakeComfy(history={"status": {"status_str": "success"},
+                                "outputs": {"6": {"text": [answer]},
+                                             "5": {"text": ["\ud800 report"]},
+                                             "7": {"text": ["第一段", "\ud800"]},
+                                             "8": {"text": ["summary"]}}})
+    with client_for(tmp_path, comfy, comfy_root=root) as client:
+        media = upload_video(client, tmp_path, name="minute.mp4", seconds=60.0, key="surrogate")
+        created = submit_preview(client, media["id"]).json()["data"]
+        data = wait_terminal(client, created["id"])
+        # The answer of the service is readable.
+        again = client.get(f"/api/v1/engine-previews/{created['id']}")
+    assert data["phase"] == "succeeded"
+    assert again.status_code == 200
+    card = data["shots"][0]
+    # The malformed optional values are unknown and named.
+    assert card["style"] is None
+    assert card["workflow_measurements"]["camera_label"] is None
+    assert any("视觉风格" in note for note in card["uncertainties"])
+    # The valid values are published verbatim, including the spacing.
+    assert card["shot_size"] == "近景  特写"
+    assert card["lighting"] == "自然光 ☀ 🌙"
+    # The required fields of the answer are untouched.
+    assert card["description"] == "画面"
+    assert card["video_prompt"] == "提示词"
+    # A malformed report chunk makes that report unavailable.
+    reports = data["workflow_reports"]
+    assert reports["video_md"] is None
+    assert reports["prompts"] is None
+    assert reports["summary"] == "summary"
+    # The raw answer keeps its escaped form.
+    assert "\\ud800" in data["raw"]
+    # Nothing that cannot be published as UTF-8 reaches the answer.
+    assert not _unpublishable(again.json())

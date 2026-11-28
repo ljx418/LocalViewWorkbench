@@ -707,7 +707,7 @@ test("the text export names the visual fields, the provenance and the measuremen
   assert.match(text, /景别（shot_size）：close_up/);
   assert.match(text, /运镜（camera_move）：Fixed frame with very slight handheld drift/);
   assert.match(text, /光线（lighting）：Soft indoor light［人工修改］/);
-  assert.match(text, /工作流报告的全局运动估计（只读/);
+  assert.match(text, /工作流报告的全局图像运动估计（只读/);
   assert.match(text, /pan_px_per_s=2/);
   assert.match(text, /prompt_id：pid-1/);
 });
