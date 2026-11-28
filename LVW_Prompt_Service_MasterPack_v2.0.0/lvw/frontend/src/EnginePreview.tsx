@@ -453,6 +453,6 @@ export function EnginePreview({ file, mediaKind, disabled, status, statusFailed,
     {displayed?.raw ? <details className="raw"><summary>查看工作流原始回答</summary><pre>{displayed.raw}</pre></details> : null}
 
     <p className="engine-note">本次预览只保存在当前页面会话中，刷新页面不会恢复；请及时导出。
-      预览准入：短视频源不超过 10 秒，分析副本为 8fps、最长边 640、最多 80 帧。</p>
+      预览准入：短视频源不超过 60 秒，分析副本为 8fps、最长边 640、最多 480 帧。</p>
   </section>;
 }

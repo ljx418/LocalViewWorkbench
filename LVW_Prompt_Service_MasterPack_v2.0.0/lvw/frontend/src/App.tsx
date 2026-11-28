@@ -926,7 +926,7 @@ export function App() {
         </div>
         <p className="profile-hint">{engineUsesOllama
           ? "使用本机 Ollama 视觉模型；这条路径保持不变。"
-          : "使用本机 Comfy 的固定工作流；不会读取、加载或启动 Ollama，两条路径不并行。预览准入：短视频不超过10秒，分析副本8fps、最长边640、最多80帧。"}</p>
+          : "使用本机 Comfy 的固定工作流；不会读取、加载或启动 Ollama，两条路径不并行。预览准入：短视频不超过60秒，分析副本8fps、最长边640、最多480帧。"}</p>
         <div className={`frame ${preview ? "has-image" : ""}`} onDragOver={event => event.preventDefault()}
           onDrop={event => { event.preventDefault(); if (busy || previewBusy) return; choose(event.dataTransfer.files[0] ?? null); }}>
           <input id="media-file" data-testid={inputKind === "video" ? "video-input" : "image-input"} type="file"
@@ -935,7 +935,7 @@ export function App() {
           {preview ? inputKind === "video" ? <video src={preview} controls preload="metadata" aria-label="待分析视频预览" />
             : <img src={preview} alt="待分析图片预览" />
             : <div className="empty-frame"><strong>选择或拖入{inputKind === "video" ? "一段短视频" : "一张图片"}</strong><span>{inputKind === "video"
-              ? engineUsesOllama ? "MP4 / MOV · 最大256 MiB / 60秒 · 默认四帧" : "MP4 / MOV · 最大256 MiB / 10秒 · 预览分析副本 8fps"
+              ? engineUsesOllama ? "MP4 / MOV · 最大256 MiB / 60秒 · 默认四帧" : "MP4 / MOV · 最大256 MiB / 60秒 · 预览分析副本 8fps"
               : "JPEG / PNG / WebP · 最大20 MiB"}</span></div>}
           <i className="corner corner-a"/><i className="corner corner-b"/><i className="corner corner-c"/><i className="corner corner-d"/>
         </div>

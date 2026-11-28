@@ -75,11 +75,14 @@ KEYFRAME_NODE = {IMAGE: None, VIDEO: "9"}
 IMAGE_REQUIRED_FIELDS = ("observations", "camera", "positive_prompt",
                          "negative_prompt", "uncertainties")
 
-VIDEO_MAX_SECONDS = 10.0
+# The bounds of the preview profile. A source longer than the seconds bound
+# is refused, never silently shortened, and the analysis copy keeps the whole
+# span of the source at the frame rate and the long edge below.
+VIDEO_MAX_SECONDS = 60.0
 VIDEO_MAX_BYTES = 256 * 1024 * 1024
 VIDEO_LONG_EDGE = 640
 VIDEO_FPS = 8
-VIDEO_MAX_FRAMES = 80
+VIDEO_MAX_FRAMES = 480
 HTTP_TIMEOUT_SECONDS = 90
 PREVIEW_TIMEOUT_SECONDS = 900
 POLL_INTERVAL_SECONDS = 2.0
@@ -984,6 +987,9 @@ class EnginePreviewService:
             "admission_blocked": self._admission is not None,
             "admission_note": self._admission_note,
             "capability_note": "服务可达只说明节点与模型已登记，不等于视觉质量；真实能力需要一次真实推理确认。",
+            "preview_bounds_note": (f"预览准入：短视频不超过 {VIDEO_MAX_SECONDS:.0f} 秒、"
+                                    f"{VIDEO_MAX_BYTES // (1024 * 1024)} MiB，分析副本 "
+                                    f"{VIDEO_FPS}fps、最长边 {VIDEO_LONG_EDGE}、最多 {VIDEO_MAX_FRAMES} 帧。"),
             # The separated states of this service.
             "connection": {"root_id": connection.root_id, "endpoint": connection.endpoint,
                            "enabled": connection.enabled, "revision": connection.revision},
@@ -1476,6 +1482,7 @@ class EnginePreviewService:
         record.analysis_duration = analysis["duration"]
         record.warnings.append(
             f"视频以 {VIDEO_FPS}fps、最长边 {VIDEO_LONG_EDGE}、{analysis['frames']} 帧的分析副本运行；"
+            f"源视频上限 {VIDEO_MAX_SECONDS:.0f} 秒，副本覆盖整段时长，没有截短；"
             "帧率与时长是副本事实，不是原片事实。")
         return f"{record.token}/analysis.mp4"
 

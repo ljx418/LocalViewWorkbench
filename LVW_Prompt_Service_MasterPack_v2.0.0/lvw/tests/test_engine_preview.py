@@ -791,12 +791,100 @@ def test_video_longer_than_the_bound_is_refused_without_truncation(tmp_path):
     root = make_root(tmp_path)
     comfy = FakeComfy(history=video_history())
     with client_for(tmp_path, comfy, comfy_root=root) as client:
-        media = upload_video(client, tmp_path, name="long.mp4", seconds=12.0, key="vid2")
-        created = submit_preview(client, media["id"]).json()["data"]
-        data = wait_terminal(client, created["id"])
-        assert data["phase"] == "failed"
-        assert data["error"]["code"] == "MEDIA_LIMIT_EXCEEDED"
+        clip = tmp_path / "long.mp4"
+        if not make_video(clip, seconds=61.0):
+            pytest.skip("ffmpeg is not available in this environment")
+        with clip.open("rb") as stream:
+            response = client.post("/api/v1/media", headers={"Idempotency-Key": "vid2"},
+                                   files={"file": ("long.mp4", stream, "video/mp4")})
+        # The upload and the preview share the bound, so the source is refused
+        # on the way in and nothing is ever submitted.
+        assert response.status_code == 422
+        assert response.json()["error"]["code"] == "MEDIA_LIMIT_EXCEEDED"
         assert "submit" not in comfy.calls
+
+
+# ---- the 60 second profile ------------------------------------------------
+
+def test_a_source_of_sixty_seconds_keeps_its_whole_span(tmp_path):
+    """The real preparation owner of a 60 second source.
+
+    The copy is produced by the local FFmpeg, it covers the whole span of the
+    source, it stays inside the frame rate, the long edge and the frame bound,
+    and the source file itself is untouched.
+    """
+    root = make_root(tmp_path)
+    comfy = FakeComfy()
+    comfy.history_value = video_history_for(comfy, root / "output")
+    captured = {}
+    original = EnginePreviewService._require_proven_copy
+
+    def spy(analysis):
+        captured.update(analysis)
+        return original(analysis)
+
+    EnginePreviewService._require_proven_copy = staticmethod(spy)
+    try:
+        with client_for(tmp_path, comfy, comfy_root=root) as client:
+            media = upload_video(client, tmp_path, name="minute.mp4", seconds=60.0, key="minute")
+            source = tmp_path / "data" / "media" / f"{media['id']}.mp4"
+            digest_before = hashlib.sha256(source.read_bytes()).hexdigest()
+            created = submit_preview(client, media["id"]).json()["data"]
+            data = wait_terminal(client, created["id"])
+    finally:
+        EnginePreviewService._require_proven_copy = staticmethod(original)
+
+    assert data["phase"] == "succeeded", data
+    # The copy proved its own bounds to the production owner.
+    assert captured["fps"] <= 8
+    assert max(captured["width"], captured["height"]) <= 640
+    assert captured["frames"] <= 480
+    assert captured["frames"] == 480, captured
+    # The whole span is kept: nothing was shortened or trimmed away.
+    assert captured["duration"] >= 59.0, captured
+    # The source itself is unchanged.
+    assert hashlib.sha256(source.read_bytes()).hexdigest() == digest_before
+    # The temporary files of this run are cleaned.
+    assert list((root / "input").iterdir()) == []
+    assert list((root / "output").iterdir()) == []
+
+
+def test_a_source_one_over_sixty_seconds_is_refused_without_a_copy_or_a_submit(tmp_path):
+    """The smallest representable source over the bound changes nothing.
+
+    The upload and the preview share the same 60 second bound, so the source
+    is refused on the way in; either way no analysis copy is written and
+    nothing is submitted to the engine.
+    """
+    root = make_root(tmp_path)
+    comfy = FakeComfy(history=video_history())
+    with client_for(tmp_path, comfy, comfy_root=root) as client:
+        clip = tmp_path / "over.mp4"
+        if not make_video(clip, seconds=60.04):
+            pytest.skip("ffmpeg is not available in this environment")
+        with clip.open("rb") as stream:
+            response = client.post("/api/v1/media", headers={"Idempotency-Key": "over"},
+                                   files={"file": ("over.mp4", stream, "video/mp4")})
+        if response.status_code == 201:
+            media = response.json()["data"]
+            created = submit_preview(client, media["id"]).json()["data"]
+            data = wait_terminal(client, created["id"])
+            assert data["phase"] == "failed"
+            assert data["error"]["code"] == "MEDIA_LIMIT_EXCEEDED"
+        else:
+            assert response.status_code == 422
+            assert response.json()["error"]["code"] == "MEDIA_LIMIT_EXCEEDED"
+        # No copy was written and nothing was submitted.
+        assert "submit" not in comfy.calls
+        written = [path for path in (root / "input").rglob("*") if path.name == "analysis.mp4"]
+        assert written == []
+
+
+def test_the_analysis_frame_bound_is_four_hundred_and_eighty():
+    proven = {"duration": 60.0, "fps": 8.0, "frames": 480, "width": 640, "height": 360}
+    EnginePreviewService._require_proven_copy(proven)
+    with pytest.raises(AppError):
+        EnginePreviewService._require_proven_copy({**proven, "frames": 481})
 
 
 # ---- correction 01: ownership, admission, submission and receipt ----------
@@ -1116,7 +1204,7 @@ def test_the_analysis_copy_bound_is_not_widened():
     with pytest.raises(AppError):
         engine_preview.EnginePreviewService._require_proven_copy({**proven, "fps": 8.05})
     with pytest.raises(AppError):
-        engine_preview.EnginePreviewService._require_proven_copy({**proven, "frames": 81})
+        engine_preview.EnginePreviewService._require_proven_copy({**proven, "frames": 481})
     with pytest.raises(AppError):
         engine_preview.EnginePreviewService._require_proven_copy({**proven, "width": 641})
     for unknown in ("duration", "fps", "frames", "width", "height"):
