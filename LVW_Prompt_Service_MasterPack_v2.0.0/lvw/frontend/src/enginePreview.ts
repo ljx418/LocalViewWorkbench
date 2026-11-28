@@ -1,5 +1,5 @@
 import type { Draft } from "./domain";
-import type { EngineConnection, EngineKind, EnginePreview, EnginePreviewError, EnginePreviewShot, EnginePreviewStatus } from "./types";
+import type { EngineConnection, EngineKind, EnginePreview, EnginePreviewError, EnginePreviewShot, EnginePreviewStatus, RuntimeStatus } from "./types";
 
 /** The one fixed profile of the optional workflow preview. */
 export const COMFY_PROFILE_ID = "comfy-qwen35-9b-v1";
@@ -256,6 +256,33 @@ export interface EnvironmentInput {
   ollamaReasonText: string;
   ollamaDisabled: boolean;
   analyzing: boolean;
+}
+
+export interface RuntimeObservation {
+  /** The value of the last successful read, kept for the diagnostics. */
+  runtime: RuntimeStatus | null;
+  /** The last read failed, so the values are not a fresh observation. */
+  failed: boolean;
+  ready: boolean | null;
+  reachable: boolean | null;
+  reason: string | null;
+  reasonText: string;
+}
+
+/**
+ * The observation of one runtime read.
+ *
+ * A failed read is not an observation: the reachability and the readiness
+ * stay unknown, while the last known values are kept for the details.
+ */
+export function runtimeObservation(runtime: RuntimeStatus | null, failed: boolean): RuntimeObservation {
+  if (failed || !runtime) {
+    return { runtime, failed: true, ready: null, reachable: null, reason: null, reasonText: "" };
+  }
+  const reason = runtime.ollama.reason;
+  return { runtime, failed: false, ready: Boolean(runtime.ollama.model_ready),
+           reachable: reason !== "OLLAMA_UNAVAILABLE", reason,
+           reasonText: ollamaReasonLabel(reason) };
 }
 
 /** The Chinese explanation of an Ollama reason, without the raw enum. */

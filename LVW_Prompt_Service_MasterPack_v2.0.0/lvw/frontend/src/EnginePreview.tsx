@@ -194,6 +194,12 @@ export function EnginePreview({ file, mediaKind, disabled, status, statusFailed,
 
   async function run() {
     if (!file) return;
+    if (statusFailed) {
+      // The handler honours the same guard as the button: the last known
+      // values are not a fresh observation.
+      setError("上次读取本机 Comfy 状态失败，正在重新检查，请稍候再运行。");
+      return;
+    }
     const current = ++epoch.current;
     acceptedId.current = null;
     cancelIntent.current = false;

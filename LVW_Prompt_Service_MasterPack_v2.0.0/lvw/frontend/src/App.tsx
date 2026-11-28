@@ -3,7 +3,8 @@ import { applyEngineConnection, cancelJob, ApiError, cleanupResources, controlOl
 import { cleanupMessage, sampleMessage } from "./cleanup";
 import { adopt, asJson, asText, canAnalyze, emptyDraft, hasContent, type Draft } from "./domain";
 import { acceptConnection, comfyParamsPending, environmentView, ollamaAnalysisAllowed,
-  ollamaLocalState, ollamaReasonLabel, resolveEngine, type ConnectionDecision } from "./enginePreview";
+  ollamaLocalState, ollamaReasonLabel, resolveEngine, runtimeObservation,
+  type ConnectionDecision, type RuntimeObservation } from "./enginePreview";
 import { EnginePreview } from "./EnginePreview";
 import type { CleanupResult, ContentProfile, EngineConnection, EngineKind, EngineLocations, EnginePreviewStatus, Job, MediaRef, Mode, ModelRun, Readiness, RuntimeStatus } from "./types";
 
@@ -145,21 +146,13 @@ export function App() {
     async function check() {
       try {
         const next = await getRuntimeStatus();
-        if (active) {
-          setRuntime(next);
-          setRuntimeError("");
-          setReadiness({ ready: next.ollama.model_ready, model: next.ollama.model,
-            reason: next.ollama.reason, loaded: next.ollama.model_loaded });
-        }
+        if (active) applyRuntimeObservation(next, false);
       } catch (caught) {
-        if (active) {
-          setReadiness({ ready: false, model: "gemma4:26b",
-            reason: "SERVICE_UNAVAILABLE", loaded: false });
-          const value = caught as ApiError;
-          setRuntimeError(value.code === "ENDPOINT_NOT_FOUND"
-            ? "当前页面连接到了旧版 LVW 后端。请关闭旧启动窗口，再重新运行 START_LVW.cmd。"
-            : "无法读取本地后端状态，页面会自动重试。");
-        }
+        if (!active) return;
+        const value = caught as ApiError;
+        applyRuntimeObservation(null, true, value.code === "ENDPOINT_NOT_FOUND"
+          ? "当前页面连接到了旧版 LVW 后端。请关闭旧启动窗口，再重新运行 START_LVW.cmd。"
+          : "无法读取本地后端状态，页面会自动重试。");
       }
     }
     void check();
@@ -283,23 +276,39 @@ export function App() {
     } finally { setConnectionBusy(false); }
   }
 
-  async function refreshRuntime(): Promise<boolean> {
-    try {
-      const next = await getRuntimeStatus();
+  /**
+   * The one update of the runtime observation.
+   *
+   * The automatic poll, the manual check and the common action all use it, so
+   * a successful read always clears the failure and a failed read always
+   * marks it. A failed read keeps the last known values for the details and
+   * never clears the local disconnect.
+   */
+  function applyRuntimeObservation(next: RuntimeStatus | null, failed: boolean, message?: string) {
+    if (!failed && next) {
       setRuntime(next);
       setOllamaReadFailed(false);
       setRuntimeError("");
       setReadiness({ ready: next.ollama.model_ready, model: next.ollama.model,
         reason: next.ollama.reason, loaded: next.ollama.model_loaded });
-      return Boolean(next.ollama.model_ready);
+      return;
+    }
+    setOllamaReadFailed(true);
+    setReadiness({ ready: false, model: "gemma4:26b", reason: "SERVICE_UNAVAILABLE", loaded: false });
+    setRuntimeError(message ?? "无法读取本地后端状态，页面会自动重试。");
+  }
+
+  async function refreshRuntime(): Promise<RuntimeObservation> {
+    try {
+      const next = await getRuntimeStatus();
+      applyRuntimeObservation(next, false);
+      return runtimeObservation(next, false);
     } catch (caught) {
       const value = caught as ApiError;
-      setOllamaReadFailed(true);
-      setReadiness({ ready: false, model: "gemma4:26b", reason: "SERVICE_UNAVAILABLE", loaded: false });
-      setRuntimeError(value.code === "ENDPOINT_NOT_FOUND"
+      applyRuntimeObservation(null, true, value.code === "ENDPOINT_NOT_FOUND"
         ? "当前页面连接到了旧版 LVW 后端。请关闭旧启动窗口，再重新运行 START_LVW.cmd。"
         : "无法读取本地后端状态，页面会自动重试。");
-      return false;
+      return runtimeObservation(null, true);
     }
   }
 
@@ -326,12 +335,18 @@ export function App() {
     setActionPending(true);
     try {
       if (engineUsesOllama) {
-        const ready = await refreshRuntime();
-        const reachable = runtime?.ollama.reason !== "OLLAMA_UNAVAILABLE";
-        setEnvironmentNote(ready
-          ? "本机 Ollama 服务可达，视觉模型已就绪。"
-          : (reachable ? "本机 Ollama 服务可达，但没有可用的视觉模型：" + (ollamaReasonLabel(ollamaReason) || "请在高级管理中检查。")
-                        : "本机 Ollama 服务不可达：" + (ollamaReasonLabel(ollamaReason) || "请在高级管理中启动服务。")));
+        // The description uses the observation that was just read, never the
+        // value that was captured before the read.
+        const observation = await refreshRuntime();
+        if (observation.failed) {
+          setEnvironmentNote("本机 Ollama 状态读取失败，正在重新检查；上一次已知的值不代表当前状态。");
+        } else if (observation.reachable === false) {
+          setEnvironmentNote("本机 Ollama 服务不可达：" + (observation.reasonText || "请在高级管理中启动服务。"));
+        } else if (!observation.ready) {
+          setEnvironmentNote("本机 Ollama 服务可达，但没有可用的视觉模型：" + (observation.reasonText || "请在高级管理中检查。"));
+        } else {
+          setEnvironmentNote("本机 Ollama 服务可达，视觉模型已就绪。");
+        }
         return;
       }
       await checkConnection();
@@ -350,8 +365,8 @@ export function App() {
     if (engineUsesOllama) {
       // The server configuration of Ollama is read only. Applying confirms it
       // by reading it again; it never starts, generates or changes it.
-      const ready = await refreshRuntime();
-      if (ready) {
+      const observation = await refreshRuntime();
+      if (!observation.failed && observation.ready) {
         setOllamaLocalDisabled((current) => ollamaLocalState(current, "connect"));
         setEnvironmentNote("已确认本机 Ollama 的服务启动配置，本页可以使用该环境。");
       } else {

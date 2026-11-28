@@ -7,12 +7,12 @@ import {
   decidePublication,
   holdsAdmission,
   isPollingFinished, isSettledRun, ollamaAnalysisAllowed, ollamaLocalState, ollamaReasonLabel,
-  resolveEngine,
+  resolveEngine, runtimeObservation,
   isStaleResponse, isTerminalPhase, mayCreateRequest,
   previewErrorText, previewStatusText, shotPromptField, shotPromptText, shotTimeLabel,
   shotsToDraft,
 } from "./enginePreview";
-import type { EnginePreview, EnginePreviewShot, EnginePreviewStatus } from "./types";
+import type { EnginePreview, EnginePreviewShot, EnginePreviewStatus, RuntimeStatus } from "./types";
 
 function shot(overrides: Partial<EnginePreviewShot> = {}): EnginePreviewShot {
   return {
@@ -422,4 +422,30 @@ test("a failed metadata read is not a fresh observation", () => {
     ollamaDisabled: false, analyzing: false });
   assert.equal(view.summary, "正在检查");
   assert.doesNotMatch(view.summary, /可以分析/);
+});
+
+test("a runtime read is an observation only when it succeeded", () => {
+  const runtime = {
+    protocol: "lvw.runtime/1", lvw: { state: "ready" },
+    ollama: { state: "external", reachable: true, model: "gemma4:26b", model_ready: false,
+      model_loaded: false, managed: false, pid: null, reason: "MODEL_NOT_INSTALLED",
+      last_error: null },
+    actions: { can_start: false, can_reset: false, can_stop: false },
+  } as unknown as RuntimeStatus;
+  const observation = runtimeObservation(runtime, false);
+  assert.equal(observation.failed, false);
+  assert.equal(observation.reachable, true);
+  assert.equal(observation.ready, false);
+  assert.match(observation.reasonText, /没有安装该视觉模型/);
+  // A failed read is not an observation at all.
+  const failed = runtimeObservation(runtime, true);
+  assert.equal(failed.failed, true);
+  assert.equal(failed.reachable, null);
+  assert.equal(failed.ready, null);
+  assert.equal(failed.runtime, runtime);
+  // An unreachable service is reported as such.
+  const unreachable = runtimeObservation({ ...runtime, ollama: { ...runtime.ollama,
+    reason: "OLLAMA_UNAVAILABLE" } } as unknown as RuntimeStatus, false);
+  assert.equal(unreachable.reachable, false);
+  assert.equal(unreachable.ready, false);
 });
