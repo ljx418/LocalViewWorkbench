@@ -193,6 +193,19 @@ def make_video(path: Path, seconds: float = 3.0, size: str = "320x240", fps: int
     return result.returncode == 0
 
 
+def make_audio_video(path: Path, video_seconds: float = 58.0, audio_seconds: float = 60.0) -> bool:
+    """A container whose audio is longer than its visual track."""
+    ffmpeg = shutil.which("ffmpeg")
+    if not ffmpeg:
+        return False
+    result = subprocess.run([ffmpeg, "-nostdin", "-v", "error", "-y",
+        "-f", "lavfi", "-i", f"testsrc=duration={video_seconds}:size=320x240:rate=10",
+        "-f", "lavfi", "-i", f"sine=frequency=440:duration={audio_seconds}",
+        "-c:v", "libx264", "-pix_fmt", "yuv420p", "-c:a", "aac",
+        "-t", str(audio_seconds), str(path)], capture_output=True, timeout=300)
+    return result.returncode == 0
+
+
 def upload_video(client, tmp_path, name="clip.mp4", seconds=3.0, key="vid"):
     clip = tmp_path / name
     if not make_video(clip, seconds=seconds):
@@ -1691,6 +1704,16 @@ def test_a_degenerated_field_is_still_refused():
     # repeated word group are degenerated answers.
     assert garbage_reason("人物正在走路" * 40) == "repetitive_text"
     assert garbage_reason("a person walking outdoors " * 40) == "repetitive_text"
+    # A sentence length unit is detected as well, whatever its length.
+    assert garbage_reason("A woman walks through the park holding a phone. " * 20) == "repetitive_text"
+    assert garbage_reason("画面里的一位女性手拿白色手机沿着公园的树木旁缓慢行走并低头查看屏幕。" * 20) == "repetitive_text"
+    long_unit = ("A person walks through a bright office, opens a laptop on the desk "
+                 "and looks at the screen. ") * 20
+    assert garbage_reason(long_unit) == "repetitive_text"
+    with pytest.raises(AppError):
+        parse_video_answer(json.dumps({"shots": [{"start": 0, "end": 1,
+            "description": "A woman walks through the park holding a phone. " * 20,
+            "video_prompt": "画面"}]}), 4.0)
     with pytest.raises(AppError):
         parse_video_answer(json.dumps({"shots": [{"start": 0, "end": 1,
             "description": "人物正在走路" * 40, "video_prompt": "画面"}]}), 4.0)
@@ -1711,3 +1734,35 @@ def test_the_public_owner_ingests_the_real_sixty_second_answer(tmp_path):
     assert len(data["shots"]) == 4
     assert data["shots"][0]["start_seconds"] == 0.0
     assert data["shots"][-1]["end_seconds"] == 60.0
+
+
+def test_a_container_with_a_longer_audio_track_discloses_the_mismatch(tmp_path):
+    """The admitted container and the analysed visual copy differ.
+
+    The preparation must say both measured durations and must not claim that
+    the analysis covers the whole container.
+    """
+    root = make_root(tmp_path)
+    comfy = FakeComfy()
+    comfy.history_value = video_history_for(comfy, root / "output")
+    with client_for(tmp_path, comfy, comfy_root=root) as client:
+        clip = tmp_path / "audio60.mp4"
+        if not make_audio_video(clip, video_seconds=58.0, audio_seconds=60.0):
+            pytest.skip("ffmpeg is not available in this environment")
+        with clip.open("rb") as stream:
+            response = client.post("/api/v1/media", headers={"Idempotency-Key": "audio60"},
+                                   files={"file": ("audio60.mp4", stream, "video/mp4")})
+        assert response.status_code == 201, response.text
+        media = response.json()["data"]
+        assert media["duration_seconds"] == pytest.approx(60.0, abs=0.2)
+        created = submit_preview(client, media["id"]).json()["data"]
+        data = wait_terminal(client, created["id"])
+    assert data["phase"] == "succeeded", data
+    warnings = " ".join(data["warnings"])
+    # The whole span is not claimed any more.
+    assert "覆盖整段时长" not in warnings
+    # Both measured facts are stated and the uncovered range is named.
+    assert "源容器时长 60" in warnings
+    assert "分析副本时长 58" in warnings
+    assert "并未覆盖或证明完整" in warnings
+    assert "音频没有被分析" in warnings

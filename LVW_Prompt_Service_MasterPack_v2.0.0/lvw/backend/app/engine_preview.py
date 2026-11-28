@@ -444,15 +444,22 @@ def periodic_repetition_reason(text: str) -> str | None:
     length = len(value)
     if length < 24:
         return None
-    for period in range(1, min(32, length // 8) + 1):
-        unit = value[:period]
-        index = 0
-        repeats = 0
-        while index + period <= length and value[index:index + period] == unit:
-            index += period
-            repeats += 1
-        if repeats >= 8 and index >= length * 0.9:
-            return "repetitive_text"
+    # The dominant period is found with the prefix function, so a unit of a
+    # sentence length is detected like a short one and the scan stays linear.
+    prefix = [0] * length
+    matched = 0
+    for index in range(1, length):
+        while matched and value[index] != value[matched]:
+            matched = prefix[matched - 1]
+        if value[index] == value[matched]:
+            matched += 1
+        prefix[index] = matched
+    period = length - prefix[length - 1]
+    if period <= 0:
+        return None
+    repeats = length // period
+    if repeats >= 8 and repeats * period >= length * 0.9:
+        return "repetitive_text"
     return None
 
 
@@ -1529,10 +1536,19 @@ class EnginePreviewService:
         analysis = await asyncio.to_thread(self._probe_video, ffprobe, destination)
         self._require_proven_copy(analysis)
         record.analysis_duration = analysis["duration"]
+        source_duration = source["duration"]
+        analysis_duration = analysis["duration"]
         record.warnings.append(
             f"视频以 {VIDEO_FPS}fps、最长边 {VIDEO_LONG_EDGE}、{analysis['frames']} 帧的分析副本运行；"
-            f"源视频上限 {VIDEO_MAX_SECONDS:.0f} 秒，副本覆盖整段时长，没有截短；"
-            "帧率与时长是副本事实，不是原片事实。")
+            f"源容器时长 {source_duration:.2f} 秒，分析副本时长 {analysis_duration:.2f} 秒；"
+            "源与副本是不同且近似的时间轴，音频没有被分析。")
+        if source_duration and analysis_duration and analysis_duration + 0.05 < source_duration:
+            # The admitted container and the analysed visual copy do not
+            # cover the same interval. The uncovered range is named, but
+            # nothing is claimed about what it contains.
+            record.warnings.append(
+                f"分析只代表 {analysis_duration:.2f} 秒的视觉副本时间轴，"
+                f"并未覆盖或证明完整的 {source_duration:.2f} 秒容器内容。")
         return f"{record.token}/analysis.mp4"
 
     @staticmethod
