@@ -621,3 +621,86 @@ def test_the_native_argv_ignores_the_user_site(tmp_path):
     command = runtime.command(runtime.configuration())
     assert command.startswith("-s ")
     assert "-s" in command.split(" ")[0:2]
+
+
+# ---- the cold start admission of a normal stopped service -----------------
+
+def test_the_cold_status_offers_the_start_and_the_start_agrees(tmp_path):
+    """A configured service that does not exist yet may be started.
+
+    The queue of a service that does not exist cannot be read. That unknown
+    queue does not block the start of a service that is not there, and the
+    flag of the page agrees with the answer of the start.
+    """
+    settings, previews, runtime, process, root = build(tmp_path)
+    prepare_files(root)
+    connect(previews, root)
+
+    async def no_service():
+        raise engine_preview.AppError("ENGINE_UNAVAILABLE", "连不上", status_code=503)
+
+    previews._client.queue = no_service  # type: ignore[method-assign]
+    previews._client.object_info = no_service  # type: ignore[method-assign]
+
+    async def scenario():
+        status = await runtime.status()
+        assert status["service"]["state"] == "stopped"
+        assert status["service"]["reachable"] is False
+        assert status["actions"]["can_start"] is True
+        assert status["actions"]["can_stop"] is False
+        assert status["actions"]["can_reset"] is False
+        # The reason does not claim a queue problem for a permitted start.
+        assert status["actions"]["reason"] not in {"COMFY_QUEUE_BUSY", "COMFY_QUEUE_UNKNOWN"}
+        # The start of the page agrees: it is not refused for the queue.
+        started = await runtime.start()
+        assert started["service"]["managed"] is True
+
+    asyncio.run(scenario())
+
+
+def test_the_public_status_and_the_public_start_agree_on_a_cold_service(tmp_path):
+    """The public route offers the start and the public route accepts it."""
+    settings, previews, runtime, process, root = build(tmp_path)
+    prepare_files(root)
+    connect(previews, root)
+
+    async def no_service():
+        raise engine_preview.AppError("ENGINE_UNAVAILABLE", "连不上", status_code=503)
+
+    previews._client.queue = no_service  # type: ignore[method-assign]
+    previews._client.object_info = no_service  # type: ignore[method-assign]
+    app = create_app(settings, provider=FakeProvider(), runtime=FakeRuntime(),
+                     comfy=FakeComfy(), comfy_runtime=runtime)
+    with TestClient(app) as client:
+        status = client.get("/api/v1/runtime/comfy/status").json()["data"]
+        assert status["actions"]["can_start"] is True
+        assert status["actions"]["reason"] not in {"COMFY_QUEUE_BUSY", "COMFY_QUEUE_UNKNOWN"}
+        response = client.post("/api/v1/runtime/comfy/start",
+                               headers={"X-LVW-Control": "local-ui"})
+        assert response.status_code == 200, response.text
+        assert response.json()["data"]["service"]["managed"] is True
+
+
+def test_a_busy_queue_keeps_the_start_refused_and_creates_no_child(tmp_path):
+    """The parallel busy case: the flag is false and the POST creates nothing."""
+    settings, previews, runtime, process, root = build(tmp_path)
+    prepare_files(root)
+    connect(previews, root)
+
+    async def busy_queue():
+        return {"queue_running": [{"prompt_id": "1"}], "queue_pending": []}
+
+    previews._client.queue = busy_queue  # type: ignore[method-assign]
+    app = create_app(settings, provider=FakeProvider(), runtime=FakeRuntime(),
+                     comfy=FakeComfy(), comfy_runtime=runtime)
+    with TestClient(app) as client:
+        status = client.get("/api/v1/runtime/comfy/status").json()["data"]
+        assert status["actions"]["can_start"] is False
+        assert status["actions"]["reason"] == "COMFY_QUEUE_BUSY"
+        response = client.post("/api/v1/runtime/comfy/start",
+                               headers={"X-LVW-Control": "local-ui"})
+        assert response.status_code == 409, response.text
+        assert response.json()["error"]["code"] == "COMFY_RUNTIME_BUSY"
+    # No wrapper and no child of this generation were created.
+    assert runtime.owns_generation() is False
+    assert process.stdin.writes == []

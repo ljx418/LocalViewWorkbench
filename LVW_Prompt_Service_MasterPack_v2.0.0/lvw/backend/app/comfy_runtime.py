@@ -228,6 +228,25 @@ class ComfyRuntime:
         except AppError:
             return False
 
+    @staticmethod
+    def _start_admission(queue: bool | None, reachable: bool) -> tuple[bool, str | None]:
+        """The one criterion of the start admission.
+
+        A positive busy observation blocks the start, also when the rest of
+        the service cannot be read. An unknown queue blocks the start only
+        when an existing service is reachable: a service that does not exist
+        at all may be started, and the native prelaunch proves that the port
+        is free before any child of this generation exists.
+
+        The stop and the restart are stricter: they need an explicitly idle
+        queue and a proven own generation.
+        """
+        if queue is True:
+            return False, "COMFY_QUEUE_BUSY"
+        if queue is None and reachable:
+            return False, "COMFY_QUEUE_UNKNOWN"
+        return True, None
+
     def _configuration_problem(self) -> str | None:
         """Why the service of this product cannot be started right now."""
         try:
@@ -272,17 +291,24 @@ class ComfyRuntime:
             queue = None
         queue_holds = queue is not False
         problem = self._configuration_problem()
+        # The start uses the very criterion of the start itself, so the flag
+        # of the page and the answer of the start never disagree.
+        start_allowed, start_reason = self._start_admission(queue, reachable)
         if problem:
             reason = problem
         elif state == STATE_EXTERNAL:
             reason = "EXTERNAL_SERVICE"
         elif busy:
             reason = "PREVIEW_BUSY"
-        elif queue_holds and state != STATE_UNKNOWN:
+        elif not start_allowed:
+            reason = start_reason
+        elif owned and queue_holds:
+            # The stop and the restart of an own generation need an
+            # explicitly idle queue.
             reason = "COMFY_QUEUE_BUSY" if queue else "COMFY_QUEUE_UNKNOWN"
         actions = {
             "can_start": (not owned and not verdict["generation"] and not reachable
-                          and not busy and not queue_holds and not problem
+                          and not busy and start_allowed and not problem
                           and not self._stopping),
             "can_stop": owned and not busy and not queue_holds,
             "can_reset": owned and not busy and not queue_holds,
@@ -516,12 +542,13 @@ class ComfyRuntime:
             # positive busy observation blocks the start, also when the rest
             # of the service cannot be read.
             queue = await self.previews.queue_busy()
-            if queue is True:
-                raise AppError("COMFY_RUNTIME_BUSY", "Comfy 队列有任务，本轮不启动服务",
-                               status_code=409)
-            if queue is None and current["service"]["reachable"]:
+            start_allowed, start_reason = self._start_admission(
+                queue, current["service"]["reachable"])
+            if not start_allowed:
                 raise AppError("COMFY_RUNTIME_BUSY",
-                               "无法确认 Comfy 队列状态，本轮不启动服务", status_code=409)
+                               "Comfy 队列有任务" if queue else
+                               "无法确认 Comfy 队列状态，本轮不启动服务",
+                               status_code=409, details={"reason": start_reason})
             self.configuration()
             self.last_error = None
             self.process = await self._spawn()
