@@ -891,3 +891,15 @@ test("the known facts are the ones that are stated", () => {
   assert.equal(ollamaFactsText(false, null), "本机 Ollama 服务不可达");
   assert.match(ollamaFactsText(null, null), /未知/);
 });
+
+
+test("a failed read shows the detail as unknown, not as the last known state", () => {
+  const runtime = ollamaStatus({ admission_reason: null, model_registered: true });
+  // Without a failed read the facts are shown.
+  assert.equal(ollamaAdmissionStateText(runtime, false), "未阻断");
+  assert.equal(ollamaModelRegisteredText(runtime, false), "true");
+  // After a failed read the last known values are not the current state.
+  assert.match(ollamaAdmissionStateText(runtime, true), /未知/);
+  assert.match(ollamaModelRegisteredText(runtime, true), /未知/);
+  assert.doesNotMatch(ollamaAdmissionStateText(runtime, true), /未阻断/);
+});

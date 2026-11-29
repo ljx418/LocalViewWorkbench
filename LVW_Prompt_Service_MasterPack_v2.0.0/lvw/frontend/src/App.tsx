@@ -283,10 +283,16 @@ export function App() {
   const engineUsesOllama = engine !== "comfy";
   const resourceLocked = !engineUsesOllama || previewBusy || previewLocked;
 
+  // A generation of this product that is kept while its original wrapper is
+  // gone can still be reconciled through the stop of this runtime. The entry
+  // is the existing one; only its name says what it does.
+  const reconcileStop = Boolean(runtime && !runtime.ollama.managed
+    && runtime.actions.can_stop && runtime.ollama.admission_reason);
   const ollamaBlockedReason = !runtime ? "正在检查本机 Ollama 状态。"
     : busy ? "本次分析进行中，受控按钮暂时不可用。"
     : previewBusy || previewLocked ? "工作流预览正在占用本机资源，旧引擎的受控按钮暂时不可用。"
     : !runtime.actions.can_start && !runtime.ollama.managed ? "服务不是由 LVW 启动的，启停按钮不适用；外部进程不受本工作台控制。"
+    : reconcileStop ? "本轮服务仍被本工作台持有但终态未核对，可用「核对并停止服务」让原所有者核对并结清。"
     : "";
 
   const engineSwitchReason = engineSwitchLockReason({
@@ -930,7 +936,7 @@ export function App() {
           <div className="runtime-actions">
             <button data-testid="runtime-start" type="button" onClick={() => runRuntimeAction("start")} disabled={busy || resourceLocked || !runtime?.actions.can_start || Boolean(runtimeAction)}>{runtimeAction === "start" ? "启动中…" : "启动模型服务"}</button>
             <button data-testid="runtime-reset" type="button" onClick={() => runRuntimeAction("reset")} disabled={busy || resourceLocked || !runtime?.actions.can_reset || Boolean(runtimeAction)}>{runtimeAction === "reset" ? "重置中…" : "重置"}</button>
-            <button data-testid="runtime-stop" type="button" onClick={() => runRuntimeAction("stop")} disabled={busy || resourceLocked || !runtime?.actions.can_stop || Boolean(runtimeAction)}>{runtimeAction === "stop" ? "关闭中…" : "关闭"}</button>
+            <button data-testid="runtime-stop" type="button" onClick={() => runRuntimeAction("stop")} disabled={busy || resourceLocked || !runtime?.actions.can_stop || Boolean(runtimeAction)}>{runtimeAction === "stop" ? "关闭中…" : reconcileStop ? "核对并停止服务" : "关闭"}</button>
             <button data-testid="resource-cleanup" type="button" onClick={cleanResources} disabled={busy || resourceLocked || !runtime || Boolean(runtimeAction)}>{runtimeAction === "cleanup" ? "清理中…" : "资源清理"}</button>
           </div>
           {ollamaBlockedReason && <p className="profile-hint" role="status" data-testid="ollama-blocked-reason">{ollamaBlockedReason}</p>}
@@ -977,8 +983,8 @@ export function App() {
           {engineUsesOllama ? <>
             <div><dt>服务状态</dt><dd>{runtime?.ollama.state ?? "未知"}</dd></div>
             <div><dt>视觉模型</dt><dd>{runtime?.ollama.model ?? "未知"}</dd></div>
-            <div><dt>模型登记</dt><dd>{ollamaModelRegisteredText(runtime)}</dd></div>
-            <div><dt>资源准入</dt><dd>{ollamaAdmissionStateText(runtime)}</dd></div>
+            <div><dt>模型登记</dt><dd>{ollamaModelRegisteredText(runtime, ollamaReadFailed)}</dd></div>
+            <div><dt>资源准入</dt><dd>{ollamaAdmissionStateText(runtime, ollamaReadFailed)}</dd></div>
             <div><dt>模型可用</dt><dd>{String(runtime?.ollama.model_ready ?? false)}</dd></div>
             <div><dt>模型装载</dt><dd>{String(runtime?.ollama.model_loaded ?? false)}</dd></div>
             <div><dt>进程归属</dt><dd>{runtime?.ollama.managed ? "LVW 管理" : runtime?.ollama.state === "external" ? "外部服务" : "无"}</dd></div>

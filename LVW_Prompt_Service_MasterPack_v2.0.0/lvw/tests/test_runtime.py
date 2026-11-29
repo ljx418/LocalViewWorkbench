@@ -147,9 +147,10 @@ def test_dead_wrapper_never_clears_unproven_native_process(tmp_path):
             asyncio.run(action())
         assert raised.value.code == "RESOURCE_RELEASE_PENDING"
         assert runtime.process is process and runtime._native is not None
-    # The stop request travelled on the original wrapper pipe, bounded and
-    # carrying only the nonce of this generation.
-    assert process.stdin.written and all(item == b"n\n" for item in process.stdin.written)
+    # The original wrapper is already gone, so no control request is written
+    # into its dead pipe. The terminal stays unproven and the custody of the
+    # generation stays with its owner.
+    assert process.stdin.written == []
     native["prove_terminal"] = True
     owner.write_text(json.dumps({"nonce":"n", "pid":123, "birth_ticks":456,
                                  "state":"exited", "listener_owned":False}))
@@ -202,3 +203,108 @@ def test_an_unreachable_service_leaves_the_model_fact_unknown(tmp_path):
     assert status["ollama"]["reachable"] is False
     assert status["ollama"]["model_registered"] is None
     assert status["ollama"]["admission_reason"] is None
+
+
+def _retained_generation(tmp_path, runtime, provider, *, terminal: bool):
+    """A generation of this product whose original wrapper is already gone."""
+    import json
+    owner = tmp_path / "owner.json"
+    owner.write_text(json.dumps({"nonce": "n", "pid": 123, "birth_ticks": 456,
+                                 "state": "exited" if terminal else "starting",
+                                 "listener_owned": False}))
+    native = {"nonce": "n", "owner": owner, "reader_state": "EOF", "reader_consumed": True}
+    state = ProtocolState("n")
+    state.feed_line(encode_frame("ROOT_READY", "n"))
+    state.feed_line(encode_frame("JOB_STARTED", "n", pid=123, birth_ticks=456))
+    if terminal:
+        state.feed_line(encode_frame("JOB_EXITED", "n", job_empty=True, pid=123, birth_ticks=456))
+    native["pipe_state"] = state
+    runtime._native = native
+    process = Process(provider)
+    process.native = native
+    process.returncode = 1
+    runtime.process = process
+    return native, process
+
+
+def test_a_retained_generation_with_a_proven_terminal_can_be_reconciled(tmp_path):
+    """The public stop is the controlled entry to the reconciliation.
+
+    The original wrapper is gone and the terminal of this generation is
+    proven: the same identity, the drained reader, the job-empty proof and
+    the exit of the original wrapper. The owner settles that generation and
+    the admission of a new analysis recovers.
+    """
+    provider = Provider(reason="OLLAMA_UNAVAILABLE")
+    runtime = configured_runtime(tmp_path, provider)
+    native, process = _retained_generation(tmp_path, runtime, provider, terminal=True)
+    # The observation never clears the state of the generation.
+    status = asyncio.run(runtime.status())
+    assert runtime._native is native
+    assert status["actions"]["can_stop"] is True
+    assert status["ollama"]["state"] == "error"
+    assert status["ollama"]["admission_reason"] == "NATIVE_TERMINAL_CLAIMED"
+    # The controlled entry settles the generation.
+    stopped = asyncio.run(runtime.stop())
+    assert runtime._native is None
+    assert stopped["ollama"]["managed"] is False
+    # The admission of a new analysis recovers.
+    assert runtime.native_admission()["admitted"] is True
+    # Nothing was written into the dead pipe of the original wrapper.
+    assert process.stdin.written == []
+
+
+def test_a_retained_generation_without_a_proven_terminal_keeps_its_custody(tmp_path):
+    """The same entry fails clearly and nothing is released."""
+    provider = Provider(reason="OLLAMA_UNAVAILABLE")
+    runtime = configured_runtime(tmp_path, provider)
+    native, process = _retained_generation(tmp_path, runtime, provider, terminal=False)
+    status = asyncio.run(runtime.status())
+    assert status["actions"]["can_stop"] is True
+    with pytest.raises(AppError) as raised:
+        asyncio.run(runtime.stop())
+    assert raised.value.code == "RESOURCE_RELEASE_PENDING"
+    # The generation and the custody of it stay.
+    assert runtime._native is native
+    assert runtime.native_admission()["admitted"] is False
+    assert process.stdin.written == []
+
+
+def test_an_external_service_is_never_stopped_by_this_entry(tmp_path):
+    """Without a generation of this product there is nothing to reconcile."""
+    provider = Provider(ready=True)
+    runtime = configured_runtime(tmp_path, provider)
+    status = asyncio.run(runtime.status())
+    assert status["actions"]["can_stop"] is False
+    with pytest.raises(AppError) as raised:
+        asyncio.run(runtime.stop())
+    assert raised.value.code == "RUNTIME_NOT_OWNED"
+
+
+def test_the_public_stop_entry_reconciles_a_retained_generation(tmp_path):
+    """The public control entry is the one that settles the generation."""
+    from fastapi.testclient import TestClient
+
+    from app.config import Settings
+    from app.main import create_app
+
+    from test_engine_preview import FakeProvider, FakeRuntime
+
+    provider = Provider(reason="OLLAMA_UNAVAILABLE")
+    runtime = configured_runtime(tmp_path, provider)
+    native, process = _retained_generation(tmp_path, runtime, provider, terminal=True)
+    app = create_app(Settings(data_root=tmp_path / "data"), provider=FakeProvider(),
+                     runtime=runtime)
+    with TestClient(app) as client:
+        status = client.get("/api/v1/runtime/status").json()["data"]
+        assert status["ollama"]["admission_reason"] == "NATIVE_TERMINAL_CLAIMED"
+        assert status["actions"]["can_stop"] is True
+        # The observation cleared nothing.
+        assert runtime._native is native
+        response = client.post("/api/v1/runtime/ollama/stop",
+                               headers={"X-LVW-Control": "local-ui"})
+        assert response.status_code == 200, response.text
+    # The original owner settled that generation and the admission recovers.
+    assert runtime._native is None
+    assert runtime.native_admission()["admitted"] is True
+    assert process.stdin.written == []

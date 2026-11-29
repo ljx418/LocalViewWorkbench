@@ -493,9 +493,16 @@ export function ollamaCheckNote(observation: RuntimeObservation): string {
     + (observation.admissionText || observation.reasonText || "请先完成资源清理。");
 }
 
-/** The admission of the shown environment, when the backend reports it. */
-export function ollamaAdmissionStateText(runtime: RuntimeStatus | null): string {
+/**
+ * The admission of the shown environment, when the backend reports it.
+ *
+ * A failed read keeps the last known values, but they are not the current
+ * state. The detail then says so instead of claiming that the admission is
+ * open.
+ */
+export function ollamaAdmissionStateText(runtime: RuntimeStatus | null, failed = false): string {
   if (!runtime) return "未知";
+  if (failed) return "未知（上次成功状态）";
   const reason = runtime.ollama.admission_reason;
   if (reason === undefined || reason === null) {
     // An older backend does not report the admission at all. That is not a
@@ -506,8 +513,9 @@ export function ollamaAdmissionStateText(runtime: RuntimeStatus | null): string 
 }
 
 /** Whether the model is registered on the service, when the backend says. */
-export function ollamaModelRegisteredText(runtime: RuntimeStatus | null): string {
+export function ollamaModelRegisteredText(runtime: RuntimeStatus | null, failed = false): string {
   if (!runtime) return "未知";
+  if (failed) return "未知（上次成功状态）";
   const value = runtime.ollama.model_registered;
   if (value === undefined || value === null) return "未知";
   return String(value);

@@ -279,7 +279,12 @@ class OllamaRuntime:
             "actions": {
                 "can_start": readiness["reason"] == "OLLAMA_UNAVAILABLE" and not owned and not unresolved and not self._control_blocked() and not failed,
                 "can_reset": owned and not self._control_blocked(),
-                "can_stop": owned and not self._control_blocked(),
+                # A generation of this product whose original wrapper is gone
+                # can still be reconciled by the original owner through the
+                # stop of this runtime. That is a check of **this** generation:
+                # it is not a new analysis and it does not release the
+                # custody before the proof is complete.
+                "can_stop": (owned or (managed and not owned)) and not self._control_blocked(),
             },
         }
 
@@ -529,12 +534,26 @@ class OllamaRuntime:
         # The stop intent of this generation is registered before the pipe is
         # written and before the first await of the stop.
         native["stop_requested"] = True
-        await self._send_stop(native, process)
-        try:
-            if process is not None:
-                await asyncio.wait_for(process.wait(), timeout=self.STOP_TIMEOUT_SECONDS)
-        except asyncio.TimeoutError as error:
-            raise AppError("RESOURCE_RELEASE_PENDING", "本轮Windows模型进程退出未确认", status_code=503) from error
+        if self._owned():
+            # The original wrapper is still alive: the stop request travels on
+            # its own control pipe and the original owner waits for its exit.
+            await self._send_stop(native, process)
+            try:
+                if process is not None:
+                    await asyncio.wait_for(process.wait(), timeout=self.STOP_TIMEOUT_SECONDS)
+            except asyncio.TimeoutError as error:
+                raise AppError("RESOURCE_RELEASE_PENDING", "本轮Windows模型进程退出未确认", status_code=503) from error
+        else:
+            # The original wrapper is already gone. **Nothing** is written
+            # into a dead pipe. The owner only waits for the process it
+            # already owns, and the terminal is judged by the frames that are
+            # there, the drained reader and the disk record of the very same
+            # identity.
+            try:
+                if process is not None:
+                    await asyncio.wait_for(process.wait(), timeout=self.STOP_TIMEOUT_SECONDS)
+            except asyncio.TimeoutError as error:
+                raise AppError("RESOURCE_RELEASE_PENDING", "本轮Windows模型进程退出未确认", status_code=503) from error
         drain = await self._drain_protocol(native)
         if drain != PROTOCOL_DRAIN_DRAINED:
             # The retained pipe was not read to its end. The generation keeps

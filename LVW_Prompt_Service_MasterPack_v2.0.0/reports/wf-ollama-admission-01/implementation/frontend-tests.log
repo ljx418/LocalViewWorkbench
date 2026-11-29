@@ -6,465 +6,471 @@ TAP version 13
 # Subtest: readiness uses the public same-origin endpoint
 ok 1 - readiness uses the public same-origin endpoint
   ---
-  duration_ms: 10.713202
+  duration_ms: 11.256377
   type: 'test'
   ...
 # Subtest: runtime controls use only fixed actions and the local control header
 ok 2 - runtime controls use only fixed actions and the local control header
   ---
-  duration_ms: 0.263281
+  duration_ms: 0.28664
   type: 'test'
   ...
 # Subtest: analysis sends visual mode, bounded content profile, and custom guidance
 ok 3 - analysis sends visual mode, bounded content profile, and custom guidance
   ---
-  duration_ms: 0.496122
+  duration_ms: 0.470317
   type: 'test'
   ...
 # Subtest: the pre-admission of an analysis follows the current state
 ok 4 - the pre-admission of an analysis follows the current state
   ---
-  duration_ms: 46.107528
+  duration_ms: 46.827237
   type: 'test'
   ...
 # Subtest: an upload that is held by a newer failure creates no job
 ok 5 - an upload that is held by a newer failure creates no job
   ---
-  duration_ms: 18.056674
+  duration_ms: 19.05571
   type: 'test'
   ...
 # Subtest: a healthy preflight reaches the creation and an accepted job survives a later failure
 ok 6 - a healthy preflight reaches the creation and an accepted job survives a later failure
   ---
-  duration_ms: 42.544532
+  duration_ms: 45.284097
   type: 'test'
   ...
 # Subtest: an accepted negative observation invalidates the pending preparation
 ok 7 - an accepted negative observation invalidates the pending preparation
   ---
-  duration_ms: 41.825404
+  duration_ms: 42.085619
   type: 'test'
   ...
 # Subtest: an accepted answer without a ready model invalidates the pending preparation
 ok 8 - an accepted answer without a ready model invalidates the pending preparation
   ---
-  duration_ms: 41.013879
+  duration_ms: 44.229903
   type: 'test'
   ...
 # Subtest: repeated positive observations keep a slow preparation alive
 ok 9 - repeated positive observations keep a slow preparation alive
   ---
-  duration_ms: 36.881899
+  duration_ms: 39.588612
   type: 'test'
   ...
 # Subtest: cleanup verdict requires proof; missing telemetry is never zero
 ok 10 - cleanup verdict requires proof; missing telemetry is never zero
   ---
-  duration_ms: 0.425254
+  duration_ms: 0.469832
   type: 'test'
   ...
 # Subtest: cleanup uses fixed POST endpoint, control header, no arbitrary parameters
 ok 11 - cleanup uses fixed POST endpoint, control header, no arbitrary parameters
   ---
-  duration_ms: 9.929364
+  duration_ms: 10.274042
   type: 'test'
   ...
 # Subtest: only HTTP404 means a missing backend endpoint
 ok 12 - only HTTP404 means a missing backend endpoint
   ---
-  duration_ms: 0.730229
+  duration_ms: 0.748168
   type: 'test'
   ...
 # Subtest: adopt is explicit and creates a new draft
 ok 13 - adopt is explicit and creates a new draft
   ---
-  duration_ms: 0.419105
+  duration_ms: 0.445106
   type: 'test'
   ...
 # Subtest: manual export remains valid without a model run
 ok 14 - manual export remains valid without a model run
   ---
-  duration_ms: 0.154592
+  duration_ms: 0.17275
   type: 'test'
   ...
 # Subtest: tags are normalized only at export
 ok 15 - tags are normalized only at export
   ---
-  duration_ms: 0.355921
+  duration_ms: 0.346537
   type: 'test'
   ...
 # Subtest: analysis is gated by file, idle phase, and model readiness
 ok 16 - analysis is gated by file, idle phase, and model readiness
   ---
-  duration_ms: 0.06422
+  duration_ms: 0.091653
   type: 'test'
   ...
 # Subtest: video target compiles observed joint motion without another analysis
 ok 17 - video target compiles observed joint motion without another analysis
   ---
-  duration_ms: 0.121372
+  duration_ms: 0.139611
   type: 'test'
   ...
 # Subtest: cancel wait cannot start overlapping inference
 ok 18 - cancel wait cannot start overlapping inference
   ---
-  duration_ms: 0.043205
+  duration_ms: 0.046426
   type: 'test'
   ...
 # Subtest: the profile is the one fixed value of the preview entry
 ok 19 - the profile is the one fixed value of the preview entry
   ---
-  duration_ms: 0.584568
+  duration_ms: 0.732807
   type: 'test'
   ...
 # Subtest: only a terminal phase ends the wait of a run
 ok 20 - only a terminal phase ends the wait of a run
   ---
-  duration_ms: 0.119032
+  duration_ms: 0.104703
   type: 'test'
   ...
 # Subtest: a late answer of an older run is stale
 ok 21 - a late answer of an older run is stale
   ---
-  duration_ms: 0.05445
+  duration_ms: 0.053947
   type: 'test'
   ...
 # Subtest: a cancelled run stays unsettled while the remote execution is unknown
 ok 22 - a cancelled run stays unsettled while the remote execution is unknown
   ---
-  duration_ms: 0.120608
+  duration_ms: 0.119409
   type: 'test'
   ...
 # Subtest: the status text never claims a quality that was not measured
 ok 23 - the status text never claims a quality that was not measured
   ---
-  duration_ms: 0.129482
+  duration_ms: 0.133528
   type: 'test'
   ...
 # Subtest: a cancelled run never claims that the machine stopped
 ok 24 - a cancelled run never claims that the machine stopped
   ---
-  duration_ms: 0.053151
+  duration_ms: 0.057413
   type: 'test'
   ...
 # Subtest: a failure keeps its code and the honest execution state
 ok 25 - a failure keeps its code and the honest execution state
   ---
-  duration_ms: 0.112243
+  duration_ms: 0.128076
   type: 'test'
   ...
 # Subtest: a withdrawn request publishes nothing at all
 ok 26 - a withdrawn request publishes nothing at all
   ---
-  duration_ms: 0.089083
+  duration_ms: 0.096744
   type: 'test'
   ...
 # Subtest: a new result never takes the identity of the result that is shown
 ok 27 - a new result never takes the identity of the result that is shown
   ---
-  duration_ms: 0.136197
+  duration_ms: 0.136931
   type: 'test'
   ...
 # Subtest: the first result of a run becomes the shown result
 ok 28 - the first result of a run becomes the shown result
   ---
-  duration_ms: 0.188898
+  duration_ms: 0.196001
   type: 'test'
   ...
 # Subtest: a failed or withdrawn request without an execution ends the busy state
 ok 29 - a failed or withdrawn request without an execution ends the busy state
   ---
-  duration_ms: 0.060882
+  duration_ms: 0.084923
   type: 'test'
   ...
 # Subtest: the shot card shows the workflow time or says that it is unknown
 ok 30 - the shot card shows the workflow time or says that it is unknown
   ---
-  duration_ms: 0.055765
+  duration_ms: 0.068064
   type: 'test'
   ...
 # Subtest: a photo card edits the positive prompt and a video card edits the video prompt
 ok 31 - a photo card edits the positive prompt and a video card edits the video prompt
   ---
-  duration_ms: 0.060845
+  duration_ms: 0.091267
   type: 'test'
   ...
 # Subtest: the adopted draft keeps the visible description and the prompt of every shot
 ok 32 - the adopted draft keeps the visible description and the prompt of every shot
   ---
-  duration_ms: 0.088491
+  duration_ms: 0.097077
   type: 'test'
   ...
 # Subtest: the export carries the source of the run and every shot
 ok 33 - the export carries the source of the run and every shot
   ---
-  duration_ms: 0.445112
+  duration_ms: 0.378178
   type: 'test'
   ...
 # Subtest: the read of a run ends only on a proven or explicitly unknown cleanup
 ok 34 - the read of a run ends only on a proven or explicitly unknown cleanup
   ---
-  duration_ms: 0.067089
+  duration_ms: 0.546044
   type: 'test'
   ...
 # Subtest: an explicit failure ends the local stage at once
 ok 35 - an explicit failure ends the local stage at once
   ---
-  duration_ms: 0.045595
+  duration_ms: 0.056209
   type: 'test'
   ...
 # Subtest: a cancel during the upload withdraws the request that follows it
 ok 36 - a cancel during the upload withdraws the request that follows it
   ---
-  duration_ms: 0.031502
+  duration_ms: 0.029921
   type: 'test'
   ...
 # Subtest: a lost create receipt is unknown even when the user had cancelled
 ok 37 - a lost create receipt is unknown even when the user had cancelled
   ---
-  duration_ms: 0.588487
+  duration_ms: 0.030822
   type: 'test'
   ...
 # Subtest: a manual engine choice is never taken back by a later probe
 ok 38 - a manual engine choice is never taken back by a later probe
   ---
-  duration_ms: 0.06682
+  duration_ms: 0.033112
   type: 'test'
   ...
 # Subtest: the top bar names the state of the Comfy engine on its own
 ok 39 - the top bar names the state of the Comfy engine on its own
   ---
-  duration_ms: 0.114664
+  duration_ms: 0.104005
   type: 'test'
   ...
 # Subtest: a delayed answer of an older connection never overwrites a newer one
 ok 40 - a delayed answer of an older connection never overwrites a newer one
   ---
-  duration_ms: 0.117045
+  duration_ms: 0.120104
   type: 'test'
   ...
 # Subtest: the confirmed tuple follows the newest accepted status and never regresses
 ok 41 - the confirmed tuple follows the newest accepted status and never regresses
   ---
-  duration_ms: 0.061902
+  duration_ms: 0.061664
   type: 'test'
   ...
 # Subtest: the run needs the same effective readiness as the header
 ok 42 - the run needs the same effective readiness as the header
   ---
-  duration_ms: 0.057016
+  duration_ms: 0.060979
   type: 'test'
   ...
 # Subtest: the top bar does not call an unread queue or a blocked machine ready
 ok 43 - the top bar does not call an unread queue or a blocked machine ready
   ---
-  duration_ms: 0.047236
+  duration_ms: 0.046504
   type: 'test'
   ...
 # Subtest: the environment summary is Chinese and never a raw token
 ok 44 - the environment summary is Chinese and never a raw token
   ---
-  duration_ms: 0.128704
+  duration_ms: 0.154719
   type: 'test'
   ...
 # Subtest: a reachable Ollama without the model is a missing model, not a missing service
 ok 45 - a reachable Ollama without the model is a missing model, not a missing service
   ---
-  duration_ms: 0.110111
+  duration_ms: 0.089136
   type: 'test'
   ...
 # Subtest: the Comfy form is pending until it is applied
 ok 46 - the Comfy form is pending until it is applied
   ---
-  duration_ms: 0.050034
+  duration_ms: 0.043901
   type: 'test'
   ...
 # Subtest: a refresh never undoes the local disconnect of the Ollama environment
 ok 47 - a refresh never undoes the local disconnect of the Ollama environment
   ---
-  duration_ms: 0.048845
+  duration_ms: 0.044251
   type: 'test'
   ...
 # Subtest: a failed metadata read is not a fresh observation
 ok 48 - a failed metadata read is not a fresh observation
   ---
-  duration_ms: 0.041851
+  duration_ms: 0.043864
   type: 'test'
   ...
 # Subtest: a runtime read is an observation only when it succeeded
 ok 49 - a runtime read is an observation only when it succeeded
   ---
-  duration_ms: 0.113011
+  duration_ms: 0.113671
   type: 'test'
   ...
 # Subtest: a late success after a newer failure does not restore the readiness
 ok 50 - a late success after a newer failure does not restore the readiness
   ---
-  duration_ms: 0.106225
+  duration_ms: 0.1068
   type: 'test'
   ...
 # Subtest: a rejected lower revision may not clear the failed read state
 ok 51 - a rejected lower revision may not clear the failed read state
   ---
-  duration_ms: 0.086015
+  duration_ms: 0.086613
   type: 'test'
   ...
 # Subtest: a background tick does not issue a second read while one is in flight
 ok 52 - a background tick does not issue a second read while one is in flight
   ---
-  duration_ms: 0.065288
+  duration_ms: 0.067553
   type: 'test'
   ...
 # Subtest: a slow sole read can still finish and recover the readiness
 ok 53 - a slow sole read can still finish and recover the readiness
   ---
-  duration_ms: 0.062936
+  duration_ms: 0.062214
   type: 'test'
   ...
 # Subtest: a rejected old apply observation keeps the newer failure and its acknowledgement
 ok 54 - a rejected old apply observation keeps the newer failure and its acknowledgement
   ---
-  duration_ms: 0.04512
+  duration_ms: 0.04497
   type: 'test'
   ...
 # Subtest: a new analysis needs a fresh observation
 ok 55 - a new analysis needs a fresh observation
   ---
-  duration_ms: 0.033718
+  duration_ms: 0.035251
   type: 'test'
   ...
 # Subtest: an old success after a newer failure keeps the analysis disabled
 ok 56 - an old success after a newer failure keeps the analysis disabled
   ---
-  duration_ms: 0.0651
+  duration_ms: 0.064521
   type: 'test'
   ...
 # Subtest: a held cleanup owns its observation and a poll issues no second read
 ok 57 - a held cleanup owns its observation and a poll issues no second read
   ---
-  duration_ms: 0.068507
+  duration_ms: 0.048508
   type: 'test'
   ...
 # Subtest: the newest failed recheck closes the analysis, a stale one does not
 ok 58 - the newest failed recheck closes the analysis, a stale one does not
   ---
-  duration_ms: 0.038584
+  duration_ms: 0.032971
   type: 'test'
   ...
 # Subtest: the provenance of a visual field names its origin
 ok 59 - the provenance of a visual field names its origin
   ---
-  duration_ms: 0.080815
+  duration_ms: 0.074984
   type: 'test'
   ...
 # Subtest: the video export is version two and keeps the machine original
 ok 60 - the video export is version two and keeps the machine original
   ---
-  duration_ms: 0.127309
+  duration_ms: 0.161093
   type: 'test'
   ...
 # Subtest: the image export stays version one
 ok 61 - the image export stays version one
   ---
-  duration_ms: 0.111741
+  duration_ms: 0.082365
   type: 'test'
   ...
 # Subtest: the text export names the visual fields, the provenance and the measurements
 ok 62 - the text export names the visual fields, the provenance and the measurements
   ---
-  duration_ms: 0.082462
+  duration_ms: 0.072799
   type: 'test'
   ...
 # Subtest: the original workflow report is exported as plaintext with its identity
 ok 63 - the original workflow report is exported as plaintext with its identity
   ---
-  duration_ms: 0.09228
+  duration_ms: 0.083231
   type: 'test'
   ...
 # Subtest: the local Comfy service is labelled with its real state
 ok 64 - the local Comfy service is labelled with its real state
   ---
-  duration_ms: 0.112075
+  duration_ms: 0.109993
   type: 'test'
   ...
 # Subtest: an external Comfy service is never presented as one of this workbench
 ok 65 - an external Comfy service is never presented as one of this workbench
   ---
-  duration_ms: 0.034734
+  duration_ms: 0.034487
   type: 'test'
   ...
 # Subtest: an unread Comfy state never claims a service
 ok 66 - an unread Comfy state never claims a service
   ---
-  duration_ms: 0.025239
+  duration_ms: 0.02484
   type: 'test'
   ...
 # Subtest: a late read never overwrites the answer of an action
 ok 67 - a late read never overwrites the answer of an action
   ---
-  duration_ms: 0.035475
+  duration_ms: 0.034902
   type: 'test'
   ...
 # Subtest: the environment and the configuration lock name the Comfy action
 ok 68 - the environment and the configuration lock name the Comfy action
   ---
-  duration_ms: 0.063978
+  duration_ms: 0.063172
   type: 'test'
   ...
 # Subtest: a closed admission is not described as a missing model
 ok 69 - a closed admission is not described as a missing model
   ---
-  duration_ms: 0.066774
+  duration_ms: 0.142384
   type: 'test'
   ...
 # Subtest: the three facts of the environment stay apart
 ok 70 - the three facts of the environment stay apart
   ---
-  duration_ms: 0.098864
+  duration_ms: 0.103568
   type: 'test'
   ...
 # Subtest: the concrete cause of an admission keeps its own wording
 ok 71 - the concrete cause of an admission keeps its own wording
   ---
-  duration_ms: 0.039457
+  duration_ms: 0.040919
   type: 'test'
   ...
 # Subtest: the refusal of an analysis names the admission and not a missing model
 ok 72 - the refusal of an analysis names the admission and not a missing model
   ---
-  duration_ms: 0.057488
+  duration_ms: 0.063133
   type: 'test'
   ...
 # Subtest: the reachability is the fact of the service, not a guess from the reason
 ok 73 - the reachability is the fact of the service, not a guess from the reason
   ---
-  duration_ms: 0.126408
+  duration_ms: 0.052432
   type: 'test'
   ...
 # Subtest: an old answer without the new fields stays unknown
 ok 74 - an old answer without the new fields stays unknown
   ---
-  duration_ms: 0.128361
+  duration_ms: 0.096736
   type: 'test'
   ...
 # Subtest: a failed read is not an observation
 ok 75 - a failed read is not an observation
   ---
-  duration_ms: 0.040515
+  duration_ms: 0.033843
   type: 'test'
   ...
 # Subtest: the known facts are the ones that are stated
 ok 76 - the known facts are the ones that are stated
   ---
-  duration_ms: 0.029999
+  duration_ms: 0.028362
   type: 'test'
   ...
-1..76
-# tests 76
+# Subtest: a failed read shows the detail as unknown, not as the last known state
+ok 77 - a failed read shows the detail as unknown, not as the last known state
+  ---
+  duration_ms: 0.037404
+  type: 'test'
+  ...
+1..77
+# tests 77
 # suites 0
-# pass 76
+# pass 77
 # fail 0
 # cancelled 0
 # skipped 0
 # todo 0
-# duration_ms 338.611941
+# duration_ms 352.012099
