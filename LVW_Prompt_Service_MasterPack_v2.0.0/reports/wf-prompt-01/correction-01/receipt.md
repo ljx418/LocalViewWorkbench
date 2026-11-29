@@ -126,6 +126,7 @@
 | `python3 apply_prompt_patch.py --plugin-dir <已安装插件>` | **0** | 干跑，只打印清单，未写任何文件（`patch-dry-run.log`） |
 | `python3 apply_prompt_patch.py --plugin-dir <已安装插件> --verify-patch rea-video-prompt-v1.patch` | **0** | 存储的补丁 == 重算的补丁（`patch-verify.log`） |
 | `sha256sum <已安装插件>/nodes.py <已安装插件>/rea_clip/vlm.py` | 0 | 仍是**原始** sha256，插件目录下**没有**备份目录 → 已安装插件未被改动 |
+| `PYTHONPATH=lvw/backend:lvw python3 -B -m pytest lvw/tests/test_cleanup_review07.py --tb=line` | **0** | 230 passed —— 候选成员校验在本候选提交后恢复通过（改动 `engine_preview.py` 在**提交前**会报 `CANDIDATE_WORKTREE_MISMATCH`，这是「必须重新封存候选」的信号，不是产品退化；上一候选的同样观察保持记录） |
 
 按要求**没有**跑全量后端套件；上面这一轮就是「受影响用例一次」。
 上一候选记录的全量 634 passed / 1 条历史失败、提交前 29 条候选成员失败、50 分钟实现时长
