@@ -222,6 +222,20 @@ class OllamaRuntime:
         failed = bool(verdict.get("failed"))
         usable = bool(verdict.get("usable", True))
         denied = managed and not verdict.get("admitted", True)
+        # The specific cause of a closed admission. The compatible field
+        # keeps its old value, so an old reader still sees the same summary,
+        # but the concrete reason is no longer lost behind one sentence.
+        admission_reason = None
+        if self._cleanup_pending is not None:
+            admission_reason = "NATIVE_CLEANUP_PENDING"
+        elif retained:
+            admission_reason = "LEASE_RETAINED"
+        elif denied:
+            admission_reason = verdict.get("reason") or "GENERATION_UNADMITTED"
+        elif failed:
+            admission_reason = verdict.get("reason") or "GENERATION_UNPROVED"
+        elif unresolved:
+            admission_reason = "GENERATION_TERMINAL_UNKNOWN"
         if unresolved or pending or failed:
             state = "error"
         elif readiness["ready"]:
@@ -241,8 +255,12 @@ class OllamaRuntime:
                 "state": state,
                 "reachable": readiness["reason"] != "OLLAMA_UNAVAILABLE",
                 "model": readiness["model"],
+                # The model is registered on the service. That is a different
+                # fact from the admission of this product.
+                "model_registered": bool(readiness["ready"]),
                 "model_ready": readiness["ready"] and not pending and usable,
                 "model_loaded": readiness.get("loaded", False),
+                "admission_reason": admission_reason,
                 "managed": owned,
                 "pid": native.get("pid", self.process.pid) if owned else None,
                 "reason": "RESOURCE_RELEASE_PENDING" if pending or failed or denied else readiness["reason"],

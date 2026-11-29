@@ -155,3 +155,40 @@ def test_dead_wrapper_never_clears_unproven_native_process(tmp_path):
                                  "state":"exited", "listener_owned":False}))
     asyncio.run(runtime.close())
     assert runtime.process is None and runtime._native is None
+
+
+def test_a_closed_admission_keeps_the_model_and_the_concrete_reason(tmp_path):
+    """The service answers and the model is registered.
+
+    What is closed is the admission of this product. The compatible reason
+    keeps its old value and the concrete cause is carried beside it.
+    """
+    provider = Provider(ready=True)
+    runtime = configured_runtime(tmp_path, provider)
+    # A lease of a job that is not the active one: its release was not
+    # confirmed.
+    provider._lease = ("job-old", {"gpu_used_mib": 0})
+    status = asyncio.run(runtime.status())
+    assert status["ollama"]["reachable"] is True
+    assert status["ollama"]["model_registered"] is True
+    assert status["ollama"]["model_ready"] is False
+    assert status["ollama"]["reason"] == "RESOURCE_RELEASE_PENDING"
+    assert status["ollama"]["admission_reason"] == "LEASE_RETAINED"
+
+
+def test_a_pending_cleanup_keeps_its_own_concrete_reason(tmp_path):
+    provider = Provider(ready=True)
+    runtime = configured_runtime(tmp_path, provider)
+    runtime._cleanup_pending = object()
+    status = asyncio.run(runtime.status())
+    assert status["ollama"]["model_registered"] is True
+    assert status["ollama"]["reason"] == "RESOURCE_RELEASE_PENDING"
+    assert status["ollama"]["admission_reason"] == "NATIVE_CLEANUP_PENDING"
+
+
+def test_a_ready_service_has_no_admission_reason(tmp_path):
+    provider = Provider(ready=True)
+    runtime = configured_runtime(tmp_path, provider)
+    status = asyncio.run(runtime.status())
+    assert status["ollama"]["admission_reason"] is None
+    assert status["ollama"]["model_registered"] is True

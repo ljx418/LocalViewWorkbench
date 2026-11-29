@@ -188,10 +188,17 @@ export function observationIsNegative(runtime: RuntimeStatus | null): boolean {
 }
 
 /** The reason a new analysis may not run, in the words of the page. */
-export function analysisRefusalText(readFailed: boolean, reason: string | null): string {
+export function analysisRefusalText(readFailed: boolean, reason: string | null,
+                                    admissionReason: string | null = null): string {
   if (readFailed) return "最近一次本机状态读取失败，请先在「本地模型环境」里检查环境。";
   if (reason === "MODEL_NOT_INSTALLED" || reason === "MODEL_IDENTITY_AMBIGUOUS") {
     return "本机 Ollama 没有可用的视觉模型，请先在「本地模型环境」里检查环境。";
+  }
+  if (reason === "RESOURCE_RELEASE_PENDING") {
+    // The service answers and the model is registered. What is closed is the
+    // admission of this product, and the concrete cause is named.
+    return "本机 Ollama 服务可达且视觉模型已登记，但资源准入尚未通过："
+      + (ollamaAdmissionLabel(admissionReason) || "请先完成资源清理。");
   }
   return "本页已断开与本机 Ollama 的连接，请先在「本地模型环境」里检查环境。";
 }
@@ -341,8 +348,13 @@ export interface RuntimeObservation {
   failed: boolean;
   ready: boolean | null;
   reachable: boolean | null;
+  /** The model is registered on the service. */
+  modelRegistered: boolean | null;
+  /** The concrete cause of a closed admission. */
+  admissionReason: string | null;
   reason: string | null;
   reasonText: string;
+  admissionText: string;
 }
 
 /**
@@ -353,12 +365,17 @@ export interface RuntimeObservation {
  */
 export function runtimeObservation(runtime: RuntimeStatus | null, failed: boolean): RuntimeObservation {
   if (failed || !runtime) {
-    return { runtime, failed: true, ready: null, reachable: null, reason: null, reasonText: "" };
+    return { runtime, failed: true, ready: null, reachable: null, modelRegistered: null,
+             admissionReason: null, reason: null, reasonText: "", admissionText: "" };
   }
   const reason = runtime.ollama.reason;
+  const admissionReason = runtime.ollama.admission_reason ?? null;
   return { runtime, failed: false, ready: Boolean(runtime.ollama.model_ready),
-           reachable: reason !== "OLLAMA_UNAVAILABLE", reason,
-           reasonText: ollamaReasonLabel(reason) };
+           reachable: reason !== "OLLAMA_UNAVAILABLE",
+           modelRegistered: Boolean(runtime.ollama.model_registered),
+           admissionReason, reason,
+           reasonText: ollamaReasonLabel(reason),
+           admissionText: ollamaAdmissionLabel(admissionReason) };
 }
 
 /** The Chinese explanation of an Ollama reason, without the raw enum. */
@@ -369,6 +386,60 @@ export function ollamaReasonLabel(reason: string | null): string {
   if (reason === "MODEL_IDENTITY_AMBIGUOUS") return "本机 Ollama 上有多个同名模型，无法确定使用哪一个";
   if (reason === "RESOURCE_RELEASE_PENDING") return "资源释放尚未确认，请先完成资源清理";
   return "本机 Ollama 的视觉模型尚未就绪";
+}
+
+/**
+ * The Chinese explanation of the concrete cause of a closed admission.
+ *
+ * The admission is a different fact from the model: a service that answers
+ * and a registered model can still be closed for a new analysis.
+ */
+export function ollamaAdmissionLabel(reason: string | null): string {
+  if (!reason) return "";
+  if (reason === "LEASE_RETAINED") return "上一轮分析的资源释放尚未确认";
+  if (reason === "NATIVE_CLEANUP_PENDING") return "本机模型服务的清理终态尚未确认";
+  if (reason === "GENERATION_TERMINAL_UNKNOWN") return "本机模型进程的终态尚未证明";
+  if (reason === "NATIVE_TERMINAL_UNKNOWN" || reason === "NATIVE_TERMINAL_CLAIMED") {
+    return "本机模型进程的终态尚未证明";
+  }
+  if (reason === "NATIVE_READER_EOF" || reason === "NATIVE_READER_ERROR"
+      || reason === "NATIVE_READER_CANCELLED" || reason === "NATIVE_READER_ABSENT") {
+    return "本机模型进程的控制管道没有读到结尾";
+  }
+  if (reason === "NATIVE_PROTOCOL_ERROR" || reason.startsWith("NATIVE_PROTOCOL_")) {
+    return "本机模型进程的协议记录异常";
+  }
+  if (reason === "NATIVE_CONTROL_CHANNEL_ABSENT") return "本机模型进程的控制通道缺失";
+  if (reason === "PRELAUNCH_REFUSED") return "本机模型进程在启动前被拒绝";
+  if (reason === "NATIVE_ROOT_NOT_READY") return "本机模型进程还在启动";
+  if (reason === "NATIVE_JOB_IDENTITY_MISSING") return "本机模型进程的身份还没有绑定";
+  if (reason === "NATIVE_STOP_REQUESTED") return "本机模型进程正在停止";
+  if (reason === "NATIVE_LISTENER_NOT_PROVEN") return "本机模型进程的监听还没有证明";
+  if (reason === "GENERATION_UNADMITTED" || reason === "GENERATION_UNPROVED") {
+    return "本机模型进程未通过准入核对";
+  }
+  return "资源准入尚未通过";
+}
+
+/**
+ * The note of an environment check.
+ *
+ * The three facts stay apart: the service answers, the model is registered and
+ * the admission of this product is open. A closed admission is never
+ * described as a missing model.
+ */
+export function ollamaCheckNote(observation: RuntimeObservation): string {
+  if (observation.reachable === false) {
+    return "本机 Ollama 服务不可达：" + (observation.reasonText || "请在高级管理中启动服务。");
+  }
+  if (observation.modelRegistered === false) {
+    return "本机 Ollama 服务可达，但没有登记该视觉模型："
+      + (observation.reasonText || "请在高级管理中检查。");
+  }
+  // The service answers and the model is registered. What is closed is the
+  // admission of this product.
+  return "本机 Ollama 服务可达且视觉模型已登记，但资源准入尚未通过："
+    + (observation.admissionText || observation.reasonText || "请先完成资源清理。");
 }
 
 export interface EnvironmentView {

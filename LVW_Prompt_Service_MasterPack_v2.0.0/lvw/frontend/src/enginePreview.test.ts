@@ -2,8 +2,10 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {
   COMFY_PROFILE_ID, buildWorkflowReportText, buildPreviewJson, buildPreviewText, cleanupStateText, executionStateText,
-  acceptConnection, acceptsObservation, analysisAllowedState, classifyCreateOutcome, comfyEngineStatusText,
-  comfyRuntimeLabel, configLockReason, engineSwitchLockReason,
+  acceptConnection, acceptsObservation, analysisAllowedState, analysisRefusalText,
+  classifyCreateOutcome, comfyEngineStatusText,
+  comfyRuntimeLabel, configLockReason, engineSwitchLockReason, ollamaAdmissionLabel,
+  ollamaCheckNote,
   comfyParamsPending, createObservationGate,
   comfyRunReadiness, computeBusy, environmentView, fieldProvenance,
   decidePublication,
@@ -783,4 +785,58 @@ test("the environment and the configuration lock name the Comfy action", () => {
   assert.equal(configLockReason({ engineSwitchBlocked: false, ollamaAction: "", comfyAction: "" }), "");
   assert.match(configLockReason({ engineSwitchBlocked: false, ollamaAction: "", comfyAction: "stop" }), /Comfy/);
   assert.match(configLockReason({ engineSwitchBlocked: true, ollamaAction: "", comfyAction: "" }), /环境操作/);
+});
+
+
+function ollamaStatus(overrides: Partial<RuntimeStatus["ollama"]> = {}): RuntimeStatus {
+  return {
+    protocol: "lvw.runtime/1",
+    lvw: { state: "ready" },
+    ollama: {
+      state: "error", reachable: true, model: "gemma4:26b", model_registered: true,
+      model_ready: false, model_loaded: false, managed: false, pid: null,
+      reason: "RESOURCE_RELEASE_PENDING", admission_reason: "LEASE_RETAINED",
+      last_error: null, ...overrides,
+    },
+    actions: { can_start: false, can_reset: false, can_stop: false },
+  } as RuntimeStatus;
+}
+
+test("a closed admission is not described as a missing model", () => {
+  const observation = runtimeObservation(ollamaStatus(), false);
+  assert.equal(observation.reachable, true);
+  assert.equal(observation.modelRegistered, true);
+  assert.equal(observation.admissionReason, "LEASE_RETAINED");
+  assert.match(observation.admissionText, /释放尚未确认/);
+  const note = ollamaCheckNote(observation);
+  assert.match(note, /服务可达且视觉模型已登记/);
+  assert.doesNotMatch(note, /没有可用的视觉模型/);
+});
+
+test("the three facts of the environment stay apart", () => {
+  const unreachable = runtimeObservation(ollamaStatus({ reachable: false,
+    model_registered: false, reason: "OLLAMA_UNAVAILABLE", admission_reason: null }), false);
+  assert.match(ollamaCheckNote(unreachable), /服务不可达/);
+  const notRegistered = runtimeObservation(ollamaStatus({ model_registered: false,
+    reason: "MODEL_NOT_INSTALLED", admission_reason: null }), false);
+  assert.match(ollamaCheckNote(notRegistered), /没有登记该视觉模型/);
+  assert.doesNotMatch(ollamaCheckNote(notRegistered), /资源准入/);
+});
+
+test("the concrete cause of an admission keeps its own wording", () => {
+  assert.match(ollamaAdmissionLabel("LEASE_RETAINED"), /释放尚未确认/);
+  assert.match(ollamaAdmissionLabel("NATIVE_CLEANUP_PENDING"), /清理终态/);
+  assert.match(ollamaAdmissionLabel("NATIVE_TERMINAL_UNKNOWN"), /终态尚未证明/);
+  assert.equal(ollamaAdmissionLabel(null), "");
+});
+
+
+test("the refusal of an analysis names the admission and not a missing model", () => {
+  const text = analysisRefusalText(false, "RESOURCE_RELEASE_PENDING", "LEASE_RETAINED");
+  assert.match(text, /资源准入尚未通过/);
+  assert.match(text, /释放尚未确认/);
+  assert.doesNotMatch(text, /没有可用的视觉模型/);
+  assert.doesNotMatch(text, /已断开/);
+  // A model that is really missing keeps its own wording.
+  assert.match(analysisRefusalText(false, "MODEL_NOT_INSTALLED", null), /没有可用的视觉模型/);
 });

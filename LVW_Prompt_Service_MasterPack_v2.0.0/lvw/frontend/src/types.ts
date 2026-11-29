@@ -78,11 +78,15 @@ export interface RuntimeStatus {
     state: "stopped" | "starting" | "ready" | "external" | "error";
     reachable: boolean;
     model: string;
+    /** The model is registered on the service. Not the admission. */
+    model_registered: boolean;
     model_ready: boolean;
     model_loaded: boolean;
     managed: boolean;
     pid: number | null;
     reason: string | null;
+    /** The concrete cause of a closed admission, when there is one. */
+    admission_reason: string | null;
     last_error: string | null;
   };
   actions: { can_start: boolean; can_reset: boolean; can_stop: boolean };

@@ -4,7 +4,8 @@ import { cleanupMessage, sampleMessage } from "./cleanup";
 import { adopt, asJson, asText, canAnalyze, emptyDraft, hasContent, type Draft } from "./domain";
 import { acceptConnection, acceptsObservation, analysisAllowedState, analysisRefusalText,
   comfyParamsPending, createObservationGate, environmentView, observationIsNegative,
-  comfyRuntimeLabel, configLockReason, engineSwitchLockReason, ollamaAnalysisAllowed, ollamaLocalState, ollamaReasonLabel, resolveEngine, runtimeObservation,
+  comfyRuntimeLabel, configLockReason, engineSwitchLockReason, ollamaAnalysisAllowed,
+  ollamaAdmissionLabel, ollamaCheckNote, ollamaLocalState, ollamaReasonLabel, resolveEngine, runtimeObservation,
   type ConnectionDecision, type RuntimeObservation } from "./enginePreview";
 import { EnginePreview } from "./EnginePreview";
 import type { CleanupResult, ComfyRuntimeStatus, ContentProfile, EngineConnection, EngineKind, EngineLocations, EnginePreviewStatus, Job, MediaRef, Mode, ModelRun, Readiness, RuntimeStatus } from "./types";
@@ -537,7 +538,9 @@ export function App() {
         } else if (observation.reachable === false) {
           setFeedback({ provider: "ollama", note: "本机 Ollama 服务不可达：" + (observation.reasonText || "请在高级管理中启动服务。"), error: "" });
         } else if (!observation.ready) {
-          setFeedback({ provider: "ollama", note: "本机 Ollama 服务可达，但没有可用的视觉模型：" + (observation.reasonText || "请在高级管理中检查。"), error: "" });
+          // The service, the model and the admission are three facts. A
+          // closed admission is never described as a missing model.
+          setFeedback({ provider: "ollama", note: ollamaCheckNote(observation), error: "" });
         } else {
           setFeedback({ provider: "ollama", note: "本机 Ollama 服务可达，视觉模型已就绪。", error: "" });
         }
@@ -722,7 +725,8 @@ export function App() {
     // the work. The generation rises on every authoritative negative change.
     const invalidation = environmentInvalidation.current;
     if (engineUsesOllama && !currentAnalysisAllowed()) {
-      setError(analysisRefusalText(ollamaReadFailed, runtimeRef.current?.ollama.reason ?? null));
+      setError(analysisRefusalText(ollamaReadFailed, runtimeRef.current?.ollama.reason ?? null,
+        runtimeRef.current?.ollama.admission_reason ?? null));
       setPhase("failed");
       return;
     }
@@ -748,7 +752,8 @@ export function App() {
         throw new ApiError("MODEL_UNAVAILABLE",
           environmentInvalidation.current !== invalidation
             ? "环境状态在准备期间发生变化，本次分析未创建。"
-            : analysisRefusalText(ollamaReadFailedRef.current, runtimeRef.current?.ollama.reason ?? null), true);
+            : analysisRefusalText(ollamaReadFailedRef.current, runtimeRef.current?.ollama.reason ?? null,
+              runtimeRef.current?.ollama.admission_reason ?? null), true);
       }
       setReadiness(ready);
       if (!ready.ready) throw new ApiError("MODEL_UNAVAILABLE", `本地模型未就绪：${ready.reason ?? "UNKNOWN"}`, true);
@@ -759,7 +764,8 @@ export function App() {
         throw new ApiError("MODEL_UNAVAILABLE",
           environmentInvalidation.current !== invalidation
             ? "环境状态在上传期间发生变化，本次分析未创建。"
-            : analysisRefusalText(ollamaReadFailedRef.current, runtimeRef.current?.ollama.reason ?? null), true);
+            : analysisRefusalText(ollamaReadFailedRef.current, runtimeRef.current?.ollama.reason ?? null,
+              runtimeRef.current?.ollama.admission_reason ?? null), true);
       }
       setMedia(uploaded);
       if (cancelRequested.current) return;
@@ -962,6 +968,10 @@ export function App() {
           {engineUsesOllama ? <>
             <div><dt>服务状态</dt><dd>{runtime?.ollama.state ?? "未知"}</dd></div>
             <div><dt>视觉模型</dt><dd>{runtime?.ollama.model ?? "未知"}</dd></div>
+            <div><dt>模型登记</dt><dd>{String(runtime?.ollama.model_registered ?? false)}</dd></div>
+            <div><dt>资源准入</dt><dd>{runtime?.ollama.admission_reason
+              ? ollamaAdmissionLabel(runtime.ollama.admission_reason)
+              : "未阻断"}</dd></div>
             <div><dt>模型可用</dt><dd>{String(runtime?.ollama.model_ready ?? false)}</dd></div>
             <div><dt>模型装载</dt><dd>{String(runtime?.ollama.model_loaded ?? false)}</dd></div>
             <div><dt>进程归属</dt><dd>{runtime?.ollama.managed ? "LVW 管理" : runtime?.ollama.state === "external" ? "外部服务" : "无"}</dd></div>
