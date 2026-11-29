@@ -526,3 +526,122 @@ def test_the_apply_leaves_no_temporary_file_behind(plugin_copy):
     leftovers = [p.name for p in plugin_copy.rglob("*")
                  if p.name.startswith(tool.TEMP_PREFIX) and p.name.endswith(tool.TEMP_SUFFIX)]
     assert leftovers == []
+
+
+# ---- WFP-M3 remainder · the backup proof covers both bound files ----------
+
+def mixed_state(root: Path, patched_relative: str) -> Path:
+    """A scratch state with exactly one leg already patched."""
+    tool = load_tool()
+    for relative in tool.TARGETS:
+        target = root / relative
+        target.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(UPSTREAM / relative, target)
+    target = root / patched_relative
+    target.write_bytes(tool.patched_bytes(patched_relative, target.read_bytes()))
+    return root
+
+
+def state_of(root: Path) -> dict:
+    """Everything the apply may touch, as a comparable snapshot."""
+    tool = load_tool()
+    snapshot = {}
+    for relative in tool.TARGETS:
+        path = root / relative
+        snapshot[relative] = tool.sha256_bytes(path.read_bytes()) if path.exists() else None
+        backup = tool.backup_path(root, relative)
+        snapshot["backup:" + relative] = (
+            tool.sha256_bytes(backup.read_bytes()) if backup.exists() and not backup.is_symlink()
+            else ("link" if backup.is_symlink() else None))
+    return snapshot
+
+
+def test_a_mixed_state_with_a_corrupt_backup_on_the_applied_leg_is_refused(plugin_copy):
+    """nodes.py is patched, vlm.py is original, the nodes.py backup is damaged."""
+    tool = load_tool()
+    root = mixed_state(plugin_copy, "nodes.py")
+    assert [row["action"] for row in tool.plan(root)] == ["already_applied", "pending"]
+    backup = tool.backup_path(root, "nodes.py")
+    backup.parent.mkdir()
+    backup.write_bytes(b"invalid original backup")
+    before = state_of(root)
+    with pytest.raises(tool.PatchError):
+        tool.apply(root)
+    assert state_of(root) == before
+    # The pending leg was not replaced and no backup was created.
+    assert not tool.backup_path(root, "rea_clip/vlm.py").exists()
+
+
+def test_the_mirror_mixed_state_with_a_corrupt_backup_is_refused(plugin_copy):
+    """nodes.py is original, vlm.py is patched, the vlm.py backup is damaged."""
+    tool = load_tool()
+    root = mixed_state(plugin_copy, "rea_clip/vlm.py")
+    assert [row["action"] for row in tool.plan(root)] == ["pending", "already_applied"]
+    backup = tool.backup_path(root, "rea_clip/vlm.py")
+    backup.parent.mkdir()
+    backup.write_bytes(b"invalid original backup")
+    before = state_of(root)
+    with pytest.raises(tool.PatchError):
+        tool.apply(root)
+    assert state_of(root) == before
+    assert not tool.backup_path(root, "nodes.py").exists()
+
+
+def test_a_missing_backup_on_the_already_applied_leg_is_refused(plugin_copy):
+    """The original bytes of a patched file are gone; they are not rebuilt."""
+    tool = load_tool()
+    root = mixed_state(plugin_copy, "nodes.py")
+    before = state_of(root)
+    with pytest.raises(tool.PatchError):
+        tool.apply(root)
+    assert state_of(root) == before
+
+
+def test_a_linked_backup_on_the_already_applied_leg_is_refused(plugin_copy, tmp_path):
+    tool = load_tool()
+    root = mixed_state(plugin_copy, "nodes.py")
+    foreign = tmp_path / "foreign-backup"
+    foreign.write_bytes(b"not a backup")
+    backup = tool.backup_path(root, "nodes.py")
+    backup.parent.mkdir()
+    backup.symlink_to(foreign)
+    before = state_of(root)
+    with pytest.raises(tool.PatchError):
+        tool.apply(root)
+    assert state_of(root) == before
+    assert foreign.read_bytes() == b"not a backup"
+
+
+def test_an_all_applied_state_with_a_corrupt_backup_is_refused(plugin_copy):
+    tool = load_tool()
+    root = plugin_copy
+    tool.apply(root)
+    backup = tool.backup_path(root, "rea_clip/vlm.py")
+    backup.write_bytes(b"corrupt")
+    before = state_of(root)
+    with pytest.raises(tool.PatchError):
+        tool.apply(root)
+    assert state_of(root) == before
+
+
+def test_a_good_mixed_state_still_recovers(plugin_copy):
+    """The applied leg has a good backup: the pending leg is finished."""
+    tool = load_tool()
+    root = mixed_state(plugin_copy, "nodes.py")
+    backup = tool.backup_path(root, "nodes.py")
+    backup.parent.mkdir()
+    backup.write_bytes((UPSTREAM / "nodes.py").read_bytes())
+    entries = tool.apply(root)
+    assert [entry["action"] for entry in entries] == ["already_applied", "applied"]
+    for relative in tool.TARGETS:
+        data = (root / relative).read_bytes()
+        assert tool.sha256_bytes(data) == tool.PATCHED_SHA256[relative]
+        held = tool.backup_path(root, relative)
+        assert tool.sha256_bytes(held.read_bytes()) == tool.ORIGINAL_SHA256[relative]
+
+
+def test_an_all_applied_state_with_good_backups_is_still_idempotent(plugin_copy):
+    tool = load_tool()
+    tool.apply(plugin_copy)
+    entries = tool.apply(plugin_copy)
+    assert [entry["action"] for entry in entries] == ["already_applied", "already_applied"]

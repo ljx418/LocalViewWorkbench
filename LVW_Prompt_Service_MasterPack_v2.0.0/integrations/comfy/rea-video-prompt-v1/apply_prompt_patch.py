@@ -485,6 +485,34 @@ def ensure_backup(plugin_dir: Path, relative: str, data: bytes) -> Path:
     return path
 
 
+def verify_backups(plugin_dir: Path, entries: list[dict]) -> None:
+    """The backups of both bound files are proved before anything is written.
+
+    The proof does not depend on which file still needs a mutation: the whole
+    bound set is checked. Every existing backup has to be a real regular file
+    with the exact original bytes of its file. A file that is already applied
+    needs its verified original backup as well, because its original bytes
+    are gone and cannot be manufactured from the patched bytes. A missing or
+    damaged backup of such a file is refused.
+    """
+    actions = {entry["file"]: entry["action"] for entry in entries}
+    for relative in TARGETS:
+        path = backup_path(plugin_dir, relative)
+        if is_link(path):
+            raise PatchError("the backup of %s is a link or a reparse point: %s"
+                             % (relative, path))
+        if path.exists():
+            if not path.is_file():
+                raise PatchError("the backup of %s is not a regular file: %s"
+                                 % (relative, path))
+            if sha256_bytes(path.read_bytes()) != ORIGINAL_SHA256[relative]:
+                raise PatchError("the existing backup does not hold the known original bytes "
+                                 "of %s: %s" % (relative, path))
+        elif actions.get(relative) == "already_applied":
+            raise PatchError("the original backup of the already applied %s is missing: %s"
+                             % (relative, path))
+
+
 def apply(plugin_dir: Path) -> list[dict]:
     """Backup and write the pending targets. Raises PatchError on a refusal."""
     entries = plan(plugin_dir)
@@ -494,6 +522,11 @@ def apply(plugin_dir: Path) -> list[dict]:
                                    for entry in refused))
     # The whole write boundary is proved before the first write.
     validate_boundary(plugin_dir)
+    # The backups of both bound files are proved first, read only, and
+    # independently of which file still needs a mutation. A damaged or
+    # missing backup refuses the whole apply before any backup is created
+    # and before any target is replaced.
+    verify_backups(plugin_dir, entries)
     originals = {}
     for entry in entries:
         if entry["action"] != "pending":
