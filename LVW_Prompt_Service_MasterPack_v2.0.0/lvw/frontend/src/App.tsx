@@ -4,7 +4,7 @@ import { cleanupMessage, sampleMessage } from "./cleanup";
 import { adopt, asJson, asText, canAnalyze, emptyDraft, hasContent, type Draft } from "./domain";
 import { acceptConnection, acceptsObservation, analysisAllowedState, analysisRefusalText,
   comfyParamsPending, createObservationGate, environmentView, observationIsNegative,
-  comfyRuntimeLabel, ollamaAnalysisAllowed, ollamaLocalState, ollamaReasonLabel, resolveEngine, runtimeObservation,
+  comfyRuntimeLabel, configLockReason, engineSwitchLockReason, ollamaAnalysisAllowed, ollamaLocalState, ollamaReasonLabel, resolveEngine, runtimeObservation,
   type ConnectionDecision, type RuntimeObservation } from "./enginePreview";
 import { EnginePreview } from "./EnginePreview";
 import type { CleanupResult, ComfyRuntimeStatus, ContentProfile, EngineConnection, EngineKind, EngineLocations, EnginePreviewStatus, Job, MediaRef, Mode, ModelRun, Readiness, RuntimeStatus } from "./types";
@@ -116,6 +116,9 @@ export function App() {
   const [comfyRuntimeAction, setComfyRuntimeAction] = useState<string>("");
   const [comfyRuntimeError, setComfyRuntimeError] = useState<string>("");
   const comfyRuntimePending = useRef(false);
+  // One observation identity for the lifecycle of the local Comfy service.
+  // A read that is older than an action never overwrites its answer.
+  const comfyRuntimeGate = useRef(createObservationGate());
   const [runtimeAction, setRuntimeAction] = useState<string>("");
   const [runtimeError, setRuntimeError] = useState<string>("");
   const [cleanupResult, setCleanupResult] = useState<CleanupResult | null>(null);
@@ -231,14 +234,17 @@ export function App() {
   useEffect(() => {
     if (engine !== "comfy") return;
     let active = true;
+    // The reads of the previous environment are older than this one.
+    comfyRuntimeGate.current.issue();
     async function check() {
       if (comfyRuntimePending.current) return;
+      const token = comfyRuntimeGate.current.issue();
       try {
         const next = await getComfyRuntimeStatus();
-        if (!active) return;
+        if (!active || !comfyRuntimeGate.current.accepts(token)) return;
         setComfyRuntime(next);
       } catch {
-        if (!active) return;
+        if (!active || !comfyRuntimeGate.current.accepts(token)) return;
         setComfyRuntime(null);
       }
     }
@@ -281,11 +287,10 @@ export function App() {
     : !runtime.actions.can_start && !runtime.ollama.managed ? "服务不是由 LVW 启动的，启停按钮不适用；外部进程不受本工作台控制。"
     : "";
 
-  const engineSwitchReason = previewBusy || previewLocked
-    ? "工作流预览仍在执行或终态未确认，暂不能切换引擎。"
-    : busy ? "本次分析进行中，暂不能切换引擎。"
-    : runtimeAction ? "模型服务正在切换，暂不能切换引擎。"
-    : "";
+  const engineSwitchReason = engineSwitchLockReason({
+    previewBusy, previewLocked, analyzing: busy,
+    ollamaAction: runtimeAction, comfyAction: comfyRuntimeAction,
+  });
   const engineSwitchBlocked = Boolean(engineSwitchReason);
   const ollamaReady = runtime ? runtime.ollama.model_ready : null;
   const ollamaReason = runtime?.ollama.reason ?? null;
@@ -307,7 +312,7 @@ export function App() {
   const paramsPending = engineUsesOllama
     ? false
     : comfyParamsPending({ root_id: rootId, endpoint }, confirmed);
-  const configLocked = engineSwitchBlocked || actionPending;
+  const configLocked = engineSwitchBlocked || actionPending || Boolean(comfyRuntimeAction);
   // The common actions stay guarded until the initial selection resolved.
   const selectionPending = engine === null;
   const shownProvider: EngineKind = engineUsesOllama ? "ollama" : "comfy";
@@ -633,9 +638,13 @@ export function App() {
     if (comfyRuntimePending.current) return;
     comfyRuntimePending.current = true;
     setComfyRuntimeAction(action); setComfyRuntimeError("");
+    // The reads that are in flight are older than this action.
+    comfyRuntimeGate.current.issue();
     try {
       const next = await controlComfyRuntime(action);
       setComfyRuntime(next);
+      // The reads that were issued during the action are stale now.
+      comfyRuntimeGate.current.issue();
     } catch (caught) {
       const value = caught as ApiError;
       setComfyRuntimeError(`${value.message}${value.code ? `（${value.code}）` : ""}`);
@@ -927,15 +936,15 @@ export function App() {
           <div className="runtime-actions">
             <button data-testid="comfy-runtime-start" type="button"
               onClick={() => void runComfyRuntimeAction("start")}
-              disabled={previewBusy || previewLocked || !comfyRuntime?.actions.can_start || Boolean(comfyRuntimeAction)}>
+              disabled={busy || previewBusy || previewLocked || !comfyRuntime?.actions.can_start || Boolean(comfyRuntimeAction)}>
               {comfyRuntimeAction === "start" ? "启动中…" : "启动服务"}</button>
             <button data-testid="comfy-runtime-reset" type="button"
               onClick={() => void runComfyRuntimeAction("reset")}
-              disabled={previewBusy || previewLocked || !comfyRuntime?.actions.can_reset || Boolean(comfyRuntimeAction)}>
+              disabled={busy || previewBusy || previewLocked || !comfyRuntime?.actions.can_reset || Boolean(comfyRuntimeAction)}>
               {comfyRuntimeAction === "reset" ? "重启中…" : "重启服务"}</button>
             <button data-testid="comfy-runtime-stop" type="button"
               onClick={() => void runComfyRuntimeAction("stop")}
-              disabled={previewBusy || previewLocked || !comfyRuntime?.actions.can_stop || Boolean(comfyRuntimeAction)}>
+              disabled={busy || previewBusy || previewLocked || !comfyRuntime?.actions.can_stop || Boolean(comfyRuntimeAction)}>
               {comfyRuntimeAction === "stop" ? "停止中…" : "停止服务"}</button>
           </div>
           <p className="profile-hint" role="status" data-testid="comfy-runtime-state">

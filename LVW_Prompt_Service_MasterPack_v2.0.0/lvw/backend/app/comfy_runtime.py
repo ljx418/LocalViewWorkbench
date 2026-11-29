@@ -116,13 +116,18 @@ class ComfyRuntime:
         generation. The input and the output directory stay the ones of the
         root, so the per run token directories of the preview keep working.
         """
+        from .native_runtime import windows
         listen = "127.0.0.1" if config["host"] == "localhost" else config["host"]
         whitelist = " ".join(WHITELIST)
+        # Every path that leaves this process is a native path of the host
+        # that runs the service. The private root is mapped by the native
+        # entry itself; the main script is mapped here.
+        main = windows(config["main"])
         return ("\"{main}\" --listen {listen} --port {port} --disable-auto-launch --offline "
                 "--disable-all-custom-nodes --whitelist-custom-nodes {whitelist} "
                 "--user-directory \"{{private_root}}\\user\" "
                 "--temp-directory \"{{private_root}}\\temp\"").format(
-            main=config["main"], listen=listen, port=config["port"], whitelist=whitelist)
+            main=main, listen=listen, port=config["port"], whitelist=whitelist)
 
     # ---- facts ----------------------------------------------------------
     def _owned(self) -> bool:
@@ -342,6 +347,11 @@ class ComfyRuntime:
         if not state.ok():
             raise AppError("COMFY_RUNTIME_STOP_UNPROVEN", "本轮 Windows 原进程协议异常",
                            status_code=503)
+        if native.get("reader_state") != "EOF" or native.get("reader_consumed") is not True:
+            # The control pipe was not read to its end. The custody of this
+            # generation stays and nothing is settled on it.
+            raise AppError("COMFY_RUNTIME_STOP_UNPROVEN", "本轮原进程控制管道没有读到结尾",
+                           status_code=503)
         if state.terminal() is None:
             raise AppError("COMFY_RUNTIME_STOP_UNPROVEN", "本轮 Windows 原进程终态证明缺失",
                            status_code=503)
@@ -351,9 +361,16 @@ class ComfyRuntime:
     async def start(self) -> dict:
         async with self._lock:
             current = await self.status()
-            if current["service"]["managed"]:
-                raise AppError("COMFY_RUNTIME_ALREADY_STARTED", "Comfy 已由本工作台启动",
-                               status_code=409)
+            if self._native is not None:
+                # The custody of this product is never overwritten. A
+                # generation whose terminal is unknown keeps it, and a new
+                # spawn is refused until that terminal is reconciled.
+                if current["service"]["managed"]:
+                    raise AppError("COMFY_RUNTIME_ALREADY_STARTED", "Comfy 已由本工作台启动",
+                                   status_code=409)
+                raise AppError("COMFY_RUNTIME_CUSTODY",
+                               "上一次 Comfy 生成的终态未确认，本轮不重复启动",
+                               status_code=409, details={"state": current["service"]["state"]})
             if current["service"]["reachable"]:
                 raise AppError("COMFY_RUNTIME_NOT_OWNED",
                                "端口上已有外部 Comfy 服务，本工作台不接管", status_code=409,

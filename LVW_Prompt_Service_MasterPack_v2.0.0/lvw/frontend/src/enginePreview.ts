@@ -739,3 +739,24 @@ export function comfyRuntimeLabel(status: ComfyRuntimeStatus | null): string {
   const reason = status.actions.reason ?? status.service.reason;
   return `${state} · ${owner}${reason ? `（${reason}）` : ""}`;
 }
+
+
+/** Why the environment of this page may not be switched right now. */
+export function engineSwitchLockReason(options: {
+  previewBusy: boolean; previewLocked: boolean; analyzing: boolean;
+  ollamaAction: string; comfyAction: string;
+}): string {
+  if (options.previewBusy || options.previewLocked) return "工作流预览仍在执行或终态未确认，暂不能切换引擎。";
+  if (options.analyzing) return "本次分析进行中，暂不能切换引擎。";
+  if (options.ollamaAction) return "模型服务正在切换，暂不能切换引擎。";
+  if (options.comfyAction) return "本机 Comfy 正在启停，暂不能切换引擎。";
+  return "";
+}
+
+/** Why the configuration of the shown environment may not be edited right now. */
+export function configLockReason(options: { engineSwitchBlocked: boolean; ollamaAction: string; comfyAction: string }): string {
+  if (options.engineSwitchBlocked) return "环境操作仍在进行，请稍候。";
+  if (options.ollamaAction) return "模型服务正在切换，暂不能修改配置。";
+  if (options.comfyAction) return "本机 Comfy 正在启停，暂不能修改配置。";
+  return "";
+}

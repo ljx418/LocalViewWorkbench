@@ -3,7 +3,7 @@ import test from "node:test";
 import {
   COMFY_PROFILE_ID, buildWorkflowReportText, buildPreviewJson, buildPreviewText, cleanupStateText, executionStateText,
   acceptConnection, acceptsObservation, analysisAllowedState, classifyCreateOutcome, comfyEngineStatusText,
-  comfyRuntimeLabel,
+  comfyRuntimeLabel, configLockReason, engineSwitchLockReason,
   comfyParamsPending, createObservationGate,
   comfyRunReadiness, computeBusy, environmentView, fieldProvenance,
   decidePublication,
@@ -754,4 +754,33 @@ test("an external Comfy service is never presented as one of this workbench", ()
 
 test("an unread Comfy state never claims a service", () => {
   assert.match(comfyRuntimeLabel(null), /正在读取/);
+});
+
+
+test("a late read never overwrites the answer of an action", () => {
+  const gate = createObservationGate();
+  const read = gate.issue();
+  // The action is newer than the read that was in flight.
+  const action = gate.issue();
+  assert.equal(gate.accepts(read), false);
+  assert.equal(gate.accepts(action), true);
+  // A read that is issued during the action is stale once the action
+  // answered.
+  const during = gate.issue();
+  assert.equal(gate.accepts(during), true);
+  gate.issue();
+  assert.equal(gate.accepts(during), false);
+});
+
+test("the environment and the configuration lock name the Comfy action", () => {
+  const idle = { previewBusy: false, previewLocked: false, analyzing: false,
+                 ollamaAction: "", comfyAction: "" };
+  assert.equal(engineSwitchLockReason(idle), "");
+  assert.match(engineSwitchLockReason({ ...idle, comfyAction: "start" }), /Comfy/);
+  assert.match(engineSwitchLockReason({ ...idle, ollamaAction: "reset" }), /模型服务/);
+  assert.match(engineSwitchLockReason({ ...idle, analyzing: true }), /分析/);
+  assert.match(engineSwitchLockReason({ ...idle, previewBusy: true }), /预览/);
+  assert.equal(configLockReason({ engineSwitchBlocked: false, ollamaAction: "", comfyAction: "" }), "");
+  assert.match(configLockReason({ engineSwitchBlocked: false, ollamaAction: "", comfyAction: "stop" }), /Comfy/);
+  assert.match(configLockReason({ engineSwitchBlocked: true, ollamaAction: "", comfyAction: "" }), /环境操作/);
 });

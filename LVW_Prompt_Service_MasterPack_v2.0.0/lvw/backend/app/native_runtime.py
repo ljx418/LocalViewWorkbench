@@ -260,11 +260,28 @@ def _prepare(root:Path, executable:Path, command, cwd, port:int, ollama:bool):
         job_args=literal(command.replace('{private_root}',windows(root)))
         job_cwd="null" if cwd is None else q(cwd)
     environment=("$env:OLLAMA_HOST='http://127.0.0.1:11434';$env:OLLAMA_NO_CLOUD='true';$env:NO_PROXY='127.0.0.1,localhost';") if ollama else ""
+    if ollama:
+        # The original owner keeps its own behaviour: no port guard and no
+        # private children of its own.
+        guard="";children=""
+    else:
+        # The fixed port of the applied connection must be free before any
+        # child of this generation exists. A listener that is not ours is
+        # never taken over and never killed.
+        guard=("$occupied=@(Get-NetTCPConnection -State Listen -LocalPort "+str(int(port))+" -ErrorAction SilentlyContinue);"
+            "if($occupied.Count -gt 0){Emit 'PRELAUNCH_REFUSED' ([ordered]@{reason='PORT_OCCUPIED'});exit 4};")
+        # The private user and temp directory of this generation are created
+        # after the private root was proved and before the child exists. They
+        # inherit the private ACL of that root.
+        children=("$privateUser="+q(Path(root)/"user")+";$privateTemp="+q(Path(root)/"temp")+";"
+            "foreach($privateChild in @($privateUser,$privateTemp)){"
+            "if(!(Test-Path -LiteralPath $privateChild)){New-Item -ItemType Directory -Path $privateChild -ErrorAction Stop | Out-Null}};")
     script=("$ErrorActionPreference='Stop';$nonce="+literal(token)+";$owner="+q(owner)+";$job=$null;$ownedId=$null;$birth=$null;"
         "$reader=$null;$pending=$null;$announced=$false;"+emit+
         # The privacy check runs before any job or original process exists. Only
         # this path may report a reconciled prelaunch refusal.
         "try{$null=1;"+privacy_preamble+"}catch{Emit 'PRELAUNCH_REFUSED' ([ordered]@{reason=[string]$_.Exception.Message});exit 3};"
+        +guard+children+
         # The root privacy check is proven before the job or the original
         # process exists. Only now may the generation be called ready.
         "Emit 'ROOT_READY' $null;"

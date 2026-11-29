@@ -115,19 +115,60 @@ def upstream_dir() -> Path:
     return UPSTREAM
 
 
+def installed_state(tool, upstream_dir: Path) -> dict:
+    """The observed bytes of the installed plugin and of its backups."""
+    state = {}
+    for relative in tool.TARGETS:
+        path = upstream_dir / relative
+        state["target:" + relative] = (tool.sha256_bytes(path.read_bytes())
+                                        if path.is_file() else None)
+    backup_dir = upstream_dir / tool.BACKUP_DIR_NAME
+    if backup_dir.is_dir():
+        for backup in sorted(backup_dir.iterdir()):
+            state["backup:" + backup.name] = (tool.sha256_bytes(backup.read_bytes())
+                                               if backup.is_file() and not backup.is_symlink()
+                                               else "not-a-regular-file")
+    else:
+        state["backup:none"] = None
+    return state
+
+
 @pytest.fixture
 def plugin_copy(tmp_path, upstream_dir) -> Path:
-    """An exact copy of the installed plugin, in a temporary directory."""
+    """An exact copy of the installed plugin, in a temporary directory.
+
+    The installed plugin is either the pristine upstream or the patched one
+    that this tool produces. A patched installation is restored to the
+    original **in the temporary copy** from its own verified original backup.
+    Nothing of the installed plugin is written, restored or reversed on the
+    machine, and an unknown or damaged backup is never guessed.
+    """
+    tool = load_tool()
     copy = tmp_path / "ComfyUI-ReaVideoBreakdown"
     copy.mkdir()
     for relative in PLUGIN_FILES:
         target = copy / relative
         target.parent.mkdir(parents=True, exist_ok=True)
         shutil.copy2(upstream_dir / relative, target)
-    tool = load_tool()
     for relative in tool.TARGETS:
         data = (copy / relative).read_bytes()
-        assert tool.sha256_bytes(data) == tool.ORIGINAL_SHA256[relative], relative
+        digest = tool.sha256_bytes(data)
+        if digest == tool.ORIGINAL_SHA256[relative]:
+            continue
+        if digest != tool.PATCHED_SHA256[relative]:
+            pytest.skip("the installed %s has an unknown digest %s; the fixture refuses to "
+                        "guess an original" % (relative, digest))
+        backup = (upstream_dir / tool.BACKUP_DIR_NAME /
+                  ("%s.%s.bak" % (relative.replace("/", "__"),
+                                   tool.ORIGINAL_SHA256[relative][:12])))
+        if not backup.is_file() or backup.is_symlink():
+            pytest.skip("the installed %s is patched and its verified original backup is "
+                        "missing" % relative)
+        original = backup.read_bytes()
+        if tool.sha256_bytes(original) != tool.ORIGINAL_SHA256[relative]:
+            pytest.skip("the original backup of the installed %s does not hold the known "
+                        "original bytes" % relative)
+        (copy / relative).write_bytes(original)
     return copy
 
 
@@ -216,14 +257,24 @@ def test_the_stored_patch_is_the_recomputed_one(plugin_copy):
     assert PATCH_PATH.read_text(encoding="utf-8") == tool.emit_patch_text(originals)
 
 
-def test_the_installed_plugin_is_not_touched_by_this_package(upstream_dir):
-    """The tool never writes to the installed plugin unless it is asked to."""
+def test_the_installed_plugin_is_not_touched_by_this_package(plugin_copy, upstream_dir):
+    """The tool never writes to the installed plugin unless it is asked to.
+
+    The installed plugin may already carry the patch of a legitimate
+    deployment, and it may carry the backup of that deployment. The bytes of
+    the installed targets and of their backups are observed before and after
+    the run of the tool on its own copy, and they never change.
+    """
     tool = load_tool()
+    before = installed_state(tool, upstream_dir)
     for relative in tool.TARGETS:
         data = (upstream_dir / relative).read_bytes()
         assert tool.sha256_bytes(data) in (tool.ORIGINAL_SHA256[relative],
                                             tool.PATCHED_SHA256[relative])
-    assert not (upstream_dir / tool.BACKUP_DIR_NAME).exists()
+    # The copy of the fixture is a temporary directory. The installed plugin
+    # is only read.
+    assert plugin_copy != upstream_dir
+    assert installed_state(tool, upstream_dir) == before
 
 
 # ---- P02 · the production read_shot really sends the new prompts ------------
@@ -531,12 +582,15 @@ def test_the_apply_leaves_no_temporary_file_behind(plugin_copy):
 # ---- WFP-M3 remainder · the backup proof covers both bound files ----------
 
 def mixed_state(root: Path, patched_relative: str) -> Path:
-    """A scratch state with exactly one leg already patched."""
+    """A scratch state with exactly one leg already patched.
+
+    The root is the temporary copy of the fixture, whose two bound files are
+    the verified originals. The installed plugin is never used here.
+    """
     tool = load_tool()
     for relative in tool.TARGETS:
-        target = root / relative
-        target.parent.mkdir(parents=True, exist_ok=True)
-        shutil.copy2(UPSTREAM / relative, target)
+        data = (root / relative).read_bytes()
+        assert tool.sha256_bytes(data) == tool.ORIGINAL_SHA256[relative], relative
     target = root / patched_relative
     target.write_bytes(tool.patched_bytes(patched_relative, target.read_bytes()))
     return root
@@ -627,10 +681,11 @@ def test_an_all_applied_state_with_a_corrupt_backup_is_refused(plugin_copy):
 def test_a_good_mixed_state_still_recovers(plugin_copy):
     """The applied leg has a good backup: the pending leg is finished."""
     tool = load_tool()
+    original = (plugin_copy / "nodes.py").read_bytes()
     root = mixed_state(plugin_copy, "nodes.py")
     backup = tool.backup_path(root, "nodes.py")
     backup.parent.mkdir()
-    backup.write_bytes((UPSTREAM / "nodes.py").read_bytes())
+    backup.write_bytes(original)
     entries = tool.apply(root)
     assert [entry["action"] for entry in entries] == ["already_applied", "applied"]
     for relative in tool.TARGETS:

@@ -365,3 +365,93 @@ def test_an_unknown_queue_also_holds_the_stop(tmp_path):
         assert status["actions"]["reason"] == "COMFY_QUEUE_UNKNOWN"
 
     asyncio.run(scenario())
+
+
+# ---- the native boundary ---------------------------------------------------
+
+def test_the_argv_carries_native_paths_and_quotes(tmp_path):
+    """Every path that leaves this process is a native path of that host."""
+    from app.native_runtime import windows
+    settings, previews, runtime, process, root = build(tmp_path)
+    prepare_files(root)
+    connect(previews, root)
+    config = runtime.configuration()
+    command = runtime.command(config)
+    assert ("\"%s\"" % windows(config["main"])) in command
+    assert command.startswith("\"")
+    assert "--user-directory \"{private_root}\\user\"" in command
+    assert "--temp-directory \"{private_root}\\temp\"" in command
+    # A path with a space stays one quoted argument.
+    spaced = Path(str(root) + " with space")
+    spaced.mkdir()
+    (spaced / "main.py").write_text("# main\n", encoding="utf-8")
+    config["main"] = spaced / "main.py"
+    command = runtime.command(config)
+    assert ("\"%s\"" % windows(spaced / "main.py")) in command
+
+
+def test_the_native_script_guards_the_port_and_creates_the_private_children(tmp_path):
+    """The guard runs before the root is ready and before the child exists."""
+    import shutil
+    from app.native_runtime import prepare, prepare_command
+    root = tmp_path / "private"
+    native = prepare_command(root, tmp_path / "python.exe", "main.py --port 8188",
+                             tmp_path, 8188)
+    try:
+        script = native["argv"][-1]
+        assert "PORT_OCCUPIED" in script
+        assert "Get-NetTCPConnection -State Listen -LocalPort 8188" in script
+        assert "New-Item -ItemType Directory" in script
+        assert "\\user" in script and "\\temp" in script
+        # The order of the script: the guard, then the root, then the child.
+        assert script.index("PORT_OCCUPIED") < script.index("ROOT_READY")
+        assert script.index("ROOT_READY") < script.index("CreateProcess")
+        assert script.index("New-Item -ItemType Directory") < script.index("CreateProcess")
+        # The default owner of Ollama keeps its own behaviour.
+        default = prepare(tmp_path / "ollama", tmp_path / "ollama.exe")
+        try:
+            assert "PORT_OCCUPIED" not in default["argv"][-1]
+            assert "New-Item -ItemType Directory" not in default["argv"][-1]
+        finally:
+            if default.get("root") is not None:
+                shutil.rmtree(default["root"], ignore_errors=True)
+    finally:
+        if native.get("root") is not None:
+            shutil.rmtree(native["root"], ignore_errors=True)
+
+
+def test_a_failed_start_keeps_the_custody_and_blocks_a_retry(tmp_path):
+    """An unconfirmed generation is never overwritten by a new spawn."""
+    settings, previews, runtime, process, root = build(tmp_path, frames=[])
+    prepare_files(root)
+    connect(previews, root)
+
+    async def scenario():
+        with pytest.raises(AppError) as failure:
+            await runtime.start()
+        assert failure.value.code == "COMFY_RUNTIME_START_FAILED"
+        # The custody of the uncertain generation stays.
+        assert runtime.owns_generation() is True
+        with pytest.raises(AppError) as refusal:
+            await runtime.start()
+        assert refusal.value.code in {"COMFY_RUNTIME_CUSTODY", "COMFY_RUNTIME_ALREADY_STARTED"}
+
+    asyncio.run(scenario())
+
+
+def test_the_start_refuses_an_occupied_port_before_any_child(tmp_path):
+    """The port guard of the native script refuses before the child exists."""
+    import shutil
+    from app.native_runtime import prepare_command
+    root = tmp_path / "private"
+    native = prepare_command(root, tmp_path / "python.exe", "main.py", tmp_path, 8188)
+    try:
+        script = native["argv"][-1]
+        # The guard is a prelaunch refusal: it happens before the root is
+        # ready and before any process of this generation exists.
+        assert "Emit 'PRELAUNCH_REFUSED'" in script
+        assert script.index("PORT_OCCUPIED") < script.index("Emit 'ROOT_READY'")
+        assert script.index("Emit 'ROOT_READY'") < script.index("CreateProcess")
+    finally:
+        if native.get("root") is not None:
+            shutil.rmtree(native["root"], ignore_errors=True)
