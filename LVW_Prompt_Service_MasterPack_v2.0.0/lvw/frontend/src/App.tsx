@@ -291,8 +291,8 @@ export function App() {
   const ollamaBlockedReason = !runtime ? "正在检查本机 Ollama 状态。"
     : busy ? "本次分析进行中，受控按钮暂时不可用。"
     : previewBusy || previewLocked ? "工作流预览正在占用本机资源，旧引擎的受控按钮暂时不可用。"
-    : !runtime.actions.can_start && !runtime.ollama.managed ? "服务不是由 LVW 启动的，启停按钮不适用；外部进程不受本工作台控制。"
     : reconcileStop ? "本轮服务仍被本工作台持有但终态未核对，可用「核对并停止服务」让原所有者核对并结清。"
+    : !runtime.actions.can_start && !runtime.ollama.managed ? "服务不是由 LVW 启动的，启停按钮不适用；外部进程不受本工作台控制。"
     : "";
 
   const engineSwitchReason = engineSwitchLockReason({

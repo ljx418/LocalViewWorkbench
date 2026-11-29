@@ -308,3 +308,34 @@ def test_the_public_stop_entry_reconciles_a_retained_generation(tmp_path):
     assert runtime._native is None
     assert runtime.native_admission()["admitted"] is True
     assert process.stdin.written == []
+
+
+def test_an_external_service_that_answers_is_never_stopped_by_this_owner(tmp_path):
+    """The ownership is judged by the reachability, not by the model."""
+    provider = Provider(reason="MODEL_NOT_INSTALLED")
+    runtime = configured_runtime(tmp_path, provider)
+    status = asyncio.run(runtime.status())
+    assert status["ollama"]["reachable"] is True
+    assert status["ollama"]["model_registered"] is False
+    with pytest.raises(AppError) as raised:
+        asyncio.run(runtime.stop())
+    assert raised.value.code == "RUNTIME_NOT_OWNED"
+    # Nothing was controlled on that service.
+    assert runtime._native is None
+
+
+def test_an_ambiguous_identity_leaves_the_model_fact_unknown(tmp_path):
+    provider = Provider(reason="MODEL_IDENTITY_AMBIGUOUS")
+    runtime = configured_runtime(tmp_path, provider)
+    status = asyncio.run(runtime.status())
+    assert status["ollama"]["reachable"] is True
+    assert status["ollama"]["model_registered"] is None
+    assert status["ollama"]["reason"] == "MODEL_IDENTITY_AMBIGUOUS"
+
+
+def test_a_failed_registry_read_leaves_the_model_fact_unknown(tmp_path):
+    provider = Provider(reason="OLLAMA_INVALID_RESPONSE")
+    runtime = configured_runtime(tmp_path, provider)
+    status = asyncio.run(runtime.status())
+    assert status["ollama"]["model_registered"] is None
+    assert status["ollama"]["reason"] == "OLLAMA_INVALID_RESPONSE"

@@ -391,10 +391,10 @@ export function ollamaReachableFact(ollama: RuntimeStatus["ollama"]): boolean | 
 export function ollamaModelRegisteredFact(ollama: RuntimeStatus["ollama"]): boolean | null {
   if (typeof ollama.model_registered === "boolean") return ollama.model_registered;
   if (ollama.model_registered === null) return null;
-  if (ollama.reason === "MODEL_NOT_INSTALLED" || ollama.reason === "MODEL_IDENTITY_AMBIGUOUS") {
-    return false;
-  }
+  if (ollama.reason === "MODEL_NOT_INSTALLED") return false;
   if (ollama.reason === null || ollama.reason === undefined) return true;
+  // An ambiguous identity and a failed registry read cannot answer the
+  // question. The concrete reason is kept beside it.
   return null;
 }
 
@@ -422,6 +422,7 @@ export function ollamaReasonLabel(reason: string | null): string {
   if (reason === "OLLAMA_UNAVAILABLE") return "本机 Ollama 服务不可达";
   if (reason === "MODEL_NOT_INSTALLED") return "本机 Ollama 没有安装该视觉模型，请在高级管理中启动服务或安装模型";
   if (reason === "MODEL_IDENTITY_AMBIGUOUS") return "本机 Ollama 上有多个同名模型，无法确定使用哪一个";
+  if (reason === "OLLAMA_INVALID_RESPONSE") return "本机 Ollama 的模型登记信息读取失败，是否登记未知";
   if (reason === "RESOURCE_RELEASE_PENDING") return "资源释放尚未确认，请先完成资源清理";
   return "本机 Ollama 的视觉模型尚未就绪";
 }

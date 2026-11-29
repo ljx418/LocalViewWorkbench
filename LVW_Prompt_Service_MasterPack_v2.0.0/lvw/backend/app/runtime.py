@@ -227,12 +227,15 @@ class OllamaRuntime:
         # but the concrete reason is no longer lost behind one sentence.
         if readiness["ready"]:
             model_registered = True
-        elif readiness["reason"] == "OLLAMA_UNAVAILABLE":
-            # The service does not answer. Whether the model is registered on
-            # it is unknown, and an unknown fact is never a false one.
-            model_registered = None
-        else:
+        elif readiness["reason"] == "MODEL_NOT_INSTALLED":
+            # The service answered and named the model as absent. That is the
+            # only reason that proves that the model is not registered.
             model_registered = False
+        else:
+            # An unreachable service, an ambiguous identity and a failed
+            # registry read cannot answer the question. An unknown fact is
+            # never a false one.
+            model_registered = None
         admission_reason = None
         if self._cleanup_pending is not None:
             admission_reason = "NATIVE_CLEANUP_PENDING"
@@ -666,7 +669,11 @@ class OllamaRuntime:
                 raise AppError("RESOURCE_RELEASE_PENDING", "请先完成资源清理终态核对", status_code=409)
             if not self._owned() and not self._native:
                 readiness = await self.provider.readiness()
-                if readiness["ready"]:
+                if readiness["reason"] != "OLLAMA_UNAVAILABLE":
+                    # The service of this port answers and it is not a
+                    # generation of this product. The ownership is judged by
+                    # the reachability of the service, never by the readiness
+                    # of its model. No control request goes to it.
                     raise AppError("RUNTIME_NOT_OWNED", "Ollama was not started by LVW",
                                    status_code=409)
                 return await self.status()
