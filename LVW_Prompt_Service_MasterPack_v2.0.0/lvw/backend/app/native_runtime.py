@@ -268,7 +268,12 @@ def _prepare(root:Path, executable:Path, command, cwd, port:int, ollama:bool):
         # The fixed port of the applied connection must be free before any
         # child of this generation exists. A listener that is not ours is
         # never taken over and never killed.
-        guard=("$occupied=@(Get-NetTCPConnection -State Listen -LocalPort "+str(int(port))+" -ErrorAction SilentlyContinue);"
+        # The port is proved free by an affirmative enumeration of the
+        # listeners of this machine. A probe that fails or cannot be read is
+        # never a free port: it refuses before any child exists.
+        guard=("try{$listeners=@([System.Net.NetworkInformation.IPGlobalProperties]::GetIPGlobalProperties().GetActiveTcpListeners());}"
+            "catch{Emit 'PRELAUNCH_REFUSED' ([ordered]@{reason='PORT_PROBE_FAILED'});exit 5};"
+            "$occupied=@($listeners | Where-Object { $_.Port -eq "+str(int(port))+" });"
             "if($occupied.Count -gt 0){Emit 'PRELAUNCH_REFUSED' ([ordered]@{reason='PORT_OCCUPIED'});exit 4};")
         # The private user and temp directory of this generation are created
         # after the private root was proved and before the child exists. They

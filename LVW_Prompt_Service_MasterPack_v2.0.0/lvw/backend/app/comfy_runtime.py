@@ -86,8 +86,11 @@ class ComfyRuntime:
         if host not in LOOPBACK_HOSTS:
             raise AppError("COMFY_RUNTIME_NOT_CONFIGURED",
                            "只允许管理本机回环地址上的 Comfy 服务", status_code=503)
+        if parts.port is None:
+            raise AppError("COMFY_RUNTIME_NOT_CONFIGURED", "连接地址没有端口，无法启动本机 Comfy",
+                           status_code=503)
         try:
-            port = int(parts.port or 8188)
+            port = int(parts.port)
         except (TypeError, ValueError):
             raise AppError("COMFY_RUNTIME_NOT_CONFIGURED", "连接地址没有有效端口",
                            status_code=503) from None
@@ -123,7 +126,12 @@ class ComfyRuntime:
         # that runs the service. The private root is mapped by the native
         # entry itself; the main script is mapped here.
         main = windows(config["main"])
-        return ("\"{main}\" --listen {listen} --port {port} --disable-auto-launch --offline "
+        # The user site of this machine shadows the packages of the very same
+        # installation (a pydantic of another version). The managed service
+        # ignores the user site, so it uses the packages of its own python.
+        # The flag comes before the script, exactly like the diagnostic that
+        # proved it.
+        return ("-s \"{main}\" --listen {listen} --port {port} --disable-auto-launch --offline "
                 "--disable-all-custom-nodes --whitelist-custom-nodes {whitelist} "
                 "--user-directory \"{{private_root}}\\user\" "
                 "--temp-directory \"{{private_root}}\\temp\"").format(
@@ -138,15 +146,80 @@ class ComfyRuntime:
         from .native_runtime import native_view
         return native_view(self._native) if self._native else {}
 
-    def _listener_owned(self) -> bool:
-        from .native_runtime import ProtocolState
+    def _diagnostic(self) -> str | None:
+        """The own stderr of the generation, bounded and plain.
+
+        The text is the diagnosis of the user for a failed start. It is
+        never a ready signal and it is kept short: no markup, no file, no
+        unbounded output.
+        """
         native = self._native
         if not native:
-            return False
+            return None
+        tail = native.get("stderr_tail")
+        if not tail:
+            path = native.get("stderr")
+            try:
+                if path is not None and Path(path).is_file():
+                    data = Path(path).read_bytes()
+                    tail = data[-2048:].decode("utf-8", "replace")
+            except OSError:
+                tail = None
+        if not tail:
+            return None
+        text = "".join(ch for ch in str(tail) if ch == "\n" or ch == "\t" or ord(ch) >= 32)
+        lines = [line.strip() for line in text.splitlines() if line.strip()]
+        return "\n".join(lines[-6:])[-600:] or None
+
+    def _verdict(self) -> dict:
+        """One pure verdict of the generation of this product.
+
+        The verdict reads the frames of the retained pipe, the state of its
+        reader and the identity that the job frame bound. It writes nothing
+        and it clears nothing.
+        """
+        native = self._native
+        empty = {"generation": False, "custody": False, "managed": False, "ready": False,
+                 "releasable": False, "refusal": None, "terminal": False,
+                 "reason": None, "identity": None}
+        if native is None:
+            return empty
+        from .native_runtime import ProtocolState
         state = native.get("pipe_state")
-        if isinstance(state, ProtocolState):
-            return state.ok() and "LISTENING" in state.records
-        return False
+        if not isinstance(state, ProtocolState):
+            return {**empty, "generation": True, "custody": True,
+                    "reason": "PROTOCOL_ABSENT"}
+        reader = native.get("reader_state")
+        eof = reader == "EOF" and native.get("reader_consumed") is True
+        reader_lost = reader in {"EOF", "ERROR", "CANCELLED", "ABSENT"} and not eof
+        identity = state.identity()
+        refusal = state.records.get("PRELAUNCH_REFUSED") if state.refused() else None
+        terminal = state.terminal()
+        wrapper_gone = self.process is None or self.process.returncode is not None
+        # A prelaunch refusal before the job frame proves that no child of
+        # this generation ever existed. It releases this generation only.
+        prelaunch = refusal is not None and "JOB_STARTED" not in state.records
+        releasable = (prelaunch and eof and wrapper_gone) or (terminal is not None and eof)
+        managed = bool(identity) and not wrapper_gone and not reader_lost and state.ok()
+        ready = bool(managed and terminal is None and "LISTENING" in state.records)
+        reason = None
+        if refusal is not None:
+            reason = str(refusal.get("reason") or "PRELAUNCH_REFUSED")
+        elif reader_lost:
+            reason = "READER_LOST"
+        elif not state.ok():
+            reason = "PROTOCOL_ERROR"
+        elif identity is None:
+            reason = "IDENTITY_UNBOUND"
+        return {"generation": True, "custody": not releasable, "managed": managed,
+                "ready": ready, "releasable": releasable, "refusal": refusal,
+                "terminal": terminal is not None, "reason": reason, "identity": identity,
+                "prelaunch": prelaunch, "eof": eof, "wrapper_gone": wrapper_gone}
+
+    def _release(self) -> None:
+        """The custody of a settled generation is given back."""
+        self._native = None
+        self.process = None
 
     async def reachable(self) -> bool:
         """Whether the configured endpoint answers right now."""
@@ -155,43 +228,61 @@ class ComfyRuntime:
         except AppError:
             return False
 
+    def _configuration_problem(self) -> str | None:
+        """Why the service of this product cannot be started right now."""
+        try:
+            self.configuration()
+        except AppError as error:
+            return error.message or error.code
+        return None
+
     async def status(self) -> dict:
-        view = self._view()
-        owned = self._owned()
-        managed = bool(self._native)
+        verdict = self._verdict()
+        if verdict["releasable"]:
+            # A settled generation gives its custody back and nothing of it
+            # is shown as running.
+            self._release()
+            verdict = self._verdict()
+        owned = verdict["managed"]
         reachable = await self.reachable()
         connection = self.previews.connection()
-        reason = None
+        reason = verdict["reason"]
         if self._stopping:
             state = STATE_STOPPING
-        elif owned and self._listener_owned():
+        elif verdict["ready"] and reachable:
             state = STATE_READY
         elif owned:
             state = STATE_STARTING
-        elif managed:
-            # A generation of this product that is not proven ready is never
-            # an external service and never a settled stop.
-            state = STATE_UNKNOWN if view.get("state") != "exited" else STATE_STOPPED
-            reason = view.get("state") or "GENERATION_UNKNOWN"
+        elif verdict["generation"]:
+            # A generation whose terminal is unknown is unknown. It is never
+            # a settled stop and never a cached ready.
+            state = STATE_UNKNOWN
         elif reachable:
             state = STATE_EXTERNAL
             reason = "EXTERNAL_SERVICE"
         elif self.last_error:
             state = STATE_FAILED
-            reason = self.last_error
+            reason = reason or self.last_error
         else:
             state = STATE_STOPPED
         busy = self.previews.busy()
-        # The queue of the local service is part of the admission: a queue with
-        # work in it, and a queue that cannot be read, both hold the stop and
-        # the restart of the service.
         try:
             queue = await self.previews.queue_busy()
         except Exception:
             queue = None
         queue_holds = queue is not False
+        problem = self._configuration_problem()
+        if problem:
+            reason = problem
+        elif state == STATE_EXTERNAL:
+            reason = "EXTERNAL_SERVICE"
+        elif busy:
+            reason = "PREVIEW_BUSY"
+        elif queue_holds and state != STATE_UNKNOWN:
+            reason = "COMFY_QUEUE_BUSY" if queue else "COMFY_QUEUE_UNKNOWN"
         actions = {
-            "can_start": (not owned and not managed and not reachable and not busy
+            "can_start": (not owned and not verdict["generation"] and not reachable
+                          and not busy and not queue_holds and not problem
                           and not self._stopping),
             "can_stop": owned and not busy and not queue_holds,
             "can_reset": owned and not busy and not queue_holds,
@@ -200,20 +291,13 @@ class ComfyRuntime:
             actions["can_start"] = False
             actions["can_stop"] = False
             actions["can_reset"] = False
-            reason = "EXTERNAL_SERVICE"
-        elif busy:
-            reason = "PREVIEW_BUSY"
-        elif queue_holds:
-            reason = "COMFY_QUEUE_BUSY" if queue else "COMFY_QUEUE_UNKNOWN"
-        elif not owned and managed:
-            reason = reason or "GENERATION_UNKNOWN"
         return {
             "protocol": self.PROTOCOL_VERSION,
             "service": {
                 "state": state,
                 "reachable": reachable,
-                "managed": managed and owned,
-                "pid": view.get("pid") if owned else None,
+                "managed": owned,
+                "pid": (verdict["identity"] or {}).get("pid") if owned else None,
                 "root_id": connection.get("root_id"),
                 "endpoint": connection.get("endpoint"),
                 "reason": reason,
@@ -235,7 +319,6 @@ class ComfyRuntime:
         """
         return self._native is not None
 
-    # ---- lifecycle ------------------------------------------------------
     async def _spawn(self) -> asyncio.subprocess.Process:
         config = self.configuration()
         from .native_runtime import ProtocolState, prepare_command
@@ -321,6 +404,29 @@ class ComfyRuntime:
             raise AppError("COMFY_RUNTIME_STOP_UNPROVEN", "停止请求没有送达原进程控制通道",
                            status_code=503) from error
 
+    async def _settle(self) -> bool:
+        """Give the custody back when the terminal of this generation is proven.
+
+        Only a proven refusal before the job frame and a proven Job-empty
+        terminal release the custody. Everything else keeps it.
+        """
+        from .native_runtime import ProtocolState
+        native = self._native
+        state = native.get("pipe_state") if native else None
+        if not isinstance(state, ProtocolState):
+            return False
+        reader = native.get("protocol_task")
+        if reader is not None:
+            try:
+                await asyncio.wait_for(asyncio.shield(reader), timeout=DRAIN_SECONDS)
+            except (asyncio.TimeoutError, asyncio.CancelledError):
+                pass
+        verdict = self._verdict()
+        if verdict["releasable"]:
+            self._release()
+            return True
+        return False
+
     async def _stop_owned(self) -> None:
         """Stop this generation and prove that its process tree is gone."""
         from .native_runtime import ProtocolState
@@ -330,6 +436,13 @@ class ComfyRuntime:
         if not isinstance(state, ProtocolState):
             raise AppError("COMFY_RUNTIME_STOP_UNPROVEN", "本轮 Windows 原进程控制通道缺失",
                            status_code=503)
+        verdict = self._verdict()
+        if verdict["prelaunch"]:
+            # No child of this generation ever existed. There is no pipe to
+            # write a stop request into.
+            await self._settle()
+            if self._native is None:
+                return
         await self._send_stop(native, process)
         try:
             if process is not None:
@@ -355,40 +468,111 @@ class ComfyRuntime:
         if state.terminal() is None:
             raise AppError("COMFY_RUNTIME_STOP_UNPROVEN", "本轮 Windows 原进程终态证明缺失",
                            status_code=503)
-        self._native = None
-        self.process = None
+        self._release()
+
+    async def _teardown_after_failure(self) -> str | None:
+        """The bounded cleanup of a failed start.
+
+        The owned channel is used when the generation owns a child. A proven
+        prelaunch refusal releases that generation. Anything else keeps the
+        custody and the reason of it.
+        """
+        verdict = self._verdict()
+        if not verdict["generation"]:
+            return None
+        if verdict["prelaunch"]:
+            await self._settle()
+            return verdict["reason"] or "PRELAUNCH_REFUSED"
+        if verdict["managed"]:
+            try:
+                await self._stop_owned()
+                return None
+            except AppError:
+                return "CUSTODY_UNPROVEN"
+        return verdict["reason"] or "GENERATION_UNKNOWN"
 
     async def start(self) -> dict:
         async with self._lock:
-            current = await self.status()
-            if self._native is not None:
+            verdict = self._verdict()
+            if verdict["releasable"]:
+                self._release()
+                verdict = self._verdict()
+            if verdict["generation"]:
                 # The custody of this product is never overwritten. A
                 # generation whose terminal is unknown keeps it, and a new
                 # spawn is refused until that terminal is reconciled.
-                if current["service"]["managed"]:
+                if verdict["managed"]:
                     raise AppError("COMFY_RUNTIME_ALREADY_STARTED", "Comfy 已由本工作台启动",
                                    status_code=409)
                 raise AppError("COMFY_RUNTIME_CUSTODY",
                                "上一次 Comfy 生成的终态未确认，本轮不重复启动",
-                               status_code=409, details={"state": current["service"]["state"]})
+                               status_code=409, details={"reason": verdict["reason"]})
+            current = await self.status()
             if current["service"]["reachable"]:
                 raise AppError("COMFY_RUNTIME_NOT_OWNED",
                                "端口上已有外部 Comfy 服务，本工作台不接管", status_code=409,
                                details={"reason": current["service"]["reason"]})
+            # The queue of the service is read before anything is created. A
+            # positive busy observation blocks the start, also when the rest
+            # of the service cannot be read.
+            queue = await self.previews.queue_busy()
+            if queue is True:
+                raise AppError("COMFY_RUNTIME_BUSY", "Comfy 队列有任务，本轮不启动服务",
+                               status_code=409)
+            if queue is None and current["service"]["reachable"]:
+                raise AppError("COMFY_RUNTIME_BUSY",
+                               "无法确认 Comfy 队列状态，本轮不启动服务", status_code=409)
             self.configuration()
             self.last_error = None
             self.process = await self._spawn()
-            for _ in range(self.STARTUP_PROBE_ATTEMPTS):
-                if self.process.returncode is not None:
-                    self.last_error = "COMFY_EXITED_%s" % self.process.returncode
-                    raise AppError("COMFY_RUNTIME_START_FAILED", "Comfy 在启动期间退出",
-                                   status_code=503, details={"reason": self.last_error})
-                if self._listener_owned():
-                    return await self.status()
-                await asyncio.sleep(self.STARTUP_PROBE_INTERVAL)
+            try:
+                for _ in range(self.STARTUP_PROBE_ATTEMPTS):
+                    verdict = self._verdict()
+                    if verdict.get("prelaunch"):
+                        # The generation refused before its child existed.
+                        self._release()
+                        reason = verdict["reason"] or "PRELAUNCH_REFUSED"
+                        self.last_error = reason
+                        raise AppError("COMFY_RUNTIME_START_FAILED",
+                                       "本机 Comfy 在启动前被拒绝：" + reason,
+                                       status_code=503, details={"reason": reason})
+                    if self.process.returncode is not None:
+                        # The exit code of the wrapper is not the exit code of
+                        # the Comfy child. The own stderr of this generation is
+                        # the diagnosis.
+                        diagnostic = self._diagnostic()
+                        self.last_error = "COMFY_WRAPPER_ENDED"
+                        reason = await self._teardown_after_failure()
+                        raise AppError("COMFY_RUNTIME_START_FAILED",
+                                       "Comfy 启动期间原生包装进程结束（包装进程退出码不是 Comfy "
+                                       "子进程的退出码）",
+                                       status_code=503,
+                                       details={"reason": reason or "GENERATION_UNKNOWN",
+                                                "stderr": diagnostic})
+                    verdict = self._verdict()
+                    if verdict["ready"] and await self.reachable():
+                        return await self.status()
+                    if verdict["terminal"]:
+                        # The child of this generation ended before it was
+                        # ready. Its own stderr is the diagnosis.
+                        self.last_error = "COMFY_CHILD_ENDED"
+                        diagnostic = self._diagnostic()
+                        reason = await self._teardown_after_failure()
+                        raise AppError("COMFY_RUNTIME_START_FAILED",
+                                       "Comfy 子进程在就绪之前结束",
+                                       status_code=503,
+                                       details={"reason": reason or "GENERATION_UNKNOWN",
+                                                "stderr": diagnostic})
+                    await asyncio.sleep(self.STARTUP_PROBE_INTERVAL)
+            except asyncio.CancelledError:
+                reason = await self._teardown_after_failure()
+                self.last_error = reason or "START_CANCELLED"
+                raise
             self.last_error = "COMFY_START_TIMEOUT"
+            reason = await self._teardown_after_failure()
             raise AppError("COMFY_RUNTIME_START_FAILED", "Comfy 启动超时", status_code=503,
-                           details={"reason": self.last_error})
+                           details={"reason": reason or "CUSTODY_UNPROVEN",
+                                    "stderr": self._diagnostic()})
 
     async def stop(self) -> dict:
         async with self._lock:

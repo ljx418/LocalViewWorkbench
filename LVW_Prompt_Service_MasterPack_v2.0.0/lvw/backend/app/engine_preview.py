@@ -314,7 +314,7 @@ def validate_loopback_endpoint(value) -> str:
         # A malformed or out of range port is a refusal, not a crash.
         raise AppError("INVALID_REQUEST", "连接地址的端口无效", status_code=422) from exc
     if not (parsed.scheme == "http" and parsed.hostname in {"127.0.0.1", "::1"}
-            and port is not None and parsed.path in {"", "/"}
+            and port is not None and port >= 1 and parsed.path in {"", "/"}
             and not parsed.query and not parsed.fragment
             and not parsed.username and not parsed.password):
         raise AppError("ORIGIN_FORBIDDEN", "Comfy 连接地址必须是本机 loopback 地址", status_code=422)

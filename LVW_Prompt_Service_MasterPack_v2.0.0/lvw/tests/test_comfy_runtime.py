@@ -32,15 +32,31 @@ def frame(stage, **fields):
 
 
 class FakeStdout:
-    def __init__(self, frames):
+    """The retained pipe of a generation.
+
+    The frames are delivered in order. The frames behind the gate wait for
+    the test, and the end of the pipe means that the wrapper ended.
+    """
+
+    def __init__(self, frames, gate=None, on_eof=None):
         self.frames = list(frames)
+        self.gate = gate
+        self.on_eof = on_eof
         self.index = 0
+        self.opened = False
+
+    def open_gate(self):
+        self.opened = True
 
     async def readline(self):
+        while self.gate is not None and self.index >= self.gate and not self.opened:
+            await asyncio.sleep(0.005)
         if self.index < len(self.frames):
             line = self.frames[self.index]
             self.index += 1
             return line
+        if self.on_eof is not None:
+            self.on_eof()
         await asyncio.sleep(0)
         return b""
 
@@ -58,15 +74,26 @@ class FakeStdin:
 
 
 class FakeProcess:
-    def __init__(self, frames, returncode=None):
-        self.stdout = FakeStdout(frames)
+    def __init__(self, frames, returncode=None, gate=None):
         self.stderr = None
         self.stdin = FakeStdin()
         self.returncode = returncode
         self.pid = 4242
+        self.stdout = FakeStdout(frames, gate, self._ended)
+
+    def _ended(self):
+        # The wrapper ended: its own process state says so.
+        if self.returncode is None:
+            self.returncode = 0
+
+    def open_gate(self):
+        self.stdout.open_gate()
 
     async def wait(self):
-        return self.returncode or 0
+        # A finished process reports its own end.
+        if self.returncode is None:
+            self.returncode = 0
+        return self.returncode
 
 
 START_FRAMES = [
@@ -78,6 +105,11 @@ STOP_FRAMES = START_FRAMES + [
     frame("STOP_REQUESTED"),
     frame("JOB_EXITED", job_empty=True, pid=4242, birth_ticks=99),
 ]
+# A prelaunch refusal: the wrapper refused before the job frame, so no child
+# of this generation ever existed.
+REFUSAL_FRAMES = [
+    frame("PRELAUNCH_REFUSED", reason="PORT_OCCUPIED"),
+]
 
 
 def fake_native(config):
@@ -87,7 +119,7 @@ def fake_native(config):
             "control": "stdin", "root": Path("."), "frames": []}
 
 
-def build(tmp_path, *, frames=None, reachable=False, spawn_error=None):
+def build(tmp_path, *, frames=None, reachable=False, spawn_error=None, gate=None):
     """A production owner with a fake transport and a fake native generation."""
     root = make_root(tmp_path)
     settings = Settings.local(data_root=tmp_path / "data", comfy_root=str(root))
@@ -99,9 +131,12 @@ def build(tmp_path, *, frames=None, reachable=False, spawn_error=None):
     from app.comfy_runtime import ComfyRuntime
     runtime = ComfyRuntime(settings, previews, tmp_path / "data")
     runtime._prepare_override = fake_native
-    runtime.STARTUP_PROBE_ATTEMPTS = 20
+    runtime.STARTUP_PROBE_ATTEMPTS = 200
     runtime.STARTUP_PROBE_INTERVAL = 0.01
-    process = FakeProcess(frames if frames is not None else STOP_FRAMES)
+    # The frames behind the gate wait for the test. The listener frame is
+    # the last one that a start may rely on.
+    gate = 3 if frames is None else gate
+    process = FakeProcess(frames if frames is not None else STOP_FRAMES, gate=gate)
 
     async def spawn():
         if spawn_error is not None:
@@ -111,7 +146,11 @@ def build(tmp_path, *, frames=None, reachable=False, spawn_error=None):
     runtime._spawn_override = spawn
 
     async def probe():
-        return bool(reachable)
+        # The service of this product answers once its generation is ready.
+        # An external service answers always.
+        if reachable:
+            return True
+        return bool(runtime._native is not None and runtime._verdict()["ready"])
 
     runtime.reachable = probe  # type: ignore[method-assign]
     return settings, previews, runtime, process, root
@@ -207,6 +246,9 @@ def test_a_start_and_a_stop_move_the_public_state(tmp_path):
         assert started["service"]["pid"] == 4242
         assert started["actions"]["can_stop"] is True
         assert started["actions"]["can_start"] is False
+        # The terminal frames of the generation arrive after the stop
+        # request went over the control pipe.
+        process.open_gate()
         stopped = await runtime.stop()
         assert stopped["service"]["state"] == "stopped"
         assert stopped["service"]["managed"] is False
@@ -309,7 +351,7 @@ def test_a_configuration_change_is_refused_while_a_generation_is_owned(tmp_path)
 
 
 def test_a_stop_without_a_terminal_proof_is_never_a_settled_stop(tmp_path):
-    settings, previews, runtime, process, root = build(tmp_path, frames=START_FRAMES)
+    settings, previews, runtime, process, root = build(tmp_path, frames=START_FRAMES, gate=3)
     prepare_files(root)
     connect(previews, root)
 
@@ -378,7 +420,8 @@ def test_the_argv_carries_native_paths_and_quotes(tmp_path):
     config = runtime.configuration()
     command = runtime.command(config)
     assert ("\"%s\"" % windows(config["main"])) in command
-    assert command.startswith("\"")
+    # The user site is ignored: the flag comes before the script.
+    assert command.startswith("-s \"")
     assert "--user-directory \"{private_root}\\user\"" in command
     assert "--temp-directory \"{private_root}\\temp\"" in command
     # A path with a space stays one quoted argument.
@@ -455,3 +498,126 @@ def test_the_start_refuses_an_occupied_port_before_any_child(tmp_path):
     finally:
         if native.get("root") is not None:
             shutil.rmtree(native["root"], ignore_errors=True)
+
+
+# ---- the findings of the independent review -------------------------------
+
+def test_a_confirmed_prelaunch_refusal_releases_that_generation(tmp_path):
+    """A refusal before the job frame proves that no child ever existed."""
+    settings, previews, runtime, process, root = build(tmp_path, frames=REFUSAL_FRAMES)
+    prepare_files(root)
+    connect(previews, root)
+
+    async def scenario():
+        with pytest.raises(AppError) as failure:
+            await runtime.start()
+        assert failure.value.code == "COMFY_RUNTIME_START_FAILED"
+        assert "PORT_OCCUPIED" in str(failure.value.details)
+        # The custody of that generation is released and a retry is allowed.
+        assert runtime.owns_generation() is False
+        status = await runtime.status()
+        assert status["service"]["managed"] is False
+        assert status["actions"]["can_start"] is True
+
+    asyncio.run(scenario())
+
+
+def test_a_lost_reader_keeps_the_custody_and_never_reads_as_ready(tmp_path):
+    settings, previews, runtime, process, root = build(tmp_path, frames=START_FRAMES, gate=3)
+    prepare_files(root)
+    connect(previews, root)
+
+    async def scenario():
+        await runtime.start()
+        # The reader of the generation is lost while the wrapper is alive.
+        runtime._native["reader_state"] = "ERROR"
+        status = await runtime.status()
+        assert status["service"]["state"] == "unknown"
+        assert status["service"]["managed"] is False
+        assert status["actions"]["can_start"] is False
+        assert runtime.owns_generation() is True
+
+    asyncio.run(scenario())
+
+
+def test_a_busy_queue_blocks_the_start_before_any_wrapper(tmp_path):
+    """A positive busy observation blocks the start, also when the service
+    itself cannot be read."""
+    settings, previews, runtime, process, root = build(tmp_path)
+    prepare_files(root)
+    connect(previews, root)
+
+    async def broken_info():
+        raise engine_preview.AppError("ENGINE_UNAVAILABLE", "读不到", status_code=503)
+
+    async def busy_queue():
+        return {"queue_running": [{"prompt_id": "1"}], "queue_pending": []}
+
+    previews._client.object_info = broken_info  # type: ignore[method-assign]
+    previews._client.queue = busy_queue  # type: ignore[method-assign]
+
+    async def scenario():
+        with pytest.raises(AppError) as failure:
+            await runtime.start()
+        assert failure.value.code == "COMFY_RUNTIME_BUSY"
+        # No wrapper and no child of this generation were created.
+        assert runtime.owns_generation() is False
+        assert process.stdin.writes == []
+
+    asyncio.run(scenario())
+
+
+def test_a_missing_or_disabled_configuration_disables_the_start(tmp_path):
+    settings, previews, runtime, process, root = build(tmp_path)
+    prepare_files(root)
+    connect(previews, root)
+    # The main script of the installation is missing.
+    (root / "main.py").unlink()
+
+    async def scenario():
+        status = await runtime.status()
+        assert status["actions"]["can_start"] is False
+        assert "main.py" in status["actions"]["reason"]
+        with pytest.raises(AppError) as failure:
+            await runtime.start()
+        assert failure.value.code == "COMFY_RUNTIME_NOT_CONFIGURED"
+        assert runtime.owns_generation() is False
+
+    asyncio.run(scenario())
+
+
+def test_a_disabled_connection_disables_the_start(tmp_path):
+    settings, previews, runtime, process, root = build(tmp_path)
+    prepare_files(root)
+    connect(previews, root)
+    previews.apply_connection("configured", "http://127.0.0.1:8188", False)
+
+    async def scenario():
+        status = await runtime.status()
+        assert status["actions"]["can_start"] is False
+        assert status["actions"]["reason"]
+        with pytest.raises(AppError) as failure:
+            await runtime.start()
+        assert failure.value.code == "COMFY_RUNTIME_NOT_CONFIGURED"
+
+    asyncio.run(scenario())
+
+
+def test_the_public_connection_refuses_the_port_zero(tmp_path):
+    """The port zero is refused before it can become a configuration."""
+    settings, previews, runtime, process, root = build(tmp_path)
+    prepare_files(root)
+    with pytest.raises(AppError) as failure:
+        connect(previews, root, endpoint="http://127.0.0.1:0")
+    assert failure.value.status_code == 422
+    assert previews.connection()["endpoint"] != "http://127.0.0.1:0"
+
+
+def test_the_native_argv_ignores_the_user_site(tmp_path):
+    """The managed service runs without the user site of the machine."""
+    settings, previews, runtime, process, root = build(tmp_path)
+    prepare_files(root)
+    connect(previews, root)
+    command = runtime.command(runtime.configuration())
+    assert command.startswith("-s ")
+    assert "-s" in command.split(" ")[0:2]
