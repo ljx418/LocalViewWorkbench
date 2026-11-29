@@ -1,4 +1,4 @@
-import type { ApiEnvelope, CleanupResult, ContentProfile, EngineConnection, EngineLocations, EnginePreview, EnginePreviewStatus, Job, MediaRef, ModelRun, Mode, Readiness, RuntimeStatus } from "./types";
+import type { ApiEnvelope, CleanupResult, ComfyRuntimeStatus, ContentProfile, EngineConnection, EngineLocations, EnginePreview, EnginePreviewStatus, Job, MediaRef, ModelRun, Mode, Readiness, RuntimeStatus } from "./types";
 
 export class ApiError extends Error {
   code: string;
@@ -50,6 +50,21 @@ export async function cleanupResources(): Promise<CleanupResult> {
 export async function controlOllama(action: "start" | "reset" | "stop",
                                     signal?: AbortSignal): Promise<RuntimeStatus> {
   return read(await fetch(`/api/v1/runtime/ollama/${action}`, {
+    method: "POST", signal, headers: { "X-LVW-Control": "local-ui" },
+  }));
+}
+
+// ---- the lifecycle of the local Comfy service ---------------------------
+// The request carries no path, no process and no command. The configuration
+// is the server side applied connection.
+
+export async function getComfyRuntimeStatus(signal?: AbortSignal): Promise<ComfyRuntimeStatus> {
+  return read(await fetch("/api/v1/runtime/comfy/status", { signal }));
+}
+
+export async function controlComfyRuntime(action: "start" | "stop" | "reset",
+                                           signal?: AbortSignal): Promise<ComfyRuntimeStatus> {
+  return read(await fetch(`/api/v1/runtime/comfy/${action}`, {
     method: "POST", signal, headers: { "X-LVW-Control": "local-ui" },
   }));
 }

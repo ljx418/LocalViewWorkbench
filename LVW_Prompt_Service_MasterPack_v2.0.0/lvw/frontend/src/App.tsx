@@ -1,13 +1,13 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { applyEngineConnection, cancelJob, ApiError, cleanupResources, controlOllama, getEngineLocations, getEnginePreviewStatus, getModelRun, getReadiness, getRuntimeStatus, startAnalysis, uploadMedia, waitForJob } from "./api";
+import { applyEngineConnection, cancelJob, ApiError, cleanupResources, controlComfyRuntime, controlOllama, getComfyRuntimeStatus, getEngineLocations, getEnginePreviewStatus, getModelRun, getReadiness, getRuntimeStatus, startAnalysis, uploadMedia, waitForJob } from "./api";
 import { cleanupMessage, sampleMessage } from "./cleanup";
 import { adopt, asJson, asText, canAnalyze, emptyDraft, hasContent, type Draft } from "./domain";
 import { acceptConnection, acceptsObservation, analysisAllowedState, analysisRefusalText,
   comfyParamsPending, createObservationGate, environmentView, observationIsNegative,
-  ollamaAnalysisAllowed, ollamaLocalState, ollamaReasonLabel, resolveEngine, runtimeObservation,
+  comfyRuntimeLabel, ollamaAnalysisAllowed, ollamaLocalState, ollamaReasonLabel, resolveEngine, runtimeObservation,
   type ConnectionDecision, type RuntimeObservation } from "./enginePreview";
 import { EnginePreview } from "./EnginePreview";
-import type { CleanupResult, ContentProfile, EngineConnection, EngineKind, EngineLocations, EnginePreviewStatus, Job, MediaRef, Mode, ModelRun, Readiness, RuntimeStatus } from "./types";
+import type { CleanupResult, ComfyRuntimeStatus, ContentProfile, EngineConnection, EngineKind, EngineLocations, EnginePreviewStatus, Job, MediaRef, Mode, ModelRun, Readiness, RuntimeStatus } from "./types";
 
 const modes: Array<{ value: Mode; label: string }> = [
   { value: "realistic", label: "写实" }, { value: "cinematic", label: "电影感" },
@@ -110,6 +110,12 @@ export function App() {
   const [dirty, setDirty] = useState(false);
   const [readiness, setReadiness] = useState<Readiness | null>(null);
   const [runtime, setRuntime] = useState<RuntimeStatus | null>(null);
+  // The lifecycle of the local Comfy service. It is read on its own and it
+  // never shares the observation of the Ollama service.
+  const [comfyRuntime, setComfyRuntime] = useState<ComfyRuntimeStatus | null>(null);
+  const [comfyRuntimeAction, setComfyRuntimeAction] = useState<string>("");
+  const [comfyRuntimeError, setComfyRuntimeError] = useState<string>("");
+  const comfyRuntimePending = useRef(false);
   const [runtimeAction, setRuntimeAction] = useState<string>("");
   const [runtimeError, setRuntimeError] = useState<string>("");
   const [cleanupResult, setCleanupResult] = useState<CleanupResult | null>(null);
@@ -218,6 +224,26 @@ export function App() {
     }
     void check();
     const timer = window.setInterval(check, 3000);
+    return () => { active = false; window.clearInterval(timer); };
+  }, [engine]);
+  // The lifecycle of the local Comfy service is read while the Comfy engine
+  // is selected. It never starts or stops anything by itself.
+  useEffect(() => {
+    if (engine !== "comfy") return;
+    let active = true;
+    async function check() {
+      if (comfyRuntimePending.current) return;
+      try {
+        const next = await getComfyRuntimeStatus();
+        if (!active) return;
+        setComfyRuntime(next);
+      } catch {
+        if (!active) return;
+        setComfyRuntime(null);
+      }
+    }
+    void check();
+    const timer = window.setInterval(check, 4000);
     return () => { active = false; window.clearInterval(timer); };
   }, [engine]);
   const busy = ["uploading", "analyzing", "cancelling"].includes(phase);
@@ -603,6 +629,21 @@ export function App() {
     }
   }
 
+  async function runComfyRuntimeAction(action: "start" | "stop" | "reset") {
+    if (comfyRuntimePending.current) return;
+    comfyRuntimePending.current = true;
+    setComfyRuntimeAction(action); setComfyRuntimeError("");
+    try {
+      const next = await controlComfyRuntime(action);
+      setComfyRuntime(next);
+    } catch (caught) {
+      const value = caught as ApiError;
+      setComfyRuntimeError(`${value.message}${value.code ? `（${value.code}）` : ""}`);
+    } finally {
+      setComfyRuntimeAction(""); comfyRuntimePending.current = false;
+    }
+  }
+
   async function cleanResources() {
     if (busy || runtimePending.current) return;
     runtimePending.current = true;
@@ -880,8 +921,27 @@ export function App() {
             {(cleanupResult || cleanupError) && <button type="button" disabled={Boolean(runtimeAction)} onClick={() => void recheckCleanupStatus()}>再次检查服务</button>}
           </div>
         </div> : <div className="environment-advanced">
-          <p>本机 Comfy 是<strong>共享服务</strong>，不由本工作台启动或拥有。这里没有强制停止、卸载或中断
-            它的入口：断开只会断开本项目与它的连接，服务本身继续运行。</p>
+          <p>本机 Comfy 由本工作台在需要时启动，并且只停止本工作台自己创建的那一个进程树。
+            已经在运行的外部 Comfy 依然可以连接和分析，但不会被接管，也不会被这里的按钮结束。
+            断开连接只是断开本项目与它的连接，服务本身继续运行。</p>
+          <div className="runtime-actions">
+            <button data-testid="comfy-runtime-start" type="button"
+              onClick={() => void runComfyRuntimeAction("start")}
+              disabled={previewBusy || previewLocked || !comfyRuntime?.actions.can_start || Boolean(comfyRuntimeAction)}>
+              {comfyRuntimeAction === "start" ? "启动中…" : "启动服务"}</button>
+            <button data-testid="comfy-runtime-reset" type="button"
+              onClick={() => void runComfyRuntimeAction("reset")}
+              disabled={previewBusy || previewLocked || !comfyRuntime?.actions.can_reset || Boolean(comfyRuntimeAction)}>
+              {comfyRuntimeAction === "reset" ? "重启中…" : "重启服务"}</button>
+            <button data-testid="comfy-runtime-stop" type="button"
+              onClick={() => void runComfyRuntimeAction("stop")}
+              disabled={previewBusy || previewLocked || !comfyRuntime?.actions.can_stop || Boolean(comfyRuntimeAction)}>
+              {comfyRuntimeAction === "stop" ? "停止中…" : "停止服务"}</button>
+          </div>
+          <p className="profile-hint" role="status" data-testid="comfy-runtime-state">
+            {comfyRuntimeLabel(comfyRuntime)}
+          </p>
+          {comfyRuntimeError && <p className="runtime-error" role="alert" data-testid="comfy-runtime-error">{comfyRuntimeError}</p>}
         </div>}
       </details>
 

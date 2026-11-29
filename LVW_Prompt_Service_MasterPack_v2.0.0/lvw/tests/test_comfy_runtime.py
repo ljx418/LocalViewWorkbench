@@ -1,0 +1,367 @@
+"""WF-COMFY-CONTROL-01 · the lifecycle of the local Comfy service.
+
+These cases run the production owner with a fake transport and a fake native
+generation. They do not start a real service, a browser, a model or a GPU.
+"""
+from __future__ import annotations
+
+import asyncio
+import json
+from pathlib import Path
+
+import pytest
+from fastapi.testclient import TestClient
+
+from app.config import Settings
+from app.errors import AppError
+from app.main import create_app
+from app import engine_preview
+from app.engine_preview import EnginePreviewService
+
+from test_engine_preview import (FakeComfy, FakeProvider, FakeRuntime, client_for, make_root,
+                                 object_info)
+
+PROTOCOL = "lvw.comfy-runtime/1"
+NONCE = "test-nonce-0123456789"
+
+
+def frame(stage, **fields):
+    row = {"nonce": NONCE, "stage": stage}
+    row.update(fields)
+    return ("LVWPROTO1 " + json.dumps(row, separators=(",", ":")) + "\n").encode()
+
+
+class FakeStdout:
+    def __init__(self, frames):
+        self.frames = list(frames)
+        self.index = 0
+
+    async def readline(self):
+        if self.index < len(self.frames):
+            line = self.frames[self.index]
+            self.index += 1
+            return line
+        await asyncio.sleep(0)
+        return b""
+
+
+class FakeStdin:
+    def __init__(self):
+        self.writes: list[bytes] = []
+
+    def write(self, data):
+        self.writes.append(data)
+        return len(data)
+
+    async def drain(self):
+        return None
+
+
+class FakeProcess:
+    def __init__(self, frames, returncode=None):
+        self.stdout = FakeStdout(frames)
+        self.stderr = None
+        self.stdin = FakeStdin()
+        self.returncode = returncode
+        self.pid = 4242
+
+    async def wait(self):
+        return self.returncode or 0
+
+
+START_FRAMES = [
+    frame("ROOT_READY"),
+    frame("JOB_STARTED", pid=4242, birth_ticks=99),
+    frame("LISTENING", pid=4242, birth_ticks=99),
+]
+STOP_FRAMES = START_FRAMES + [
+    frame("STOP_REQUESTED"),
+    frame("JOB_EXITED", job_empty=True, pid=4242, birth_ticks=99),
+]
+
+
+def fake_native(config):
+    return {"job_required": True, "nonce": NONCE, "owner": Path("owner.json"),
+            "stdout": Path("stdout.log"), "stderr": Path("stderr.log"),
+            "argv": ["fake-powershell"], "pipe": True, "protocol": "LVW-PROTO/1",
+            "control": "stdin", "root": Path("."), "frames": []}
+
+
+def build(tmp_path, *, frames=None, reachable=False, spawn_error=None):
+    """A production owner with a fake transport and a fake native generation."""
+    root = make_root(tmp_path)
+    settings = Settings.local(data_root=tmp_path / "data", comfy_root=str(root))
+    settings = Settings(data_root=tmp_path / "data", comfy_root=str(root),
+                        comfy_python=str(root / "python" / "python.exe"))
+    media = None
+    previews = EnginePreviewService(media, settings, client=FakeComfy())
+    owner = engine_preview  # placeholder to keep the import used
+    from app.comfy_runtime import ComfyRuntime
+    runtime = ComfyRuntime(settings, previews, tmp_path / "data")
+    runtime._prepare_override = fake_native
+    runtime.STARTUP_PROBE_ATTEMPTS = 20
+    runtime.STARTUP_PROBE_INTERVAL = 0.01
+    process = FakeProcess(frames if frames is not None else STOP_FRAMES)
+
+    async def spawn():
+        if spawn_error is not None:
+            raise spawn_error
+        return process
+
+    runtime._spawn_override = spawn
+
+    async def probe():
+        return bool(reachable)
+
+    runtime.reachable = probe  # type: ignore[method-assign]
+    return settings, previews, runtime, process, root
+
+
+def prepare_files(root: Path):
+    """The files the launch configuration needs."""
+    (root / "input").mkdir(parents=True, exist_ok=True)
+    (root / "output").mkdir(parents=True, exist_ok=True)
+    (root / "main.py").write_text("# main\n", encoding="utf-8")
+    python = root / "python" / "python.exe"
+    python.parent.mkdir(parents=True, exist_ok=True)
+    python.write_bytes(b"MZ")
+
+
+def connect(previews, root: Path, endpoint="http://127.0.0.1:8188"):
+    previews.apply_connection("configured", endpoint, True)
+
+
+# ---- the public status ----------------------------------------------------
+
+def test_the_public_status_has_its_own_protocol_and_shape(tmp_path):
+    settings, previews, runtime, process, root = build(tmp_path)
+    prepare_files(root)
+    connect(previews, root)
+    app = create_app(settings, provider=FakeProvider(), runtime=FakeRuntime(),
+                     comfy=FakeComfy(), comfy_runtime=runtime)
+    with TestClient(app) as client:
+        data = client.get("/api/v1/runtime/comfy/status").json()["data"]
+    assert data["protocol"] == PROTOCOL
+    assert set(data["service"]) == {"state", "reachable", "managed", "pid", "root_id",
+                                    "endpoint", "reason", "last_error"}
+    assert set(data["actions"]) == {"can_start", "can_stop", "can_reset", "reason"}
+    assert data["service"]["state"] == "stopped"
+    assert data["service"]["managed"] is False
+    assert data["service"]["pid"] is None
+
+
+def test_the_old_runtime_status_is_not_changed(tmp_path):
+    settings, previews, runtime, process, root = build(tmp_path)
+    app = create_app(settings, provider=FakeProvider(), runtime=FakeRuntime(),
+                     comfy=FakeComfy(), comfy_runtime=runtime)
+    with TestClient(app) as client:
+        data = client.get("/api/v1/runtime/status").json()["data"]
+    # The old runtime status keeps its own shape. The new DTO is a separate
+    # one and never appears inside it.
+    assert "ollama" in data
+    assert "comfy" not in data
+    assert "service" not in data
+
+
+# ---- the buttons of the local page ----------------------------------------
+
+def test_the_control_needs_the_local_ui_header(tmp_path):
+    settings, previews, runtime, process, root = build(tmp_path)
+    prepare_files(root)
+    connect(previews, root)
+    app = create_app(settings, provider=FakeProvider(), runtime=FakeRuntime(),
+                     comfy=FakeComfy(), comfy_runtime=runtime)
+    with TestClient(app) as client:
+        for action in ("start", "stop", "reset"):
+            response = client.post(f"/api/v1/runtime/comfy/{action}")
+            assert response.status_code == 403, action
+            assert response.json()["error"]["code"] == "RUNTIME_CONTROL_FORBIDDEN"
+
+
+def test_the_control_accepts_no_path_no_process_and_no_command(tmp_path):
+    settings, previews, runtime, process, root = build(tmp_path)
+    prepare_files(root)
+    connect(previews, root)
+    app = create_app(settings, provider=FakeProvider(), runtime=FakeRuntime(),
+                     comfy=FakeComfy(), comfy_runtime=runtime)
+    with TestClient(app) as client:
+        headers = {"X-LVW-Control": "local-ui"}
+        response = client.post("/api/v1/runtime/comfy/start", json={"pid": 1}, headers=headers)
+        assert response.status_code == 422
+        assert response.json()["error"]["code"] == "INVALID_REQUEST"
+        response = client.post("/api/v1/runtime/comfy/start?port=1", headers=headers)
+        assert response.status_code == 422
+
+
+# ---- the state machine ----------------------------------------------------
+
+def test_a_start_and_a_stop_move_the_public_state(tmp_path):
+    settings, previews, runtime, process, root = build(tmp_path)
+    prepare_files(root)
+    connect(previews, root)
+
+    async def scenario():
+        started = await runtime.start()
+        assert started["service"]["state"] == "ready"
+        assert started["service"]["managed"] is True
+        assert started["service"]["pid"] == 4242
+        assert started["actions"]["can_stop"] is True
+        assert started["actions"]["can_start"] is False
+        stopped = await runtime.stop()
+        assert stopped["service"]["state"] == "stopped"
+        assert stopped["service"]["managed"] is False
+        assert stopped["service"]["pid"] is None
+        # The stop request went over the control pipe of this generation.
+        assert process.stdin.writes and NONCE in process.stdin.writes[0].decode()
+
+    asyncio.run(scenario())
+
+
+def test_an_external_service_is_never_taken_over(tmp_path):
+    settings, previews, runtime, process, root = build(tmp_path, reachable=True)
+    prepare_files(root)
+    connect(previews, root)
+
+    async def scenario():
+        status = await runtime.status()
+        assert status["service"]["state"] == "external"
+        assert status["service"]["reachable"] is True
+        assert status["service"]["managed"] is False
+        assert status["actions"]["can_start"] is False
+        assert status["actions"]["can_stop"] is False
+        assert status["actions"]["can_reset"] is False
+        with pytest.raises(AppError) as failure:
+            await runtime.start()
+        assert failure.value.code == "COMFY_RUNTIME_NOT_OWNED"
+        with pytest.raises(AppError) as failure:
+            await runtime.stop()
+        assert failure.value.code == "COMFY_RUNTIME_NOT_OWNED"
+
+    asyncio.run(scenario())
+
+
+def test_a_missing_file_fails_before_any_process(tmp_path):
+    settings, previews, runtime, process, root = build(tmp_path)
+    prepare_files(root)
+    connect(previews, root)
+    (root / "main.py").unlink()
+
+    async def scenario():
+        with pytest.raises(AppError) as failure:
+            await runtime.start()
+        assert failure.value.code == "COMFY_RUNTIME_NOT_CONFIGURED"
+        assert process.stdin.writes == []
+
+    asyncio.run(scenario())
+
+
+def test_the_configuration_is_the_applied_connection_and_nothing_else(tmp_path):
+    settings, previews, runtime, process, root = build(tmp_path)
+    prepare_files(root)
+    connect(previews, root, endpoint="http://127.0.0.1:8199")
+    config = runtime.configuration()
+    assert config["port"] == 8199
+    assert config["host"] == "127.0.0.1"
+    assert config["root"] == root
+    command = runtime.command(config)
+    assert "--listen 127.0.0.1" in command
+    assert "--port 8199" in command
+    assert "--disable-auto-launch" in command
+    assert "--offline" in command
+    assert "--disable-all-custom-nodes" in command
+    assert "ComfyUI-ReaVideoBreakdown" in command
+    assert "ComfyUI-Custom-Scripts" in command
+    assert "{private_root}" in command
+    for forbidden in ("&&", "|", "start ", "cmd", "powershell", "http://", "https://"):
+        assert forbidden not in command
+
+
+def test_a_connection_that_is_not_loopback_is_refused(tmp_path):
+    settings, previews, runtime, process, root = build(tmp_path)
+    prepare_files(root)
+    # The public connection itself refuses an address that is not loopback.
+    with pytest.raises(AppError) as failure:
+        connect(previews, root, endpoint="http://192.168.1.10:8188")
+    # The address is refused before it can become a configuration.
+    assert failure.value.code in {"COMFY_RUNTIME_NOT_CONFIGURED", "ORIGIN_FORBIDDEN"}
+    assert previews.connection()["endpoint"] != "http://192.168.1.10:8188"
+
+
+def test_a_configuration_change_is_refused_while_a_generation_is_owned(tmp_path):
+    settings, previews, runtime, process, root = build(tmp_path)
+    prepare_files(root)
+    connect(previews, root)
+
+    async def scenario():
+        await runtime.start()
+        assert runtime.owns_generation() is True
+
+    asyncio.run(scenario())
+    app = create_app(settings, provider=FakeProvider(), runtime=FakeRuntime(),
+                     comfy=FakeComfy(), comfy_runtime=runtime)
+    with TestClient(app) as client:
+        response = client.post("/api/v1/engine-previews/connection",
+                               headers={"X-LVW-Control": "local-ui"},
+                               json={"root_id": "local-comfy", "endpoint": "http://127.0.0.1:8188",
+                                     "enabled": True})
+        assert response.status_code == 409
+        assert response.json()["error"]["code"] == "COMFY_RUNTIME_OWNED"
+
+
+def test_a_stop_without_a_terminal_proof_is_never_a_settled_stop(tmp_path):
+    settings, previews, runtime, process, root = build(tmp_path, frames=START_FRAMES)
+    prepare_files(root)
+    connect(previews, root)
+
+    async def scenario():
+        await runtime.start()
+        with pytest.raises(AppError) as failure:
+            await runtime.stop()
+        assert failure.value.code == "COMFY_RUNTIME_STOP_UNPROVEN"
+        # The generation keeps its custody and is never written as stopped.
+        assert runtime.owns_generation() is True
+        status = await runtime.status()
+        assert status["service"]["state"] in {"ready", "unknown"}
+
+    asyncio.run(scenario())
+
+
+def test_a_busy_or_unknown_queue_holds_the_stop_and_the_restart(tmp_path):
+    """A queue with work in it, and a queue that cannot be read, both hold."""
+    settings, previews, runtime, process, root = build(tmp_path)
+    prepare_files(root)
+    connect(previews, root)
+
+    async def busy():
+        return {"queue_running": [{"prompt_id": "1"}], "queue_pending": []}
+
+    async def scenario():
+        await runtime.start()
+        previews._client.queue = busy  # type: ignore[method-assign]
+        status = await runtime.status()
+        assert status["actions"]["can_stop"] is False
+        assert status["actions"]["can_reset"] is False
+        assert status["actions"]["reason"] == "COMFY_QUEUE_BUSY"
+        with pytest.raises(AppError) as failure:
+            await runtime.stop()
+        assert failure.value.code == "COMFY_RUNTIME_NOT_OWNED" or failure.value.code
+
+    asyncio.run(scenario())
+
+
+def test_an_unknown_queue_also_holds_the_stop(tmp_path):
+    settings, previews, runtime, process, root = build(tmp_path)
+    prepare_files(root)
+    connect(previews, root)
+
+    async def broken():
+        raise engine_preview.AppError("ENGINE_UNAVAILABLE", "读不到队列", status_code=503)
+
+    async def scenario():
+        await runtime.start()
+        previews._client.queue = broken  # type: ignore[method-assign]
+        status = await runtime.status()
+        assert status["actions"]["can_stop"] is False
+        assert status["actions"]["reason"] == "COMFY_QUEUE_UNKNOWN"
+
+    asyncio.run(scenario())

@@ -3,6 +3,7 @@ import test from "node:test";
 import {
   COMFY_PROFILE_ID, buildWorkflowReportText, buildPreviewJson, buildPreviewText, cleanupStateText, executionStateText,
   acceptConnection, acceptsObservation, analysisAllowedState, classifyCreateOutcome, comfyEngineStatusText,
+  comfyRuntimeLabel,
   comfyParamsPending, createObservationGate,
   comfyRunReadiness, computeBusy, environmentView, fieldProvenance,
   decidePublication,
@@ -13,7 +14,7 @@ import {
   previewErrorText, previewStatusText, shotPromptField, shotPromptText, shotTimeLabel,
   shotsToDraft,
 } from "./enginePreview";
-import type { EnginePreview, EnginePreviewShot, EnginePreviewStatus, RuntimeStatus } from "./types";
+import type { ComfyRuntimeStatus, EnginePreview, EnginePreviewShot, EnginePreviewStatus, RuntimeStatus } from "./types";
 
 function shot(overrides: Partial<EnginePreviewShot> = {}): EnginePreviewShot {
   return {
@@ -721,4 +722,36 @@ test("the original workflow report is exported as plaintext with its identity", 
   assert.match(text, /original prompts/);
   assert.match(text, /original summary/);
   assert.equal(buildWorkflowReportText(videoPreview({ workflow_reports: null })), "");
+});
+
+
+function comfyRuntime(state: ComfyRuntimeStatus["service"]["state"], managed: boolean,
+                      reason: string | null = null): ComfyRuntimeStatus {
+  return {
+    protocol: "lvw.comfy-runtime/1",
+    service: { state, reachable: true, managed, pid: managed ? 4242 : null, root_id: "local-comfy",
+               endpoint: "http://127.0.0.1:8188", reason, last_error: null },
+    actions: { can_start: !managed, can_stop: managed, can_reset: managed, reason },
+  };
+}
+
+test("the local Comfy service is labelled with its real state", () => {
+  assert.match(comfyRuntimeLabel(comfyRuntime("ready", true)), /运行中/);
+  assert.match(comfyRuntimeLabel(comfyRuntime("ready", true)), /由本工作台管理/);
+  assert.match(comfyRuntimeLabel(comfyRuntime("starting", true)), /启动中/);
+  assert.match(comfyRuntimeLabel(comfyRuntime("stopping", true)), /停止中/);
+  assert.match(comfyRuntimeLabel(comfyRuntime("stopped", false)), /未启动/);
+  assert.match(comfyRuntimeLabel(comfyRuntime("failed", false, "COMFY_EXITED_1")), /失败/);
+  assert.match(comfyRuntimeLabel(comfyRuntime("unknown", false)), /状态未知/);
+});
+
+test("an external Comfy service is never presented as one of this workbench", () => {
+  const label = comfyRuntimeLabel(comfyRuntime("external", false, "EXTERNAL_SERVICE"));
+  assert.match(label, /外部服务/);
+  assert.match(label, /不受本工作台控制/);
+  assert.doesNotMatch(label, /由本工作台管理/);
+});
+
+test("an unread Comfy state never claims a service", () => {
+  assert.match(comfyRuntimeLabel(null), /正在读取/);
 });

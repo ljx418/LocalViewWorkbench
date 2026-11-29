@@ -8,6 +8,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 
+from .comfy_runtime import ComfyRuntime
 from .config import Settings
 from .build_info import build_id
 from .errors import AppError
@@ -29,7 +30,8 @@ def envelope(data, request_id: str) -> dict:
     return {"data": value, "request_id": request_id, "schema_version": SCHEMA_VERSION}
 
 
-def create_app(settings: Settings | None = None, provider=None, runtime=None, comfy=None) -> FastAPI:
+def create_app(settings: Settings | None = None, provider=None, runtime=None, comfy=None,
+               comfy_runtime=None) -> FastAPI:
     identity = build_id()
     settings = settings or Settings.local()
     settings.data_root.mkdir(parents=True, exist_ok=True)
@@ -62,16 +64,21 @@ def create_app(settings: Settings | None = None, provider=None, runtime=None, co
 
     previews = EnginePreviewService(media, settings, client=comfy,
                                      conflict_probe=preview_conflict)
+    # The narrow owner of the local Comfy service. It may start the service
+    # of the registered root and stop the generation it created itself.
+    comfy_runtime = comfy_runtime or ComfyRuntime(settings, previews, settings.data_root)
     app = FastAPI(title="LVW Prompt Service", version="0.1.0", docs_url=None, redoc_url=None)
     app.add_middleware(RequestBodyLimit, upload_limit=MAX_UPLOAD_REQUEST_BYTES)
     app.state.media = media
     app.state.analysis = service
     app.state.runtime = runtime
     app.state.engine_previews = previews
+    app.state.comfy_runtime = comfy_runtime
     app.state.upload_keys = {}
     app.router.add_event_handler("shutdown", service.close)
     app.router.add_event_handler("shutdown", runtime.close)
     app.router.add_event_handler("shutdown", previews.close)
+    app.router.add_event_handler("shutdown", comfy_runtime.close)
 
     @app.middleware("http")
     async def local_security_headers(request: Request, call_next):
@@ -237,6 +244,45 @@ def create_app(settings: Settings | None = None, provider=None, runtime=None, co
     # never runs next to the old analysis, the resource cleanup or a service
     # switch: the owners are serialized by the thin guards above.
 
+    # ---- the lifecycle of the local Comfy service -------------------------
+    # A narrow, local management entry of the service this product may own.
+    # The configuration comes from the server side applied connection; the
+    # request carries no path, no process and no command.
+
+    async def require_empty_request(request: Request) -> None:
+        if request.query_params or await request.body():
+            raise AppError("INVALID_REQUEST", "服务启停不接受路径、进程或命令参数",
+                           status_code=422)
+
+    @app.get("/api/v1/runtime/comfy/status")
+    async def comfy_runtime_status(request: Request):
+        return envelope(await comfy_runtime.status(),
+                        request.headers.get("X-Request-ID") or uuid.uuid4().hex)
+
+    @app.post("/api/v1/runtime/comfy/start")
+    async def comfy_runtime_start(request: Request):
+        require_runtime_control(request)
+        await require_empty_request(request)
+        previews.assert_idle()
+        return envelope(await service.runtime_control(comfy_runtime.start),
+                        request.headers.get("X-Request-ID") or uuid.uuid4().hex)
+
+    @app.post("/api/v1/runtime/comfy/stop")
+    async def comfy_runtime_stop(request: Request):
+        require_runtime_control(request)
+        await require_empty_request(request)
+        previews.assert_idle()
+        return envelope(await service.runtime_control(comfy_runtime.stop),
+                        request.headers.get("X-Request-ID") or uuid.uuid4().hex)
+
+    @app.post("/api/v1/runtime/comfy/reset")
+    async def comfy_runtime_reset(request: Request):
+        require_runtime_control(request)
+        await require_empty_request(request)
+        previews.assert_idle()
+        return envelope(await service.runtime_control(comfy_runtime.reset),
+                        request.headers.get("X-Request-ID") or uuid.uuid4().hex)
+
     @app.get("/api/v1/engine-previews/status")
     async def engine_preview_status(request: Request):
         return envelope(await previews.status(),
@@ -250,6 +296,12 @@ def create_app(settings: Settings | None = None, provider=None, runtime=None, co
     @app.post("/api/v1/engine-previews/connection")
     async def engine_connection(body: EngineConnectionRequest, request: Request):
         require_runtime_control(request)
+        if comfy_runtime.owns_generation():
+            # The ownership of a running generation is never lost by editing
+            # the configuration of the connection.
+            raise AppError("COMFY_RUNTIME_OWNED",
+                           "本工作台正在管理本机 Comfy，请先停止该服务再切换连接",
+                           status_code=409)
         current = previews.apply_connection(body.root_id, body.endpoint, body.enabled)
         return envelope({"current": current, "status": await previews.status()},
                         request.headers.get("X-Request-ID") or uuid.uuid4().hex)

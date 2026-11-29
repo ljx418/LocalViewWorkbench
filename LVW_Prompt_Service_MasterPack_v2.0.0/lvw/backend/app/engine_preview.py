@@ -1164,6 +1164,43 @@ class EnginePreviewService:
             self._assets[workflow] = json.loads(path.read_text(encoding="utf-8"))
         return copy.deepcopy(self._assets[workflow])
 
+    def connection(self) -> dict:
+        """The applied connection of this session.
+
+        The lifecycle owner of the local service reads its configuration from
+        here. It is the connection the user applied, never a value a request
+        carries.
+        """
+        return {"root_id": self._connection.root_id, "endpoint": self._connection.endpoint,
+                "enabled": self._connection.enabled, "revision": self._connection.revision}
+
+    async def queue_busy(self) -> bool | None:
+        """The queue of the local service: busy, idle or unknown.
+
+        A queue that cannot be read is unknown, and an unknown queue never
+        releases a stop or a restart.
+        """
+        try:
+            client = self._client_instance()
+            queue = await client.queue()
+        except AppError:
+            return None
+        busy, _reason = queue_is_busy(queue)
+        return busy
+
+    async def reachable(self) -> bool:
+        """Whether the configured endpoint answers right now.
+
+        A reachable service is not a service of this product. The two facts
+        are never the same one.
+        """
+        try:
+            client = self._client_instance()
+            await client.object_info()
+            return True
+        except AppError:
+            return False
+
     def config_signature(self) -> str:
         """A plain signature of the local Comfy configuration.
 

@@ -224,6 +224,22 @@ def encode_frame(stage, nonce, **fields):
 
 
 def prepare(root:Path, executable:Path):
+    """The Ollama generation. Its command, its environment and its port stay."""
+    return _prepare(root, executable, None, None, 11434, True)
+
+
+def prepare_command(root:Path, executable:Path, command:str, cwd:Path, port:int):
+    """A restricted explicit command entry for another service of this product.
+
+    The command is a fixed argv that the caller composed from the server side
+    configuration of the applied connection. Nothing of it comes from a
+    request. The identity of the process, the birth time and the terminal
+    Job-empty proof are the very same primitives as the Ollama generation.
+    """
+    return _prepare(root, executable, command, cwd, port, False)
+
+
+def _prepare(root:Path, executable:Path, command, cwd, port:int, ollama:bool):
     token=uuid.uuid4().hex
     from .native_private import create_root
     root, privacy_preamble = create_root(token, windows)
@@ -236,6 +252,14 @@ def prepare(root:Path, executable:Path):
     save=("function SaveOwner($state,$listening){$row=[ordered]@{nonce=$nonce;state=$state;pid=$ownedId;birth_ticks=$birth;"
         "listener_owned=$listening;job_owned=$true;job_empty=$job.Empty};"
         "[IO.File]::WriteAllText($owner,($row|ConvertTo-Json -Compress),[Text.UTF8Encoding]::new($false))};")
+    # The command of the original owner is the "serve" of Ollama. An explicit
+    # command is a fixed argv and never carries a path that a request chose.
+    if command is None:
+        job_args="null";job_cwd="null"
+    else:
+        job_args=literal(command.replace('{private_root}',windows(root)))
+        job_cwd="null" if cwd is None else q(cwd)
+    environment=("$env:OLLAMA_HOST='http://127.0.0.1:11434';$env:OLLAMA_NO_CLOUD='true';$env:NO_PROXY='127.0.0.1,localhost';") if ollama else ""
     script=("$ErrorActionPreference='Stop';$nonce="+literal(token)+";$owner="+q(owner)+";$job=$null;$ownedId=$null;$birth=$null;"
         "$reader=$null;$pending=$null;$announced=$false;"+emit+
         # The privacy check runs before any job or original process exists. Only
@@ -244,9 +268,9 @@ def prepare(root:Path, executable:Path):
         # The root privacy check is proven before the job or the original
         # process exists. Only now may the generation be called ready.
         "Emit 'ROOT_READY' $null;"
-        "$env:OLLAMA_HOST='http://127.0.0.1:11434';$env:OLLAMA_NO_CLOUD='true';$env:NO_PROXY='127.0.0.1,localhost';"
+        +environment+
         "$env:TEMP="+q(root)+";$env:TMP="+q(root)+";"+save+
-        "try{Add-Type -TypeDefinition "+literal(JOB_SOURCE)+";$job=[LvwOwnedJob]::new();$job.Start("+q(executable)+","+q(stdout)+","+q(stderr)+");"
+        "try{Add-Type -TypeDefinition "+literal(JOB_SOURCE)+";$job=[LvwOwnedJob]::new();$job.Start("+q(executable)+","+q(stdout)+","+q(stderr)+","+job_args+","+job_cwd+");"
         "$ownedId=[int]$job.Pid;$birth=$job.BirthTicks;SaveOwner 'starting' $false;"
         "Emit 'JOB_STARTED' ([ordered]@{pid=$ownedId;birth_ticks=$birth});"
         # The stop instruction is one bounded line on the original stdin pipe.
@@ -257,7 +281,7 @@ def prepare(root:Path, executable:Path):
         "if($pending.IsCompleted){$line=$pending.Result;$pending=$null;"
         "if($null -eq $line){break};"
         "if($line.Trim().Length -le "+str(MAX_CONTROL_LINE)+" -and $line.Trim() -eq $nonce){Emit 'STOP_REQUESTED' $null;break}};"
-        "$listener=@(Get-NetTCPConnection -State Listen -LocalPort 11434 -ErrorAction SilentlyContinue|Where-Object{$_.OwningProcess -eq $ownedId});"
+        "$listener=@(Get-NetTCPConnection -State Listen -LocalPort "+str(int(port))+" -ErrorAction SilentlyContinue|Where-Object{$_.OwningProcess -eq $ownedId});"
         "if($listener.Count -gt 0 -and -not $announced){$announced=$true;SaveOwner 'listening' $true;"
         "Emit 'LISTENING' ([ordered]@{pid=$ownedId;birth_ticks=$birth})}"
         "Start-Sleep -Milliseconds 200}"
@@ -267,7 +291,7 @@ def prepare(root:Path, executable:Path):
     powershell=shutil.which('powershell.exe') or '/mnt/c/Windows/System32/WindowsPowerShell/v1.0/powershell.exe'
     return {'job_required':True,'nonce':token,'owner':owner,'stdout':stdout,'stderr':stderr,
         'argv':[powershell,'-NoProfile','-NonInteractive','-Command',script],
-        'pipe':True,'protocol':PROTOCOL,'control':'stdin'}
+        'pipe':True,'protocol':PROTOCOL,'control':'stdin','root':root}
 
 
 def proof(value):

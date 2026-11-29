@@ -65,6 +65,9 @@ public sealed class LvwOwnedJob : IDisposable {
     }
   }
   public void Start(string exe, string stdout, string stderr) {
+    Start(exe, stdout, stderr, null, null);
+  }
+  public void Start(string exe, string stdout, string stderr, string args, string cwd) {
     if (job != IntPtr.Zero || process != IntPtr.Zero) throw new InvalidOperationException("Already started");
     job = CreateJobObject(IntPtr.Zero, null); Check(Valid(job));
     Extended limits = new Extended(); limits.Basic.Flags = 0x2000; // KILL_ON_JOB_CLOSE; no BREAKAWAY flags.
@@ -78,8 +81,12 @@ public sealed class LvwOwnedJob : IDisposable {
       input = CreateFile("NUL", 0x80000000, 3, ref sa, 3, 0x80, IntPtr.Zero); Check(Valid(input));
       Startup si = new Startup(); si.Size = (uint)Marshal.SizeOf(typeof(Startup));
       si.Flags = 0x100; si.Input = input; si.Output = output; si.Error = error;
-      Check(CreateProcess(exe, new StringBuilder("\"" + exe + "\" serve"), IntPtr.Zero, IntPtr.Zero, true,
-                          0x08000004, IntPtr.Zero, null, ref si, out pi)); // NO_WINDOW | SUSPENDED
+      // The default command of the original owner is the "serve" of Ollama.
+      // An explicit command is only used by the other service this product
+      // owns, and it is still started suspended inside the same private job.
+      string command = "\"" + exe + "\"" + (string.IsNullOrEmpty(args) ? " serve" : " " + args);
+      Check(CreateProcess(exe, new StringBuilder(command), IntPtr.Zero, IntPtr.Zero, true,
+                          0x08000004, IntPtr.Zero, cwd, ref si, out pi)); // NO_WINDOW | SUSPENDED
       process = pi.Process; Pid = pi.Pid;
       // This is the first possible execution: attach before ResumeThread, so
       // every runner inherits the private job even if the wrapper later dies.

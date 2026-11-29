@@ -1,5 +1,5 @@
 import type { Draft } from "./domain";
-import type { EngineConnection, EngineKind, EnginePreview, EnginePreviewError, EnginePreviewShot, EnginePreviewStatus, RuntimeStatus } from "./types";
+import type { ComfyRuntimeState, ComfyRuntimeStatus, EngineConnection, EngineKind, EnginePreview, EnginePreviewError, EnginePreviewShot, EnginePreviewStatus, RuntimeStatus } from "./types";
 
 /** The one fixed profile of the optional workflow preview. */
 export const COMFY_PROFILE_ID = "comfy-qwen35-9b-v1";
@@ -716,4 +716,26 @@ export function buildPreviewJson(preview: EnginePreview, cards: EnginePreviewSho
     })),
     warnings: preview.warnings,
   }, null, 2);
+}
+
+
+// The label of the local Comfy service. A reachable service that this
+// product does not own stays an external service; it is never presented as
+// a service of this workbench.
+const COMFY_STATE_LABELS: Record<ComfyRuntimeState, string> = {
+  stopped: "未启动",
+  starting: "启动中",
+  ready: "运行中",
+  stopping: "停止中",
+  external: "外部服务",
+  failed: "失败",
+  unknown: "状态未知",
+};
+
+export function comfyRuntimeLabel(status: ComfyRuntimeStatus | null): string {
+  if (!status) return "正在读取本机 Comfy 状态。";
+  const state = COMFY_STATE_LABELS[status.service.state] ?? "状态未知";
+  const owner = status.service.managed ? "由本工作台管理" : "不是本工作台启动的，不受本工作台控制";
+  const reason = status.actions.reason ?? status.service.reason;
+  return `${state} · ${owner}${reason ? `（${reason}）` : ""}`;
 }

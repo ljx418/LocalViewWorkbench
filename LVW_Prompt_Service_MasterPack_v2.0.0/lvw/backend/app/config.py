@@ -21,6 +21,10 @@ class Settings:
     comfy_endpoint: str = "http://127.0.0.1:8188"
     comfy_root: str | None = None
     comfy_timeout_seconds: int = 90
+    # The python that belongs to the local Comfy installation. It is the
+    # interpreter of the very same aki installation, never a command that a
+    # request or a browser chooses.
+    comfy_python: str = r"C:\ComfyUI-aki-v2\python\python.exe"
 
     @classmethod
     def local(cls, data_root: Path | None = None, static_root: Path | None = None,
@@ -36,4 +40,6 @@ class Settings:
                    # The root stays the text that was configured. It is
                    # normalised for this host later, so a WSL path and a
                    # Windows path of the same directory stay comparable.
-                   comfy_root=str(configured_comfy_root) if configured_comfy_root else None)
+                   comfy_root=str(configured_comfy_root) if configured_comfy_root else None,
+                   comfy_python=os.environ.get("LVW_COMFY_PYTHON")
+                   or r"C:\ComfyUI-aki-v2\python\python.exe")

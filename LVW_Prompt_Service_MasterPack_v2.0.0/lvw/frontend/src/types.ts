@@ -88,6 +88,27 @@ export interface RuntimeStatus {
   actions: { can_start: boolean; can_reset: boolean; can_stop: boolean };
 }
 
+export type ComfyRuntimeState =
+  | "stopped" | "starting" | "ready" | "stopping" | "external" | "failed" | "unknown";
+
+// The lifecycle of the local Comfy service. It is a service of this product
+// only when it is managed; a reachable external service stays reachable and
+// stays outside of this control.
+export interface ComfyRuntimeStatus {
+  protocol: "lvw.comfy-runtime/1";
+  service: {
+    state: ComfyRuntimeState;
+    reachable: boolean;
+    managed: boolean;
+    pid: number | null;
+    root_id: string | null;
+    endpoint: string | null;
+    reason: string | null;
+    last_error: string | null;
+  };
+  actions: { can_start: boolean; can_stop: boolean; can_reset: boolean; reason: string | null };
+}
+
 export interface ResourceSample {
   values: { gpu_used_mib: number; gpu_free_mib: number; gpu_total_mib: number; available_ram_mib: number } | null;
   error: string | null;
