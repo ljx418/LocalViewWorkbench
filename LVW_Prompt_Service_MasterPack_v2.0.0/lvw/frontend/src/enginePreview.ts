@@ -189,15 +189,17 @@ export function observationIsNegative(runtime: RuntimeStatus | null): boolean {
 
 /** The reason a new analysis may not run, in the words of the page. */
 export function analysisRefusalText(readFailed: boolean, reason: string | null,
-                                    admissionReason: string | null = null): string {
+                                    admissionReason: string | null = null,
+                                    reachable: boolean | null = null,
+                                    modelRegistered: boolean | null = null): string {
   if (readFailed) return "最近一次本机状态读取失败，请先在「本地模型环境」里检查环境。";
   if (reason === "MODEL_NOT_INSTALLED" || reason === "MODEL_IDENTITY_AMBIGUOUS") {
     return "本机 Ollama 没有可用的视觉模型，请先在「本地模型环境」里检查环境。";
   }
   if (reason === "RESOURCE_RELEASE_PENDING") {
-    // The service answers and the model is registered. What is closed is the
-    // admission of this product, and the concrete cause is named.
-    return "本机 Ollama 服务可达且视觉模型已登记，但资源准入尚未通过："
+    // Only the facts that are actually known are claimed. The service and
+    // the model may both be unknown here.
+    return ollamaFactsText(reachable, modelRegistered) + "，但资源准入尚未通过："
       + (ollamaAdmissionLabel(admissionReason) || "请先完成资源清理。");
   }
   return "本页已断开与本机 Ollama 的连接，请先在「本地模型环境」里检查环境。";
@@ -363,6 +365,39 @@ export interface RuntimeObservation {
  * A failed read is not an observation: the reachability and the readiness
  * stay unknown, while the last known values are kept for the details.
  */
+/**
+ * The reachability of the service, as a fact.
+ *
+ * The value of the service is used when the backend reports it. An older
+ * backend does not report it, so only a reason that *proves* it may be used;
+ * a composite summary of a blocked admission proves nothing and stays unknown.
+ */
+export function ollamaReachableFact(ollama: RuntimeStatus["ollama"]): boolean | null {
+  if (typeof ollama.reachable === "boolean") return ollama.reachable;
+  if (ollama.reason === "OLLAMA_UNAVAILABLE") return false;
+  if (ollama.reason === "MODEL_NOT_INSTALLED" || ollama.reason === "MODEL_IDENTITY_AMBIGUOUS") {
+    return true;
+  }
+  if (ollama.reason === null || ollama.reason === undefined) return true;
+  return null;
+}
+
+/**
+ * Whether the model is registered on the service, as a fact.
+ *
+ * An unreachable service cannot answer the question, so the fact stays
+ * unknown there and is never a false one.
+ */
+export function ollamaModelRegisteredFact(ollama: RuntimeStatus["ollama"]): boolean | null {
+  if (typeof ollama.model_registered === "boolean") return ollama.model_registered;
+  if (ollama.model_registered === null) return null;
+  if (ollama.reason === "MODEL_NOT_INSTALLED" || ollama.reason === "MODEL_IDENTITY_AMBIGUOUS") {
+    return false;
+  }
+  if (ollama.reason === null || ollama.reason === undefined) return true;
+  return null;
+}
+
 export function runtimeObservation(runtime: RuntimeStatus | null, failed: boolean): RuntimeObservation {
   if (failed || !runtime) {
     return { runtime, failed: true, ready: null, reachable: null, modelRegistered: null,
@@ -370,9 +405,12 @@ export function runtimeObservation(runtime: RuntimeStatus | null, failed: boolea
   }
   const reason = runtime.ollama.reason;
   const admissionReason = runtime.ollama.admission_reason ?? null;
+  // The reachability is the fact of the service, not a guess from the
+  // summary of the reason. An older backend does not report the model
+  // registration: that fact then stays unknown.
   return { runtime, failed: false, ready: Boolean(runtime.ollama.model_ready),
-           reachable: reason !== "OLLAMA_UNAVAILABLE",
-           modelRegistered: Boolean(runtime.ollama.model_registered),
+           reachable: ollamaReachableFact(runtime.ollama),
+           modelRegistered: ollamaModelRegisteredFact(runtime.ollama),
            admissionReason, reason,
            reasonText: ollamaReasonLabel(reason),
            admissionText: ollamaAdmissionLabel(admissionReason) };
@@ -428,6 +466,14 @@ export function ollamaAdmissionLabel(reason: string | null): string {
  * the admission of this product is open. A closed admission is never
  * described as a missing model.
  */
+export function ollamaFactsText(reachable: boolean | null, modelRegistered: boolean | null): string {
+  if (reachable === false) return "本机 Ollama 服务不可达";
+  if (reachable === null) return "本机 Ollama 服务是否可达未知";
+  if (modelRegistered === true) return "本机 Ollama 服务可达且视觉模型已登记";
+  if (modelRegistered === false) return "本机 Ollama 服务可达，但没有登记该视觉模型";
+  return "本机 Ollama 服务可达，视觉模型是否登记未知";
+}
+
 export function ollamaCheckNote(observation: RuntimeObservation): string {
   if (observation.reachable === false) {
     return "本机 Ollama 服务不可达：" + (observation.reasonText || "请在高级管理中启动服务。");
@@ -436,10 +482,35 @@ export function ollamaCheckNote(observation: RuntimeObservation): string {
     return "本机 Ollama 服务可达，但没有登记该视觉模型："
       + (observation.reasonText || "请在高级管理中检查。");
   }
+  if (observation.reachable === null || observation.modelRegistered === null) {
+    // The facts of the service or of the model are unknown. Nothing is
+    // claimed about them.
+    return "本机 Ollama 的状态未知：" + (observation.reasonText || "请在高级管理中检查环境。");
+  }
   // The service answers and the model is registered. What is closed is the
   // admission of this product.
   return "本机 Ollama 服务可达且视觉模型已登记，但资源准入尚未通过："
     + (observation.admissionText || observation.reasonText || "请先完成资源清理。");
+}
+
+/** The admission of the shown environment, when the backend reports it. */
+export function ollamaAdmissionStateText(runtime: RuntimeStatus | null): string {
+  if (!runtime) return "未知";
+  const reason = runtime.ollama.admission_reason;
+  if (reason === undefined || reason === null) {
+    // An older backend does not report the admission at all. That is not a
+    // proof that the admission is open.
+    return reason === null ? "未阻断" : "未知";
+  }
+  return ollamaAdmissionLabel(reason);
+}
+
+/** Whether the model is registered on the service, when the backend says. */
+export function ollamaModelRegisteredText(runtime: RuntimeStatus | null): string {
+  if (!runtime) return "未知";
+  const value = runtime.ollama.model_registered;
+  if (value === undefined || value === null) return "未知";
+  return String(value);
 }
 
 export interface EnvironmentView {

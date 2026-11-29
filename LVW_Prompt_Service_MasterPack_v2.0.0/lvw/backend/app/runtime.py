@@ -225,6 +225,14 @@ class OllamaRuntime:
         # The specific cause of a closed admission. The compatible field
         # keeps its old value, so an old reader still sees the same summary,
         # but the concrete reason is no longer lost behind one sentence.
+        if readiness["ready"]:
+            model_registered = True
+        elif readiness["reason"] == "OLLAMA_UNAVAILABLE":
+            # The service does not answer. Whether the model is registered on
+            # it is unknown, and an unknown fact is never a false one.
+            model_registered = None
+        else:
+            model_registered = False
         admission_reason = None
         if self._cleanup_pending is not None:
             admission_reason = "NATIVE_CLEANUP_PENDING"
@@ -256,8 +264,10 @@ class OllamaRuntime:
                 "reachable": readiness["reason"] != "OLLAMA_UNAVAILABLE",
                 "model": readiness["model"],
                 # The model is registered on the service. That is a different
-                # fact from the admission of this product.
-                "model_registered": bool(readiness["ready"]),
+                # fact from the admission of this product. An unreachable
+                # service cannot answer the question, so the fact is unknown
+                # there and never a false one.
+                "model_registered": model_registered,
                 "model_ready": readiness["ready"] and not pending and usable,
                 "model_loaded": readiness.get("loaded", False),
                 "admission_reason": admission_reason,

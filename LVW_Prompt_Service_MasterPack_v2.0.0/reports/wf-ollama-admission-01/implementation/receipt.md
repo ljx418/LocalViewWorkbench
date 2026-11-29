@@ -40,9 +40,11 @@ provider lease / service admission 与环境切换复算，**没有**猜测真�
   读到的结果还经过既有的 `createObservationGate`（`ollamaGate`）→ **迟到**的读被丢弃。
 - 后端：Comfy 路径只经 `EnginePreviewService`；Ollama 的 lease / `_cleanup_pending` /
   原生代只在分析路径与 runtime 控制里被触碰 → **切换本身不写**另一边的状态。
-- 已证明的终态**仍然不释放**：一个已被管道声明终止、但磁盘身份 / reader 排空 /
-  Job-empty 证明尚未对齐的原生代，`native_admission()` 继续拒绝准入
-  （`NATIVE_TERMINAL_CLAIMED`）→ 保持 fail-closed ✓。
+- **仅有管道终止声明、而完整终态证据未齐**的原生代**仍然不释放**：
+  管道声称终止、但磁盘身份 / reader 排空 / Job-empty 证明尚未对齐时，
+  `native_admission()` 继续拒绝准入（`NATIVE_TERMINAL_CLAIMED`）→ 保持 fail-closed ✓。
+  这里**不是**「完整终态已被证实却永不恢复」：完整证据齐备时所有者可以协调释放
+  （见 correction-01 的现场恢复欠项分析）。
 
 ## 2. 修正（确定缺陷 + 误导文案；不放松所有权）
 

@@ -5,7 +5,8 @@ import {
   acceptConnection, acceptsObservation, analysisAllowedState, analysisRefusalText,
   classifyCreateOutcome, comfyEngineStatusText,
   comfyRuntimeLabel, configLockReason, engineSwitchLockReason, ollamaAdmissionLabel,
-  ollamaCheckNote,
+  ollamaAdmissionStateText, ollamaCheckNote, ollamaFactsText, ollamaModelRegisteredText,
+  ollamaReachableFact,
   comfyParamsPending, createObservationGate,
   comfyRunReadiness, computeBusy, environmentView, fieldProvenance,
   decidePublication,
@@ -448,11 +449,16 @@ test("a runtime read is an observation only when it succeeded", () => {
   assert.equal(failed.reachable, null);
   assert.equal(failed.ready, null);
   assert.equal(failed.runtime, runtime);
-  // An unreachable service is reported as such.
+  // An unreachable service is reported as such. The reachability of the
+  // service is the fact of the service; the reason never overrules it.
   const unreachable = runtimeObservation({ ...runtime, ollama: { ...runtime.ollama,
-    reason: "OLLAMA_UNAVAILABLE" } } as unknown as RuntimeStatus, false);
+    reachable: false, reason: "OLLAMA_UNAVAILABLE" } } as unknown as RuntimeStatus, false);
   assert.equal(unreachable.reachable, false);
   assert.equal(unreachable.ready, false);
+  // A reason that contradicts the fact of the service does not change it.
+  const contradicted = runtimeObservation({ ...runtime, ollama: { ...runtime.ollama,
+    reachable: true, reason: "OLLAMA_UNAVAILABLE" } } as unknown as RuntimeStatus, false);
+  assert.equal(contradicted.reachable, true);
 });
 
 test("a late success after a newer failure does not restore the readiness", async () => {
@@ -839,4 +845,49 @@ test("the refusal of an analysis names the admission and not a missing model", (
   assert.doesNotMatch(text, /已断开/);
   // A model that is really missing keeps its own wording.
   assert.match(analysisRefusalText(false, "MODEL_NOT_INSTALLED", null), /没有可用的视觉模型/);
+});
+
+
+test("the reachability is the fact of the service, not a guess from the reason", () => {
+  // The real shape of an unreachable service that still carries the
+  // summary of a blocked admission.
+  const unreachable = runtimeObservation(ollamaStatus({ reachable: false,
+    model_registered: null, model_ready: false, state: "error",
+    reason: "RESOURCE_RELEASE_PENDING" }), false);
+  assert.equal(unreachable.reachable, false);
+  assert.equal(unreachable.modelRegistered, null);
+  const note = ollamaCheckNote(unreachable);
+  assert.match(note, /服务不可达/);
+  assert.doesNotMatch(note, /可达且视觉模型已登记/);
+  const refusal = analysisRefusalText(false, "RESOURCE_RELEASE_PENDING", null, false, null);
+  assert.match(refusal, /服务不可达/);
+  assert.doesNotMatch(refusal, /可达且视觉模型已登记/);
+});
+
+test("an old answer without the new fields stays unknown", () => {
+  const old = { ...ollamaStatus(), ollama: { ...ollamaStatus().ollama,
+    model_registered: undefined, admission_reason: undefined } } as unknown as RuntimeStatus;
+  const observation = runtimeObservation(old, false);
+  assert.equal(observation.modelRegistered, null);
+  assert.equal(observation.admissionReason, null);
+  // The admission of an older backend is unknown, never "not blocked".
+  assert.equal(ollamaAdmissionStateText(old), "未知");
+  assert.equal(ollamaModelRegisteredText(old), "未知");
+  assert.match(ollamaCheckNote(observation), /状态未知/);
+});
+
+test("a failed read is not an observation", () => {
+  const failed = runtimeObservation(ollamaStatus(), true);
+  assert.equal(failed.failed, true);
+  assert.equal(failed.reachable, null);
+  assert.equal(failed.modelRegistered, null);
+  assert.equal(ollamaModelRegisteredText(null), "未知");
+  assert.equal(ollamaAdmissionStateText(null), "未知");
+});
+
+test("the known facts are the ones that are stated", () => {
+  assert.equal(ollamaFactsText(true, true), "本机 Ollama 服务可达且视觉模型已登记");
+  assert.equal(ollamaFactsText(true, false), "本机 Ollama 服务可达，但没有登记该视觉模型");
+  assert.equal(ollamaFactsText(false, null), "本机 Ollama 服务不可达");
+  assert.match(ollamaFactsText(null, null), /未知/);
 });

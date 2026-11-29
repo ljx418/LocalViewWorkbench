@@ -192,3 +192,13 @@ def test_a_ready_service_has_no_admission_reason(tmp_path):
     status = asyncio.run(runtime.status())
     assert status["ollama"]["admission_reason"] is None
     assert status["ollama"]["model_registered"] is True
+
+
+def test_an_unreachable_service_leaves_the_model_fact_unknown(tmp_path):
+    """An unreachable service cannot answer whether the model is registered."""
+    provider = Provider(reason="OLLAMA_UNAVAILABLE")
+    runtime = configured_runtime(tmp_path, provider)
+    status = asyncio.run(runtime.status())
+    assert status["ollama"]["reachable"] is False
+    assert status["ollama"]["model_registered"] is None
+    assert status["ollama"]["admission_reason"] is None
