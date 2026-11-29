@@ -53,6 +53,14 @@ def object_info(model: str = MODEL_FILE_NAME, missing: tuple = ()) -> dict:
             if name not in missing}
     info["CLIPLoader"] = {"input": {"required": {
         "clip_name": [[model]], "type": [["minimax", "flux"]]}}, "output": ["CLIP"]}
+    # The plugin of this machine carries the optional prompt inputs of the
+    # fixed video graph. The refusal for a plugin without them has its own
+    # test, which builds the object info without these two entries.
+    if "ReaVideoBreakdown" not in missing:
+        info["ReaVideoBreakdown"] = {"input": {"required": {}, "optional": {
+            "system_prompt": ["STRING", {"default": "", "multiline": True}],
+            "user_prompt_template": ["STRING", {"default": "", "multiline": True}],
+        }}, "output": []}
     return info
 
 

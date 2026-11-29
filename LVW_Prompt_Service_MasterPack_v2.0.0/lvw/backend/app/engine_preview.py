@@ -73,6 +73,15 @@ REQUIRED_NODES = {
 JSON_NODE = {IMAGE: "5", VIDEO: "6"}
 KEYFRAME_NODE = {IMAGE: None, VIDEO: "9"}
 
+# The two optional prompt inputs the fixed video graph now carries. The plugin
+# only accepts them after the local patch of the plugin is installed; a plugin
+# without them would take the graph, ignore the prompts and answer with its
+# built-in ones, so the capability is read from the live object info before
+# anything is submitted. The image path does not use this node and is not
+# affected.
+VIDEO_PROMPT_INPUTS = ("system_prompt", "user_prompt_template")
+PROMPT_INPUT_UNSUPPORTED = "PROMPT_INPUT_UNSUPPORTED"
+
 IMAGE_REQUIRED_FIELDS = ("observations", "camera", "positive_prompt",
                          "negative_prompt", "uncertainties")
 
@@ -424,6 +433,30 @@ def model_options(info: dict) -> list[str]:
     if len(spec) > 1 and isinstance(spec[1], dict):
         return [str(item) for item in spec[1].get("options", [])]
     return []
+
+
+def prompt_input_support(info: dict) -> tuple[bool, list[str]]:
+    """Whether the installed plugin accepts the optional prompt inputs.
+
+    The fixed video graph now carries the two prompts. A plugin that does not
+    know them would take the graph, ignore the prompts and answer with the
+    built-in ones, so the capability is read from the live object info before
+    anything is submitted. Only the video path needs them; the image path does
+    not use this node.
+    """
+    node = info.get("ReaVideoBreakdown")
+    if not isinstance(node, dict):
+        return False, list(VIDEO_PROMPT_INPUTS)
+    optional = (node.get("input") or {}).get("optional") or {}
+    if not isinstance(optional, dict):
+        return False, list(VIDEO_PROMPT_INPUTS)
+    missing = []
+    for name in VIDEO_PROMPT_INPUTS:
+        spec = optional.get(name)
+        kind = spec[0] if isinstance(spec, (list, tuple)) and spec else None
+        if kind != "STRING":
+            missing.append(name)
+    return (not missing), missing
 
 
 REFUSAL_MARKERS = ("i cannot", "i can't", "i'm unable", "i am unable", "unable to assist",
@@ -1174,6 +1207,11 @@ class EnginePreviewService:
                                      f"models/clip/{MODEL_FILE_NAME}",
                                      f"models/{MODEL_FILE_NAME}"],
             "model_file_found": None,
+            # Whether the installed plugin accepts the optional prompt inputs
+            # of the fixed video graph. "unknown" means the service was not
+            # reached, not that the capability was checked and is missing.
+            "prompt_input_state": "unknown",
+            "prompt_input_missing": [],
         }
         if not connection.enabled:
             result["reason"] = "CONNECTION_DISABLED"
@@ -1223,6 +1261,9 @@ class EnginePreviewService:
             if nodes:
                 result.setdefault("missing_nodes", {}).setdefault(kind, nodes)
         result["nodes_state"] = "complete" if not any(missing.values()) else "incomplete"
+        supported, missing_inputs = prompt_input_support(info)
+        result["prompt_input_state"] = "supported" if supported else "unsupported"
+        result["prompt_input_missing"] = missing_inputs
         options = model_options(info)
         if not options:
             result["model_state"] = "unknown"
@@ -1358,6 +1399,18 @@ class EnginePreviewService:
         if missing:
             raise AppError("REQUIRED_NODES_MISSING", "缺少工作流节点：" + "、".join(missing),
                            status_code=503, details={"missing_nodes": missing})
+        if kind == VIDEO:
+            # The fixed video graph carries the two prompts. A plugin without
+            # the optional inputs would ignore them and answer with its own
+            # templates, so the run is refused before the graph is sent.
+            supported, missing_inputs = prompt_input_support(info)
+            if not supported:
+                raise AppError(
+                    PROMPT_INPUT_UNSUPPORTED,
+                    "本机 Comfy 的 ReaVideoBreakdown 插件没有提示词输入（"
+                    + "、".join(missing_inputs) + "），需要先安装补丁并重载 ComfyUI；"
+                    "本轮不提交，以免静默使用旧提示词。",
+                    status_code=503, details={"missing_inputs": missing_inputs})
         options = model_options(info)
         if MODEL_FILE_NAME not in options:
             raise AppError("MODEL_NOT_INSTALLED", "本机没有登记固定模型：" + MODEL_FILE_NAME,

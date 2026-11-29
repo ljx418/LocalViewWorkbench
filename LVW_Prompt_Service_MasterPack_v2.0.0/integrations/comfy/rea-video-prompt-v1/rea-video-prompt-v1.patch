@@ -1,0 +1,135 @@
+--- a/nodes.py
++++ b/nodes.py
+@@ -73,6 +73,10 @@
+                 "seed": ("INT", {"default": 0, "min": 0, "max": 0xffffffffffffffff}),
+                 "language": (["en", "zh"], {"default": "en"}),
+                 "max_side": ("INT", {"default": 512, "min": 224, "max": 1024, "step": 32, "tooltip": "downscale frames to this max side before the VLM (bounds VRAM)"}),
++                "system_prompt": ("STRING", {"default": "", "multiline": True,
++                                             "tooltip": "optional system prompt for the per-shot VLM reading; empty = the built-in prompt"}),
++                "user_prompt_template": ("STRING", {"default": "", "multiline": True,
++                                                    "tooltip": "optional user prompt template; only {duration} {camera} {pan} {zoom} are allowed; empty = the built-in template"}),
+             },
+         }
+ 
+@@ -84,7 +88,8 @@
+                    "Outputs a VIDEO.md report, structured JSON, and one ready-to-use text-to-video prompt per shot. No clip_vision, no external API.")
+ 
+     def analyze(self, images, fps, clip, sensitivity=0.5, min_shot_seconds=0.24, frames_per_shot=8,
+-                max_length=1024, temperature=0.4, seed=0, language="en", max_side=512):
++                max_length=1024, temperature=0.4, seed=0, language="en", max_side=512,
++                system_prompt="", user_prompt_template=""):
+         # defensive defaults (a stale/misaligned saved graph can pass None)
+         sensitivity = 0.5 if sensitivity is None else float(sensitivity)
+         min_shot_seconds = 0.24 if min_shot_seconds is None else float(min_shot_seconds)
+@@ -94,6 +99,8 @@
+         seed = 0 if seed is None else int(seed)
+         max_side = 512 if max_side is None else int(max_side)
+         language = "en" if language not in ("en", "zh") else language
++        system_prompt = "" if system_prompt is None else str(system_prompt)
++        user_prompt_template = "" if user_prompt_template is None else str(user_prompt_template)
+ 
+         frames = _frames_to_numpy(images)
+         if not frames:
+@@ -115,7 +122,8 @@
+             try:
+                 v = read_shot(clip, shot_frames, d["duration"], cam, lang=language,
+                               max_length=max_length, temperature=temperature, seed=seed,
+-                              max_frames=frames_per_shot, max_side=max_side)
++                              max_frames=frames_per_shot, max_side=max_side,
++                              system_prompt=system_prompt, user_prompt_template=user_prompt_template)
+                 rec.update(v)
+             except Exception as ex:
+                 traceback.print_exc()
+--- a/rea_clip/vlm.py
++++ b/rea_clip/vlm.py
+@@ -55,6 +55,47 @@
+ 
+ USER_TMPL = ("Shot duration: {duration:.2f}s. Measured global camera: {camera} "
+              "(pan {pan:.0f}px/s, zoom {zoom:+.1f}%/s). Analyse these frames and return the JSON.")
++
++# The only placeholders an optional user prompt template may use. There is no
++# eval, no import and no file access here: the values are the ones this
++# function already computed and the format spec is applied to them by the
++# standard formatter.
++PROMPT_PLACEHOLDERS = ("duration", "camera", "pan", "zoom")
++_FIELD_RE = re.compile(r"\{([A-Za-z_][A-Za-z0-9_]*)(?::([^{}]*))?\}")
++
++
++def _clean_prompt_text(value) -> str:
++    """A prompt override is used only when it is a non-empty string."""
++    if not isinstance(value, str):
++        return ""
++    return value.strip()
++
++
++def render_prompt_template(template: str, values: dict) -> str:
++    """Fill only the four known placeholders of a user prompt template.
++
++    Any other placeholder, or a malformed one, is refused instead of being
++    silently ignored, so a template never quietly turns into something else.
++    """
++    unknown = []
++
++    def _replace(match):
++        name, spec = match.group(1), match.group(2)
++        if name not in PROMPT_PLACEHOLDERS:
++            unknown.append(name)
++            return match.group(0)
++        try:
++            return format(values[name], spec or "")
++        except (ValueError, TypeError):
++            raise ValueError("bad format spec for %s" % name)
++
++    out = _FIELD_RE.sub(_replace, template)
++    if unknown:
++        raise ValueError("unknown placeholder(s): " + ", ".join(sorted(set(unknown))))
++    leftover = _FIELD_RE.sub("", template)
++    if re.search(r"\{[^{}]*\}", leftover):
++        raise ValueError("malformed placeholder")
++    return out
+ 
+ 
+ def _strip_think(text: str) -> str:
+@@ -93,7 +134,9 @@
+ 
+ def read_shot(clip, frames_np, duration: float, camera: dict, lang: str = "en",
+               max_length: int = 1024, temperature: float = 0.4, seed: int = 0,
+-              max_frames: int = 16, max_side: int = 512) -> dict:
++              max_frames: int = 16, max_side: int = 512,
++              system_prompt: str | None = None,
++              user_prompt_template: str | None = None) -> dict:
+     """Run the native VLM generate path on one shot's frames. Returns a record dict.
+     frames_np: list of HWC RGB float32 0..1 arrays (already sampled for the shot)."""
+     import cv2
+@@ -115,6 +158,24 @@
+     system = SYSTEM_ZH if lang == "zh" else SYSTEM_EN
+     user = USER_TMPL.format(duration=duration, camera=camera.get("camera", "static"),
+                             pan=camera.get("pan_px_per_s", 0.0), zoom=camera.get("zoom_pct_per_s", 0.0))
++    # An optional override is used only when it is a non-empty legal string.
++    # Without one the built-in templates above stay byte for byte the same.
++    note = None
++    override_system = _clean_prompt_text(system_prompt)
++    if override_system:
++        system = override_system
++    override_user = _clean_prompt_text(user_prompt_template)
++    if override_user:
++        try:
++            user = render_prompt_template(override_user, {
++                "duration": duration,
++                "camera": camera.get("camera", "static"),
++                "pan": camera.get("pan_px_per_s", 0.0),
++                "zoom": camera.get("zoom_pct_per_s", 0.0),
++            })
++        except ValueError as exc:
++            note = "user_prompt_template rejected: %s; the built-in template was used" % exc
++            print("[ReaVideo] " + note)
+ 
+     # Mirror TextGenerateV2 exactly. Prefer video (motion); fall back to stills.
+     try:
+@@ -134,4 +195,6 @@
+     rec.setdefault("made_of", "unknown")
+     if rec.get("made_of") not in LABELS:
+         rec["made_of"] = "unknown"
++    if note:
++        rec["_prompt_note"] = note
+     return rec
