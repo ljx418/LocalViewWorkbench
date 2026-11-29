@@ -44,11 +44,6 @@ STATE_UNKNOWN = "unknown"
 class ComfyRuntime:
     """The lifecycle of the ComfyUI service that this product may own."""
 
-    # The markers of an action that ended without a proven service. A
-    # generation that carries one of them is unknown, not a running start.
-    FAILED_ACTION_ERRORS = ("COMFY_WRAPPER_ENDED", "COMFY_CHILD_ENDED",
-                            "COMFY_START_TIMEOUT", "START_CANCELLED",
-                            "CUSTODY_UNPROVEN", "TERMINAL_UNPROVED")
 
     PROTOCOL_VERSION = PROTOCOL_VERSION
     # The bounds of the startup observation. They are internal; the public
@@ -297,9 +292,14 @@ class ComfyRuntime:
             # a settled stop and never a cached ready.
             state = STATE_UNKNOWN
         elif verdict["generation"] and not verdict["releasable"] \
-                and self.last_error in self.FAILED_ACTION_ERRORS:
-            # An action that ended without a proven service is unknown. The
-            # custody stays and the page does not show a running start.
+                and self.last_error is not None:
+            # A retained error means that an action of this product ended
+            # without a proven service. The observation does not guess from
+            # the spelling of that error: the generation exists, it is not
+            # settled and it carries the error of that action. It is unknown,
+            # the custody stays and the page does not show a running start.
+            # A fresh start clears the error before it creates a generation,
+            # so a start that is really running still shows as starting.
             state = STATE_UNKNOWN
             reason = reason or self.last_error
         elif verdict["generation"] and verdict["refusal"] is not None \

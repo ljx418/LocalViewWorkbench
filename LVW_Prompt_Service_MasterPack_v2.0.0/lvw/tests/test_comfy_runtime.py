@@ -910,3 +910,62 @@ def test_a_child_that_ended_before_it_was_ready_is_not_a_refusal(tmp_path):
         # allowed again.
         status = client.get("/api/v1/runtime/comfy/status").json()["data"]
         assert status["actions"]["can_start"] is True
+
+
+# ---- M1 · the cancelled action of a generation without an identity --------
+
+def test_a_cancelled_action_without_an_identity_is_unknown(tmp_path):
+    """The original cancellation case: the action is really cancelled.
+
+    The wrapper of the generation is held alive and its reader keeps
+    reading. The teardown of a cancelled action answers with the reason it
+    found, and the observation must not read a running start from that.
+    """
+    import contextlib
+
+    settings, previews, runtime, process, root = build(tmp_path, frames=[], gate=0)
+    prepare_files(root)
+    connect(previews, root)
+    async def scenario():
+        # The action of the public start, cancelled while it waits for the
+        # listener of its own generation.
+        task = asyncio.create_task(runtime.start())
+        await asyncio.sleep(0.05)
+        task.cancel()
+        with contextlib.suppress(BaseException):
+            await task
+        # The action was cancelled and its teardown answered with the reason
+        # it found.
+        assert runtime.last_error == "IDENTITY_UNBOUND"
+        assert runtime._native["reader_state"] == "READING"
+        assert process.returncode is None
+        # The public projection of that state.
+        status = await runtime.status()
+        assert status["service"]["state"] == "unknown"
+        assert status["service"]["managed"] is False
+        assert status["actions"]["can_start"] is False
+    asyncio.run(scenario())
+    # The custody of the generation is kept and no stop request went over
+    # the pipe of the generation.
+    assert runtime.owns_generation() is True
+    assert process.stdin.writes == []
+
+
+def test_a_fresh_start_still_projects_a_running_start(tmp_path):
+    """A start that is really running is not unknown: it is starting."""
+    settings, previews, runtime, process, root = build(tmp_path)
+    prepare_files(root)
+    connect(previews, root)
+
+    async def scenario():
+        task = asyncio.create_task(runtime.start())
+        await asyncio.sleep(0.03)
+        status = await runtime.status()
+        # The error of an earlier action was cleared by the fresh start.
+        assert runtime.last_error is None
+        assert status["service"]["state"] in {"starting", "ready"}
+        process.open_gate()
+        started = await task
+        assert started["service"]["state"] == "ready"
+
+    asyncio.run(scenario())
