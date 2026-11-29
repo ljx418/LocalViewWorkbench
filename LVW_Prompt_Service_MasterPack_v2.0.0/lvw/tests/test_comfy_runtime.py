@@ -828,3 +828,85 @@ def test_a_busy_queue_blocks_the_stop_even_when_the_configuration_is_missing(tmp
         # No stop request went over the control pipe of the generation.
         # (The shutdown of the page closes the generation afterwards.)
         assert process.stdin.writes == []
+
+
+# ---- M1 · the failed action and the child diagnostic ---------------------
+
+# A generation whose child ended before it was ready: the identity bound
+# terminal of the very same process.
+CHILD_ENDED_FRAMES = [
+    frame("ROOT_READY"),
+    frame("JOB_STARTED", pid=4242, birth_ticks=99),
+    frame("JOB_EXITED", job_empty=True, pid=4242, birth_ticks=99),
+]
+
+
+def test_a_failed_action_without_an_identity_is_unknown_and_not_a_spinner(tmp_path):
+    """A start that ended without a proven service is unknown.
+
+    The wrapper is still alive and the reader is still reading, but the
+    action itself has ended. The custody stays, the page does not show a
+    running start and no stop request goes over the pipe.
+    """
+    settings, previews, runtime, process, root = build(tmp_path, frames=[], gate=0)
+    prepare_files(root)
+    connect(previews, root)
+    app = create_app(settings, provider=FakeProvider(), runtime=FakeRuntime(),
+                     comfy=FakeComfy(), comfy_runtime=runtime)
+
+    with TestClient(app) as client:
+        # The start never reaches a listener: it times out.
+        response = client.post("/api/v1/runtime/comfy/start",
+                               headers={"X-LVW-Control": "local-ui"})
+        assert response.status_code == 503, response.text
+        # The wrapper of that generation is still alive and its reader is
+        # still reading.
+        assert runtime._native["reader_state"] == "READING"
+        assert process.returncode is None
+        status = client.get("/api/v1/runtime/comfy/status").json()["data"]
+        assert status["service"]["state"] == "unknown"
+        assert status["service"]["managed"] is False
+        assert status["actions"]["can_start"] is False
+        # No stop request went over the pipe of the generation.
+        # (The shutdown of the page closes the generation afterwards.)
+        assert process.stdin.writes == []
+    # The custody of the generation is kept.
+    assert runtime.owns_generation() is True
+
+
+def test_a_child_that_ended_before_it_was_ready_is_not_a_refusal(tmp_path):
+    """The identity bound terminal of a child is a child error.
+
+    The refusal branch is only for a refusal before the job frame. The own
+    stderr of that exact generation is the diagnosis and it is read before
+    the custody is released.
+    """
+    settings, previews, runtime, process, root = build(tmp_path, frames=CHILD_ENDED_FRAMES,
+                                                       end_on_eof=True)
+    prepare_files(root)
+    connect(previews, root)
+    canary = "CANARY-CHILD-STDERR-4711"
+    stderr_path = Path(tmp_path) / "own-stderr.log"
+    stderr_path.write_text("Traceback (most recent call last):\n" + canary + "\n",
+                           encoding="utf-8")
+
+    def native_with_stderr(config):
+        native = fake_native(config)
+        native["stderr"] = stderr_path
+        return native
+
+    runtime._prepare_override = native_with_stderr
+    app = create_app(settings, provider=FakeProvider(), runtime=FakeRuntime(),
+                     comfy=FakeComfy(), comfy_runtime=runtime)
+    with TestClient(app) as client:
+        response = client.post("/api/v1/runtime/comfy/start",
+                               headers={"X-LVW-Control": "local-ui"})
+        assert response.status_code == 503, response.text
+        error = response.json()["error"]
+        assert error["details"]["reason"] == "COMFY_CHILD_ENDED"
+        assert canary in (error["details"].get("stderr") or "")
+        assert "PRELAUNCH_REFUSED" not in json.dumps(error, ensure_ascii=False)
+        # The custody of that generation is settled, so an explicit retry is
+        # allowed again.
+        status = client.get("/api/v1/runtime/comfy/status").json()["data"]
+        assert status["actions"]["can_start"] is True

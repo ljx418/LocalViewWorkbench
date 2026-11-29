@@ -44,6 +44,12 @@ STATE_UNKNOWN = "unknown"
 class ComfyRuntime:
     """The lifecycle of the ComfyUI service that this product may own."""
 
+    # The markers of an action that ended without a proven service. A
+    # generation that carries one of them is unknown, not a running start.
+    FAILED_ACTION_ERRORS = ("COMFY_WRAPPER_ENDED", "COMFY_CHILD_ENDED",
+                            "COMFY_START_TIMEOUT", "START_CANCELLED",
+                            "CUSTODY_UNPROVEN", "TERMINAL_UNPROVED")
+
     PROTOCOL_VERSION = PROTOCOL_VERSION
     # The bounds of the startup observation. They are internal; the public
     # DTO does not change.
@@ -142,9 +148,9 @@ class ComfyRuntime:
         return self._native is not None and self.process is not None \
             and self.process.returncode is None
 
-    def _diagnostic(self) -> str | None:
-        """The own stderr of the generation, bounded and plain."""
-        native = self._native
+    def _diagnostic(self, native=None) -> str | None:
+        """The own stderr of one exact generation, bounded and plain."""
+        native = self._native if native is None else native
         if not native:
             return None
         tail = native.get("stderr_tail")
@@ -290,6 +296,12 @@ class ComfyRuntime:
             # A generation without a proven terminal is unknown. It is never
             # a settled stop and never a cached ready.
             state = STATE_UNKNOWN
+        elif verdict["generation"] and not verdict["releasable"] \
+                and self.last_error in self.FAILED_ACTION_ERRORS:
+            # An action that ended without a proven service is unknown. The
+            # custody stays and the page does not show a running start.
+            state = STATE_UNKNOWN
+            reason = reason or self.last_error
         elif verdict["generation"] and verdict["refusal"] is not None \
                 and not verdict["releasable"]:
             # A refusal that is not proven yet holds the custody. It is
@@ -569,20 +581,33 @@ class ComfyRuntime:
                 for _ in range(self.STARTUP_PROBE_ATTEMPTS):
                     verdict = self._verdict(native, process)
                     if verdict["releasable"]:
-                        # A proven refusal or a proven terminal. A command may
-                        # release it; the observation never does.
+                        # The facts decide what happened, and the own stderr
+                        # of **this** generation is read before anything is
+                        # released.
+                        prelaunch = bool(verdict.get("prelaunch"))
+                        diagnostic = self._diagnostic(native)
+                        refusal_reason = ((verdict["refusal"] or {}).get("reason")
+                                          if prelaunch else None)
                         self._settle(native, process)
-                        reason = ((verdict["refusal"] or {}).get("reason")
-                                  or verdict["reason"] or "PRELAUNCH_REFUSED")
-                        self.last_error = reason
+                        if prelaunch:
+                            reason = refusal_reason or "PRELAUNCH_REFUSED"
+                            self.last_error = reason
+                            raise AppError("COMFY_RUNTIME_START_FAILED",
+                                           "本机 Comfy 在启动前被拒绝：" + reason,
+                                           status_code=503, details={"reason": reason})
+                        # The identity bound terminal of a child that ended
+                        # before it was ready is not a prelaunch refusal.
+                        self.last_error = "COMFY_CHILD_ENDED"
                         raise AppError("COMFY_RUNTIME_START_FAILED",
-                                       "本机 Comfy 在启动前被拒绝：" + reason,
-                                       status_code=503, details={"reason": reason})
+                                       "Comfy 子进程在就绪之前结束",
+                                       status_code=503,
+                                       details={"reason": "COMFY_CHILD_ENDED",
+                                                "stderr": diagnostic})
                     if process is not None and process.returncode is not None:
                         # The exit code of the wrapper is not the exit code
                         # of the Comfy child. The own stderr is the diagnosis.
                         self.last_error = "COMFY_WRAPPER_ENDED"
-                        diagnostic = self._diagnostic()
+                        diagnostic = self._diagnostic(native)
                         reason = await self._teardown_after_failure(native, process)
                         raise AppError("COMFY_RUNTIME_START_FAILED",
                                        "Comfy 启动期间原生包装进程结束（包装进程退出码不是 Comfy "
