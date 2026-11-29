@@ -1,0 +1,34 @@
+Traceback (most recent call last):
+  File "/tmp/lvw-correction-m2-x336wyux/nodes.py", line 125, in analyze
+    v = read_shot(clip, shot_frames, d["duration"], cam, lang=language,
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/lvw-correction-m2-x336wyux/rea_clip/vlm.py", line 179, in read_shot
+    user = render_prompt_template(override_user, {
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/lvw-correction-m2-x336wyux/rea_clip/vlm.py", line 98, in render_prompt_template
+    raise ValueError("unknown placeholder in the user prompt template: %s" % field)
+ValueError: unknown placeholder in the user prompt template: unknown
+PASS M1 status: prompt_input_state is unsupported :: unsupported
+PASS M1 status: the video kind is not advertised :: {"image": true, "video": false}
+PASS M1 status: the image kind stays usable
+PASS M1 status: the reason is actionable :: PROMPT_INPUT_UNSUPPORTED
+PASS M1 create: refused before any submission :: 503
+PASS M1 worker: a lost capability stops the run :: {"calls": ["object_info", "queue", "object_info"], "phase": "failed", "error": "PROMPT_INPUT_UNSUPPORTED", "cleanup": "released"}
+PASS M1 malformed metadata: unknown, no crash :: PROMPT_INPUT_UNREADABLE
+PASS M2 template '{unknown}' raises before tokenize
+PASS M2 template 'time {duration' raises before tokenize
+PASS M2 template 'time }' raises before tokenize
+PASS M2 template '{camera.__class__}' raises before tokenize
+PASS M2 template '{duration[0]}' raises before tokenize
+PASS M2 template '{duration!r}' raises before tokenize
+PASS M2 template '{duration:{width}}' raises before tokenize
+PASS M2 a valid template still reaches the model
+PASS M2 the node declares the two optional inputs
+[ReaVideo] 1 shots, 0.2s @ 25.00fps; uncertain 100% — VLM FAILED on 1/1 shots (load a VLM text encoder)
+PASS M2 the failed shot is refused by the production parser
+PASS M3 a linked temporary name is never written through :: sentinel preserved, target is a real file
+PASS M3 a linked backup directory is refused
+PASS M3 a corrupt existing backup is refused
+PASS M3 an interrupted apply stays recoverable :: ['already_applied', 'pending'] -> ['already_applied', 'applied']
+
+21 checks, 0 failed

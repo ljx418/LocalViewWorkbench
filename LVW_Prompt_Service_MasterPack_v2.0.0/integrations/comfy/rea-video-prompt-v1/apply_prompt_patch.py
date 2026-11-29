@@ -9,9 +9,16 @@ version this patch was written against.
     python3 apply_prompt_patch.py --plugin-dir <dir>            # dry run, writes nothing
     python3 apply_prompt_patch.py --plugin-dir <dir> --apply    # backup, then write
 
-The dry run is the default. The tool refuses to touch a file whose content it
-does not recognise, refuses a symbolic link, and is idempotent: a file that
-already carries the patch is reported as already applied and left alone.
+The dry run is the default. Before a single byte is written the whole write
+boundary is proved: the plugin directory and its parents, the directory of
+every target, the backup directory and every existing backup have to be real
+paths of this tree. A symbolic link or a Windows reparse point anywhere in
+that boundary is refused, and a target is only replaced through an exclusively
+created temporary file of its own directory.
+
+The tool refuses to touch a file whose content it does not recognise, refuses a
+symbolic link, and is idempotent: a file that already carries the patch is
+reported as already applied and left alone.
 
 Scope of the change (see README.md):
   * nodes.py       two optional STRING inputs on ReaVideoBreakdown, passed to
@@ -29,6 +36,7 @@ import json
 import os
 import shutil
 import sys
+import tempfile
 from pathlib import Path
 
 # The upstream version this patch is written against. A file whose digest is
@@ -38,8 +46,8 @@ UPSTREAM_NODES_SHA256 = "f63240a920237bcb6a6642a9b2c6a6f65e096717340aa9edb6303a9
 UPSTREAM_VLM_SHA256 = "5d8c08b8e6852b805a2677be4d823ab4a411b8ef190ab44596374885bdabe72c"
 
 # The digests after the patch. They are the idempotency marker.
-PATCHED_NODES_SHA256 = "1d30e6cb880c4fade7d3599d37690c344f273b71e790b07167e5cd7cca94f4e8"
-PATCHED_VLM_SHA256 = "488dd07c0d0bc254704336b14b8d387533e5335c1bc82b1ba500e4935bdc865b"
+PATCHED_NODES_SHA256 = "cd0b010e01ffc29028914029b3ec3161d403b13d612fc4a8409b067514101640"
+PATCHED_VLM_SHA256 = "8f5518956283dc56eebb32e2f9f714e24e428df993182db3bb37a9f178f86f68"
 
 TARGETS = ("nodes.py", "rea_clip/vlm.py")
 
@@ -49,6 +57,13 @@ DEFAULT_PLUGIN_DIRS = (
 )
 ENV_PLUGIN_DIR = "LVW_REA_VIDEO_PLUGIN_DIR"
 BACKUP_DIR_NAME = ".rea-video-prompt-v1-backup"
+# The temporary file of a target is created with an exclusive, unique name in
+# the directory of that target. No predictable name is ever opened.
+TEMP_PREFIX = ".rea-video-prompt-v1."
+TEMP_SUFFIX = ".tmp"
+# FILE_ATTRIBUTE_REPARSE_POINT of Windows: a junction or another reparse
+# point is a link even when the path does not read as one.
+REPARSE_POINT = 0x400
 
 # --------------------------------------------------------------------------
 # The edits. Each one is an exact old string that must occur exactly once in
@@ -82,8 +97,10 @@ _NODES_OLD_DEFAULTS = '''        language = "en" if language not in ("en", "zh")
 '''
 
 _NODES_NEW_DEFAULTS = '''        language = "en" if language not in ("en", "zh") else language
-        system_prompt = "" if system_prompt is None else str(system_prompt)
-        user_prompt_template = "" if user_prompt_template is None else str(user_prompt_template)
+        # An override that is neither None nor a string is refused by
+        # read_shot. It is never coerced into a prompt here.
+        system_prompt = "" if system_prompt is None else system_prompt
+        user_prompt_template = "" if user_prompt_template is None else user_prompt_template
 '''
 
 _NODES_OLD_CALL = '''                v = read_shot(clip, shot_frames, d["duration"], cam, lang=language,
@@ -95,6 +112,19 @@ _NODES_NEW_CALL = '''                v = read_shot(clip, shot_frames, d["duratio
                               max_length=max_length, temperature=temperature, seed=seed,
                               max_frames=frames_per_shot, max_side=max_side,
                               system_prompt=system_prompt, user_prompt_template=user_prompt_template)
+'''
+
+_VLM_OLD_IMPORTS = '''from __future__ import annotations
+
+import json
+import re
+'''
+
+_VLM_NEW_IMPORTS = '''from __future__ import annotations
+
+import json
+import re
+import string
 '''
 
 _VLM_OLD_TEMPLATE = '''USER_TMPL = ("Shot duration: {duration:.2f}s. Measured global camera: {camera} "
@@ -109,41 +139,50 @@ _VLM_NEW_TEMPLATE = '''USER_TMPL = ("Shot duration: {duration:.2f}s. Measured gl
 # function already computed and the format spec is applied to them by the
 # standard formatter.
 PROMPT_PLACEHOLDERS = ("duration", "camera", "pan", "zoom")
-_FIELD_RE = re.compile(r"\\{([A-Za-z_][A-Za-z0-9_]*)(?::([^{}]*))?\\}")
 
 
-def _clean_prompt_text(value) -> str:
-    """A prompt override is used only when it is a non-empty string."""
-    if not isinstance(value, str):
+def _prompt_override(value, label: str) -> str:
+    """The override is used only when it is a non-empty string.
+
+    A value that is neither None nor a string is refused. It is never
+    coerced into a prompt.
+    """
+    if value is None:
         return ""
+    if not isinstance(value, str):
+        raise ValueError("%s must be a string, got %s" % (label, type(value).__name__))
     return value.strip()
 
 
 def render_prompt_template(template: str, values: dict) -> str:
     """Fill only the four known placeholders of a user prompt template.
 
-    Any other placeholder, or a malformed one, is refused instead of being
-    silently ignored, so a template never quietly turns into something else.
+    The whole template is parsed. An unknown name, an attribute or index
+    access, a conversion, a nested field, an unbalanced brace or a format
+    spec that does not fit the value is refused. A refused template raises:
+    it never falls back to another prompt and it never reaches the model.
     """
-    unknown = []
-
-    def _replace(match):
-        name, spec = match.group(1), match.group(2)
-        if name not in PROMPT_PLACEHOLDERS:
-            unknown.append(name)
-            return match.group(0)
+    parts = []
+    try:
+        parsed = list(string.Formatter().parse(template))
+    except ValueError as error:
+        raise ValueError("the user prompt template is not a valid format string: %s" % error)
+    for literal, field, spec, conversion in parsed:
+        parts.append(literal)
+        if field is None:
+            continue
+        if field not in PROMPT_PLACEHOLDERS:
+            raise ValueError("unknown placeholder in the user prompt template: %s" % field)
+        if conversion:
+            raise ValueError("a conversion is not allowed in the user prompt template: %s" % field)
+        if spec and ("{" in spec or "}" in spec):
+            raise ValueError("a nested field is not allowed in the user prompt template: %s" % field)
         try:
-            return format(values[name], spec or "")
-        except (ValueError, TypeError):
-            raise ValueError("bad format spec for %s" % name)
-
-    out = _FIELD_RE.sub(_replace, template)
-    if unknown:
-        raise ValueError("unknown placeholder(s): " + ", ".join(sorted(set(unknown))))
-    leftover = _FIELD_RE.sub("", template)
-    if re.search(r"\\{[^{}]*\\}", leftover):
-        raise ValueError("malformed placeholder")
-    return out
+            parts.append(format(values[field], spec))
+        except (ValueError, TypeError) as error:
+            raise ValueError("bad format spec for %s in the user prompt template: %s"
+                             % (field, error))
+    return "".join(parts)
 '''
 
 _VLM_OLD_SIGNATURE = '''def read_shot(clip, frames_np, duration: float, camera: dict, lang: str = "en",
@@ -166,24 +205,20 @@ _VLM_OLD_PROMPTS = '''    system = SYSTEM_ZH if lang == "zh" else SYSTEM_EN
 _VLM_NEW_PROMPTS = '''    system = SYSTEM_ZH if lang == "zh" else SYSTEM_EN
     user = USER_TMPL.format(duration=duration, camera=camera.get("camera", "static"),
                             pan=camera.get("pan_px_per_s", 0.0), zoom=camera.get("zoom_pct_per_s", 0.0))
-    # An optional override is used only when it is a non-empty legal string.
-    # Without one the built-in templates above stay byte for byte the same.
-    note = None
-    override_system = _clean_prompt_text(system_prompt)
+    # An override is used only when it is a non-empty legal string. An
+    # illegal one raises here, before anything is sent to the model: the
+    # built-in template is never used in its place.
+    override_system = _prompt_override(system_prompt, "system_prompt")
     if override_system:
         system = override_system
-    override_user = _clean_prompt_text(user_prompt_template)
+    override_user = _prompt_override(user_prompt_template, "user_prompt_template")
     if override_user:
-        try:
-            user = render_prompt_template(override_user, {
-                "duration": duration,
-                "camera": camera.get("camera", "static"),
-                "pan": camera.get("pan_px_per_s", 0.0),
-                "zoom": camera.get("zoom_pct_per_s", 0.0),
-            })
-        except ValueError as exc:
-            note = "user_prompt_template rejected: %s; the built-in template was used" % exc
-            print("[ReaVideo] " + note)
+        user = render_prompt_template(override_user, {
+            "duration": duration,
+            "camera": camera.get("camera", "static"),
+            "pan": camera.get("pan_px_per_s", 0.0),
+            "zoom": camera.get("zoom_pct_per_s", 0.0),
+        })
 '''
 
 _VLM_OLD_RETURN = '''    rec.setdefault("made_of", "unknown")
@@ -195,8 +230,6 @@ _VLM_OLD_RETURN = '''    rec.setdefault("made_of", "unknown")
 _VLM_NEW_RETURN = '''    rec.setdefault("made_of", "unknown")
     if rec.get("made_of") not in LABELS:
         rec["made_of"] = "unknown"
-    if note:
-        rec["_prompt_note"] = note
     return rec
 '''
 
@@ -208,6 +241,7 @@ EDITS = {
         (_NODES_OLD_CALL, _NODES_NEW_CALL),
     ],
     "rea_clip/vlm.py": [
+        (_VLM_OLD_IMPORTS, _VLM_NEW_IMPORTS),
         (_VLM_OLD_TEMPLATE, _VLM_NEW_TEMPLATE),
         (_VLM_OLD_SIGNATURE, _VLM_NEW_SIGNATURE),
         (_VLM_OLD_PROMPTS, _VLM_NEW_PROMPTS),
@@ -281,11 +315,63 @@ def resolve_plugin_dir(value: str | None) -> Path:
     return Path(DEFAULT_PLUGIN_DIRS[0])
 
 
+def is_link(path: Path) -> bool:
+    """A symbolic link or a Windows reparse point.
+
+    Both are followed by an ordinary open, so neither may be inside the write
+    boundary of this tool.
+    """
+    try:
+        info = os.lstat(path)
+    except OSError:
+        return False
+    if os.path.islink(path):
+        return True
+    attributes = getattr(info, "st_file_attributes", 0)
+    return bool(attributes & REPARSE_POINT)
+
+
+def check_no_links(path: Path, label: str) -> None:
+    """No directory of the chain may be a link or a reparse point."""
+    current = path
+    seen = set()
+    while True:
+        key = str(current)
+        if key in seen:
+            return
+        seen.add(key)
+        if is_link(current):
+            raise PatchError("%s is a link or a reparse point: %s" % (label, current))
+        parent = current.parent
+        if parent == current:
+            return
+        current = parent
+
+
+def validate_boundary(plugin_dir: Path) -> None:
+    """The whole write boundary is proved before a single byte is written."""
+    if not plugin_dir.is_dir():
+        raise PatchError("the plugin directory does not exist: %s" % plugin_dir)
+    check_no_links(plugin_dir, "the plugin directory")
+    backup_dir = plugin_dir / BACKUP_DIR_NAME
+    if is_link(backup_dir):
+        raise PatchError("the backup directory is a link or a reparse point: %s" % backup_dir)
+    if backup_dir.exists() and not backup_dir.is_dir():
+        raise PatchError("the backup path is not a directory: %s" % backup_dir)
+    for relative in TARGETS:
+        target = plugin_dir / relative
+        check_no_links(target.parent, "the directory of %s" % relative)
+        if is_link(target):
+            raise PatchError("%s is a link or a reparse point: %s" % (relative, target))
+        if target.exists() and not target.is_file():
+            raise PatchError("%s is not a regular file: %s" % (relative, target))
+
+
 def _read_target(plugin_dir: Path, relative: str) -> tuple[Path, bytes]:
     path = plugin_dir / relative
-    if path.is_symlink():
-        raise PatchError("%s is a symbolic link; this tool refuses to write through one"
-                         % relative)
+    if is_link(path):
+        raise PatchError("%s is a link or a reparse point; this tool refuses to write "
+                         "through one" % relative)
     if not path.is_file():
         raise PatchError("%s is missing under %s" % (relative, plugin_dir))
     return path, path.read_bytes()
@@ -320,14 +406,83 @@ def plan(plugin_dir: Path) -> list[dict]:
     return entries
 
 
-def _write_atomic(path: Path, data: bytes) -> None:
-    temporary = path.with_name(path.name + ".rea-video-prompt-v1.tmp")
-    with open(temporary, "wb") as handle:
+def _write_exclusive(path: Path, data: bytes) -> None:
+    """Create a new file. It is never opened through a link."""
+    flags = os.O_WRONLY | os.O_CREAT | os.O_EXCL
+    if hasattr(os, "O_NOFOLLOW"):
+        flags |= os.O_NOFOLLOW
+    descriptor = os.open(path, flags, 0o644)
+    try:
+        handle = os.fdopen(descriptor, "wb")
+    except BaseException:
+        os.close(descriptor)
+        raise
+    with handle:
         handle.write(data)
         handle.flush()
         os.fsync(handle.fileno())
-    shutil.copymode(path, temporary)
-    os.replace(temporary, path)
+
+
+def _write_atomic(path: Path, data: bytes) -> None:
+    """Replace one target through an exclusively created temporary file.
+
+    The temporary name is unique and lives in the directory of the target, so
+    a pre-existing link at a predictable name is never written through. Only
+    the temporary file of this call is removed when the write fails; a file
+    that this call did not create is never removed.
+    """
+    descriptor, name = tempfile.mkstemp(dir=str(path.parent), prefix=TEMP_PREFIX,
+                                         suffix=TEMP_SUFFIX)
+    temporary = Path(name)
+    try:
+        try:
+            handle = os.fdopen(descriptor, "wb")
+        except BaseException:
+            os.close(descriptor)
+            raise
+        with handle:
+            handle.write(data)
+            handle.flush()
+            os.fsync(handle.fileno())
+        shutil.copymode(path, temporary)
+        os.replace(temporary, path)
+    except BaseException:
+        try:
+            temporary.unlink()
+        except OSError:
+            pass
+        raise
+
+
+def backup_path(plugin_dir: Path, relative: str) -> Path:
+    return (plugin_dir / BACKUP_DIR_NAME /
+            ("%s.%s.bak" % (relative.replace("/", "__"), ORIGINAL_SHA256[relative][:12])))
+
+
+def ensure_backup(plugin_dir: Path, relative: str, data: bytes) -> Path:
+    """The backup of the original bytes is created or proved, never assumed.
+
+    An existing backup is only accepted when it holds the known original
+    bytes of that file. A backup that is a link is refused.
+    """
+    backup_dir = plugin_dir / BACKUP_DIR_NAME
+    if not backup_dir.exists():
+        try:
+            os.mkdir(backup_dir, 0o755)
+        except FileExistsError:
+            pass
+    if is_link(backup_dir) or not backup_dir.is_dir():
+        raise PatchError("the backup directory is not a real directory: %s" % backup_dir)
+    path = backup_path(plugin_dir, relative)
+    if is_link(path):
+        raise PatchError("the existing backup is a link or a reparse point: %s" % path)
+    if path.exists():
+        if sha256_bytes(path.read_bytes()) != ORIGINAL_SHA256[relative]:
+            raise PatchError("the existing backup does not hold the known original bytes "
+                             "of %s: %s" % (relative, path))
+        return path
+    _write_exclusive(path, data)
+    return path
 
 
 def apply(plugin_dir: Path) -> list[dict]:
@@ -337,7 +492,21 @@ def apply(plugin_dir: Path) -> list[dict]:
     if refused:
         raise PatchError("; ".join("%s: %s" % (entry["file"], entry["reason"])
                                    for entry in refused))
-    backup_dir = plugin_dir / BACKUP_DIR_NAME
+    # The whole write boundary is proved before the first write.
+    validate_boundary(plugin_dir)
+    originals = {}
+    for entry in entries:
+        if entry["action"] != "pending":
+            continue
+        path, data = _read_target(plugin_dir, entry["file"])
+        originals[entry["file"]] = data
+    # Every backup is created or proved before the first target is replaced,
+    # so an interrupted apply stays recoverable.
+    for entry in entries:
+        if entry["action"] != "pending":
+            continue
+        relative = entry["file"]
+        entry["backup"] = str(ensure_backup(plugin_dir, relative, originals[relative]))
     for entry in entries:
         if entry["action"] != "pending":
             continue
@@ -347,15 +516,9 @@ def apply(plugin_dir: Path) -> list[dict]:
         digest = sha256_bytes(new_data)
         if digest != PATCHED_SHA256[relative]:
             raise PatchError("%s does not reproduce the recorded patched digest" % relative)
-        backup_dir.mkdir(parents=True, exist_ok=True)
-        backup_path = backup_dir / ("%s.%s.bak" % (relative.replace("/", "__"),
-                                                   ORIGINAL_SHA256[relative][:12]))
-        if not backup_path.exists():
-            backup_path.write_bytes(data)
         _write_atomic(path, new_data)
         entry["action"] = "applied"
         entry["new_sha256"] = digest
-        entry["backup"] = str(backup_path)
     return entries
 
 

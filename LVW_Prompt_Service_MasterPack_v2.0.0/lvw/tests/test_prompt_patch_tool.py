@@ -202,7 +202,7 @@ def test_a_symbolic_link_is_refused(plugin_copy):
     target.symlink_to(plugin_copy / "rea_clip" / "vlm.py")
     entries = tool.plan(plugin_copy)
     refused = [entry for entry in entries if entry["action"] == "refused"]
-    assert refused and "symbolic link" in refused[0]["reason"]
+    assert refused and "link" in refused[0]["reason"]
     with pytest.raises(tool.PatchError):
         tool.apply(plugin_copy)
     assert target.read_bytes() != original
@@ -285,15 +285,70 @@ def test_the_still_image_fallback_is_kept(patched_copy):
     assert call["prompt"] == "镜头2.50s"
 
 
-def test_an_illegal_template_is_refused_and_the_built_in_one_is_used(patched_copy):
+def test_an_illegal_template_never_reaches_the_model(patched_copy):
+    """An invalid override raises before tokenize. It never falls back."""
     vlm = load_module("lvw_rea_vlm", patched_copy / "rea_clip" / "vlm.py")
-    for illegal in ("{camera.__class__}", "{secret}", "{duration:.2f} {unknown}"):
+    for illegal in ("{unknown}", "time {duration", "time }", "{camera.__class__}",
+                    "{duration[0]}", "{duration!r}", "{duration:{width}}", "{}",
+                    "{duration:.2f} {unknown}"):
         clip = FakeClip()
-        record = vlm.read_shot(clip, frames(), 2.5, camera(), lang="zh", max_frames=3,
-                               user_prompt_template=illegal)
-        assert "rejected" in record["_prompt_note"], illegal
-        assert clip.tokenize_calls[0]["prompt"] == vlm.USER_TMPL.format(
-            duration=2.5, camera="static", pan=12.4, zoom=-0.5)
+        with pytest.raises(ValueError):
+            vlm.read_shot(clip, frames(), 2.5, camera(), lang="zh", max_frames=3,
+                          user_prompt_template=illegal)
+        assert clip.tokenize_calls == [], illegal
+        assert clip.generate_calls == [], illegal
+
+
+def test_a_valid_template_is_still_accepted(patched_copy):
+    vlm = load_module("lvw_rea_vlm", patched_copy / "rea_clip" / "vlm.py")
+    clip = FakeClip()
+    vlm.read_shot(clip, frames(), 2.5, camera(), lang="zh", max_frames=3,
+                  user_prompt_template="镜头{duration:.2f}s，{camera}，pan{pan:.0f}px/s，"
+                                       "zoom{zoom:+.1f}%/s")
+    assert clip.tokenize_calls[0]["prompt"] == "镜头2.50s，static，pan12px/s，zoom-0.5%/s"
+
+
+def test_an_override_that_is_not_a_string_is_never_coerced(patched_copy):
+    vlm = load_module("lvw_rea_vlm", patched_copy / "rea_clip" / "vlm.py")
+    for value in (123, 1.5, ["a"], {"a": 1}, True):
+        clip = FakeClip()
+        with pytest.raises(ValueError):
+            vlm.read_shot(clip, frames(), 2.5, camera(), lang="zh", max_frames=3,
+                          system_prompt=value)
+        assert clip.tokenize_calls == [], value
+        clip = FakeClip()
+        with pytest.raises(ValueError):
+            vlm.read_shot(clip, frames(), 2.5, camera(), lang="zh", max_frames=3,
+                          user_prompt_template=value)
+        assert clip.tokenize_calls == [], value
+
+
+def test_the_node_routes_an_illegal_template_into_the_existing_failure_path(patched_copy):
+    """The node records the failure; the production parser refuses the shot."""
+    from app import engine_preview
+    package = load_package("lvw_rea_probe_failure", patched_copy)
+    nodes = importlib.import_module("lvw_rea_probe_failure.nodes")
+    clip = FakeClip()
+    node = nodes.ReaVideoBreakdown()
+    import numpy as np
+    images = np.stack(frames(6), axis=0)
+    result = node.analyze(images, 25.0, clip, sensitivity=0.5, min_shot_seconds=0.24,
+                           frames_per_shot=3, max_length=2048, temperature=0.2, seed=1001,
+                           language="zh", max_side=512, system_prompt="系统提示词",
+                           user_prompt_template="{unknown}")
+    assert clip.tokenize_calls == []
+    breakdown = json.loads(result[1])
+    assert breakdown["shots"], breakdown
+    for shot in breakdown["shots"]:
+        assert "_error" in shot, shot
+        assert shot["description"] == "" and shot["video_prompt"] == ""
+    # The production parser refuses the failed shot instead of publishing it.
+    with pytest.raises(engine_preview.AppError) as failure:
+        engine_preview.parse_video_answer(json.dumps(breakdown, ensure_ascii=False), 2.5)
+    assert failure.value.code == "PARSE_PARTIAL"
+    with pytest.raises(engine_preview.AppError):
+        engine_preview.parse_video_answer(
+            json.dumps({"shots": breakdown["shots"]}, ensure_ascii=False), 2.5)
 
 
 def test_the_node_passes_the_prompts_into_the_production_read_shot(patched_copy):
@@ -364,3 +419,110 @@ def test_the_policy_of_the_production_graph_reaches_the_text_encoder(patched_cop
     assert "Measured global camera" not in user
     # the original numeric parameters are still passed
     assert "2.50s" in user and "static" in user and "12px/s" in user and "-0.5%/s" in user
+
+
+# ---- WFP-M3 · the write boundary is proved before anything is written ------
+
+def test_a_linked_temporary_file_is_never_written_through(plugin_copy, tmp_path):
+    """A pre-existing link at a predictable name is left alone."""
+    tool = load_tool()
+    protected = tmp_path / "other-owned-scratch-file"
+    protected.write_bytes(b"unchanged sentinel")
+    (plugin_copy / "nodes.py.rea-video-prompt-v1.tmp").symlink_to(protected)
+    entries = tool.apply(plugin_copy)
+    assert all(entry["action"] == "applied" for entry in entries)
+    assert protected.read_bytes() == b"unchanged sentinel"
+    assert not (plugin_copy / "nodes.py").is_symlink()
+    assert tool.sha256_bytes((plugin_copy / "nodes.py").read_bytes()) == tool.PATCHED_SHA256["nodes.py"]
+    # the link itself is untouched and not removed by the tool
+    assert (plugin_copy / "nodes.py.rea-video-prompt-v1.tmp").is_symlink()
+
+
+def test_a_linked_backup_directory_is_refused(plugin_copy, tmp_path):
+    tool = load_tool()
+    outside = tmp_path / "other-owned-scratch-dir"
+    outside.mkdir()
+    (plugin_copy / tool.BACKUP_DIR_NAME).symlink_to(outside, target_is_directory=True)
+    with pytest.raises(tool.PatchError):
+        tool.apply(plugin_copy)
+    assert list(outside.iterdir()) == []
+    for relative in tool.TARGETS:
+        data = (plugin_copy / relative).read_bytes()
+        assert tool.sha256_bytes(data) == tool.ORIGINAL_SHA256[relative]
+
+
+def test_an_existing_backup_with_unknown_bytes_is_refused(plugin_copy):
+    tool = load_tool()
+    (plugin_copy / tool.BACKUP_DIR_NAME).mkdir()
+    tool.backup_path(plugin_copy, "nodes.py").write_bytes(b"not the original bytes")
+    with pytest.raises(tool.PatchError):
+        tool.apply(plugin_copy)
+    for relative in tool.TARGETS:
+        data = (plugin_copy / relative).read_bytes()
+        assert tool.sha256_bytes(data) == tool.ORIGINAL_SHA256[relative]
+
+
+def test_a_linked_existing_backup_is_refused(plugin_copy, tmp_path):
+    tool = load_tool()
+    (plugin_copy / tool.BACKUP_DIR_NAME).mkdir()
+    outside = tmp_path / "outside-backup"
+    outside.write_bytes(b"not a backup")
+    tool.backup_path(plugin_copy, "nodes.py").symlink_to(outside)
+    with pytest.raises(tool.PatchError):
+        tool.apply(plugin_copy)
+    assert outside.read_bytes() == b"not a backup"
+    for relative in tool.TARGETS:
+        data = (plugin_copy / relative).read_bytes()
+        assert tool.sha256_bytes(data) == tool.ORIGINAL_SHA256[relative]
+
+
+def test_a_linked_target_directory_is_refused(plugin_copy, tmp_path):
+    tool = load_tool()
+    outside = tmp_path / "other-owned-scratch-dir"
+    outside.mkdir()
+    real = plugin_copy / "rea_clip"
+    moved = tmp_path / "rea_clip_moved"
+    shutil.move(str(real), str(moved))
+    real.symlink_to(moved, target_is_directory=True)
+    with pytest.raises(tool.PatchError):
+        tool.apply(plugin_copy)
+    assert list(outside.iterdir()) == []
+
+
+def test_an_interrupted_apply_stays_recoverable(plugin_copy, monkeypatch):
+    tool = load_tool()
+    original = tool._write_atomic
+
+    def interrupted(path, data):
+        if path.name == "vlm.py":
+            raise OSError("simulated deterministic interruption")
+        original(path, data)
+
+    monkeypatch.setattr(tool, "_write_atomic", interrupted)
+    with pytest.raises(OSError):
+        tool.apply(plugin_copy)
+    states = [row["action"] for row in tool.plan(plugin_copy)]
+    assert states == ["already_applied", "pending"]
+    monkeypatch.setattr(tool, "_write_atomic", original)
+    recovery = [row["action"] for row in tool.apply(plugin_copy)]
+    assert recovery == ["already_applied", "applied"]
+    for relative in tool.TARGETS:
+        data = (plugin_copy / relative).read_bytes()
+        assert tool.sha256_bytes(data) == tool.PATCHED_SHA256[relative]
+
+
+def test_the_backups_hold_the_known_original_bytes(plugin_copy):
+    tool = load_tool()
+    tool.apply(plugin_copy)
+    for relative in tool.TARGETS:
+        path = tool.backup_path(plugin_copy, relative)
+        assert path.is_file()
+        assert tool.sha256_bytes(path.read_bytes()) == tool.ORIGINAL_SHA256[relative]
+
+
+def test_the_apply_leaves_no_temporary_file_behind(plugin_copy):
+    tool = load_tool()
+    tool.apply(plugin_copy)
+    leftovers = [p.name for p in plugin_copy.rglob("*")
+                 if p.name.startswith(tool.TEMP_PREFIX) and p.name.endswith(tool.TEMP_SUFFIX)]
+    assert leftovers == []

@@ -80,7 +80,20 @@ KEYFRAME_NODE = {IMAGE: None, VIDEO: "9"}
 # anything is submitted. The image path does not use this node and is not
 # affected.
 VIDEO_PROMPT_INPUTS = ("system_prompt", "user_prompt_template")
+PROMPT_INPUT_SUPPORTED = "supported"
+PROMPT_INPUT_UNSUPPORTED_STATE = "unsupported"
+PROMPT_INPUT_UNKNOWN = "unknown"
 PROMPT_INPUT_UNSUPPORTED = "PROMPT_INPUT_UNSUPPORTED"
+PROMPT_INPUT_UNREADABLE = "PROMPT_INPUT_UNREADABLE"
+# The two messages of the video only capability gate. The same wording is
+# used by the status, by the preflight and by the worker, so a reader never
+# sees two different explanations of one blocker.
+PROMPT_INPUT_UNSUPPORTED_MESSAGE = (
+    "本机 Comfy 的 ReaVideoBreakdown 插件没有提示词输入（system_prompt、user_prompt_template），"
+    "需要先安装补丁并重载 ComfyUI；视频预览本轮不可用，以免静默使用旧提示词。")
+PROMPT_INPUT_UNREADABLE_MESSAGE = (
+    "无法确认本机 Comfy 的 ReaVideoBreakdown 插件是否支持提示词输入（object_info 结构异常）；"
+    "视频预览本轮不可用。")
 
 IMAGE_REQUIRED_FIELDS = ("observations", "camera", "positive_prompt",
                          "negative_prompt", "uncertainties")
@@ -435,28 +448,39 @@ def model_options(info: dict) -> list[str]:
     return []
 
 
-def prompt_input_support(info: dict) -> tuple[bool, list[str]]:
-    """Whether the installed plugin accepts the optional prompt inputs.
+def prompt_input_state(info: dict) -> tuple[str, list[str]]:
+    """The prompt input capability of the installed plugin.
 
-    The fixed video graph now carries the two prompts. A plugin that does not
+    "supported" means the node declares both optional inputs as STRING,
+    "unsupported" means the node is registered and does not declare them, and
+    "unknown" means the registered metadata cannot be read at all. A
+    malformed container is never a crash and never a claim in either
+    direction.
+
+    The fixed video graph carries the two prompts. A plugin that does not
     know them would take the graph, ignore the prompts and answer with the
-    built-in ones, so the capability is read from the live object info before
-    anything is submitted. Only the video path needs them; the image path does
-    not use this node.
+    built-in ones, so the capability is read from the live object info
+    before anything is submitted. Only the video path needs them; the image
+    path does not use this node.
     """
     node = info.get("ReaVideoBreakdown")
     if not isinstance(node, dict):
-        return False, list(VIDEO_PROMPT_INPUTS)
-    optional = (node.get("input") or {}).get("optional") or {}
+        return PROMPT_INPUT_UNKNOWN, []
+    container = node.get("input")
+    if not isinstance(container, dict):
+        return PROMPT_INPUT_UNKNOWN, []
+    optional = container.get("optional", {})
     if not isinstance(optional, dict):
-        return False, list(VIDEO_PROMPT_INPUTS)
+        return PROMPT_INPUT_UNKNOWN, []
     missing = []
     for name in VIDEO_PROMPT_INPUTS:
         spec = optional.get(name)
         kind = spec[0] if isinstance(spec, (list, tuple)) and spec else None
         if kind != "STRING":
             missing.append(name)
-    return (not missing), missing
+    if missing:
+        return PROMPT_INPUT_UNSUPPORTED_STATE, missing
+    return PROMPT_INPUT_SUPPORTED, []
 
 
 REFUSAL_MARKERS = ("i cannot", "i can't", "i'm unable", "i am unable", "unable to assist",
@@ -1261,8 +1285,8 @@ class EnginePreviewService:
             if nodes:
                 result.setdefault("missing_nodes", {}).setdefault(kind, nodes)
         result["nodes_state"] = "complete" if not any(missing.values()) else "incomplete"
-        supported, missing_inputs = prompt_input_support(info)
-        result["prompt_input_state"] = "supported" if supported else "unsupported"
+        prompt_state, missing_inputs = prompt_input_state(info)
+        result["prompt_input_state"] = prompt_state
         result["prompt_input_missing"] = missing_inputs
         options = model_options(info)
         if not options:
@@ -1282,6 +1306,12 @@ class EnginePreviewService:
         except AppError:
             result["queue_busy"] = None
         result["available_by_kind"] = {kind: not missing.get(kind) for kind in REQUIRED_NODES}
+        # The video path needs the optional prompt inputs of the plugin. A
+        # plugin without them would answer with its own templates, so the
+        # video kind is not advertised as available until the capability is
+        # proven. The image path does not use that node and is untouched.
+        if prompt_state != PROMPT_INPUT_SUPPORTED:
+            result["available_by_kind"][VIDEO] = False
         # The effective readiness of one media kind: the path is usable, the
         # nodes of that kind are there, the model is registered, the queue is
         # verifiably idle and the machine is not held by an unknown run.
@@ -1301,10 +1331,16 @@ class EnginePreviewService:
         elif not path_ready:
             result["reason"] = "COMFY_ROOT_UNAVAILABLE"
             result["message"] = "选择的本机 Comfy 目录没有可用的 input 目录，无法创建工作流预览。"
-        elif not result["available_by_kind"].get(IMAGE) or not result["available_by_kind"].get(VIDEO):
+        elif any(missing.get(kind) for kind in REQUIRED_NODES):
             result["reason"] = "REQUIRED_NODES_MISSING"
             result["message"] = "缺少工作流节点：" + "、".join(
                 node for nodes in result.get("missing_nodes", {}).values() for node in nodes)
+        elif prompt_state == PROMPT_INPUT_UNSUPPORTED_STATE:
+            result["reason"] = PROMPT_INPUT_UNSUPPORTED
+            result["message"] = PROMPT_INPUT_UNSUPPORTED_MESSAGE
+        elif prompt_state == PROMPT_INPUT_UNKNOWN:
+            result["reason"] = PROMPT_INPUT_UNREADABLE
+            result["message"] = PROMPT_INPUT_UNREADABLE_MESSAGE
         elif result["model_state"] != "registered":
             result["reason"] = "MODEL_NOT_INSTALLED"
             result["message"] = "本机没有登记固定模型：" + MODEL_FILE_NAME
@@ -1403,14 +1439,13 @@ class EnginePreviewService:
             # The fixed video graph carries the two prompts. A plugin without
             # the optional inputs would ignore them and answer with its own
             # templates, so the run is refused before the graph is sent.
-            supported, missing_inputs = prompt_input_support(info)
-            if not supported:
-                raise AppError(
-                    PROMPT_INPUT_UNSUPPORTED,
-                    "本机 Comfy 的 ReaVideoBreakdown 插件没有提示词输入（"
-                    + "、".join(missing_inputs) + "），需要先安装补丁并重载 ComfyUI；"
-                    "本轮不提交，以免静默使用旧提示词。",
-                    status_code=503, details={"missing_inputs": missing_inputs})
+            state, missing_inputs = prompt_input_state(info)
+            if state == PROMPT_INPUT_UNSUPPORTED_STATE:
+                raise AppError(PROMPT_INPUT_UNSUPPORTED, PROMPT_INPUT_UNSUPPORTED_MESSAGE,
+                               status_code=503, details={"missing_inputs": missing_inputs})
+            if state != PROMPT_INPUT_SUPPORTED:
+                raise AppError(PROMPT_INPUT_UNREADABLE, PROMPT_INPUT_UNREADABLE_MESSAGE,
+                               status_code=503, details={"missing_inputs": missing_inputs})
         options = model_options(info)
         if MODEL_FILE_NAME not in options:
             raise AppError("MODEL_NOT_INSTALLED", "本机没有登记固定模型：" + MODEL_FILE_NAME,
@@ -1512,6 +1547,19 @@ class EnginePreviewService:
         if missing:
             raise AppError("REQUIRED_NODES_MISSING", "缺少工作流节点：" + "、".join(missing),
                            status_code=503, details={"missing_nodes": missing})
+        if record.workflow == VIDEO:
+            # The capability is read again here, because the plugin may have
+            # changed between the preflight and this worker. A capability
+            # that is gone is refused before the input copy is prepared and
+            # before the graph is sent, so nothing is submitted and the
+            # cleanup of this run is released with it.
+            state, missing_inputs = prompt_input_state(info)
+            if state == PROMPT_INPUT_UNSUPPORTED_STATE:
+                raise AppError(PROMPT_INPUT_UNSUPPORTED, PROMPT_INPUT_UNSUPPORTED_MESSAGE,
+                               status_code=503, details={"missing_inputs": missing_inputs})
+            if state != PROMPT_INPUT_SUPPORTED:
+                raise AppError(PROMPT_INPUT_UNREADABLE, PROMPT_INPUT_UNREADABLE_MESSAGE,
+                               status_code=503, details={"missing_inputs": missing_inputs})
         options = model_options(info)
         if MODEL_FILE_NAME not in options:
             raise AppError("MODEL_NOT_INSTALLED", "本机没有登记固定模型：" + MODEL_FILE_NAME,
