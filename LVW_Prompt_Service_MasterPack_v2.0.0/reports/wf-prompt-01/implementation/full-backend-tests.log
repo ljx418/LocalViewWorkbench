@@ -1,0 +1,20 @@
+...................F.................................................... [ 11%]
+........................................................................ [ 22%]
+........................................................................ [ 34%]
+........................................................................ [ 45%]
+........................................................................ [ 56%]
+........................................................................ [ 68%]
+........................................................................ [ 79%]
+........................................................................ [ 90%]
+...........................................................              [100%]
+=================================== FAILURES ===================================
+/usr/lib/python3.12/pathlib.py:842: FileNotFoundError: [Errno 2] No such file or directory: '/home/administrator/orca/workspaces/LocalViewWorkbench/.lvw-runtime/lvw-prompt-service/R1-unified-fixtures/real-rejection-fixtures-04'
+=============================== warnings summary ===============================
+tests/test_provider.py::test_colour_registration_recovers_equal_luma_motion_and_static_negative
+  /home/administrator/orca/workspaces/LocalViewWorkbench/lvw-wf-mvp-01/LVW_Prompt_Service_MasterPack_v2.0.0/lvw/tests/test_provider.py:437: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+    assert len(set(source.convert('L').getdata()))==1
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED lvw/tests/test_acceptance_recipe.py::test_actual_owned_recipe_load_from_project_root_case_aliases
+1 failed, 634 passed, 1 warning in 238.55s (0:03:58)
