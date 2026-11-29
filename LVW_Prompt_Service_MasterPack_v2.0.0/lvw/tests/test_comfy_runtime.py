@@ -74,15 +74,29 @@ class FakeStdin:
 
 
 class FakeProcess:
-    def __init__(self, frames, returncode=None, gate=None):
+    """The wrapper of one generation.
+
+    The end of the pipe and the end of the wrapper are two separate facts
+    and the test controls them separately: a pipe that ended does not make
+    the wrapper end.
+    """
+
+    def __init__(self, frames, returncode=None, gate=None, end_on_eof=False):
         self.stderr = None
         self.stdin = FakeStdin()
         self.returncode = returncode
         self.pid = 4242
-        self.stdout = FakeStdout(frames, gate, self._ended)
+        self.eof_seen = False
+        self.end_on_eof = end_on_eof
+        self.stdout = FakeStdout(frames, gate, self._eof)
 
-    def _ended(self):
-        # The wrapper ended: its own process state says so.
+    def _eof(self):
+        self.eof_seen = True
+        if self.end_on_eof:
+            self.end_wrapper()
+
+    def end_wrapper(self):
+        """The original wrapper ends. This is its own fact."""
         if self.returncode is None:
             self.returncode = 0
 
@@ -119,7 +133,8 @@ def fake_native(config):
             "control": "stdin", "root": Path("."), "frames": []}
 
 
-def build(tmp_path, *, frames=None, reachable=False, spawn_error=None, gate=None):
+def build(tmp_path, *, frames=None, reachable=False, spawn_error=None, gate=None,
+          end_on_eof=False):
     """A production owner with a fake transport and a fake native generation."""
     root = make_root(tmp_path)
     settings = Settings.local(data_root=tmp_path / "data", comfy_root=str(root))
@@ -136,7 +151,8 @@ def build(tmp_path, *, frames=None, reachable=False, spawn_error=None, gate=None
     # The frames behind the gate wait for the test. The listener frame is
     # the last one that a start may rely on.
     gate = 3 if frames is None else gate
-    process = FakeProcess(frames if frames is not None else STOP_FRAMES, gate=gate)
+    process = FakeProcess(frames if frames is not None else STOP_FRAMES, gate=gate,
+                          end_on_eof=end_on_eof)
 
     async def spawn():
         if spawn_error is not None:
@@ -504,7 +520,8 @@ def test_the_start_refuses_an_occupied_port_before_any_child(tmp_path):
 
 def test_a_confirmed_prelaunch_refusal_releases_that_generation(tmp_path):
     """A refusal before the job frame proves that no child ever existed."""
-    settings, previews, runtime, process, root = build(tmp_path, frames=REFUSAL_FRAMES)
+    settings, previews, runtime, process, root = build(tmp_path, frames=REFUSAL_FRAMES,
+                                                       end_on_eof=True)
     prepare_files(root)
     connect(previews, root)
 
@@ -704,3 +721,110 @@ def test_a_busy_queue_keeps_the_start_refused_and_creates_no_child(tmp_path):
     # No wrapper and no child of this generation were created.
     assert runtime.owns_generation() is False
     assert process.stdin.writes == []
+
+
+# ---- the two invariants of the closure -----------------------------------
+
+def test_a_held_refusal_before_the_end_of_the_pipe_keeps_the_custody(tmp_path):
+    """A refusal frame alone is not a settlement.
+
+    The end of the pipe and the end of the wrapper are two facts. Until both
+    of them are there, the custody stays and no retry is offered.
+    """
+    settings, previews, runtime, process, root = build(tmp_path, frames=REFUSAL_FRAMES, gate=1)
+    prepare_files(root)
+    connect(previews, root)
+
+    async def scenario():
+        await runtime._spawn()
+        await asyncio.sleep(0.05)
+        verdict = runtime._verdict()
+        assert verdict["refusal"] is not None
+        assert verdict["releasable"] is False
+        assert verdict["custody"] is True
+        status = await runtime.status()
+        # The observation never releases the custody.
+        assert runtime.owns_generation() is True
+        assert status["actions"]["can_start"] is False
+        assert status["service"]["state"] != "stopped"
+        with pytest.raises(AppError) as refusal:
+            await runtime.start()
+        assert refusal.value.code == "COMFY_RUNTIME_CUSTODY"
+
+    asyncio.run(scenario())
+
+
+def test_a_clean_end_of_the_pipe_with_a_live_wrapper_is_unknown(tmp_path):
+    """The health of the endpoint does not make an unproved generation ready."""
+    settings, previews, runtime, process, root = build(tmp_path, frames=START_FRAMES,
+                                                       reachable=True)
+    prepare_files(root)
+    connect(previews, root)
+
+    async def scenario():
+        await runtime._spawn()
+        await asyncio.sleep(0.1)
+        assert runtime._native["reader_state"] == "EOF"
+        assert process.returncode is None, "the wrapper is still alive"
+        verdict = runtime._verdict()
+        assert verdict["eof"] is True
+        assert verdict["releasable"] is False
+        assert verdict["ready"] is False
+        status = await runtime.status()
+        assert status["service"]["state"] == "unknown"
+        assert status["service"]["managed"] is False
+        assert status["actions"]["can_start"] is False
+        # The custody of the generation is kept.
+        assert runtime.owns_generation() is True
+
+    asyncio.run(scenario())
+
+
+def test_a_status_read_during_the_startup_does_not_take_the_action_away(tmp_path):
+    """The observation never replaces the wrapper of a running action."""
+    settings, previews, runtime, process, root = build(tmp_path)
+    prepare_files(root)
+    connect(previews, root)
+
+    async def scenario():
+        task = asyncio.create_task(runtime.start())
+        await asyncio.sleep(0.05)
+        # A read in the middle of the startup.
+        status = await runtime.status()
+        assert status["service"]["state"] in {"starting", "ready", "stopped"}
+        # The action keeps its own wrapper and still finishes.
+        process.open_gate()
+        started = await task
+        assert started["service"]["managed"] is True
+
+    asyncio.run(scenario())
+
+
+def test_a_busy_queue_blocks_the_stop_even_when_the_configuration_is_missing(tmp_path):
+    """The admission of the stop is the queue, not the reason the user sees."""
+    settings, previews, runtime, process, root = build(tmp_path)
+    prepare_files(root)
+    connect(previews, root)
+
+    async def busy_queue():
+        return {"queue_running": [{"prompt_id": "1"}], "queue_pending": []}
+
+    app = create_app(settings, provider=FakeProvider(), runtime=FakeRuntime(),
+                     comfy=FakeComfy(), comfy_runtime=runtime)
+    with TestClient(app) as client:
+        started = client.post("/api/v1/runtime/comfy/start",
+                              headers={"X-LVW-Control": "local-ui"})
+        assert started.status_code == 200, started.text
+        # The configuration of the launch is broken and the queue is busy.
+        (root / "main.py").unlink()
+        previews._client.queue = busy_queue  # type: ignore[method-assign]
+        status = client.get("/api/v1/runtime/comfy/status").json()["data"]
+        assert status["actions"]["can_stop"] is False
+        for action in ("stop", "reset"):
+            response = client.post(f"/api/v1/runtime/comfy/{action}",
+                                   headers={"X-LVW-Control": "local-ui"})
+            assert response.status_code == 409, (action, response.text)
+            assert response.json()["error"]["code"] == "COMFY_RUNTIME_BUSY"
+        # No stop request went over the control pipe of the generation.
+        # (The shutdown of the page closes the generation afterwards.)
+        assert process.stdin.writes == []
