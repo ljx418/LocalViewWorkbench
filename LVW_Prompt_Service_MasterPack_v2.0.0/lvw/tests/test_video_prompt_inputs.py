@@ -47,10 +47,14 @@ def test_the_production_video_graph_carries_the_two_prompts():
     assert workflow_digest("video") == engine_preview.file_sha256(VIDEO_GRAPH)
 
 
-def test_the_user_template_uses_only_the_four_known_placeholders():
+def test_the_user_template_sends_no_unverified_motion_estimate():
     template = video_node_inputs()["user_prompt_template"]
     found = {name for name in PLACEHOLDER.findall(template)}
-    assert found == {"duration", "camera", "pan", "zoom"}
+    # Only the duration of the shot is sent. The motion estimate of the
+    # workflow is unverified and must not reach the model as a fact.
+    assert found == {"duration"}
+    for forbidden in ("{camera}", "{pan", "{zoom", "px/s", "%/s"):
+        assert forbidden not in template
     # No execution, no eval, no path in the template.
     for forbidden in ("eval(", "exec(", "open(", "__", "import"):
         assert forbidden not in template
@@ -214,3 +218,77 @@ def test_prompt_input_state_reads_the_string_kind():
     assert missing == ["system_prompt"]
     assert prompt_input_state({}) == ("unknown", [])
     assert prompt_input_state({"ReaVideoBreakdown": {"input": {"optional": []}}}) == ("unknown", [])
+
+
+# ---- the input mode of the reader ----------------------------------------
+
+
+def test_the_production_video_graph_asks_for_the_timestamped_mode():
+    inputs = video_node_inputs()
+    assert inputs["reader_input_mode"] == "timestamped_images"
+
+
+def object_info_without_the_reader_mode():
+    """The object info of a plugin that does not know the input mode."""
+    info = object_info()
+    info["ReaVideoBreakdown"]["input"]["optional"].pop("reader_input_mode", None)
+    return info
+
+
+def test_a_plugin_without_the_reader_mode_refuses_the_video(tmp_path):
+    root = make_root(tmp_path)
+    comfy = FakeComfy(info=object_info_without_the_reader_mode())
+    with client_for(tmp_path, comfy, comfy_root=root) as client:
+        media = upload_video(client, tmp_path)
+        error = submit_preview(client, media["id"]).json()["error"]
+    assert error["code"] == "COMFY_READER_MODE_UNSUPPORTED", error
+    assert "timestamped_images" in error["message"]
+    # The legacy video batch is never used as a silent fallback.
+    assert comfy.submissions == []
+    assert "submit" not in comfy.calls
+
+
+def test_an_unreadable_reader_mode_refuses_the_video(tmp_path):
+    root = make_root(tmp_path)
+    info = object_info()
+    info["ReaVideoBreakdown"]["input"]["optional"]["reader_input_mode"] = "not an option list"
+    comfy = FakeComfy(info=info)
+    with client_for(tmp_path, comfy, comfy_root=root) as client:
+        media = upload_video(client, tmp_path)
+        error = submit_preview(client, media["id"]).json()["error"]
+    assert error["code"] == "COMFY_READER_MODE_UNREADABLE", error
+    assert comfy.submissions == []
+
+
+def test_the_public_status_does_not_advertise_a_video_the_plugin_cannot_read(tmp_path):
+    root = make_root(tmp_path)
+    comfy = FakeComfy(info=object_info_without_the_reader_mode())
+    with client_for(tmp_path, comfy, comfy_root=root) as client:
+        data = client.get("/api/v1/engine-previews/status").json()["data"]
+    assert data["available_by_kind"]["video"] is False
+    assert data["effective_readiness"]["video"] is False
+    assert data["available"] is False
+    assert data["reason"] == "COMFY_READER_MODE_UNSUPPORTED"
+    # The image path is untouched.
+    assert data["available_by_kind"]["image"] is True
+    assert data["effective_readiness"]["image"] is True
+
+
+def test_the_submitted_video_graph_carries_the_reader_mode(tmp_path):
+    """The graph that leaves the process asks for the mode of the fixed graph."""
+    root = make_root(tmp_path)
+    comfy = FakeComfy()
+    comfy.history_value = video_history_for(comfy, root / "output")
+    with client_for(tmp_path, comfy, comfy_root=root) as client:
+        media = upload_video(client, tmp_path)
+        created = submit_preview(client, media["id"]).json()["data"]
+        data = wait_terminal(client, created["id"])
+    assert data["phase"] == "succeeded", data
+    submitted = comfy.submissions[0]["4"]["inputs"]
+    assert submitted["reader_input_mode"] == "timestamped_images"
+    # The other parameters of the fixed graph are not touched by this package.
+    assert submitted["frames_per_shot"] == 3
+    assert submitted["max_side"] == 512
+    assert submitted["max_length"] == 2048
+    assert submitted["temperature"] == 0.2
+    assert submitted["seed"] == 1001

@@ -1,0 +1,90 @@
+--- baseline/nodes.py
++++ candidate/ComfyUI-ReaVideoBreakdown/nodes.py
+@@ -11,13 +11,14 @@
+ """
+ from __future__ import annotations
+ 
++import math
+ import traceback
+ 
+ import numpy as np
+ import torch
+ 
+ from .rea_clip.shots import detect_shots, sample_indices, camera_motion
+-from .rea_clip.vlm import read_shot
++from .rea_clip.vlm import READER_INPUT_MODES, read_shot
+ from .rea_clip.report import build_breakdown, render_video_md, render_prompts, render_summary
+ 
+ DEFAULT_FPS = 25.0
+@@ -77,6 +78,8 @@
+                                              "tooltip": "optional system prompt for the per-shot VLM reading; empty = the built-in prompt"}),
+                 "user_prompt_template": ("STRING", {"default": "", "multiline": True,
+                                                     "tooltip": "optional user prompt template; only {duration} {camera} {pan} {zoom} are allowed; empty = the built-in template"}),
++                "reader_input_mode": (["legacy", "timestamped_images"], {"default": "legacy",
++                    "tooltip": "how the frames of a shot reach the model: legacy = one video batch (the default, unchanged), timestamped_images = the sampled frames as an ordered image sequence with the time of every frame"}),
+             },
+         }
+ 
+@@ -89,7 +92,7 @@
+ 
+     def analyze(self, images, fps, clip, sensitivity=0.5, min_shot_seconds=0.24, frames_per_shot=8,
+                 max_length=1024, temperature=0.4, seed=0, language="en", max_side=512,
+-                system_prompt="", user_prompt_template=""):
++                system_prompt="", user_prompt_template="", reader_input_mode="legacy"):
+         # defensive defaults (a stale/misaligned saved graph can pass None)
+         sensitivity = 0.5 if sensitivity is None else float(sensitivity)
+         min_shot_seconds = 0.24 if min_shot_seconds is None else float(min_shot_seconds)
+@@ -103,11 +106,31 @@
+         # read_shot. It is never coerced into a prompt here.
+         system_prompt = "" if system_prompt is None else system_prompt
+         user_prompt_template = "" if user_prompt_template is None else user_prompt_template
++        # An unknown mode is refused. The default stays the legacy video
++        # batch; nothing switches by itself.
++        reader_input_mode = reader_input_mode or "legacy"
++        if reader_input_mode not in READER_INPUT_MODES:
++            raise ValueError("READER_INPUT_MODE_UNKNOWN:%s" % reader_input_mode)
++        if reader_input_mode == "timestamped_images":
++            # The new mode needs a real frame rate of the analysis copy. The
++            # legacy default of 25 frames per second is not a measured time
++            # base and is not used to build the time table.
++            try:
++                analysis_fps = float(fps)
++            except (TypeError, ValueError):
++                raise ValueError("ANALYSIS_FPS_NOT_A_NUMBER:%r" % (fps,))
++            if not math.isfinite(analysis_fps) or analysis_fps <= 0.0:
++                raise ValueError("ANALYSIS_FPS_NOT_POSITIVE:%r" % (fps,))
++            # The validated value is the frame rate of the whole run: the
++            # length of the copy, the shots and the time table all use it.
++            fps = analysis_fps
++        else:
++            analysis_fps = _get_fps(fps)
++            fps = analysis_fps
+ 
+         frames = _frames_to_numpy(images)
+         if not frames:
+             return ("(no frames)", "{}", "", "no frames", _keyframes_tensor([], []), 0)
+-        fps = _get_fps(fps)
+         h, w = frames[0].shape[:2]
+         meta = {"duration": round(len(frames) / fps, 3), "fps": fps, "width": int(w), "height": int(h),
+                 "frames": len(frames)}
+@@ -119,13 +142,19 @@
+             cam = camera_motion(frames, sh, fps)
+             idx = sample_indices(sh.start_frame, sh.end_frame, frames_per_shot)
+             shot_frames = [frames[i] for i in idx]
++            # The time of every sampled frame in the time line of the
++            # analysis copy, counted from the first frame of this shot. These
++            # are not the timestamps of the source file.
++            frame_times = ([(index - sh.start_frame) / analysis_fps for index in idx]
++                           if reader_input_mode == "timestamped_images" else None)
+             rec = dict(d)
+             rec.update(cam)
+             try:
+                 v = read_shot(clip, shot_frames, d["duration"], cam, lang=language,
+                               max_length=max_length, temperature=temperature, seed=seed,
+                               max_frames=frames_per_shot, max_side=max_side,
+-                              system_prompt=system_prompt, user_prompt_template=user_prompt_template)
++                              system_prompt=system_prompt, user_prompt_template=user_prompt_template,
++                              input_mode=reader_input_mode, frame_times_seconds=frame_times)
+                 rec.update(v)
+             except Exception as ex:
+                 traceback.print_exc()

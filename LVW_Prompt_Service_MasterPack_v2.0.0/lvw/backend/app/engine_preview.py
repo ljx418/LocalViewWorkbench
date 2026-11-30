@@ -448,6 +448,48 @@ def model_options(info: dict) -> list[str]:
     return []
 
 
+# The input mode of the reader of the Rea node. The fixed video graph asks
+# for the timestamped mode. A plugin of this machine that does not know it
+# refuses the run instead of falling back to the legacy video batch.
+READER_INPUT_MODE_INPUT = "reader_input_mode"
+READER_MODE_SUPPORTED = "supported"
+READER_MODE_UNSUPPORTED = "unsupported"
+READER_MODE_UNKNOWN = "unknown"
+READER_MODE_LEGACY = "legacy"
+
+
+def reader_input_mode_state(info: dict, mode: str) -> tuple[str, list[str]]:
+    """Whether the installed plugin can read the frames in the wanted mode.
+
+    "supported" means the node declares the input and the mode is one of its
+    options, "unsupported" means the node is registered and does not know the
+    mode, and "unknown" means the metadata cannot be read. The legacy mode
+    is always supported: it is the default of the node.
+    """
+    if mode == READER_MODE_LEGACY:
+        return READER_MODE_SUPPORTED, []
+    node = info.get("ReaVideoBreakdown")
+    if not isinstance(node, dict):
+        return READER_MODE_UNKNOWN, []
+    container = node.get("input")
+    if not isinstance(container, dict):
+        return READER_MODE_UNKNOWN, []
+    optional = container.get("optional", {})
+    if not isinstance(optional, dict):
+        return READER_MODE_UNKNOWN, []
+    spec = optional.get(READER_INPUT_MODE_INPUT)
+    if spec is None:
+        # The node does not declare the input at all: it does not know the
+        # mode, and that is a refusal and not an unknown.
+        return READER_MODE_UNSUPPORTED, [mode]
+    options = spec[0] if isinstance(spec, (list, tuple)) and spec else None
+    if not isinstance(options, list):
+        return READER_MODE_UNKNOWN, []
+    if mode not in options:
+        return READER_MODE_UNSUPPORTED, [mode]
+    return READER_MODE_SUPPORTED, []
+
+
 def prompt_input_state(info: dict) -> tuple[str, list[str]]:
     """The prompt input capability of the installed plugin.
 
@@ -976,6 +1018,8 @@ class PreviewRecord:
     output_files: list = field(default_factory=list)
     analysis_duration: float | None = None
     workflow_reports: dict | None = None
+    submitted_graph_sha256: str = ""
+    generation_config: dict = field(default_factory=dict)
 
 
 def preview_dto(record: PreviewRecord) -> dict:
@@ -1349,6 +1393,13 @@ class EnginePreviewService:
         # proven. The image path does not use that node and is untouched.
         if prompt_state != PROMPT_INPUT_SUPPORTED:
             result["available_by_kind"][VIDEO] = False
+        # The input mode of the fixed video graph is a capability of the
+        # plugin as well. A plugin without it refuses the run, so the video
+        # kind is not advertised as available either.
+        reader_mode = self._reader_mode(VIDEO)
+        reader_state, reader_missing = reader_input_mode_state(info, reader_mode)
+        if reader_state != READER_MODE_SUPPORTED:
+            result["available_by_kind"][VIDEO] = False
         # The effective readiness of one media kind: the path is usable, the
         # nodes of that kind are there, the model is registered, the queue is
         # verifiably idle and the machine is not held by an unknown run.
@@ -1378,6 +1429,12 @@ class EnginePreviewService:
         elif prompt_state == PROMPT_INPUT_UNKNOWN:
             result["reason"] = PROMPT_INPUT_UNREADABLE
             result["message"] = PROMPT_INPUT_UNREADABLE_MESSAGE
+        elif reader_state == READER_MODE_UNSUPPORTED:
+            result["reason"] = "COMFY_READER_MODE_UNSUPPORTED"
+            result["message"] = "本机 Comfy 的 ReaVideoBreakdown 插件不支持输入模式：" + reader_mode
+        elif reader_state == READER_MODE_UNKNOWN:
+            result["reason"] = "COMFY_READER_MODE_UNREADABLE"
+            result["message"] = "无法确认本机 Comfy 的输入模式能力：" + reader_mode
         elif result["model_state"] != "registered":
             result["reason"] = "MODEL_NOT_INSTALLED"
             result["message"] = "本机没有登记固定模型：" + MODEL_FILE_NAME
@@ -1483,6 +1540,21 @@ class EnginePreviewService:
             if state != PROMPT_INPUT_SUPPORTED:
                 raise AppError(PROMPT_INPUT_UNREADABLE, PROMPT_INPUT_UNREADABLE_MESSAGE,
                                status_code=503, details={"missing_inputs": missing_inputs})
+            # The input mode of the fixed graph is a capability of the plugin.
+            # A plugin without it refuses the run; it never falls back to the
+            # legacy video batch without saying so.
+            mode = self._reader_mode(VIDEO)
+            if mode != READER_MODE_LEGACY:
+                reader_state, missing_modes = reader_input_mode_state(info, mode)
+                if reader_state == READER_MODE_UNSUPPORTED:
+                    raise AppError("COMFY_READER_MODE_UNSUPPORTED",
+                                   "本机 Comfy 的 ReaVideoBreakdown 插件不支持输入模式：" + mode,
+                                   status_code=503,
+                                   details={"mode": mode, "missing_modes": missing_modes})
+                if reader_state != READER_MODE_SUPPORTED:
+                    raise AppError("COMFY_READER_MODE_UNREADABLE",
+                                   "无法确认本机 Comfy 的输入模式能力：" + mode,
+                                   status_code=503, details={"mode": mode})
         options = model_options(info)
         if MODEL_FILE_NAME not in options:
             raise AppError("MODEL_NOT_INSTALLED", "本机没有登记固定模型：" + MODEL_FILE_NAME,
@@ -1597,6 +1669,18 @@ class EnginePreviewService:
             if state != PROMPT_INPUT_SUPPORTED:
                 raise AppError(PROMPT_INPUT_UNREADABLE, PROMPT_INPUT_UNREADABLE_MESSAGE,
                                status_code=503, details={"missing_inputs": missing_inputs})
+            mode = self._reader_mode(VIDEO)
+            if mode != READER_MODE_LEGACY:
+                reader_state, missing_modes = reader_input_mode_state(info, mode)
+                if reader_state == READER_MODE_UNSUPPORTED:
+                    raise AppError("COMFY_READER_MODE_UNSUPPORTED",
+                                   "本机 Comfy 的 ReaVideoBreakdown 插件不支持输入模式：" + mode,
+                                   status_code=503,
+                                   details={"mode": mode, "missing_modes": missing_modes})
+                if reader_state != READER_MODE_SUPPORTED:
+                    raise AppError("COMFY_READER_MODE_UNREADABLE",
+                                   "无法确认本机 Comfy 的输入模式能力：" + mode,
+                                   status_code=503, details={"mode": mode})
         options = model_options(info)
         if MODEL_FILE_NAME not in options:
             raise AppError("MODEL_NOT_INSTALLED", "本机没有登记固定模型：" + MODEL_FILE_NAME,
@@ -1623,6 +1707,18 @@ class EnginePreviewService:
             return
 
         graph = self._build_graph(record, input_name)
+        # Capture the actual submitted graph, not a later template read.
+        record.submitted_graph_sha256 = hashlib.sha256(json.dumps(
+            graph, ensure_ascii=False, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
+        config_graph = json.loads(json.dumps(graph))
+        for node in config_graph.values():
+            for key in ("image", "file", "filename_prefix", "path"):
+                if key in node.get("inputs", {}):
+                    node["inputs"][key] = "<request-bound-input>"
+        record.generation_config = {**record.generation_config, "graph": config_graph, "profile_id": record.profile_id,
+            "sampling": {"analysis_fps": VIDEO_FPS if record.workflow == VIDEO else None,
+                         "analysis_duration": record.analysis_duration},
+            "input_copy_sha256": record.input_copy_sha256}
         # From here the remote service may have accepted the graph. The
         # identity of the run is unconfirmed until a valid prompt id arrives.
         record.submission_state = "identity_unconfirmed"
@@ -1747,10 +1843,15 @@ class EnginePreviewService:
             # The responsibility for this file is registered before it is
             # written, so a failed copy is still cleaned.
             record.created_files.append(str(destination))
-            shutil.copyfile(path, destination)
+            owned_source = self.media.copy_for_analysis(record.media_id, destination)
             name = f"{record.token}/input.png"
         else:
-            name = await self._prepare_video(record, path, target)
+            # The decoder reads a verified per-request source snapshot.
+            source = target / ("source" + path.suffix.lower())
+            record.created_files.append(str(source))
+            owned_source = self.media.copy_for_analysis(record.media_id, source)
+            name = await self._prepare_video(record, source, target)
+        record.generation_config["owned_source"] = owned_source
         record.input_copy_sha256 = file_sha256(input_root / name)
         return name
 
@@ -1967,6 +2068,13 @@ class EnginePreviewService:
             return candidate
         except OSError:
             return None
+
+    def _reader_mode(self, workflow: str) -> str:
+        """The input mode that the fixed graph of this workflow asks for."""
+        graph = self._asset(workflow)
+        inputs = graph.get("4", {}).get("inputs", {})
+        value = inputs.get(READER_INPUT_MODE_INPUT, READER_MODE_LEGACY)
+        return value if isinstance(value, str) and value else READER_MODE_LEGACY
 
     def _build_graph(self, record: PreviewRecord, input_name: str) -> dict:
         graph = self._asset(record.workflow)

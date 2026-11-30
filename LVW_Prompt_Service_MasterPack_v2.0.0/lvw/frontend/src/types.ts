@@ -27,23 +27,48 @@ export interface FrameRef {
   target_seconds: number; time_basis: "sample_target" | "decoded_pts"; sha256: string;
 }
 
+export interface Evidence {
+  id: string;
+  source_type: "user" | "navia" | "media" | "reference";
+  source_ref: string;
+  excerpt: string;
+  verification: "unverified" | "user_supplied";
+  permission_scope: string;
+}
+
+export interface Technical {
+  duration_seconds: number | null;
+  aspect_ratio: string;
+  fps_intent: number | null;
+  camera_motion: string;
+  subject_action: string;
+  lighting: string;
+  composition: string;
+  style_notes: string;
+  beats: string[];
+}
+
+// The canonical specification, complete: the technical block, the locked
+// fields and the evidence domain are part of it and they are never
+// dropped to fit an older shape.
 export interface PromptSpec {
   schema_version: "lvw.prompt/1";
   mode: Mode;
   domains: {
     observation: string[];
     inference: string[];
-    user_evidence: unknown[];
+    user_evidence: Evidence[];
     creative_intent: string[];
     unknowns: string[];
   };
+  technical: Technical;
+  locked_fields: string[];
   text_zh: string;
   text_en: string;
   tags: string[];
   negative: string;
   template_id: string;
   template_version: string;
-  technical?: { camera_motion: string; subject_action: string };
 }
 
 export interface ModelRun {
@@ -56,6 +81,10 @@ export interface ModelRun {
   input_sha256?: string;
   frames?: FrameRef[];
   model_tag?: string;
+  attempt_id?: string;
+  model_digest?: string | null;
+  template_sha256?: string;
+  config_sha256?: string;
 }
 
 export interface ApiEnvelope<T> {
@@ -275,3 +304,105 @@ export interface CleanupResult {
   };
   verification_scope: "original_service_exit_and_resource_bound";
 }
+
+export interface Shot {
+  id: string;
+  title: string;
+  media_ref_id: string | null;
+  spec: PromptSpec;
+  etag: string;
+  head_revision_id: string | null;
+}
+
+export interface Revision {
+  id: string;
+  shot_id: string;
+  parent_id: string | null;
+  author: "human" | "model_adopted" | "imported";
+  spec_snapshot: PromptSpec;
+  content_sha256: string;
+  created_at: string;
+  source_run_id: string | null;
+}
+
+// The six independent editor fields of the user.  The image prompt,
+// the video prompt and the original text of the tags are not fields of
+// the canonical PromptSpec and they are stored verbatim.
+export interface EditorFields {
+  naturalZh: string;
+  naturalEn: string;
+  imagePrompt: string;
+  videoPrompt: string;
+  negative: string;
+  tags: string;
+}
+
+export interface SaveSource {
+  kind: "manual" | "model_adopted";
+  model_run_id: string | null;
+  origin_revision_id: string | null;
+}
+
+export interface SourceCapture {
+  imported_source?: {
+    schema_version: "lvw.workbench.import/1";
+    import_revision_id: string; v0_json: string; sha256: string;
+    source_schema_version: "lvw.v0.result/1"; imported_at: string;
+    trust: "legacy_declarations_not_reverified";
+  } | null;
+  engine_execution?: EngineExecution | null;
+  origin_revision_id: string | null;
+  model_run: ModelRun | null;
+  job: Job | null;
+  snapshot_sha256: string | null;
+}
+
+export interface WorkbenchDocument {
+  schema_version: "lvw.workbench/1";
+  shot: Shot;
+  revision: Revision;
+  editor: EditorFields;
+  source: SourceCapture;
+  etag: string;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface WorkbenchDocumentPage {
+  items: WorkbenchDocument[];
+  next_cursor: string | null;
+}
+
+export interface WorkbenchSaveRequest {
+  title: string;
+  media_ref_id: string | null;
+  spec: PromptSpec;
+  editor: EditorFields;
+  source: SaveSource;
+  // The ADDITIVE optional historical selection of the compatible v2
+  // overlay.  It names an immutable snapshot of the server and it is
+  // OMITTED when there is no selection, so that a request without it
+  // stays exactly a request of the first version.
+  restore_from_revision_id?: string;
+}
+
+
+export interface EngineExecution {
+  schema_version: "lvw.comfy-source/1";
+  preview_id: string; prompt_id: string; profile_id: string;
+  media_ref_id: string; media_sha256: string; input_copy_sha256: string;
+  workflow_sha256: string; submitted_graph_sha256: string;
+  generation_config: Record<string, unknown>;
+  shots: Record<string, unknown>[]; workflow_reports: Record<string, unknown> | null;
+  editor: EditorFields; time_basis: "analysis_copy_approximate";
+  resource_scope: "request_execution_and_artifacts_not_model_residency";
+  observation_status: "model_claims_unverified";
+}
+export interface ComfySourceReply {
+  schema_version: "lvw.comfy-source/1";
+  model_run: ModelRun; job: Job; engine_execution: EngineExecution;
+}
+
+export type CompileTarget = "natural" | "image" | "edit" | "motion";
+export type CompileRendering = "natural" | "sd_tags" | "generic" | "qwen" | "h3";
+export interface CompileResult { text: string; warnings: string[]; template_version: string; }

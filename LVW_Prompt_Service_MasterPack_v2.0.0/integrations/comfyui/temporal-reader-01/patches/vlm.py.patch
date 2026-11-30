@@ -1,0 +1,279 @@
+--- baseline/vlm.py
++++ candidate/ComfyUI-ReaVideoBreakdown/rea_clip/vlm.py
+@@ -15,6 +15,7 @@
+ from __future__ import annotations
+ 
+ import json
++import math
+ import re
+ import string
+ 
+@@ -62,6 +63,150 @@
+ # function already computed and the format spec is applied to them by the
+ # standard formatter.
+ PROMPT_PLACEHOLDERS = ("duration", "camera", "pan", "zoom")
++
++# The modes of the reader input of the node.
++#
++# "legacy" is the default and keeps the behaviour of the node before this
++# change: the frames of a shot go to the model as one video batch and the
++# model applies its own video sampling. "timestamped_images" sends the very
++# frames that the caller sampled as an ordered image sequence and writes the
++# time of every frame into the prompt. The new mode never samples again and
++# never copies a frame of a short shot.
++READER_INPUT_MODES = ("legacy", "timestamped_images")
++
++
++# The control markers of the chat and the vision tokens. A prompt that
++# carries one of them can change the way the encoder builds its text, so the
++# new mode refuses them instead of hoping that the template is used.
++CONTROL_MARKERS = ("<|im_start|>", "<|im_end|>", "<|im_sep|>", "<|endoftext|>",
++                   "<|vision_start|>", "<|vision_end|>", "<|image_pad|>",
++                   "<|video_pad|>", "<|object_ref_start|>", "<|fim_prefix|>",
++                   "<|fim_suffix|>", "<|file_sep|>")
++
++
++def _reject_control_markers(text, label):
++    """A prompt with a control marker is refused before anything is sent."""
++    if not isinstance(text, str):
++        raise ValueError("%s_NOT_A_STRING:%r" % (label, type(text).__name__))
++    for marker in CONTROL_MARKERS:
++        if marker in text:
++            raise ValueError("%s_CONTROL_MARKER_REJECTED:%s" % (label, marker))
++    return text
++
++
++def _validate_frame_times(frame_times, count, duration):
++    """The times of the frames of this shot, checked before anything is sent.
++
++    The times must be one per frame, finite, not negative, not decreasing
++    and inside the span of the shot. A missing, a wrong number or an illegal
++    value is a refusal, never a guess and never the 24 frames per second
++    default of the video path.
++    """
++    if frame_times is None:
++        raise ValueError("FRAME_TIMES_MISSING")
++    try:
++        values = list(frame_times)
++    except TypeError:
++        raise ValueError("FRAME_TIMES_NOT_A_SEQUENCE")
++    if count <= 0:
++        raise ValueError("FRAME_TIMES_EMPTY")
++    if len(values) != count:
++        raise ValueError("FRAME_TIMES_COUNT_MISMATCH:%d!=%d" % (len(values), count))
++    checked = []
++    previous = None
++    for raw_value in values:
++        try:
++            number = float(raw_value)
++        except (TypeError, ValueError):
++            raise ValueError("FRAME_TIME_NOT_A_NUMBER:%r" % (raw_value,))
++        if not math.isfinite(number):
++            raise ValueError("FRAME_TIME_NOT_FINITE:%r" % (raw_value,))
++        if number < 0.0:
++            raise ValueError("FRAME_TIME_NEGATIVE:%r" % (raw_value,))
++        if previous is not None and number < previous:
++            raise ValueError("FRAME_TIME_NOT_MONOTONIC:%r" % (raw_value,))
++        if duration is not None and number > float(duration) + 1e-3:
++            raise ValueError("FRAME_TIME_OUT_OF_SHOT:%r>%r" % (number, duration))
++        checked.append(number)
++        previous = number
++    # The times are counted from the start of the shot. A first time that is
++    # not zero would contradict the text of the prompt, so it is refused. The
++    # place of the shot in the source is declared apart, with the offset.
++    if checked[0] != 0.0:
++        raise ValueError("FRAME_TIME_ORIGIN_NOT_ZERO:%r" % (checked[0],))
++    return checked
++
++
++def _validate_time_offset(offset):
++    """The declared place of the shot in the source, if there is one."""
++    if offset is None:
++        return None
++    try:
++        value = float(offset)
++    except (TypeError, ValueError):
++        raise ValueError("TIME_OFFSET_NOT_A_NUMBER:%r" % (offset,))
++    if not math.isfinite(value):
++        raise ValueError("TIME_OFFSET_NOT_FINITE:%r" % (offset,))
++    if value < 0.0:
++        raise ValueError("TIME_OFFSET_NEGATIVE:%r" % (offset,))
++    return value
++
++
++def _bound_images(tokens):
++    """The images that the encoder really bound, in the order of the tokens."""
++    found = []
++    if not isinstance(tokens, dict):
++        return found
++    for entries in tokens.values():
++        for batch in entries or []:
++            for item in batch or []:
++                head = item[0] if isinstance(item, (tuple, list)) and item else None
++                if isinstance(head, dict) and head.get("type") == "image":
++                    found.append(head)
++    return found
++
++
++def _same_frames(bound, sent):
++    """Whether the bound frame is the frame that was sent."""
++    import numpy as np
++
++    def values(candidate):
++        if hasattr(candidate, "detach"):
++            candidate = candidate.detach().cpu().float().numpy()
++        return np.asarray(candidate, dtype="float32")
++    try:
++        return values(bound).shape == values(sent).shape and bool(
++            np.array_equal(values(bound), values(sent)))
++    except Exception:
++        return False
++
++
++def _timestamped_user_prompt(base, frame_times, duration, lang="en", offset=None):
++    """The prompt of the timestamped mode: the frames and their own times."""
++    listing = "; ".join("Frame%d=%.3fs" % (index + 1, value)
++                        for index, value in enumerate(frame_times))
++    origin = ""
++    if offset is not None:
++        # The offset is a place in the time line of the analysis copy. It is
++        # not a place in the source file and it is not the start of the shot
++        # in the source.
++        origin = ("\u8fd9\u4e2a\u955c\u5934\u5728\u5206\u6790\u526f\u672c\u65f6\u95f4\u8f74\u4e0a\u7684\u504f\u79fb\u662f %.3f \u79d2\uff0c"
++                  "\u4e0b\u9762\u7684\u65f6\u95f4\u4ee5\u8fd9\u4e2a\u504f\u79fb\u4e3a 0 \u79d2\u3002" % float(offset))
++    if lang == "zh":
++        return (base + origin + "\n\n\u4ee5\u4e0b\u8f93\u5165\u662f\u540c\u4e00\u4e2a\u955c\u5934\u6309\u65f6\u95f4\u987a\u5e8f\u6392\u5217\u7684\u91c7\u6837\u56fe\u7247\u5e8f\u5217\uff0c"
++                "\u4e0d\u662f\u539f\u751f\u89c6\u9891\uff1a" + listing + "\u3002"
++                "\u65f6\u95f4\u4ee5\u672c\u955c\u5934\u7b2c\u4e00\u4e2a\u91c7\u6837\u5e27\u4e3a 0 \u79d2\uff0c\u5355\u4f4d\u4e3a\u79d2\uff0c"
++                "\u6765\u81ea\u5206\u6790\u526f\u672c\u7684\u65f6\u95f4\u8f74\uff0c\u4e0d\u662f\u6e90\u7247\u7684 PTS\u3002"
++                "\u8bf7\u6309\u8fd9\u4e2a\u65f6\u95f4\u8868\u63cf\u8ff0\u53ef\u89c1\u7684\u53d8\u5316\uff0c"
++                "\u4e0d\u8981\u628a\u76f8\u90bb\u4e24\u5e27\u4e4b\u95f4\u7684\u5dee\u5f02\u8865\u6210\u8fde\u7eed\u7684\u52a8\u4f5c\uff0c"
++                "\u4e5f\u4e0d\u8981\u4e3a\u770b\u4e0d\u6e05\u7684\u52a8\u4f5c\u8865\u51fa\u7ec6\u8282\u3002")
++    return (base + origin + "\n\nThe input below is an ordered sequence of sampled images of one shot, not a native video: "
++            + listing + ". The times start at 0.000s on the first sampled frame of this shot, are given in seconds "
++            "and belong to the time line of the analysis copy. They are not the timestamps of the source file. "
++            "Describe the visible changes with this time table. Do not turn the difference between two neighbouring "
++            "frames into a continuous action and do not fill in the details of a movement you cannot see.")
++
++
+ 
+ 
+ def _prompt_override(value, label: str) -> str:
+@@ -146,16 +291,35 @@
+               max_length: int = 1024, temperature: float = 0.4, seed: int = 0,
+               max_frames: int = 16, max_side: int = 512,
+               system_prompt: str | None = None,
+-              user_prompt_template: str | None = None) -> dict:
++              user_prompt_template: str | None = None,
++              input_mode: str = "legacy",
++              frame_times_seconds=None,
++              time_offset_seconds=None) -> dict:
+     """Run the native VLM generate path on one shot's frames. Returns a record dict.
+     frames_np: list of HWC RGB float32 0..1 arrays (already sampled for the shot)."""
+     import cv2
+     import numpy as np
+ 
++    mode = input_mode or "legacy"
++    if mode not in READER_INPUT_MODES:
++        raise ValueError("READER_INPUT_MODE_UNKNOWN:%s" % mode)
++    resampled = False
++    reader_duplicated = False
++    frame_times = None
++    time_offset = _validate_time_offset(time_offset_seconds)
+     # bound vision cost: subsample frames + downscale
+-    if len(frames_np) > max_frames:
+-        idx = np.linspace(0, len(frames_np) - 1, max_frames).round().astype(int)
+-        frames_np = [frames_np[i] for i in idx]
++    if mode == "legacy":
++        if len(frames_np) > max_frames:
++            idx = np.linspace(0, len(frames_np) - 1, max_frames).round().astype(int)
++            reader_duplicated = len(set(idx)) != len(idx)
++            frames_np = [frames_np[i] for i in idx]
++            resampled = True
++    else:
++        # The caller sampled the shot and owns the times of those frames.
++        # This mode never samples again and never copies a frame.
++        if len(frames_np) > max_frames:
++            raise ValueError("TIMESTAMPED_FRAMES_OVER_MAX:%d>%d" % (len(frames_np), max_frames))
++        frame_times = _validate_frame_times(frame_times_seconds, len(frames_np), duration)
+     sized = []
+     for f in frames_np:
+         h, w = f.shape[:2]
+@@ -183,20 +347,70 @@
+             "zoom": camera.get("zoom_pct_per_s", 0.0),
+         })
+ 
+-    # Mirror TextGenerateV2 exactly. Prefer video (motion); fall back to stills.
+-    try:
+-        tokens = clip.tokenize(user, videos=[batch], system_prompt=system,
+-                               skip_template=False, min_length=1, thinking=False)
+-    except TypeError:
++    if mode == "timestamped_images":
++        # The frames go to the model as an ordered image sequence with their
++        # own times. No video batch is used, no second sampling happens and a
++        # TypeError is never a silent switch to another input.
++        _reject_control_markers(user, "USER_PROMPT")
++        _reject_control_markers(system, "SYSTEM_PROMPT")
++        user = _timestamped_user_prompt(user, frame_times, duration, lang, time_offset)
+         imgs = [batch[i:i + 1] for i in range(batch.shape[0])]
+-        tokens = clip.tokenize(user, images=imgs, system_prompt=system,
+-                               skip_template=False, min_length=1, thinking=False)
++        try:
++            tokens = clip.tokenize(user, images=imgs, system_prompt=system,
++                                   skip_template=False, min_length=1, thinking=False)
++        except TypeError as error:
++            raise RuntimeError("TIMESTAMPED_TOKENIZE_TYPE_ERROR:%s" % error) from error
++        # The binding of the frames is verified before the model is asked:
++        # the number of the bound images and their order must be the ones
++        # that were sent. An encoder that bound nothing is a refusal and
++        # never a silent answer without the frames.
++        bound = _bound_images(tokens)
++        if len(bound) != len(imgs):
++            raise RuntimeError("TIMESTAMPED_IMAGE_BINDING_COUNT:%d!=%d"
++                               % (len(bound), len(imgs)))
++        for position, entry in enumerate(bound):
++            if not _same_frames(entry.get("data"), imgs[position]):
++                raise RuntimeError("TIMESTAMPED_IMAGE_BINDING_ORDER:%d" % position)
++        sent_as = "images"
++    else:
++        # Mirror TextGenerateV2 exactly. Prefer video (motion); fall back to stills.
++        sent_as = "videos"
++        try:
++            tokens = clip.tokenize(user, videos=[batch], system_prompt=system,
++                                   skip_template=False, min_length=1, thinking=False)
++        except TypeError:
++            imgs = [batch[i:i + 1] for i in range(batch.shape[0])]
++            tokens = clip.tokenize(user, images=imgs, system_prompt=system,
++                                   skip_template=False, min_length=1, thinking=False)
++            sent_as = "images"
+ 
+     ids = clip.generate(tokens, do_sample=True, max_length=max_length,
+                         temperature=temperature, top_k=64, top_p=0.95, min_p=0.0,
+                         repetition_penalty=1.05, presence_penalty=0.0, seed=seed, mtp=True)
+     text = clip.decode(ids)
+     rec = parse_record(text if isinstance(text, str) else str(text))
++    # The metadata of the input is written by this production code. It is not
++    # a statement of the model about its own input.
++    rec["reader_input"] = {
++        "mode": mode,
++        # The branch that really carried the frames. The legacy mode can fall
++        # back to the images, and then the videos are not what was sent.
++        "sent_as": sent_as,
++        "time_basis": ("analysis_copy_seconds_from_shot_start"
++                       if mode == "timestamped_images"
++                       else ("legacy_images_without_frame_times" if sent_as == "images"
++                             else "legacy_video_batch_without_frame_times")),
++        "time_origin": "shot_start" if mode == "timestamped_images" else None,
++        "analysis_copy_offset_seconds": time_offset,
++        "frames": len(sized),
++        "frame_times_seconds": list(frame_times) if frame_times is not None else None,
++        # What this reader did to the frames of the shot. What the encoder
++        # does with them afterwards is not measured here and stays unknown.
++        "reader_local_resampled": resampled,
++        "reader_local_duplicated_frames": reader_duplicated,
++        "downstream_sampling": "unknown",
++        "downstream_frame_count": None,
++    }
+     rec.setdefault("video_prompt", rec.get("description", ""))
+     rec.setdefault("made_of", "unknown")
+     if rec.get("made_of") not in LABELS:

@@ -31,7 +31,7 @@ interface EnginePreviewProps {
    *  known ones and never a fresh observation. */
   statusFailed?: boolean;
   draftHasContent: boolean;
-  onAdopt: (draft: Partial<Draft>) => void;
+  onAdopt: (draft: Partial<Draft>, previewId: string) => void;
   onStateChange: (state: { busy: boolean; locked: boolean }) => void;
 }
 
@@ -197,7 +197,7 @@ export function EnginePreview({ file, mediaKind, disabled, status, statusFailed,
   }
 
   async function run() {
-    if (!file) return;
+    if (!file || disabled) return;
     if (statusFailed) {
       // The handler honours the same guard as the button: the last known
       // values are not a fresh observation.
@@ -343,9 +343,9 @@ export function EnginePreview({ file, mediaKind, disabled, status, statusFailed,
   }
 
   function adoptToDraft() {
-    if (!cards.length || !displayed) return;
+    if (disabled || !cards.length || !displayed) return;
     if (draftHasContent && !window.confirm("当前人工稿已有内容。确定用工作流预览结果替换吗？")) return;
-    onAdopt(shotsToDraft(cards, displayed.workflow));
+    onAdopt(shotsToDraft(cards, displayed.workflow), displayed.id);
   }
 
   const busy = computeBusy(localPhase, tracked, status?.admission_blocked ?? null);
@@ -470,7 +470,7 @@ export function EnginePreview({ file, mediaKind, disabled, status, statusFailed,
         <p className="shot-source">来源：{card.source}</p>
       </article>)}
       <div className="engine-actions">
-        <button type="button" className="secondary" onClick={adoptToDraft}>采纳到人工稿</button>
+        <button type="button" className="secondary" onClick={adoptToDraft} disabled={disabled}>采纳到人工稿</button>
         <button type="button" onClick={() => download("lvw-engine-preview.txt", buildPreviewText(displayed, cards), "text/plain;charset=utf-8")}>导出 TXT</button>
         <button type="button" onClick={() => download("lvw-engine-preview.json", buildPreviewJson(displayed, cards), "application/json")}>导出 JSON</button>
         <button type="button" onClick={clearDisplayed}>清空这次展示</button>

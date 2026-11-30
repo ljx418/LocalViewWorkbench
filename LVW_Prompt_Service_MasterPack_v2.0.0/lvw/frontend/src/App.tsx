@@ -1,7 +1,11 @@
+import type { EditorFields, WorkbenchDocument, CompileTarget, CompileRendering, CompileResult, PromptSpec, Evidence } from "./types";
+import { canStartAnalysis, canSwitchDocument, currentCopyContext, emptyActiveContext, historyBinding, historyBindingIsLive, mergeSaveOutcome, provenanceOf, type ActiveContext, type HistoryBinding, type SaveState } from "./workbench-state";
+import { adoptionIntent, liveCapture, manualIntent, operationFingerprint, requestSource, restoredIntent, specFor } from "./domain";
+import { compilePrompt, importV0Document, getComfySource, getWorkbenchDocument, listWorkbenchDocuments, listWorkbenchRevisions, saveWorkbenchDocument } from "./api";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { applyEngineConnection, cancelJob, ApiError, cleanupResources, controlComfyRuntime, controlOllama, getComfyRuntimeStatus, getEngineLocations, getEnginePreviewStatus, getModelRun, getReadiness, getRuntimeStatus, startAnalysis, uploadMedia, waitForJob } from "./api";
 import { cleanupMessage, sampleMessage } from "./cleanup";
-import { adopt, asJson, asText, canAnalyze, emptyDraft, hasContent, type Draft } from "./domain";
+import { adopt, adoptWithLocks, adoptionMessage, manualSpecError, specLockFields, specLockLabels, asJson, asText, canAnalyze, emptyDraft, hasContent, type Draft } from "./domain";
 import { acceptConnection, acceptsObservation, analysisAllowedState, analysisRefusalText,
   comfyParamsPending, createObservationGate, environmentView, observationIsNegative,
   comfyRuntimeLabel, configLockReason, engineSwitchLockReason, ollamaAnalysisAllowed,
@@ -40,6 +44,13 @@ function CopyButton({ value, label, accessibleName }: { value: string; label: st
     catch { setState("failed"); window.setTimeout(() => setState("idle"), 1800); }
   }
   return <button className="text-action" type="button" aria-label={accessibleName} onClick={copy} disabled={!value}>{state === "copied" ? "已复制" : state === "failed" ? "复制失败" : label}</button>;
+}
+
+function shortVersion(id: string | null): string {
+  // A stable short version identity that the user can read and that
+  // does not need an API or an index to be understood.
+  if (!id) return "";
+  return id.replace(/^rev_/, "").slice(0, 8);
 }
 
 export function App() {
@@ -94,7 +105,6 @@ export function App() {
   const [actionPending, setActionPending] = useState(false);
   const [previewBusy, setPreviewBusy] = useState(false);
   const [previewLocked, setPreviewLocked] = useState(false);
-  const [adoptedRun, setAdoptedRun] = useState<ModelRun | null>(null);
   const [job, setJob] = useState<Job | null>(null);
   const jobId = useRef<string | null>(null);
   const cancelRequested = useRef(false);
@@ -109,7 +119,6 @@ export function App() {
   const [run, setRun] = useState<ModelRun | null>(null);
   const [phase, setPhase] = useState<Phase>("idle");
   const [error, setError] = useState<string>("");
-  const [draft, setDraft] = useState<Draft>(emptyDraft);
   const [dirty, setDirty] = useState(false);
   const [readiness, setReadiness] = useState<Readiness | null>(null);
   const [runtime, setRuntime] = useState<RuntimeStatus | null>(null);
@@ -129,6 +138,62 @@ export function App() {
   const [cleanupStatusError, setCleanupStatusError] = useState("");
   const runtimePending = useRef(false);
   const controller = useRef<AbortController | null>(null);
+
+  const [context, setContext] = useState<ActiveContext>(
+    () => emptyActiveContext("realistic", emptyDraft(), manualIntent(0)));
+  const [documents, setDocuments] = useState<WorkbenchDocument[]>([]);
+  const [documentCursor, setDocumentCursor] = useState<string | null>(null);
+  const [history, setHistory] = useState<WorkbenchDocument[]>([]);
+  const [historyCursor, setHistoryCursor] = useState<string | null>(null);
+  const [saveState, setSaveState] = useState<SaveState>("idle");
+  const [saveError, setSaveError] = useState("");
+  const [savedDocument, setSavedDocument] = useState<WorkbenchDocument | null>(null);
+  const [compileTarget, setCompileTarget] = useState<CompileTarget>("natural");
+  const [compileRendering, setCompileRendering] = useState<CompileRendering>("natural");
+  const [compiled, setCompiled] = useState<{ result: CompileResult; basis: string } | null>(null);
+  const [compiling, setCompiling] = useState(false);
+  const [compileError, setCompileError] = useState("");
+  const [adoptionNote, setAdoptionNote] = useState("");
+  const compileOwner = useRef(0);
+  const pendingImport = useRef<{ fingerprint: string; key: string } | null>(null);
+  // The explicit recovery target of a stale document and the document
+  // that the visible history belongs to.  They are NOT the active
+  // document: the history of a stale document never becomes the save
+  // target of another one.
+  const [recovery, setRecovery] = useState<{ shotId: string; reason: string } | null>(null);
+  const [historyTarget, setHistoryTarget] = useState<string | null>(null);
+  // The identity of the explicit source intents.  A new intent is never
+  // confused with the ordinary typing that follows an earlier one.
+  const intentId = useRef(0);
+  const nextIntentId = (): number => ++intentId.current;
+  // The generations: a delayed answer of an older request may never
+  // overwrite a newer local edit or a different document.
+  const editGen = useRef(0);
+  const requestGen = useRef(0);
+  // The pending operation: an ambiguous answer keeps its key, and an
+  // unchanged retry replays it instead of creating a second document.
+  const pendingSave = useRef<{ key: string; fingerprint: string; target: string | null } | null>(null);
+  // The binding of the history: the target document and the generation
+  // of the context are captured together and a late page of an old
+  // target is discarded.
+  const historyToken = useRef(0);
+  const historyOwner = useRef<HistoryBinding | null>(null);
+  const documentListToken = useRef(0);
+  // The semantic state of the page, mirrored for the handlers that run
+  // later: the guard of a history action must read the CURRENT state and
+  // never an obsolete closure of a former render.
+  const semantic = useRef<{ phase: Phase; saveState: SaveState }>({ phase: "idle", saveState: "idle" });
+  useEffect(() => { semantic.current = { phase: previewBusy || previewLocked ? "analyzing" : phase, saveState }; });
+
+  const draft = context.editor;
+  const adoptionPending = useRef(false);
+  useEffect(() => { void loadDocumentList(); }, []);
+  useEffect(() => {
+    if (!dirty) return;
+    const warn = (event: BeforeUnloadEvent) => { event.preventDefault(); event.returnValue = ""; };
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [dirty]);
 
   useEffect(() => () => { if (preview) URL.revokeObjectURL(preview); }, [preview]);
   // The registered local locations and the engine that the service suggests.
@@ -256,8 +321,24 @@ export function App() {
     return () => { active = false; window.clearInterval(timer); };
   }, [engine]);
   const busy = ["uploading", "analyzing", "cancelling"].includes(phase);
+  const maySwitchDocument = canSwitchDocument(previewBusy || previewLocked ? "analyzing" : phase, saveState);
+  const mayStartAnalysis = canStartAnalysis(saveState);
+  const draftStatus = dirty ? "有未保存的修改" : saveState === "saved" ? "已保存到本机数据库" : "可编辑并保存到本机";
   const spec = phase === "ready" ? run?.parsed_spec ?? null : null;
   const draftHasContent = useMemo(() => hasContent(draft), [draft]);
+  const { run: originRun, modelRunId: originModelRunId } = provenanceOf(context);
+  // The structured tags of the export come from the ACTIVE canonical base
+  // of the draft and never from the saved head or from another run.
+  const exportBase = context.spec;
+  const exportMeta = {
+    revisionId: dirty ? null : context.revisionId,
+    revisionAuthor: dirty ? null : (savedDocument?.revision.author ?? null),
+    revisionCreatedAt: dirty ? null : (savedDocument?.revision.created_at ?? null),
+    originModelRunId,
+    importedSource: context.capture?.imported_source ?? null,
+    savedAt: savedDocument?.updated_at ?? null,
+  };
+
   function applyConnectionState(status: EnginePreviewStatus | null, tuple: EngineConnection | null) {
     // The shown status and the confirmed connection tuple move together and
     // only forward. A stale status, a stale action answer or the initial
@@ -628,12 +709,37 @@ export function App() {
     await applyConnection(false, true);
   }
 
-  function adoptPreview(partial: Partial<Draft>) {
-    // The manual draft now mixes sources, so the previous single run
-    // attribution is cleared instead of being carried over.
-    setDraft((current) => ({ ...current, ...partial }));
-    setAdoptedRun(null);
-    setDirty(true);
+  async function adoptPreview(partial: Partial<Draft>, previewId: string) {
+    if (adoptionPending.current || !maySwitchDocument) return;
+    adoptionPending.current = true;
+    const edit = editGen.current;
+    const generation = requestGen.current;
+    setSaveState("loading"); setSaveError("");
+    try {
+      const source = await getComfySource(previewId);
+      if (generation !== requestGen.current || edit !== editGen.current) {
+        setSaveError("读取来源期间文稿已改变，本次没有替换人工稿；请重新采纳。");
+        setSaveState("conflict"); return;
+      }
+      editGen.current++;
+      const spec = source.model_run.parsed_spec;
+      if (!spec) throw new ApiError("SOURCE_BINDING_INVALID", "工作流来源缺少原始结构化结果");
+      const merged = adoptWithLocks(specFor(context.editor, context.spec, context.mode), context.editor,
+        spec, { ...source.engine_execution.editor, ...partial });
+      const intent = adoptionIntent(nextIntentId(), source.model_run.id);
+      setContext(current => ({ ...current, editor: merged.editor,
+        spec: merged.spec, mode: merged.spec.mode, mediaRefId: source.engine_execution.media_ref_id,
+        capture: { origin_revision_id: null, model_run: source.model_run, job: source.job,
+          snapshot_sha256: null, engine_execution: source.engine_execution },
+        intent, restoreSelection: null }));
+      setMode(merged.spec.mode); setDirty(true); setSaveState("idle");
+      setAdoptionNote(adoptionMessage(merged.retained));
+    } catch (caught) {
+      const error = caught as ApiError;
+      setSaveError(`${error.message}${error.code ? `（${error.code}）` : ""}`); setSaveState("error");
+    } finally {
+      adoptionPending.current = false;
+    }
   }
 
   async function runRuntimeAction(action: "start" | "reset" | "stop") {
@@ -724,7 +830,7 @@ export function App() {
   }
 
   function choose(next: File | null) {
-    if (busy || previewBusy) return;
+    if (busy || previewBusy || !mayStartAnalysis) return;
     epoch.current++;
     controller.current?.abort();
     const kind = next && /\.(mp4|mov)$/i.test(next.name) ? "video" : inputKind;
@@ -741,7 +847,7 @@ export function App() {
   }
 
   async function analyze() {
-    if (!file || busy || runtimeAction) return;
+    if (!file || busy || runtimeAction || !mayStartAnalysis) return;
     // The current state decides, not the values of the render that started
     // the work. The generation rises on every authoritative negative change.
     const invalidation = environmentInvalidation.current;
@@ -857,11 +963,422 @@ export function App() {
     }
   }
 
-  function change(field: keyof Draft, value: string) { setDraft((current) => ({ ...current, [field]: value })); setDirty(true); }
+  function change(field: keyof EditorFields, value: string) {
+    setAdoptionNote("");
+    editGen.current++;
+    setContext((current) => ({ ...current, editor: { ...current.editor, [field]: value } }));
+    setDirty(true);
+  }
+
+  function changeSpecification(update: (spec: PromptSpec) => PromptSpec) {
+    setAdoptionNote("");
+    editGen.current++;
+    setContext(current => ({ ...current, spec: update(specFor(current.editor, current.spec, current.mode)) }));
+    setDirty(true);
+  }
+
+  function updateEvidence(index: number, patch: Partial<Evidence>) {
+    changeSpecification(base => ({ ...base, domains: { ...base.domains,
+      user_evidence: base.domains.user_evidence.map((item, at) => at === index ? { ...item, ...patch } : item) } }));
+  }
+
   function adoptSuggestion() {
     if (!spec) return;
-    if ((dirty || draftHasContent) && !window.confirm("当前人工稿有未导出的修改。确定用机器建议替换吗？")) return;
-    setDraft(adopt(spec)); setAdoptedRun(run); setDirty(false);
+    if ((dirty || draftHasContent) && !window.confirm("当前人工稿有未保存的修改。确定用机器建议替换吗？")) return;
+    // An explicit adoption selects the suggestion of the analysis FOR
+    // the document: its specification, its media and its source.  It is
+    // the only path from an analysis to the editor.  The trusted
+    // capture of the ACTIVE draft becomes the live run that was
+    // adopted, and a historical selection is cleared: the adoption is
+    // a new explicit choice.
+    let merged;
+    try { merged = adoptWithLocks(specFor(context.editor, context.spec, context.mode), context.editor, spec, adopt(spec)); }
+    catch (error) { setAdoptionNote((error as Error).message); return; }
+    editGen.current++;
+    setContext((current) => ({
+      ...current,
+      editor: merged.editor,
+      spec: merged.spec,
+      mediaRefId: media?.id ?? current.mediaRefId,
+      capture: liveCapture(run),
+      intent: adoptionIntent(nextIntentId(), run?.id ?? null),
+      restoreSelection: null,
+      mode: merged.spec.mode,
+    }));
+    setDirty(true);
+    setAdoptionNote(adoptionMessage(merged.retained));
+  }
+
+  // -- the workbench: the documents of the user on the local database ----
+  function confirmDiscard(): boolean {
+    if (!dirty) return true;
+    return window.confirm("当前文稿有未保存的修改。确定放弃这些修改吗？");
+  }
+
+  function applyDocument(next: WorkbenchDocument) {
+    setAdoptionNote("");
+    setContext({
+      shotId: next.shot.id,
+      etag: next.etag,
+      title: next.shot.title,
+      spec: next.shot.spec,
+      editor: next.editor,
+      mediaRefId: next.shot.media_ref_id,
+      // The next save of this document is a manual continuation: the
+      // server keeps the verified origin of the document and the media
+      // of the document may not change without an explicit adoption.
+      // The TRUSTED capture of the document is kept for the export and
+      // it is never the capture of another document.
+      intent: manualIntent(nextIntentId()),
+      capture: next.source,
+      restoreSelection: null,
+      revisionId: next.revision.id,
+      mode: next.shot.spec.mode,
+    });
+    setSavedDocument(next);
+    setDirty(false);
+    setSaveState("saved");
+    setSaveError("");
+  }
+
+  async function loadDocumentList(cursor?: string | null) {
+    const token = ++documentListToken.current;
+    try {
+      const page = await listWorkbenchDocuments(30, cursor ?? undefined);
+      if (token !== documentListToken.current) return;
+      setDocuments((current) => (cursor ? [...current, ...page.items] : page.items));
+      setDocumentCursor(page.next_cursor);
+    } catch (caught) {
+      if (token !== documentListToken.current) return;
+      const value = caught as ApiError;
+      setSaveError(`记录列表读取失败：${value.message}`);
+    }
+  }
+
+  function invalidateHistory() {
+    // A new destination has no committed history before its own save: the
+    // owner of the old history is dropped and a pending page of the old
+    // target can never publish.
+    historyOwner.current = null;
+    historyToken.current++;
+    setHistory([]); setHistoryCursor(null); setHistoryTarget(null);
+  }
+
+  async function loadHistory(id: string, generation: number, cursor?: string | null) {
+    // A stale continuation must not acquire ownership before it awaits.
+    if (generation !== requestGen.current) return;
+    const binding = historyBinding(id, generation, ++historyToken.current);
+    historyOwner.current = binding;
+    try {
+      const page = await listWorkbenchRevisions(id, 30, cursor ?? undefined);
+      // The history of a document that is no longer the active one is
+      // never published: the binding of this request must still be the
+      // live one, so a late page of an old target can never append under
+      // a newer document, retarget its history or replace its draft.
+      if (!historyBindingIsLive(historyOwner.current, binding)) return;
+      if (generation !== requestGen.current) return;
+      setHistory((current) => (cursor ? [...current, ...page.items] : page.items));
+      setHistoryCursor(page.next_cursor);
+      setHistoryTarget(id);
+    } catch (caught) {
+      const value = caught as ApiError;
+      if (!historyBindingIsLive(historyOwner.current, binding)) return;
+      if (generation !== requestGen.current) return;
+      setSaveError(`历史版本读取失败：${value.message}`);
+    }
+  }
+
+  async function openDocument(id: string) {
+    // The switching of the document is refused while the analysis owns
+    // the page or while a load or a save is pending: the disabled
+    // control and this guard are the same rule and the guard reads the
+    // CURRENT semantic state.
+    if (!canSwitchDocument(semantic.current.phase, semantic.current.saveState)) return;
+    if (!confirmDiscard()) return;
+    const generation = ++requestGen.current;
+    const edit = editGen.current;
+    // The pending operation of the previous context is dropped with it.
+    // The analysis generation is NOT invalidated here: a failed or a
+    // stale opening must never strand a live analysis in its phase.
+    pendingSave.current = null;
+    setSaveState("loading"); setSaveError("");
+    try {
+      const next = await getWorkbenchDocument(id);
+      if (generation !== requestGen.current) return;
+      if (edit !== editGen.current) {
+        // The user typed while the document was loading: the local
+        // draft and its dirty state stay and the document is not
+        // applied silently.  A fresh explicit decision opens it.
+        setSaveState("conflict");
+        setSaveError("读取期间有新的修改，当前文稿未被替换；请重新选择要打开的文稿。");
+        return;
+      }
+      // The document IS opened: the analysis of a file does not belong
+      // to it, so its generation is invalidated here and its late
+      // result can never be published under the new document.
+      epoch.current++;
+      applyDocument(next);
+      setRecovery(null);
+      setRun(null); setMedia(null); setPhase("idle");
+      invalidateHistory();
+      await loadHistory(id, generation);
+    } catch (caught) {
+      if (generation !== requestGen.current) return;
+      const value = caught as ApiError;
+      if (value.code === "WORKBENCH_STATE_STALE") {
+        // The document was changed by another entry: its real history
+        // and the explicit recovery are offered, the local draft is
+        // never cleared and the stale document never becomes the save
+        // target of another one.
+        setSaveState("conflict");
+        setSaveError(`${value.message}（${value.code}）：可以查看历史版本并复制为新文稿。`);
+        setRecovery({ shotId: id, reason: value.message });
+        setHistory([]); setHistoryCursor(null);
+        await loadHistory(id, generation);
+      } else {
+        setSaveState("error");
+        setSaveError(`${value.message}（${value.code}）`);
+      }
+    }
+  }
+
+  function newDocument() {
+    if (!canSwitchDocument(semantic.current.phase, semantic.current.saveState)) return;
+    if (!confirmDiscard()) return;
+    setAdoptionNote("");
+    requestGen.current++;
+    epoch.current++;
+    // A new document intent is a new operation: the pending key of the
+    // previous ambiguous create is never reused.
+    pendingSave.current = null;
+    setRecovery(null);
+    invalidateHistory();
+    // The new document has its own context and no inherited analysis.
+    setContext(emptyActiveContext(mode, emptyDraft(), manualIntent(nextIntentId())));
+    setSavedDocument(null);
+    setHistory([]); setHistoryCursor(null);
+    setRun(null); setMedia(null); setPhase("idle");
+    setDirty(false); setSaveState("idle"); setSaveError("");
+  }
+
+  function copyVersionAsNew(item: WorkbenchDocument) {
+    // The explicit recovery of a stale document: the selected history
+    // becomes a NEW document and the stale token is never used.
+    if (!canSwitchDocument(semantic.current.phase, semantic.current.saveState)) return;
+    if (!window.confirm("将这个历史版本复制为一个新的文稿？当前文稿的未保存修改会被替换。")) return;
+    setAdoptionNote("");
+    editGen.current++;
+    pendingSave.current = null;
+    // The DESTINATION changes: the generation advances and the history of
+    // the donor is invalidated.
+    requestGen.current++;
+    invalidateHistory();
+    setContext((current) => ({
+      ...current,
+      shotId: null, etag: null, revisionId: null,
+      editor: item.editor,
+      spec: item.shot.spec,
+      title: item.shot.title,
+      mediaRefId: item.shot.media_ref_id,
+      mode: item.shot.spec.mode,
+      // The copy carries the capture of the selected revision and the
+      // server rebases the model adoption of it into the new document.
+      intent: restoredIntent(nextIntentId(), item.source),
+      capture: item.source,
+      restoreSelection: item.revision.id,
+    }));
+    setSavedDocument(null);
+    setRecovery(null);
+    setDirty(true); setSaveState("idle"); setSaveError("");
+  }
+
+  function restoreVersion(item: WorkbenchDocument) {
+    if (!canSwitchDocument(semantic.current.phase, semantic.current.saveState)) return;
+    if (dirty && !window.confirm("当前文稿有未保存的修改。确定用这个历史版本替换吗？")) return;
+    setAdoptionNote("");
+    // The restore selects the COMPLETE historical content as a draft:
+    // its editor, its specification, its title, its media and its
+    // origin.  The selection is EXPLICIT: the server resolves the
+    // immutable snapshot of the revision and it verifies its media and
+    // its source.  The next save creates a NEW revision of the current
+    // document and rewrites nothing.
+    editGen.current++;
+    setContext((current) => ({
+      ...current,
+      editor: item.editor,
+      spec: item.shot.spec,
+      title: item.shot.title,
+      mediaRefId: item.shot.media_ref_id,
+      mode: item.shot.spec.mode,
+      intent: restoredIntent(nextIntentId(), item.source),
+      capture: item.source,
+      restoreSelection: item.revision.id,
+    }));
+    setDirty(true); setSaveState("idle"); setSaveError("");
+  }
+
+  function copyCurrentAsNew() {
+    // The explicit copy of the CURRENT draft: the six fields, the whole
+    // specification, the title, the media and the trusted source are
+    // kept as they are and they become a NEW document.  The old
+    // document is not touched and the local changes are not replaced by
+    // a history version.
+    if (!canSwitchDocument(semantic.current.phase, semantic.current.saveState)) return;
+    if (!window.confirm("把当前未保存的文稿另存为一个新的文稿？原来的文稿不会被改动。")) return;
+    setAdoptionNote("");
+    editGen.current++;
+    pendingSave.current = null;
+    // The DESTINATION changes: the generation advances and the history of
+    // the donor is invalidated, so a pending page of the donor can never
+    // publish under the new document.
+    requestGen.current++;
+    invalidateHistory();
+    // The DESTINATION decides the source intent: a new document may not
+    // inherit the continuation intent of a PUT.  The trusted capture of
+    // the current draft is kept and the intent is derived from it.
+    setContext((current) => currentCopyContext(current, nextIntentId()));
+    setSavedDocument(null);
+    setRecovery(null);
+    setDirty(true); setSaveState("idle"); setSaveError("");
+  }
+
+  async function saveDocument() {
+    if (saveState === "saving" || saveState === "loading") return;
+    const problem = manualSpecError(specFor(context.editor, context.spec, context.mode));
+    if (problem) { setSaveError(problem); setSaveState("error"); return; }
+    const generation = ++requestGen.current;
+    const edit = editGen.current;
+    const target = context.shotId;
+    // The intent that this request carries.  It is kept so that the
+    // answer of this save can bind its actual origin to THAT intent and
+    // never to a newer one.
+    const used = context.intent;
+    // The historical selection is EXPLICIT and it is part of the
+    // request only when there is one: a request without a selection
+    // stays exactly a request of the first version.
+    const request = {
+      title: context.title.trim() || "未命名文稿",
+      media_ref_id: context.mediaRefId,
+      spec: specFor(context.editor, context.spec, context.mode),
+      editor: context.editor,
+      source: requestSource(used),
+      ...(context.restoreSelection ? { restore_from_revision_id: context.restoreSelection } : {}),
+    };
+    // An ambiguous answer keeps its operation key: an unchanged retry
+    // replays it and a changed draft is a new operation.
+    const fingerprint = operationFingerprint(request, target);
+    const key = pendingSave.current && pendingSave.current.fingerprint === fingerprint
+      ? pendingSave.current.key
+      : `workbench-${crypto.randomUUID()}`;
+    pendingSave.current = { key, fingerprint, target };
+    setSaveState("saving"); setSaveError("");
+    try {
+      const saved = await saveWorkbenchDocument(request, {
+        id: target, ifMatch: context.etag, idempotencyKey: key,
+      });
+      if (generation !== requestGen.current) return;
+      pendingSave.current = null;
+      // The token and the baseline may advance, but the text that the
+      // user entered after the request started stays and the draft
+      // stays dirty.  The full draft state of a newer explicit choice
+      // stays as a unit: only the safe baseline of the document
+      // advances.  The origin of an adoption is the ACTUAL origin that
+      // the server returned, bound to the intent that produced this
+      // request and never to a newer explicit intent.
+      const edited = edit !== editGen.current;
+      setContext((current) => mergeSaveOutcome(current, used, saved, edited));
+      setSavedDocument(saved);
+      setDirty(edited);
+      setSaveState("saved");
+      await loadDocumentList();
+      if (generation !== requestGen.current) return;
+      await loadHistory(saved.shot.id, generation);
+    } catch (caught) {
+      if (generation !== requestGen.current) return;
+      const value = caught as ApiError;
+      const ambiguous = value.code === "NETWORK_ERROR" || value.code === "INVALID_RESPONSE";
+      // An ambiguous answer keeps the pending operation: the retry
+      // replays it instead of creating a second document.
+      if (!ambiguous) pendingSave.current = null;
+      setSaveState(value.code === "WORKBENCH_STATE_STALE" || value.code === "ETAG_MISMATCH"
+        ? "conflict" : "error");
+      setSaveError(`${value.message}（${value.code}）`);
+    }
+  }
+
+  const compileSpec = specFor(context.editor, context.spec, context.mode);
+  const compileBasis = JSON.stringify({ spec: compileSpec, target: compileTarget, rendering: compileRendering });
+  const compileCurrent = compiled?.basis === compileBasis;
+
+  async function compileCurrentDraft() {
+    if (compiling || saveState === "loading" || saveState === "saving") return;
+    const problem = manualSpecError(compileSpec);
+    if (problem) { setCompileError(problem); return; }
+    const token = ++compileOwner.current;
+    const generation = requestGen.current, edit = editGen.current;
+    const basis = compileBasis;
+    setCompiling(true); setCompileError("");
+    try {
+      const result = await compilePrompt(compileSpec, compileTarget, compileRendering);
+      if (token !== compileOwner.current || generation !== requestGen.current || edit !== editGen.current) return;
+      setCompiled({ result, basis });
+    } catch (caught) {
+      if (token !== compileOwner.current || generation !== requestGen.current || edit !== editGen.current) return;
+      const error = caught as ApiError;
+      setCompileError(`${error.message}（${error.code}）`);
+    } finally {
+      if (token === compileOwner.current) setCompiling(false);
+    }
+  }
+
+  function exportCurrentJson() {
+    const problem = manualSpecError(compileSpec);
+    if (problem) { setSaveError(problem); return; }
+    download("lvw-prompt.json", asJson(draft, originRun, exportMeta, exportBase), "application/json");
+  }
+
+  async function importOldJson(file: File) {
+    if (!canSwitchDocument(semantic.current.phase, semantic.current.saveState) || !confirmDiscard()) return;
+    const generation = ++requestGen.current, edit = editGen.current;
+    setSaveState("loading"); setSaveError("");
+    try {
+      if (file.size > 1024 * 1024) throw new ApiError("MEDIA_LIMIT_EXCEEDED", "旧JSON超过1MiB");
+      const bytes = await file.arrayBuffer();
+      let raw: string;
+      try {
+        // Keep a BOM visible so the browser and CLI reject it consistently.
+        // Fatal decoding never silently replaces original input bytes.
+        raw = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }).decode(bytes);
+        if (raw.startsWith("\uFEFF")) throw new Error("BOM");
+      } catch {
+        throw new ApiError("PACKAGE_INVALID", "旧JSON必须为无BOM的有效UTF-8，未修改原文件字节");
+      }
+      if (generation !== requestGen.current) return;
+      const title = file.name.replace(/\.json$/i, "") || "旧版导入";
+      const fingerprint = JSON.stringify({ title, raw });
+      const key = pendingImport.current?.fingerprint === fingerprint
+        ? pendingImport.current.key : `v0-import-${crypto.randomUUID()}`;
+      pendingImport.current = { fingerprint, key };
+      const next = await importV0Document(title, raw, key);
+      if (generation !== requestGen.current) return;
+      pendingImport.current = null;
+      if (edit !== editGen.current) {
+        setSaveState("conflict");
+        setSaveError("旧JSON已作为新文稿导入；读取期间的新编辑已保留，请从记录列表打开导入稿。");
+        await loadDocumentList();
+        return;
+      }
+      epoch.current++;
+      applyDocument(next); setRecovery(null);
+      setRun(null); setMedia(null); setPhase("idle"); invalidateHistory();
+      await loadDocumentList();
+      if (generation !== requestGen.current) return;
+      await loadHistory(next.shot.id, generation);
+    } catch (caught) {
+      if (generation !== requestGen.current) return;
+      const error = caught as ApiError;
+      setSaveState("error"); setSaveError(`${error.message || "导入失败"}${error.code ? `（${error.code}）` : ""}；当前人工稿保留。`);
+    }
   }
 
   return <div className="shell">
@@ -1035,7 +1552,7 @@ export function App() {
           ? "使用本机 Ollama 视觉模型；这条路径保持不变。"
           : "使用本机 Comfy 的固定工作流；不会读取、加载或启动 Ollama，两条路径不并行。预览准入：短视频不超过60秒，分析副本8fps、最长边640、最多480帧。"}</p>
         <div className={`frame ${preview ? "has-image" : ""}`} onDragOver={event => event.preventDefault()}
-          onDrop={event => { event.preventDefault(); if (busy || previewBusy) return; choose(event.dataTransfer.files[0] ?? null); }}>
+          onDrop={event => { event.preventDefault(); if (busy || previewBusy || !mayStartAnalysis) return; choose(event.dataTransfer.files[0] ?? null); }}>
           <input id="media-file" data-testid={inputKind === "video" ? "video-input" : "image-input"} type="file"
             disabled={busy || previewBusy} accept={inputKind === "video" ? ".mp4,.mov" : "image/jpeg,image/png,image/webp"}
             onChange={event => { choose(event.target.files?.[0] ?? null); event.target.value = ""; }} />
@@ -1052,7 +1569,7 @@ export function App() {
             <label>视觉表达方式<select disabled={busy} value={mode} onChange={(event) => setMode(event.target.value as Mode)}>{modes.map((item) => <option key={item.value} value={item.value}>{item.label}</option>)}</select></label>
             <label>内容处理<select disabled={busy} data-testid="content-profile" value={contentProfile} onChange={(event) => setContentProfile(event.target.value as ContentProfile)}>{contentProfiles.map((item) => <option key={item.value} value={item.value}>{item.label}</option>)}</select></label>
           </div>
-          <button data-testid="analyze" className="primary" type="button" onClick={analyze} disabled={Boolean(runtimeAction) || previewLocked || !canAnalyze(Boolean(file), phase, analysisAllowed)}>{runtimeAction ? "等待服务切换完成" : previewLocked ? "工作流预览占用中" : engineUsesOllama && ollamaLocalDisabled ? "本页已断开 Ollama" : ollamaReadFailed ? "本机状态读取失败" : busy ? "处理中…" : inputKind === "video" ? "分析这段视频" : "分析这张图片"}</button>
+          <button data-testid="analyze" className="primary" type="button" onClick={analyze} disabled={!mayStartAnalysis || Boolean(runtimeAction) || previewLocked || !canAnalyze(Boolean(file), phase, analysisAllowed)}>{runtimeAction ? "等待服务切换完成" : previewLocked ? "工作流预览占用中" : engineUsesOllama && ollamaLocalDisabled ? "本页已断开 Ollama" : ollamaReadFailed ? "本机状态读取失败" : busy ? "处理中…" : inputKind === "video" ? "分析这段视频" : "分析这张图片"}</button>
         </div> : null}
         {engineUsesOllama ? <label className="custom-guidance" htmlFor="custom-guidance">
           <span>附加分析要求 <small>{customGuidance.length}/800</small></span>
@@ -1062,9 +1579,9 @@ export function App() {
           <small>只作为分析偏好；不能修改固定输出结构或事实／推断边界。</small>
         </label> : null}
         <div className={engine === "comfy" ? "engine-preview-host" : "engine-preview-host hidden"}>
-          <EnginePreview file={file} mediaKind={inputKind} disabled={busy || previewBusy}
+          <EnginePreview file={file} mediaKind={inputKind} disabled={busy || previewBusy || previewLocked || !mayStartAnalysis}
             status={comfyStatus} statusFailed={comfyReadFailed}
-            draftHasContent={draftHasContent} onAdopt={adoptPreview}
+            draftHasContent={dirty || draftHasContent} onAdopt={adoptPreview}
             onStateChange={previewStateChange} />
         </div>
         {busy && engineUsesOllama && <button className="cancel-action" type="button" onClick={cancelAnalysis} disabled={phase === "cancelling"}>取消本次分析</button>}
@@ -1079,8 +1596,160 @@ export function App() {
 
       <section className="analysis" aria-labelledby="analysis-title">
         <div className="section-head"><div><h2 id="analysis-title">拆解与表达</h2><p>先看事实，再决定是否采纳机器建议。</p></div><span className="step">结果</span></div>
+        <div className="document-panel" aria-labelledby="document-title">
+          <div className="document-controls">
+            <label>文稿标题<input data-testid="document-title" value={context.title}
+              onChange={(event) => { setAdoptionNote(""); editGen.current++; setContext((current) => ({ ...current, title: event.target.value })); setDirty(true); }}
+              placeholder="例如：产品静物图" /></label>
+            <button data-testid="document-save" type="button" className="primary" onClick={saveDocument}
+              disabled={saveState === "saving" || saveState === "loading"}>{saveState === "saving" ? "保存中…" : "保存到本机"}</button>
+            <button data-testid="document-copy-new" type="button" onClick={copyCurrentAsNew}
+              disabled={!maySwitchDocument || (!dirty && !context.shotId)}>另存当前稿</button>
+            <button data-testid="document-new" type="button" onClick={newDocument} disabled={!maySwitchDocument}>新建文稿</button>
+            <label>导入旧版JSON<input data-testid="v0-import" type="file" accept=".json,application/json"
+              disabled={!maySwitchDocument} onChange={event => {
+                const selected = event.target.files?.[0]; event.target.value = "";
+                if (selected) void importOldJson(selected);
+              }} /></label>
+          </div>
+          <p className="document-state" role="status" data-testid="document-state">
+            {saveState === "loading" ? "正在读取文稿" : saveState === "saving" ? "正在保存文稿"
+              : saveState === "conflict" ? "存在冲突：未保存的修改仍保留在本页"
+              : saveState === "error" ? "保存失败：未保存的修改仍保留在本页"
+              : draftStatus}</p>
+          {saveError && <p className="error" role="alert">{saveError}</p>}
+          <div className="document-list" data-testid="document-list">
+            <h3>记录列表</h3>
+            {documents.length === 0 ? <p className="empty-copy">还没有保存过的文稿。</p>
+              : <ul>{documents.map((item) => <li key={item.shot.id}>
+                <button type="button" disabled={!maySwitchDocument} onClick={() => void openDocument(item.shot.id)}>{item.shot.title}</button>
+                <span>{new Date(item.updated_at).toLocaleString()}</span>
+              </li>)}</ul>}
+            {documentCursor && <button type="button" onClick={() => void loadDocumentList(documentCursor)}>加载更多记录</button>}
+          </div>
+          {historyTarget && <div className="history" data-testid="document-history">
+            <h3>历史版本{recovery ? "（需要恢复的文稿）" : ""}</h3>
+            {recovery && <p className="empty-copy">该文稿已被其他入口修改，当前版本不能直接保存；可以复制一个历史版本为新的文稿。</p>}
+            {history.length === 0 ? <p className="empty-copy">这个文稿还没有历史版本。</p>
+              : <ul>{history.map((item) => <li key={item.revision.id}>
+                <button type="button" disabled={!maySwitchDocument} onClick={() => (recovery ? copyVersionAsNew(item) : restoreVersion(item))}>
+                  {item.revision.author === "model_adopted" ? "模型采纳" : item.revision.author === "imported" ? "旧版导入" : "人工修订"}
+                  {" · "}v{shortVersion(item.revision.id)}
+                  {item.revision.id === context.revisionId ? " · 当前" : ""}
+                  {item.source?.model_run?.id ? " · 来自模型" : ""}
+                  {" · "}{new Date(item.revision.created_at).toLocaleString()}
+                </button>
+              </li>)}</ul>}
+            {historyCursor && <button type="button" disabled={!maySwitchDocument} onClick={() => {
+              // The same rule as the control, read from the CURRENT
+              // semantic state and not from a former render.
+              if (!canSwitchDocument(semantic.current.phase, semantic.current.saveState)) return;
+              void loadHistory(historyTarget, requestGen.current, historyCursor);
+            }}>加载更多版本</button>}
+          </div>}
+        </div>
+        {context.capture?.imported_source && <details className="raw" data-testid="import-source">
+          <summary>旧版导入来源（历史声明，未重新核实）</summary>
+          <p>原文件内容未修改，媒体路径未绑定或读取，旧采样时间未升级为精确PTS。</p>
+          <p>SHA256：{context.capture.imported_source.sha256}</p>
+          <button type="button" onClick={() => download("v0-original.json", context.capture!.imported_source!.v0_json, "application/json;charset=utf-8")}>下载原始JSON</button>
+          <pre>{context.capture.imported_source.v0_json}</pre>
+        </details>}
+        <details className="raw" data-testid="compile-panel">
+          <summary>格式编译（纯CPU，不调用模型）</summary>
+          <label>表达模式<select data-testid="compile-mode" value={context.mode} disabled={!maySwitchDocument}
+            onChange={event => {
+              const mode = event.target.value as Mode; setAdoptionNote(""); editGen.current++;
+              setContext(current => ({ ...current, mode,
+                spec: { ...specFor(current.editor, current.spec, mode), mode } }));
+              setDirty(true);
+            }}>{modes.map(item => <option key={item.value} value={item.value}>{item.label}</option>)}</select></label>
+          <label>目标<select data-testid="compile-target" value={compileTarget} onChange={event => {
+            const target = event.target.value as CompileTarget;
+            setCompileTarget(target); setCompileRendering(target === "edit" || target === "motion" ? "generic" : "natural");
+          }}><option value="natural">自然描述</option><option value="image">图片提示</option><option value="edit">编辑指令</option><option value="motion">视频动作设计</option></select></label>
+          {compileTarget === "image" && <label>图片格式<select data-testid="compile-rendering" value={compileRendering}
+            onChange={event => setCompileRendering(event.target.value as CompileRendering)}>
+            <option value="natural">自然语言</option><option value="sd_tags">SD标签</option></select></label>}
+          <button data-testid="compile-run" type="button" onClick={() => void compileCurrentDraft()}
+            disabled={compiling || saveState === "loading" || saveState === "saving"}>{compiling ? "正在编译…" : "编译当前稿"}</button>
+          {compileError && <p role="alert">{compileError}</p>}
+          {compiled && <div data-testid="compiled-result">
+            {!compileCurrent && <p role="status">文稿或选项已改变，下面是旧编译结果，请重新编译。</p>}
+            <pre>{compiled.result.text}</pre><p>模板：{compiled.result.template_version}</p>
+            <ul>{compiled.result.warnings.map(warning => <li key={warning}>{warning}</li>)}</ul>
+            <button type="button" disabled={!compileCurrent} onClick={() => download("compiled.txt", compiled.result.text, "text/plain;charset=utf-8")}>下载编译TXT</button>
+          </div>}
+        </details>
+        <details className="manual-spec" data-testid="manual-spec-panel">
+          <summary>人工规格与字段锁定</summary>
+          <p>这里编辑当前人工稿，模型原始建议保持只读。每行一项；观察、推断和创作设定分别保存。镜头与动作填写的是你的描述或意图，不代表本次已核验。</p>
+          <div className="spec-grid">
+            {([["observation", "观察记录"], ["inference", "可能的推断"], ["creative_intent", "创作与编辑意图"], ["unknowns", "未知与待确认"]] as const).map(([key, label]) =>
+              <label key={key}>{label}<textarea data-testid={`spec-${key}`} value={compileSpec.domains[key].join("\n")}
+                onChange={event => { const value = event.target.value; changeSpecification(base => ({ ...base,
+                  domains: { ...base.domains, [key]: value === "" ? [] : value.split("\n") } })); }} /></label>)}
+          </div>
+          <fieldset><legend>用户提供的依据（声明，不是机器核验）</legend>
+            {compileSpec.domains.user_evidence.map((item, index) => <div className="evidence-item" key={index}>
+              <label>依据编号（1–128个字符）<input data-testid={`evidence-${index}-id`} value={item.id}
+                aria-invalid={Array.from(item.id).length < 1 || Array.from(item.id).length > 128}
+                onChange={event => updateEvidence(index, { id: event.target.value })} /></label>
+              <label>来源类型<select data-testid={`evidence-${index}-type`} value={item.source_type}
+                onChange={event => updateEvidence(index, { source_type: event.target.value as Evidence["source_type"] })}>
+                <option value="user">用户说明</option><option value="reference">参考资料</option><option value="media">媒体记录</option><option value="navia">Navia来源声明</option>
+              </select></label>
+              <label>来源说明<input data-testid={`evidence-${index}-ref`} value={item.source_ref} onChange={event => updateEvidence(index, { source_ref: event.target.value })} /></label>
+              <label>依据内容<textarea data-testid={`evidence-${index}-excerpt`} value={item.excerpt} onChange={event => updateEvidence(index, { excerpt: event.target.value })} /></label>
+              <label>确认情况<select data-testid={`evidence-${index}-verification`} value={item.verification}
+                onChange={event => updateEvidence(index, { verification: event.target.value as Evidence["verification"] })}>
+                <option value="unverified">尚未确认</option><option value="user_supplied">用户提供</option>
+              </select></label>
+              <label>使用范围<input data-testid={`evidence-${index}-scope`} value={item.permission_scope} onChange={event => updateEvidence(index, { permission_scope: event.target.value })} /></label>
+              <button type="button" data-testid={`evidence-${index}-remove`} onClick={() => changeSpecification(base => ({ ...base,
+                domains: { ...base.domains, user_evidence: base.domains.user_evidence.filter((_, at) => at !== index) } }))}>移除此条依据</button>
+            </div>)}
+            <button type="button" data-testid="evidence-add" onClick={() => {
+              const id = `user-${nextIntentId()}`;
+              changeSpecification(base => ({ ...base, domains: { ...base.domains, user_evidence: [...base.domains.user_evidence,
+                { id, source_type: "user", source_ref: "", excerpt: "", verification: "user_supplied", permission_scope: "" }] } }));
+            }}>添加依据</button>
+          </fieldset>
+          <fieldset><legend>视觉与镜头意图</legend><div className="spec-grid">
+            {([["composition", "构图"], ["lighting", "光线"], ["style_notes", "风格"], ["aspect_ratio", "画幅"],
+              ["subject_action", "主体动作描述或设计"], ["camera_motion", "镜头变化描述或设计"]] as const).map(([key, label]) =>
+              <label key={key}>{label}<textarea data-testid={`technical-${key}`} value={compileSpec.technical[key]}
+                onChange={event => { const value = event.target.value; changeSpecification(base => ({ ...base,
+                  technical: { ...base.technical, [key]: value } })); }} /></label>)}
+            <label>节拍（每行一项）<textarea data-testid="technical-beats" value={compileSpec.technical.beats.join("\n")}
+              onChange={event => { const value = event.target.value; changeSpecification(base => ({ ...base,
+                technical: { ...base.technical, beats: value === "" ? [] : value.split("\n") } })); }} /></label>
+            {([["duration_seconds", "时长意图（秒，可空）"], ["fps_intent", "帧率意图（可空）"]] as const).map(([key, label]) =>
+              <label key={key}>{label}<input type="number" step="any" data-testid={`technical-${key}`} value={compileSpec.technical[key] ?? ""}
+                onChange={event => {
+                  const value = event.target.value === "" ? null : Number(event.target.value);
+                  if (value !== null && (!Number.isFinite(value) || (key === "duration_seconds" && (value <= 0 || value > 7200)))) return;
+                  changeSpecification(base => ({ ...base, technical: { ...base.technical, [key]: value } }));
+                }} /></label>)}
+          </div></fieldset>
+          <fieldset><legend>防止模型采纳覆盖的字段</legend>
+            <p>勾选后仍能手动编辑；下一次采纳保留这些值。取消勾选才允许模型建议替换。</p>
+            <div className="lock-grid">{specLockFields.map(key => <label key={key}>
+              <input type="checkbox" data-testid={`lock-${key}`} checked={compileSpec.locked_fields.includes(key)}
+                onChange={event => { const checked = event.target.checked; changeSpecification(base => ({ ...base,
+                  locked_fields: checked ? [...new Set([...base.locked_fields, key])] : base.locked_fields.filter(value => value !== key) })); }} />
+              {specLockLabels[key]}
+            </label>)}</div>
+            {compileSpec.locked_fields.filter(key => !(specLockFields as readonly string[]).includes(key)).map(key =>
+              <p key={key}>旧锁定字段：{key}（未解释，采纳将停止）<button type="button" onClick={() => {
+                if (window.confirm(`确认解除旧锁定字段 ${key}？`)) changeSpecification(base => ({ ...base, locked_fields: base.locked_fields.filter(value => value !== key) }));
+              }}>确认解除</button></p>)}
+          </fieldset>
+          {manualSpecError(compileSpec) && <p role="alert" data-testid="manual-spec-error">{manualSpecError(compileSpec)}</p>}
+          {adoptionNote && <p role="status" data-testid="adoption-note">{adoptionNote}</p>}
+        </details>
         <div className="evidence-grid">
-          <article><h3>看见的事实</h3>{spec?.domains.observation.length ? <ul>{spec.domains.observation.map((item) => <li key={item}>{item}</li>)}</ul> : <p className="empty-copy">分析后显示可见主体、环境、构图与光线。</p>}</article>
+          <article><h3>模型观察（待核实）</h3>{spec?.domains.observation.length ? <ul>{spec.domains.observation.map((item) => <li key={item}>{item}</li>)}</ul> : <p className="empty-copy">分析后显示可见主体、环境、构图与光线。</p>}</article>
           <article><h3>可能的推断</h3>{spec?.domains.inference.length ? <ul>{spec.domains.inference.map((item) => <li key={item}>{item}</li>)}</ul> : <p className="empty-copy">推断会与可见事实分开，不冒充确定信息。</p>}</article>
           <article><h3>仍不确定</h3>{spec?.domains.unknowns.length ? <ul>{spec.domains.unknowns.map((item) => <li key={item}>{item}</li>)}</ul> : <p className="empty-copy">无法从图像确认的信息会保留在这里。</p>}</article>
         </div>
@@ -1097,7 +1766,13 @@ export function App() {
           <button type="button" className="secondary" onClick={adoptSuggestion} disabled={!spec}>采纳到人工稿</button>
         </div>
 
-        <div className="draft-head"><div><h3>人工工作稿</h3><span>{dirty ? "有未导出的修改" : draftHasContent ? "已采纳，可继续编辑" : "可直接手写"}</span></div><div className="export-actions"><button type="button" onClick={() => download("lvw-prompt.txt", asText(draft), "text/plain;charset=utf-8")}>导出 TXT</button><button type="button" onClick={() => download("lvw-prompt.json", asJson(draft, adoptedRun), "application/json")}>导出 JSON</button></div></div>
+        {context.capture?.engine_execution && <details className="raw">
+          <summary>已采纳工作流来源与原始响应</summary>
+          <p>模型观察未经核实；本次工件已清理不代表共享模型已卸载。时间为分析副本近似秒。</p>
+          <button type="button" onClick={() => download("lvw-workflow-source.json", JSON.stringify(context.capture, null, 2), "application/json")}>导出工作流来源</button>
+          <pre>{context.capture.model_run?.raw_response}</pre>
+        </details>}
+        <div className="draft-head"><div><h3>人工工作稿</h3><span>{draftStatus}</span></div><div className="export-actions"><button type="button" onClick={() => download("lvw-prompt.txt", asText(draft), "text/plain;charset=utf-8")}>导出 TXT</button><button type="button" onClick={exportCurrentJson}>导出 JSON</button></div></div>
         <div className="draft-grid">
           <div className="draft-field"><div className="field-label"><label htmlFor="draft-natural-zh">中文提示词</label><CopyButton value={draft.naturalZh} label="复制" accessibleName="复制中文提示词" /></div><textarea id="draft-natural-zh" value={draft.naturalZh} onChange={(event) => change("naturalZh", event.target.value)} placeholder="可直接输入中文创作描述" /></div>
           <div className="draft-field"><div className="field-label"><label htmlFor="draft-natural-en">English prompt</label><CopyButton value={draft.naturalEn} label="复制" accessibleName="复制 English prompt" /></div><textarea id="draft-natural-en" value={draft.naturalEn} onChange={(event) => change("naturalEn", event.target.value)} placeholder="English generation prompt" /></div>
@@ -1109,6 +1784,6 @@ export function App() {
         {run && <details className="raw"><summary>查看模型原始响应</summary><button type="button" onClick={() => download("lvw-model-run.json", JSON.stringify(run, null, 2), "application/json")}>保存本次分析原始 JSON</button><pre>{run.raw_response}</pre></details>}
       </section>
     </main>
-    <footer><span>R1 图文与视频统一切片</span><span>当前内容只保存在本次页面会话中，请及时导出。</span></footer>
+    <footer><span>R1 图文与视频统一切片</span><span>文稿可保存到本机数据库并重新打开；未保存的预览仍为会话级。</span></footer>
   </div>;
 }

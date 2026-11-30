@@ -1,3 +1,4 @@
+import type { WorkbenchDocument, WorkbenchDocumentPage, WorkbenchSaveRequest, ComfySourceReply, CompileResult, CompileTarget, CompileRendering, PromptSpec } from "./types";
 import type { ApiEnvelope, CleanupResult, ComfyRuntimeStatus, ContentProfile, EngineConnection, EngineLocations, EnginePreview, EnginePreviewStatus, Job, MediaRef, ModelRun, Mode, Readiness, RuntimeStatus } from "./types";
 
 export class ApiError extends Error {
@@ -151,3 +152,75 @@ export async function cancelEnginePreview(id: string, signal?: AbortSignal): Pro
     method: "POST", headers: { "X-LVW-Control": "local-ui" }, signal,
   }));
 }
+
+// Ambiguous save responses keep the original idempotency key in the editor.
+async function workbenchRequest<T>(path: string, init?: RequestInit): Promise<T> {
+  let response: Response;
+  try { response = await fetch(path, init); }
+  catch { throw new ApiError("NETWORK_ERROR", "本机请求未确认，原稿仍保留；重试会复用操作标识。", true); }
+  return read<T>(response);
+}
+export async function getComfySource(id: string): Promise<ComfySourceReply> {
+  return workbenchRequest(`/api/v1/engine-previews/${encodeURIComponent(id)}/source-capture`);
+}
+
+export async function compilePrompt(spec: PromptSpec, target: CompileTarget,
+                                     rendering: CompileRendering): Promise<CompileResult> {
+  return workbenchRequest("/api/v1/prompts/compile", { method: "POST",
+    headers: { "Content-Type": "application/json" }, body: JSON.stringify({ spec, target, rendering }) });
+}
+
+export async function importV0Document(title: string, v0Json: string,
+                                       idempotencyKey: string): Promise<WorkbenchDocument> {
+  return workbenchRequest("/api/v1/workbench/imports/v0", { method: "POST",
+    headers: { "Content-Type": "application/json", "X-LVW-Control": "local-ui",
+      "Idempotency-Key": idempotencyKey }, body: JSON.stringify({ title, v0_json: v0Json }) });
+}
+// -- the workbench: the documents of the user on the local database ------
+function pageQuery(limit?: number, cursor?: string | null): string {
+  const query = new URLSearchParams();
+  if (limit !== undefined) query.set("limit", String(limit));
+  if (cursor) query.set("cursor", cursor);
+  const text = query.toString();
+  return text ? `?${text}` : "";
+}
+
+export async function listWorkbenchDocuments(limit?: number, cursor?: string | null,
+                                             signal?: AbortSignal): Promise<WorkbenchDocumentPage> {
+  return workbenchRequest(`/api/v1/workbench/documents${pageQuery(limit, cursor)}`, { signal });
+}
+
+export async function getWorkbenchDocument(id: string, signal?: AbortSignal): Promise<WorkbenchDocument> {
+  return workbenchRequest(`/api/v1/workbench/documents/${encodeURIComponent(id)}`, { signal });
+}
+
+export async function saveWorkbenchDocument(document: WorkbenchSaveRequest,
+                                             options: { id?: string | null; ifMatch?: string | null;
+                                                        idempotencyKey: string },
+                                             signal?: AbortSignal): Promise<WorkbenchDocument> {
+  const headers: Record<string, string> = {
+    "Content-Type": "application/json",
+    "Idempotency-Key": options.idempotencyKey,
+    "X-LVW-Control": "local-ui",
+  };
+  if (options.ifMatch) headers["If-Match"] = options.ifMatch;
+  const path = options.id
+    ? `/api/v1/workbench/documents/${encodeURIComponent(options.id)}`
+    : "/api/v1/workbench/documents";
+  return workbenchRequest(path, {
+    method: options.id ? "PUT" : "POST", headers, signal, body: JSON.stringify(document),
+  });
+}
+
+export async function listWorkbenchRevisions(id: string, limit?: number, cursor?: string | null,
+                                              signal?: AbortSignal): Promise<WorkbenchDocumentPage> {
+  const path = `/api/v1/workbench/documents/${encodeURIComponent(id)}/revisions`;
+  return workbenchRequest(`${path}${pageQuery(limit, cursor)}`, { signal });
+}
+
+export async function getWorkbenchRevision(id: string, revisionId: string,
+                                            signal?: AbortSignal): Promise<WorkbenchDocument> {
+  const path = `/api/v1/workbench/documents/${encodeURIComponent(id)}/revisions/${encodeURIComponent(revisionId)}`;
+  return workbenchRequest(path, { signal });
+}
+

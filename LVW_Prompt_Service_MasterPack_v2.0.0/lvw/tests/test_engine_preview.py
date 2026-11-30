@@ -60,6 +60,7 @@ def object_info(model: str = MODEL_FILE_NAME, missing: tuple = ()) -> dict:
         info["ReaVideoBreakdown"] = {"input": {"required": {}, "optional": {
             "system_prompt": ["STRING", {"default": "", "multiline": True}],
             "user_prompt_template": ["STRING", {"default": "", "multiline": True}],
+            "reader_input_mode": [["legacy", "timestamped_images"], {"default": "legacy"}],
         }}, "output": []}
     return info
 

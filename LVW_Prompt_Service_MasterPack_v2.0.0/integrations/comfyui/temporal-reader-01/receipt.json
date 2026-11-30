@@ -1,0 +1,112 @@
+{
+  "kind": "TEMPORAL_READER_01_CORRECTED_DISTRIBUTION_RECEIPT",
+  "state": "READY_FOR_REVIEW",
+  "not_installed": false,
+  "not_a_stage_pass": true,
+  "change_id": "CHANGE-TEMPORAL-INPUT-01",
+  "step": "first step: the input time base, source and CPU package only",
+  "base_commit": "28c936ddf81c4efb074394e8970a12a91a164233",
+  "workspace": "/home/administrator/orca/workspaces/LocalViewWorkbench/lvw-wf-mvp-01",
+  "installed_plugin": "Run05 two plugin files unchanged at source candidate28c936dd; later changes affect deployment tool/tests/docs only, native status read only",
+  "active_minutes_note": "The estimate of this package was one to two hours of implementation and self check. It took about 135 minutes, mostly in the reading of the tokenizer of this machine: the question of which path binds the frames was not settled by the review and had to be checked against the installed source. The agent time is an estimate and a retrospective value from now on; no hard stop was applied and no other budget was touched.",
+  "baseline_hashes": {
+    "nodes.py": "cd0b010e01ffc29028914029b3ec3161d403b13d612fc4a8409b067514101640",
+    "rea_clip/vlm.py": "8f5518956283dc56eebb32e2f9f714e24e428df993182db3bb37a9f178f86f68",
+    "source": "the installed files of this machine, copied byte for byte into baseline/"
+  },
+  "candidate_hashes": {
+    "candidate/ComfyUI-ReaVideoBreakdown/nodes.py": "40a632cb4a6bec308a3583f6b923a188623549baba4fdf7a57338034c8a45ead",
+    "candidate/ComfyUI-ReaVideoBreakdown/rea_clip/vlm.py": "36f9c06705656e2043b71ff9a3590c3635334d44c1bd89b6e1c036042be7d762",
+    "patches/nodes.py.patch": "ffa97b6ca75bffe4e67fcae1414c48ae92dc72c4394d76bb2f5f8409aa9aa8f0",
+    "patches/vlm.py.patch": "200fe7c01b5295d4cb9690d4026cf379e6f8f3e5b11b8e7e03432676505f6389",
+    "deploy.py": "ab32f081ccc2ba05d17fc0a92d5e782a45d1f6082364eac38b0b927cc0776cff"
+  },
+  "design": {
+    "mode": "reader_input_mode, a new optional input of the node, default legacy",
+    "legacy": "unchanged: the frames of a shot go as one video batch; the model applies its own video sampling. Its limit (no per frame time base, a second sampling inside the encoder) is registered, not hidden.",
+    "timestamped_images": "the sampled frames of the shot go as an ordered image sequence with the time of every frame; the node computes (frame_index - shot.start_frame) / analysis_fps, which is the time of the analysis copy and not the PTS of the source",
+    "why_this_mode_first": "the video tokenizer of this machine cannot receive the real time of every non uniform sampled frame; sending the video fps alone still mismatches the already sampled frames and samples them again. An explicit image sequence with a time table keeps what the model actually saw, without touching the core tokenizer, the weights or the global configuration.",
+    "not_done_on_purpose": "no change of the Comfy core tokenizer, no new model, no new framework, no new runtime platform, no change of the generation parameters, of the image sizes or of the output parsing"
+  },
+  "checks": [
+    {
+      "id": "package_cpu_tests",
+      "command": "cd integrations/comfyui/temporal-reader-01 && python3 -m pytest tests -q",
+      "exit_code": 0,
+      "result": "23 passed",
+      "log": "integrations/comfyui/temporal-reader-01/logs/cpu-check-package-tests.log"
+    },
+    {
+      "id": "affected_backend_tests",
+      "command": "cd lvw && python3 -m pytest tests/test_video_prompt_inputs.py tests/test_engine_preview.py -q",
+      "exit_code": 0,
+      "result": "105 passed",
+      "log": "integrations/comfyui/temporal-reader-01/logs/cpu-check-backend-affected.log"
+    },
+    {
+      "id": "codex_package_tests",
+      "command": "python3 -B -m pytest -p no:cacheprovider tests -q",
+      "exit_code": 0,
+      "result": "30 passed",
+      "log": "logs/codex-package-tests.log"
+    },
+    {
+      "id": "codex_affected_backend",
+      "command": "python3 -B -m pytest -p no:cacheprovider tests/test_video_prompt_inputs.py tests/test_engine_preview.py -q",
+      "exit_code": 0,
+      "evidence": "Codex exec session 8523 completed exit0; existing ce9fa3ee backend scope unchanged"
+    },
+    {
+      "id": "deploy_boundary_regressions",
+      "command": "python3 -B -m pytest -p no:cacheprovider tests/test_deploy.py -q",
+      "exit_code": 0,
+      "result": "30 passed",
+      "log": "logs/deploy-boundary-tests.log"
+    },
+    {
+      "id": "native_windows_junction",
+      "command": "C:/ComfyUI-aki-v2/python/python.exe -X utf8 -B tests/native_deploy_probe.py",
+      "exit_code": 0,
+      "observed_output": {
+        "native_windows_junction": "REFUSED_WITHOUT_WRITES",
+        "installed_plugin_writes": 0,
+        "model_calls": 0,
+        "private_root_removed": true
+      },
+      "evidence": "Codex native exec probe; observed terminal output, source script committed"
+    }
+  ],
+  "proof_by_the_production_functions": [
+    "three frames with three different times arrive in order at tokenize(images=...), without videos and without the 24 fps path, and the metadata of the input has the same source as the frames",
+    "the irregular intervals are kept (0.000s, 0.130s, 0.500s), a short shot is not filled with copies, and an illegal or missing time is refused before generate",
+    "a TypeError of tokenize in the new mode never falls back to the legacy input and generate is called zero times",
+    "the legacy call keeps its semantics: one video batch and its old fallback to images; the generation parameters and the parsing of the answer are not rewritten",
+    "the node itself computes the time table: the sampled indices 0, 2 and 3 of an 8 fps copy give 0.000s, 0.250s and 0.375s"
+  ],
+  "fake_boundary": "real class template and binding, CPU marker mapping base; no weights/vocabulary/semantic validation",
+  "not_run": [
+    "the installation on this machine: the two files of the plugin were only read, never written",
+    "any real inference with the new mode: no model was called, so the quality of an answer is NOT_RUN and NOT claimed",
+    "the deployment was only exercised in a private temporary directory, never against the plugin of this machine",
+    "no frontend, no backend service, no browser, no GPU and no download",
+    "no old run04 and no old sealer was executed, no new attempt was consumed and no runner, authorization or ledger was written"
+  ],
+  "next_step_for_the_root": "bind the installation state of the patch, the candidate, the sample, the model and the remaining mother budget, derive a finite child receipt and only then run a real check. The old run04 and its sealer must not be replayed, and no old run slot may be reused.",
+  "risks": [
+    "The new mode sends an image sequence instead of a video batch. Whether the model reads it as well is a question of the model and not of this code.",
+    "The times of the new mode belong to the analysis copy. The timestamps of the source file are still not understood by the model.",
+    "The prompt of the product stays the ce version. Whether it is the right prompt for the new mode is not decided here.",
+    "The deployment was only proven in a temporary directory; the first real deployment is still a new step."
+  ],
+  "verdict": "READY_FOR_SOURCE_DELTA_REVIEW_QUALITY_MAJOR_STILL_OPEN",
+  "review_source": "reports/wf-mvp-a-01/temporal-input-01/independent-review/review.md (TR-M1..TR-M4) of the canonical root",
+  "corrections": {
+    "TR-M1": "Reject missing/nonfinite/nonpositive analysis FPS; all calculations use validated float; require zero local origin, label offset as analysis-copy time only.",
+    "TR-M2": "the metadata records the branch that really carried the frames, separates the sampling and the duplication of this reader from the unknown behaviour of the encoder and never claims more than it measured.",
+    "TR-M3": "Execute installed Qwen35ImageTokenizer template/binding methods with a CPU marker-mapping base; production reader rejects controls and validates actual returned image bindings before generate.",
+    "TR-M4": "Fixed baseline/candidate hashes; lexical path ancestor, target, backup and state symlink/reparse refusal; native Windows required for Windows target. Exclusive backups and known interruption recovery retained. Hostile concurrent ancestor replacement is outside exclusive deployment tool contract."
+  },
+  "open_question": "Prior empty-string reading was incorrect. Exact nonempty marker saved in logs/real-qwen-tokenizer-source.json; installed real method template and binding tested with CPU base, semantic quality NOT_RUN.",
+  "implementation_owner": "Codex terminal under AUTH-CODEX-V1-IMPLEMENTATION-01",
+  "historical_worker_active_minutes": 135
+}

@@ -1,0 +1,549 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "lvw.r1-compiler-import.overlay/1",
+  "status": "CANDIDATE_SOURCE_IMPLEMENTATION_NOT_STAGE_FREEZE",
+  "canonical_contracts_unchanged": true,
+  "$defs": {
+    "EditorFields": {
+      "type": "object",
+      "properties": {
+        "naturalZh": {
+          "type": "string"
+        },
+        "naturalEn": {
+          "type": "string"
+        },
+        "imagePrompt": {
+          "type": "string"
+        },
+        "videoPrompt": {
+          "type": "string"
+        },
+        "negative": {
+          "type": "string"
+        },
+        "tags": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "naturalZh",
+        "naturalEn",
+        "imagePrompt",
+        "videoPrompt",
+        "negative",
+        "tags"
+      ],
+      "additionalProperties": false
+    },
+    "SaveSource": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "enum": [
+            "manual",
+            "model_adopted"
+          ]
+        },
+        "model_run_id": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "origin_revision_id": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "kind",
+        "model_run_id",
+        "origin_revision_id"
+      ],
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "manual"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "model_run_id": {
+                "type": "null"
+              },
+              "origin_revision_id": {
+                "type": "null"
+              }
+            }
+          },
+          "else": {
+            "properties": {
+              "model_run_id": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 128
+              }
+            }
+          }
+        }
+      ]
+    },
+    "SourceCapture": {
+      "type": "object",
+      "properties": {
+        "origin_revision_id": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "model_run": {
+          "anyOf": [
+            {
+              "$ref": "../../openapi.json#/components/schemas/ModelRun"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "job": {
+          "anyOf": [
+            {
+              "$ref": "../../openapi.json#/components/schemas/Job"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "snapshot_sha256": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[0-9a-f]{64}$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "engine_execution": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/EngineExecution"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "imported_source": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ImportedSource"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "origin_revision_id",
+        "model_run",
+        "job",
+        "snapshot_sha256"
+      ],
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "if": {
+            "required": [
+              "imported_source"
+            ],
+            "properties": {
+              "imported_source": {
+                "type": "object"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "model_run": {
+                "type": "null"
+              },
+              "job": {
+                "type": "null"
+              },
+              "origin_revision_id": {
+                "type": "null"
+              },
+              "engine_execution": {
+                "type": "null"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "SaveRequest": {
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string"
+        },
+        "media_ref_id": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "spec": {
+          "$ref": "../../openapi.json#/components/schemas/PromptSpec"
+        },
+        "editor": {
+          "$ref": "#/$defs/EditorFields"
+        },
+        "source": {
+          "$ref": "#/$defs/SaveSource"
+        },
+        "restore_from_revision_id": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Optional explicit historical selection: server resolves the immutable workbench snapshot as source authority. Omitted/null preserves existing manual-continuation semantics."
+        }
+      },
+      "required": [
+        "title",
+        "media_ref_id",
+        "spec",
+        "editor",
+        "source"
+      ],
+      "additionalProperties": false
+    },
+    "Document": {
+      "type": "object",
+      "properties": {
+        "schema_version": {
+          "const": "lvw.workbench/1"
+        },
+        "shot": {
+          "$ref": "../../openapi.json#/components/schemas/Shot"
+        },
+        "revision": {
+          "$ref": "../../openapi.json#/components/schemas/Revision"
+        },
+        "editor": {
+          "$ref": "#/$defs/EditorFields"
+        },
+        "source": {
+          "$ref": "#/$defs/SourceCapture"
+        },
+        "etag": {
+          "type": "string"
+        },
+        "created_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updated_at": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "schema_version",
+        "shot",
+        "revision",
+        "editor",
+        "source",
+        "etag",
+        "created_at",
+        "updated_at"
+      ],
+      "additionalProperties": false
+    },
+    "DocumentPage": {
+      "type": "object",
+      "properties": {
+        "items": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Document"
+          }
+        },
+        "next_cursor": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "items",
+        "next_cursor"
+      ],
+      "additionalProperties": false
+    },
+    "EngineExecution": {
+      "type": "object",
+      "properties": {
+        "schema_version": {
+          "const": "lvw.comfy-source/1"
+        },
+        "preview_id": {
+          "type": "string"
+        },
+        "prompt_id": {
+          "type": "string"
+        },
+        "profile_id": {
+          "type": "string"
+        },
+        "generation_config": {
+          "type": "object"
+        },
+        "shots": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          }
+        },
+        "workflow_reports": {
+          "type": [
+            "object",
+            "null"
+          ]
+        },
+        "editor": {
+          "$ref": "#/$defs/EditorFields"
+        },
+        "time_basis": {
+          "const": "analysis_copy_approximate"
+        },
+        "resource_scope": {
+          "const": "request_execution_and_artifacts_not_model_residency"
+        },
+        "observation_status": {
+          "const": "model_claims_unverified"
+        },
+        "media_sha256": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "input_copy_sha256": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "workflow_sha256": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "submitted_graph_sha256": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "media_ref_id": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "schema_version",
+        "preview_id",
+        "prompt_id",
+        "profile_id",
+        "generation_config",
+        "shots",
+        "workflow_reports",
+        "editor",
+        "time_basis",
+        "resource_scope",
+        "observation_status",
+        "media_sha256",
+        "input_copy_sha256",
+        "workflow_sha256",
+        "submitted_graph_sha256",
+        "media_ref_id"
+      ]
+    },
+    "V0ImportRequest": {
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string"
+        },
+        "v0_json": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "title",
+        "v0_json"
+      ],
+      "additionalProperties": false
+    },
+    "ImportedSource": {
+      "type": "object",
+      "properties": {
+        "schema_version": {
+          "const": "lvw.workbench.import/1"
+        },
+        "import_revision_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "v0_json": {
+          "type": "string"
+        },
+        "sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "source_schema_version": {
+          "const": "lvw.v0.result/1"
+        },
+        "imported_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "trust": {
+          "const": "legacy_declarations_not_reverified"
+        }
+      },
+      "required": [
+        "schema_version",
+        "import_revision_id",
+        "v0_json",
+        "sha256",
+        "source_schema_version",
+        "imported_at",
+        "trust"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "routes": {
+    "GET /api/v1/workbench/documents": {
+      "response": "DocumentPage",
+      "pagination": "limit1..100/default30, opaque created_at/id keyset cursor"
+    },
+    "POST /api/v1/workbench/documents": {
+      "request": "SaveRequest",
+      "response": "Document",
+      "headers": [
+        "Idempotency-Key",
+        "X-LVW-Control: local-ui"
+      ],
+      "success_status": 201
+    },
+    "GET /api/v1/workbench/documents/{id}": {
+      "response": "Document"
+    },
+    "PUT /api/v1/workbench/documents/{id}": {
+      "request": "SaveRequest",
+      "response": "Document",
+      "headers": [
+        "If-Match",
+        "Idempotency-Key",
+        "X-LVW-Control: local-ui"
+      ],
+      "success_status": 200
+    },
+    "GET /api/v1/workbench/documents/{id}/revisions": {
+      "response": "DocumentPage",
+      "pagination": "limit1..100/default30, shot-bound opaque created_at/id cursor"
+    },
+    "GET /api/v1/workbench/documents/{id}/revisions/{revision_id}": {
+      "response": "Document",
+      "cross_document_revision": "404"
+    },
+    "POST /api/v1/workbench/imports/v0": {
+      "request": "V0ImportRequest",
+      "response": "Document",
+      "headers": [
+        "Idempotency-Key",
+        "X-LVW-Control: local-ui"
+      ],
+      "success_status": 201
+    }
+  },
+  "envelope": "existing lvw.api/1 envelope; strict Job/PromptSpec/Shot/Revision unchanged",
+  "source_rules": "manual source IDs null for new manual documents; model source must match live succeeded/released server run and media or a previously validated stored source bound to origin_revision_id; never trust client raw/job/status; server preserves parent provenance for manual edits",
+  "errors": {
+    "WORKBENCH_NOT_FOUND": 404,
+    "WORKBENCH_STATE_STALE": 409,
+    "SOURCE_BINDING_INVALID": 422,
+    "ETAG_MISMATCH": 412,
+    "PRECONDITION_REQUIRED": 428,
+    "IDEMPOTENCY_CONFLICT": 409,
+    "DATABASE_SCHEMA_INVALID": 503,
+    "DATABASE_UNSUPPORTED_VERSION": 503,
+    "DATABASE_BUSY": 503,
+    "DATABASE_UNAVAILABLE": 503
+  },
+  "compatibility": "SaveRequest and strict canonical DTOs unchanged; old captures omit engine_execution; only new Comfy capture has versioned metadata.",
+  "source_endpoint": {
+    "method": "GET",
+    "path": "/api/v1/engine-previews/{preview_id}/source-capture",
+    "schema_version": "lvw.comfy-source/1",
+    "resolver": "server-only actual PreviewRecord; no client-supplied raw/job/status"
+  },
+  "compatible_request_baseline": "lvw.workbench-save/2; restore_from_revision_id retained; legacy operation identity unchanged",
+  "compile_contract": "../../openapi.json#/paths/~1api~1v1~1prompts~1compile",
+  "revision_export_contract": "../../openapi.json#/paths/~1api~1v1~1prompts~1revisions~1{id}~1export",
+  "import_rules": [
+    "1MiB existing non-media HTTP body limit retained; raw UTF-8 JSON also bounded in CLI",
+    "V0Result schema validation; duplicate keys and nonfinite numbers rejected",
+    "raw JSON + SHA immutable; old media/model declarations never bind or execute",
+    "one owner/transaction creates new shot+imported revision+snapshot+idempotency",
+    "server revision selection carries provenance for restore/copy; no client capture"
+  ]
+}

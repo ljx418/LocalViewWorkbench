@@ -3,7 +3,7 @@ from __future__ import annotations
 from pathlib import Path
 import uuid
 
-from fastapi import BackgroundTasks, FastAPI, Header, Request, UploadFile
+from fastapi import BackgroundTasks, FastAPI, Header, Query, Request, Response, UploadFile
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
@@ -15,7 +15,15 @@ from .errors import AppError
 from .engine_preview import (EngineConnectionRequest, EnginePreviewRequest,
                               EnginePreviewService)
 from .media import MediaStore
-from .models import AnalyzeRequest
+from .models import AnalyzeRequest, ShotCreate, RevisionCreate
+from .storage import Database
+from .repositories import Repository
+from .shots import ShotService
+from .workbench import WorkbenchService
+from .workbench_models import SaveRequest, V0ImportRequest
+from .comfy_source import project_source
+from .compiler import PromptCompiler
+from .compiler_models import CompileRequest
 from .provider import OllamaProvider
 from .runtime import OllamaRuntime
 from .service import AnalysisService
@@ -31,11 +39,14 @@ def envelope(data, request_id: str) -> dict:
 
 
 def create_app(settings: Settings | None = None, provider=None, runtime=None, comfy=None,
-               comfy_runtime=None) -> FastAPI:
+               comfy_runtime=None, database=None) -> FastAPI:
     identity = build_id()
     settings = settings or Settings.local()
     settings.data_root.mkdir(parents=True, exist_ok=True)
-    media = MediaStore(settings.data_root)
+    database = database or Database(settings.data_root / "lvw.sqlite3")
+    repository = Repository(database)
+    media = MediaStore(settings.data_root, repository)
+    shots = ShotService(database, repository)
     provider = provider or OllamaProvider(settings.ollama_endpoint, settings.model,
                                           settings.request_timeout_seconds)
     runtime = runtime or OllamaRuntime(provider, settings.ollama_executable, settings.data_root)
@@ -67,14 +78,50 @@ def create_app(settings: Settings | None = None, provider=None, runtime=None, co
     # The narrow owner of the local Comfy service. It may start the service
     # of the registered root and stop the generation it created itself.
     comfy_runtime = comfy_runtime or ComfyRuntime(settings, previews, settings.data_root)
+    def resolve_model_run(model_run_id: str):
+        """The live model run and its job, or None when it is absent.
+
+        A missing run is ABSENT and not an empty pair: a stored and
+        already verified capture can then still establish the provenance
+        of a save after a restart of the service.  The workbench asks
+        for the run of an identifier and it verifies the run, the job,
+        the attempt, the status, the released resources and the media
+        itself; the client never provides any of them.
+        """
+        run = service.runs.get(model_run_id)
+        if run is None:
+            return project_source(previews, model_run_id)
+        job = service.jobs.get(run.job_id)
+        if job is None:
+            return None
+        return run, job
+
+
+    workbench = WorkbenchService(database, repository, shots, run_resolver=resolve_model_run)
     app = FastAPI(title="LVW Prompt Service", version="0.1.0", docs_url=None, redoc_url=None)
     app.add_middleware(RequestBodyLimit, upload_limit=MAX_UPLOAD_REQUEST_BYTES)
+    app.state.database = database
+    app.state.repository = repository
+    app.state.shots = shots
+    app.state.workbench = workbench
+    compiler = PromptCompiler()
+    app.state.compiler = compiler
     app.state.media = media
     app.state.analysis = service
     app.state.runtime = runtime
     app.state.engine_previews = previews
     app.state.comfy_runtime = comfy_runtime
     app.state.upload_keys = {}
+    @app.get("/api/v1/engine-previews/{preview_id}/source-capture")
+    async def preview_source(preview_id: str, request: Request):
+        source = project_source(previews, preview_id)
+        if source is None:
+            raise AppError("PREVIEW_NOT_FOUND", "找不到工作流来源", status_code=404)
+        run, job, execution = source
+        return envelope({"schema_version": "lvw.comfy-source/1",
+                         "model_run": run.model_dump(mode="json"),
+                         "job": job.model_dump(mode="json"),
+                         "engine_execution": execution.model_dump(mode="json")}, request.headers.get("X-Request-ID") or uuid.uuid4().hex)
     app.router.add_event_handler("shutdown", service.close)
     app.router.add_event_handler("shutdown", runtime.close)
     app.router.add_event_handler("shutdown", previews.close)
@@ -190,16 +237,129 @@ def create_app(settings: Settings | None = None, provider=None, runtime=None, co
     @app.post("/api/v1/media", status_code=201)
     async def upload_media(request: Request, file: UploadFile,
                            idempotency_key: str = Header(min_length=1, max_length=128)):
-        ref = await media.ingest(file)
-        existing = app.state.upload_keys.get(idempotency_key)
-        if existing:
-            if existing.sha256 != ref.sha256:
-                media.discard(ref.id)
-                raise AppError("IDEMPOTENCY_CONFLICT", "幂等键已用于其他媒体", status_code=409)
-            media.discard(ref.id)
-            return envelope(existing, request.headers.get("X-Request-ID") or uuid.uuid4().hex)
-        app.state.upload_keys[idempotency_key] = ref
+        ref = await media.ingest(file, idempotency_key=idempotency_key)
         return envelope(ref, request.headers.get("X-Request-ID") or uuid.uuid4().hex)
+
+    @app.post("/api/v1/shots", status_code=201)
+    async def create_shot(body: ShotCreate, request: Request,
+                           idempotency_key: str = Header(min_length=1, max_length=128)):
+        shot = shots.create_shot(body, idempotency_key=idempotency_key)
+        return envelope(shot, request.headers.get("X-Request-ID") or uuid.uuid4().hex)
+
+
+    @app.get("/api/v1/shots/{id}")
+    async def get_shot(id: str, request: Request, response: Response):
+        shot = shots.get_shot(id)
+        response.headers["ETag"] = shot.etag
+        return envelope(shot, request.headers.get("X-Request-ID") or uuid.uuid4().hex)
+
+
+    @app.put("/api/v1/shots/{id}")
+    async def update_shot(id: str, body: ShotCreate, request: Request, response: Response,
+                          if_match: str | None = Header(default=None, alias="If-Match")):
+        shot = shots.update_shot(id, body, if_match=if_match)
+        response.headers["ETag"] = shot.etag
+        return envelope(shot, request.headers.get("X-Request-ID") or uuid.uuid4().hex)
+
+
+    @app.post("/api/v1/prompts/revisions", status_code=201)
+    async def create_revision(body: RevisionCreate, request: Request,
+                              idempotency_key: str = Header(min_length=1, max_length=128),
+                              if_match: str | None = Header(default=None, alias="If-Match")):
+        revision = shots.append_revision(body, idempotency_key=idempotency_key,
+                                         if_match=if_match)
+        return envelope(revision, request.headers.get("X-Request-ID") or uuid.uuid4().hex)
+
+
+    @app.get("/api/v1/prompts/revisions")
+    async def list_revisions(request: Request, shot_id: str = Query(...),
+                              limit: int | None = Query(default=None, ge=1, le=100),
+                              cursor: str | None = Query(default=None)):
+        page = shots.list_revisions(shot_id, limit=limit, cursor=cursor)
+        return envelope(page, request.headers.get("X-Request-ID") or uuid.uuid4().hex)
+
+
+    @app.post("/api/v1/prompts/compile")
+    async def compile_prompt(body: CompileRequest, request: Request):
+        return envelope(compiler.compile(body), request.headers.get("X-Request-ID") or uuid.uuid4().hex)
+
+
+    @app.get("/api/v1/prompts/revisions/{id}/export")
+    async def export_revision(id: str, request: Request,
+                              format: str = Query(default="json", pattern="^(json|txt)$")):
+        exported = compiler.export_revision(shots, id, format)
+        if format == "json":
+            return envelope(exported, request.headers.get("X-Request-ID") or uuid.uuid4().hex)
+        return Response(content=exported, media_type="text/plain")
+
+
+    @app.get("/api/v1/prompts/revisions/{id}")
+    async def get_revision(id: str, request: Request):
+        revision = shots.get_revision(id)
+        return envelope(revision, request.headers.get("X-Request-ID") or uuid.uuid4().hex)
+
+
+    def require_local_ui(request: Request) -> None:
+        """A write of the workbench comes from the local interface."""
+        if request.headers.get("X-LVW-Control") != "local-ui":
+            raise AppError("RUNTIME_CONTROL_FORBIDDEN", "工作台写入需要本地界面控制头",
+                           status_code=403)
+
+
+    @app.post("/api/v1/workbench/imports/v0", status_code=201)
+    async def import_v0_document(body: V0ImportRequest, request: Request,
+                                  idempotency_key: str = Header(min_length=1, max_length=128)):
+        require_local_ui(request)
+        document = workbench.import_v0(body, idempotency_key=idempotency_key)
+        return envelope(document, request.headers.get("X-Request-ID") or uuid.uuid4().hex)
+
+
+    @app.get("/api/v1/workbench/documents")
+    async def list_documents(request: Request,
+                              limit: int | None = Query(default=None, ge=1, le=100),
+                              cursor: str | None = Query(default=None)):
+        page = workbench.list_documents(limit=limit, cursor=cursor)
+        return envelope(page, request.headers.get("X-Request-ID") or uuid.uuid4().hex)
+
+
+    @app.post("/api/v1/workbench/documents", status_code=201)
+    async def save_document(body: SaveRequest, request: Request,
+                            idempotency_key: str = Header(min_length=1, max_length=128)):
+        require_local_ui(request)
+        document = workbench.save_document(body, shot_id=None, if_match=None,
+                                           idempotency_key=idempotency_key)
+        return envelope(document, request.headers.get("X-Request-ID") or uuid.uuid4().hex)
+
+
+    @app.get("/api/v1/workbench/documents/{id}")
+    async def get_document(id: str, request: Request):
+        document = workbench.get_document(id)
+        return envelope(document, request.headers.get("X-Request-ID") or uuid.uuid4().hex)
+
+
+    @app.put("/api/v1/workbench/documents/{id}")
+    async def update_document(id: str, body: SaveRequest, request: Request,
+                              idempotency_key: str = Header(min_length=1, max_length=128),
+                              if_match: str | None = Header(default=None, alias="If-Match")):
+        require_local_ui(request)
+        document = workbench.save_document(body, shot_id=id, if_match=if_match,
+                                           idempotency_key=idempotency_key)
+        return envelope(document, request.headers.get("X-Request-ID") or uuid.uuid4().hex)
+
+
+    @app.get("/api/v1/workbench/documents/{id}/revisions")
+    async def list_document_revisions(id: str, request: Request,
+                                      limit: int | None = Query(default=None, ge=1, le=100),
+                                      cursor: str | None = Query(default=None)):
+        page = workbench.list_document_revisions(id, limit=limit, cursor=cursor)
+        return envelope(page, request.headers.get("X-Request-ID") or uuid.uuid4().hex)
+
+
+    @app.get("/api/v1/workbench/documents/{id}/revisions/{revision_id}")
+    async def get_document_revision(id: str, revision_id: str, request: Request):
+        document = workbench.get_document_revision(id, revision_id)
+        return envelope(document, request.headers.get("X-Request-ID") or uuid.uuid4().hex)
+
 
     @app.post("/api/v1/jobs/analyze", status_code=202)
     async def analyze(body: AnalyzeRequest, request: Request, background_tasks: BackgroundTasks,
