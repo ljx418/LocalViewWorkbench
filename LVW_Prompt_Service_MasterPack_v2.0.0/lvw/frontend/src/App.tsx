@@ -875,7 +875,10 @@ export function App() {
       <summary className="environment-head" data-testid="environment-toggle">
         <h2 id="environment-title">本地模型环境</h2>
         <span className="environment-current" data-testid="environment-current">
-          {engine === "comfy" ? "ComfyUI" : "Ollama"}
+          {/* The badge shares the effective judgment of the page, so the first
+              screen never names the deferred engine while the selection is
+              still unresolved. */}
+          {engineUsesOllama ? "Ollama" : "ComfyUI"}
         </span>
         <span className="environment-summary" role="status" data-testid="environment-summary">
           {environmentState.summary}{environmentState.detail ? ` · ${environmentState.detail}` : ""}

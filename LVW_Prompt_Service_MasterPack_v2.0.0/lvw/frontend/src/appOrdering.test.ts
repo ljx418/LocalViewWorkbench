@@ -336,6 +336,18 @@ test("repeated positive observations keep a slow preparation alive", async () =>
 // deferred engine is not selectable.
 // ---------------------------------------------------------------------------
 
+test("the first screen names the primary route while the selection is still unresolved", () => {
+  const driver = buildDriver();
+  driver.draw();
+  // The metadata read of the service is still pending, so the engine state is
+  // not resolved yet. The badge must not name the deferred engine.
+  assert.equal(driver.requests.locations.length, 1, "the metadata read is still pending");
+  assert.equal(driver.text(driver.id("environment-current")), "ComfyUI",
+    "the badge shares the effective judgment of the page");
+  assert.equal(driver.id("environment-select").props.value, "comfy");
+  assert.equal(driver.requests.runtime.length, 0, "the deferred engine is never probed");
+});
+
 test("the page starts on Comfy and a recommendation of the deferred engine does not move it", async () => {
   const driver = buildDriver();
   driver.draw();

@@ -1,0 +1,62 @@
+{
+  "kind": "CHANGE_COMFY_PRIMARY_01_BADGE_CORRECTION_RECEIPT",
+  "change_id": "CHANGE-COMFY-PRIMARY-01",
+  "scope": "One single CPU correction of the independent review finding M1 of the candidate a7fad549. Nothing else of that review was touched.",
+  "state": "READY_FOR_REVIEW",
+  "not_a_stage_pass": true,
+  "base_commit": "a7fad549e7b9836dd5eaad2fe37beb48a9a365a0",
+  "workspace": "/home/administrator/orca/workspaces/LocalViewWorkbench/lvw-wf-mvp-01",
+  "review_source": "/home/administrator/orca/workspaces/LocalViewWorkbench/lvw-wf-mvp-review/LVW_Prompt_Service_MasterPack_v2.0.0/reports/wf-mvp-a-01/comfy-primary-source-review/review.md (M1)",
+  "actual_active_minutes": 8,
+  "active_minutes_note": "The additional scope of this package allowed ten active agent minutes. It took eight. The original deviation of the implementation package (31 minutes against a limit of 30) is kept as it is and is not corrected, replaced or reset by this package. This time is counted on top of the original package and stays inside the six hour cap of scheme A.",
+  "finding_addressed": {
+    "id": "M1",
+    "title": "the first screen named the deferred engine while the selection was unresolved",
+    "was": "lvw/frontend/src/App.tsx rendered the badge as engine === \"comfy\" ? \"ComfyUI\" : \"Ollama\". While the metadata read of the service was pending the engine state was still null, so the badge of the collapsed panel read Ollama while the selector read comfy and the Comfy surface was already the one of the page.",
+    "now": "The badge shares the effective judgment of the page: engineUsesOllama ? \"Ollama\" : \"ComfyUI\". The same predicate decides the shown provider, the rendered surface and the selector value, so the first screen names ComfyUI while the selection is unresolved and never names the deferred engine.",
+    "not_changed": [
+      "the service state and the readiness facts are untouched; the badge names the selected environment, not a loaded model",
+      "the state of the service is still reported by the summary, the details and the existing refusal texts",
+      "no backend, fixed graph, provider, model, contract or general refactoring was touched"
+    ]
+  },
+  "changed_files": [
+    {"path": "lvw/frontend/src/App.tsx", "sha256": "9d1d822a3d71e93b3aa4c5addfca25e08e52a5c42404957d974ce257592e4697", "change": "the badge shares the effective judgment of the page"},
+    {"path": "lvw/frontend/src/appOrdering.test.ts", "sha256": "b2e71a2973da865ca7d782449760b9a14569699a3b6e03ef8faf60475f7c0164", "change": "the new first screen test"},
+    {"path": "lvw/frontend/dist/index.html", "sha256": "fa07d33500ecceb1e4d73ed9915e407d79891d9ed3b7510878e76bec09917168", "change": "the rebuilt bundle reference"},
+    {"path": "lvw/frontend/dist/assets/index-DHl3h1y7.js", "sha256": "1fc94f5a38a21aa67c9cd1f778589f256e8bb2f65d0875b7d52064c8876c6f65", "change": "the rebuilt bundle; the previous asset index-djYxi-b4.js is removed"},
+    {"path": "reports/wf-mvp-a-01/comfy-primary-badge-source/receipt.json", "change": "this receipt"},
+    {"path": "reports/wf-mvp-a-01/comfy-primary-badge-source/cpu-check-test.log", "change": "the raw output of the test run"},
+    {"path": "reports/wf-mvp-a-01/comfy-primary-badge-source/cpu-check-typecheck.log", "change": "the raw output of the type check"},
+    {"path": "reports/wf-mvp-a-01/comfy-primary-badge-source/cpu-check-build.log", "change": "the raw output of the bundle build"}
+  ],
+  "new_test": {
+    "name": "the first screen names the primary route while the selection is still unresolved",
+    "asserts": [
+      "the metadata read of the service is still pending",
+      "the badge of the panel reads ComfyUI",
+      "the selector reads comfy",
+      "no request of the deferred engine was issued"
+    ],
+    "value": "It fails on the corrected candidate of the previous package, because the old badge read Ollama while the engine state was null."
+  },
+  "checks": [
+    {"id": "frontend_test_run", "command": "npm test (tsx --test src/*.test.ts)", "exit_code": 0, "result": "83 tests, 83 pass, 0 fail", "log": "reports/wf-mvp-a-01/comfy-primary-badge-source/cpu-check-test.log"},
+    {"id": "frontend_type_check", "command": "npm run typecheck (tsc -b --pretty false)", "exit_code": 0, "result": "no diagnostic", "log": "reports/wf-mvp-a-01/comfy-primary-badge-source/cpu-check-typecheck.log"},
+    {"id": "frontend_bundle_build", "command": "npm run build (tsc -b && vite build)", "exit_code": 0, "result": "21 modules, index-DHl3h1y7.js", "log": "reports/wf-mvp-a-01/comfy-primary-badge-source/cpu-check-build.log"}
+  ],
+  "verification_of_the_bundle": "the built bundle carries children: (engineUsesOllama ? \"Ollama\" : \"ComfyUI\") for the badge and no longer carries the branch that named the deferred engine when the engine state was unresolved.",
+  "not_changed": [
+    "no backend provider, api, schema, fixed graph, prompt, model, resource owner, gate or failure history was touched",
+    "the old Ollama function code and the old tests stay as they are",
+    "the previous candidate a7fad549, its deviation of the time limit and the NO-GO of the review are kept as they are",
+    "the three old Major findings of WF-MVP-A-01 and its WAIT_BUDGET were not touched",
+    "no service, browser, model, GPU, network or download was started"
+  ],
+  "risks_and_open_items": [
+    "The badge names the selected environment and not the state of the service. The service state is still reported by the summary and the details of the panel, and no readiness fact was changed.",
+    "The rebuilt bundle is part of the candidate, so the served page shows the corrected badge. A later source change without a build would show the old page again.",
+    "This correction closes the finding M1 only. The other findings of the review and the old Major findings of WF-MVP-A-01 stay open."
+  ],
+  "verdict": "READY_FOR_REVIEW"
+}
