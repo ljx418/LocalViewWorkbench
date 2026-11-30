@@ -130,7 +130,32 @@ function buildDriver() {
   };
   const poll = (ms: number) => [...intervals.values()].find((entry) => entry.ms === ms)!.fn;
 
-  return { requests, draw, tick, id, text, click, select, reset, poll, find };
+  // A test seam for the frozen provider behaviour of the deferred route.
+  //
+  // CHANGE-COMFY-PRIMARY-01 moved the deferred engine out of the user facing
+  // switch, so the provider behaviour of that route is reached through the
+  // internal state of the page instead. The seam lives in this test file
+  // only; the product code is not changed for it and the route stays
+  // unreachable for a user.
+  const engineStateIndex = (() => {
+    const source = fs.readFileSync(path.join(here, "App.tsx"), "utf8");
+    const body = source.slice(source.indexOf("export function App() {"));
+    const before = body.slice(0, body.indexOf("const [engine, setEngine]"));
+    return (before.match(/\buse(State|Ref|Callback|Memo|Effect)\s*(<[^()]*>)?\(/g) || []).length;
+  })();
+  const forceEngine = (value: "comfy" | "ollama") => {
+    state[engineStateIndex] = value;
+    for (const entry of state) {
+      if (entry && typeof entry === "object" && "current" in entry
+          && ((entry as { current: unknown }).current === "comfy"
+              || (entry as { current: unknown }).current === "ollama")) {
+        (entry as { current: unknown }).current = value;
+      }
+    }
+    draw();
+  };
+
+  return { requests, draw, tick, id, text, click, select, reset, poll, find, forceEngine };
 }
 
 const LOCATIONS = {
@@ -159,7 +184,7 @@ test("the pre-admission of an analysis follows the current state", async () => {
   // The initial selection resolves to Comfy, then the user picks Ollama.
   driver.requests.locations.shift()!.resolve(LOCATIONS);
   await driver.tick();
-  driver.select("ollama");
+  driver.forceEngine("ollama");
   driver.requests.runtime.shift()!.resolve(RUNTIME);
   await driver.tick();
   // A readiness answer is held while a newer runtime read fails.
@@ -184,7 +209,7 @@ test("an upload that is held by a newer failure creates no job", async () => {
   driver.draw();
   driver.requests.locations.shift()!.resolve(LOCATIONS);
   await driver.tick();
-  driver.select("ollama");
+  driver.forceEngine("ollama");
   driver.requests.runtime.shift()!.resolve(RUNTIME);
   await driver.tick();
   chooseImage(driver);
@@ -206,7 +231,7 @@ test("a healthy preflight reaches the creation and an accepted job survives a la
   driver.draw();
   driver.requests.locations.shift()!.resolve(LOCATIONS);
   await driver.tick();
-  driver.select("ollama");
+  driver.forceEngine("ollama");
   driver.requests.runtime.shift()!.resolve(RUNTIME);
   await driver.tick();
   chooseImage(driver);
@@ -242,7 +267,7 @@ async function ollamaReady(driver: ReturnType<typeof buildDriver>) {
   driver.draw();
   driver.requests.locations.shift()!.resolve(LOCATIONS);
   await driver.tick();
-  driver.select("ollama");
+  driver.forceEngine("ollama");
   driver.requests.runtime.shift()!.resolve(RUNTIME);
   await driver.tick();
 }
@@ -304,4 +329,78 @@ test("repeated positive observations keep a slow preparation alive", async () =>
   driver.requests.upload.shift()!.resolve({ id: "fixture-media", kind: "image", sha256: "fixture" });
   await driver.tick();
   assert.equal(driver.requests.jobs.length, 1, "a positive poll does not invalidate a slow preparation");
+});
+
+// ---------------------------------------------------------------------------
+// CHANGE-COMFY-PRIMARY-01: Comfy is the primary route of this page and the
+// deferred engine is not selectable.
+// ---------------------------------------------------------------------------
+
+test("the page starts on Comfy and a recommendation of the deferred engine does not move it", async () => {
+  const driver = buildDriver();
+  driver.draw();
+  driver.requests.locations.shift()!.resolve({ ...LOCATIONS, recommended_engine: "ollama" });
+  await driver.tick();
+  assert.equal(driver.id("environment-select").props.value, "comfy");
+  assert.equal(driver.text(driver.id("environment-current")), "ComfyUI");
+  assert.equal(driver.requests.runtime.length, 0, "the deferred engine is never probed");
+  assert.equal(driver.id("analyze"), undefined, "the deferred surface is not shown");
+});
+
+test("a failed metadata read keeps the page on the primary route", async () => {
+  const driver = buildDriver();
+  driver.draw();
+  driver.requests.locations.shift()!.reject(UNAVAILABLE);
+  await driver.tick();
+  assert.equal(driver.id("environment-select").props.value, "comfy");
+  assert.equal(driver.requests.runtime.length, 0, "no probe of the deferred engine");
+  assert.equal(driver.id("analyze"), undefined, "the deferred surface is not shown");
+});
+
+test("the option of the deferred engine is disabled and says that it is planned for V3", async () => {
+  const driver = buildDriver();
+  driver.draw();
+  driver.requests.locations.shift()!.resolve(LOCATIONS);
+  await driver.tick();
+  const options = (driver.id("environment-select").props.children as any[]).flat()
+    .filter((child: any) => child?.props?.value);
+  const deferred = options.find((option: any) => option.props.value === "ollama");
+  assert.ok(deferred, "the option of the deferred engine is still in the panel");
+  assert.equal(deferred.props.disabled, true, "the deferred engine is not selectable");
+  assert.match(driver.text(deferred), /V3兼容规划，当前暂停/);
+  const primary = options.find((option: any) => option.props.value === "comfy");
+  assert.equal(primary.props.disabled, undefined, "the primary route stays selectable");
+});
+
+test("a request for the deferred engine is refused and the page stays on Comfy", async () => {
+  const driver = buildDriver();
+  driver.draw();
+  driver.requests.locations.shift()!.resolve(LOCATIONS);
+  await driver.tick();
+  driver.select("ollama");
+  assert.equal(driver.id("environment-select").props.value, "comfy",
+    "the deferred route is never entered");
+  assert.equal(driver.requests.runtime.length, 0, "the deferred engine is never probed");
+  const note = driver.find((node: any) => node?.props?.className === "environment-note"
+    && typeof node.props.children === "string"
+    && node.props.children.includes("V3兼容规划，当前暂停"));
+  assert.ok(note, "the refusal is shown instead of a silent no-op");
+});
+
+test("the manual draft is not touched by the route policy", async () => {
+  const driver = buildDriver();
+  driver.draw();
+  driver.requests.locations.shift()!.resolve(LOCATIONS);
+  await driver.tick();
+  const draft = () => driver.find((node: any) => node?.props?.id === "draft-natural-zh");
+  // The driver keeps a lazy initial value as it is, so an empty draft reads as
+  // an empty text here as well.
+  const draftText = () => String(draft().props.value ?? "");
+  assert.equal(draftText(), "");
+  driver.select("ollama");
+  assert.equal(draftText(), "", "a refused switch does not touch the draft");
+  draft().props.onChange({ target: { value: "人工稿原文" } });
+  driver.draw();
+  driver.select("comfy");
+  assert.equal(draftText(), "人工稿原文", "the draft keeps its text");
 });

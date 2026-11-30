@@ -226,12 +226,13 @@ test("a lost create receipt is unknown even when the user had cancelled", () => 
   assert.equal(classifyCreateOutcome("submitting_unknown", false), "unknown");
 });
 
-test("a manual engine choice is never taken back by a later probe", () => {
-  // The recommendation only decides the first start.
+test("the page starts on Comfy and never falls back to the deferred engine", () => {
+  // CHANGE-COMFY-PRIMARY-01 (ADR-25): the first start, the recommendation of
+  // the service and an older stored choice all resolve to Comfy.
   assert.equal(resolveEngine(null, false, "comfy"), "comfy");
-  assert.equal(resolveEngine(null, false, "ollama"), "ollama");
-  // A manual choice stays, whatever the recommendation says afterwards.
-  assert.equal(resolveEngine("ollama", true, "comfy"), "ollama");
+  assert.equal(resolveEngine(null, false, "ollama"), "comfy");
+  // A stored choice of the deferred engine is not restored.
+  assert.equal(resolveEngine("ollama", true, "comfy"), "comfy");
   assert.equal(resolveEngine("comfy", true, "ollama"), "comfy");
 });
 

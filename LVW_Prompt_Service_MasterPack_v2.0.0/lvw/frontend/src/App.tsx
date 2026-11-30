@@ -7,6 +7,7 @@ import { acceptConnection, acceptsObservation, analysisAllowedState, analysisRef
   comfyRuntimeLabel, configLockReason, engineSwitchLockReason, ollamaAnalysisAllowed,
   ollamaAdmissionLabel, ollamaAdmissionStateText, ollamaCheckNote, ollamaModelRegisteredText,
   ollamaReachableFact, ollamaLocalState, ollamaReasonLabel, resolveEngine, runtimeObservation,
+  DEFERRED_ENGINE, DEFERRED_ENGINE_NOTE, PRIMARY_ENGINE,
   type ConnectionDecision, type RuntimeObservation } from "./enginePreview";
 import { EnginePreview } from "./EnginePreview";
 import type { CleanupResult, ComfyRuntimeStatus, ContentProfile, EngineConnection, EngineKind, EngineLocations, EnginePreviewStatus, Job, MediaRef, Mode, ModelRun, Readiness, RuntimeStatus } from "./types";
@@ -152,13 +153,13 @@ export function App() {
         }
       } catch (caught) {
         if (!active) return;
-        // The initialization failed. An already selected or manually chosen
-        // provider is kept; only an unresolved selection falls back.
+        // The initialization failed. The primary route stays: a failed read
+        // never falls back to the deferred engine.
         const current = engineRef.current;
-        if (!current) selectEngine("ollama");
+        if (!current) selectEngine(PRIMARY_ENGINE);
         // The initialization failure is a transient metadata problem, not a
         // connection failure of one provider and not an action feedback.
-        setMetadataAlert({ provider: current ?? "ollama",
+        setMetadataAlert({ provider: current ?? PRIMARY_ENGINE,
           message: (caught as ApiError).message ?? "无法读取本机引擎位置；可稍后重试，当前选择仍然可用。" });
       }
     }
@@ -280,7 +281,10 @@ export function App() {
     setPreviewBusy(state.busy);
     setPreviewLocked(state.locked);
   }, []);
-  const engineUsesOllama = engine !== "comfy";
+  // CHANGE-COMFY-PRIMARY-01: the deferred engine is shown only when it was
+  // really selected. An unresolved selection is the primary route already,
+  // so the page never shows the Ollama surface while it waits.
+  const engineUsesOllama = engine === DEFERRED_ENGINE;
   const resourceLocked = !engineUsesOllama || previewBusy || previewLocked;
 
   // A generation of this product that is kept while its original wrapper is
@@ -337,6 +341,13 @@ export function App() {
     : environmentState.summary + (environmentState.detail ? ` · ${environmentState.detail}` : "");
 
   function chooseEngine(next: EngineKind) {
+    // CHANGE-COMFY-PRIMARY-01: the deferred engine is not selectable. The
+    // option in the panel is disabled and a programmatic request is refused
+    // with the same words, so the page never enters the deferred route.
+    if (next === DEFERRED_ENGINE) {
+      setEngineSwitchNote("Ollama " + DEFERRED_ENGINE_NOTE + "；本页当前使用 ComfyUI。");
+      return;
+    }
     // A switch is refused while either engine owns the machine. The reason is
     // shown instead of a silent no-op.
     if (engineSwitchBlocked) { setEngineSwitchNote(engineSwitchReason); return; }
@@ -514,9 +525,10 @@ export function App() {
 
   function releaseDeferredEngine() {
     if (!deferredEngine.current || engineChosen.current) return;
-    const recommended = deferredEngine.current;
+    // The recommendation of the service never moves the page away from the
+    // primary route, not even when it arrives late.
     deferredEngine.current = null;
-    selectEngine(recommended);
+    selectEngine(PRIMARY_ENGINE);
   }
 
   async function checkEnvironment() {
@@ -876,12 +888,12 @@ export function App() {
 
       <div className="environment-grid">
         <label>运行环境
-          <select data-testid="environment-select" value={engine ?? "ollama"}
+          <select data-testid="environment-select" value={engine ?? "comfy"}
             disabled={engineSwitchBlocked || actionPending}
             title={engineSwitchBlocked ? engineSwitchReason : (actionPending ? "环境操作仍在进行，请稍候。" : "")}
             onChange={(event) => chooseEngine(event.target.value as EngineKind)}>
             <option value="comfy">ComfyUI</option>
-            <option value="ollama">Ollama</option>
+            <option value="ollama" disabled>Ollama（{DEFERRED_ENGINE_NOTE}）</option>
           </select>
         </label>
         {engineUsesOllama ? <>

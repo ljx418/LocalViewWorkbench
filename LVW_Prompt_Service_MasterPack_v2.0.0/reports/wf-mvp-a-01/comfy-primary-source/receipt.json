@@ -1,0 +1,71 @@
+{
+  "kind": "CHANGE_COMFY_PRIMARY_01_FRONTEND_IMPLEMENTATION_RECEIPT",
+  "change_id": "CHANGE-COMFY-PRIMARY-01",
+  "product_basis": "docs/adr/ADR-25-COMFY-PRIMARY-OLLAMA-V3.md (canonical root, read only)",
+  "state": "READY_FOR_REVIEW",
+  "not_a_stage_pass": true,
+  "base_commit": "82f262e69c69284fc2f0ad2de60f0b498be9f200",
+  "workspace": "/home/administrator/orca/workspaces/LocalViewWorkbench/lvw-wf-mvp-01",
+  "scope": "CPU source and self check of the frontend route policy only. No API, browser, Comfy, Ollama, GPU, model call, download or external request was started.",
+  "actual_active_minutes": 31,
+  "active_minutes_note": "The target of this package was 30 cumulative active agent minutes. The reading of the real App source, the driver of the page tests and the seam that keeps the frozen provider behaviour covered cost about one minute more than the target. No other budget was consumed: the checks are a CPU test run, a type check and a bundle build.",
+  "behaviour_contract_mapping": [
+    {"rule": "the initial start selects Comfy", "implementation": "enginePreview.resolveEngine returns PRIMARY_ENGINE for every input, so the first start, a failed metadata read, the recommendation of the service and an older stored choice all resolve to Comfy", "files": ["lvw/frontend/src/enginePreview.ts", "lvw/frontend/src/App.tsx"]},
+    {"rule": "a failed metadata read does not fall back to the deferred engine", "implementation": "the catch of the locations read selects PRIMARY_ENGINE and reports the alert for that provider", "files": ["lvw/frontend/src/App.tsx"]},
+    {"rule": "the recommendation of the service does not move the page", "implementation": "the recommendation is still read, but resolveEngine ignores it; a late recommendation uses releaseDeferredEngine, which selects PRIMARY_ENGINE", "files": ["lvw/frontend/src/enginePreview.ts", "lvw/frontend/src/App.tsx"]},
+    {"rule": "an older stored choice is not restored", "implementation": "resolveEngine ignores the stored choice of the deferred engine", "files": ["lvw/frontend/src/enginePreview.ts"]},
+    {"rule": "no silent downgrade and no probe or start of the deferred engine", "implementation": "the deferred route is entered only when the engine state is the deferred engine; the page never sets it, the probe effect of the deferred service returns early for every reachable state, and the deferred control surface is not rendered", "files": ["lvw/frontend/src/App.tsx"]},
+    {"rule": "the same control panel stays, the deferred option is disabled and says why", "implementation": "the environment select keeps both options; the deferred option carries disabled and the words 'V3兼容规划，当前暂停'", "files": ["lvw/frontend/src/App.tsx"]},
+    {"rule": "a request for the deferred engine is refused visibly", "implementation": "chooseEngine refuses the deferred engine and shows the note 'Ollama V3兼容规划，当前暂停；本页当前使用 ComfyUI。' instead of a silent no-op", "files": ["lvw/frontend/src/App.tsx"]},
+    {"rule": "an unresolved selection is the primary route", "implementation": "engineUsesOllama is true only for the deferred engine itself, so the page never shows the deferred surface while it waits for the first read", "files": ["lvw/frontend/src/App.tsx"]},
+    {"rule": "the manual draft is not touched", "implementation": "no route change writes to the draft; the new page test proves that a refused switch and a switch back keep the text", "files": ["lvw/frontend/src/appOrdering.test.ts"]},
+    {"rule": "the existing switch lock still holds", "implementation": "engineSwitchLockReason, configLockReason and the disabled state of the select are unchanged and their tests are retained", "files": ["lvw/frontend/src/enginePreview.ts", "lvw/frontend/src/enginePreview.test.ts"]},
+    {"rule": "the old Ollama code and its history stay", "implementation": "no provider code was deleted; the whole deferred route is still in the sources and only the selection of it is closed. The old provider behaviour of that route is still covered by the frozen page tests.", "files": ["lvw/frontend/src/App.tsx", "lvw/frontend/src/appOrdering.test.ts"]},
+    {"rule": "Comfy unavailable still allows the manual path, the error state is real", "implementation": "nothing of the Comfy readiness, the refusal texts or the manual draft path was changed", "files": ["lvw/frontend/src/App.tsx"]}
+  ],
+  "changed_files": [
+    {"path": "lvw/frontend/src/App.tsx", "sha256": "ade5d3dddaee238d6141ca0e95dd9b72c10460c94b015fbcef4f698b8e6e1f77", "change": "the resolution paths, the refusal of the deferred engine, the disabled option and the pending state of the panel"},
+    {"path": "lvw/frontend/src/enginePreview.ts", "sha256": "a403172f9584ec25c2bbe6c6bc716e492cafbb3acfee230ed56108067f85ee37", "change": "PRIMARY_ENGINE, DEFERRED_ENGINE, DEFERRED_ENGINE_NOTE and the new resolveEngine"},
+    {"path": "lvw/frontend/src/appOrdering.test.ts", "sha256": "9166e2afa539f1c1d1e26e3825d8cb03f3842c8dfe617d7d32c5d5ff55b0d349", "change": "the test seam for the frozen provider behaviour and five new page tests of the route policy"},
+    {"path": "lvw/frontend/src/enginePreview.test.ts", "sha256": "256d3ec7c087480910e94815630891b89623bf0594de9eff309adba6244df624", "change": "the expectations of the current page default policy"},
+    {"path": "lvw/frontend/dist/index.html", "sha256": "fe5523b581dacac5dbc8b9dacb84eddf305be6a437ef94edc1b0292f9530c0d5", "change": "the rebuilt bundle reference"},
+    {"path": "lvw/frontend/dist/assets/index-djYxi-b4.js", "sha256": "f6d1c1f5d5013d4c33b2434559a49db7155efad76c0db3f542707f888a648d16", "change": "the rebuilt bundle; the previous asset index-7dE76Sjo.js is removed"},
+    {"path": "reports/wf-mvp-a-01/comfy-primary-source/receipt.json", "change": "this receipt"},
+    {"path": "reports/wf-mvp-a-01/comfy-primary-source/changes.md", "change": "the change list"},
+    {"path": "reports/wf-mvp-a-01/comfy-primary-source/cpu-check-test.log", "change": "the raw output of the test run"},
+    {"path": "reports/wf-mvp-a-01/comfy-primary-source/cpu-check-typecheck.log", "change": "the raw output of the type check"},
+    {"path": "reports/wf-mvp-a-01/comfy-primary-source/cpu-check-build.log", "change": "the raw output of the bundle build"}
+  ],
+  "not_changed": [
+    "no backend provider, api, schema, fixed graph, prompt, resource owner, gate or failure history was touched",
+    "no old Ollama function code and no old test was deleted",
+    "no pixel, no sampling, no model and no prompt was changed",
+    "the old persistent goal of R1 was not resumed and nothing of WF-MVP-A-01 was executed",
+    "the preparation of the earlier rounds under reports/wf-mvp-a-01/preparation and previous-preparation-01 stays untracked and was not committed by this package"
+  ],
+  "checks": [
+    {"id": "frontend_test_run", "command": "npm test (tsx --test src/*.test.ts)", "exit_code": 0, "result": "82 tests, 82 pass, 0 fail", "log": "reports/wf-mvp-a-01/comfy-primary-source/cpu-check-test.log"},
+    {"id": "frontend_type_check", "command": "npm run typecheck (tsc -b --pretty false)", "exit_code": 0, "result": "no diagnostic", "log": "reports/wf-mvp-a-01/comfy-primary-source/cpu-check-typecheck.log"},
+    {"id": "frontend_bundle_build", "command": "npm run build (tsc -b && vite build)", "exit_code": 0, "result": "21 modules, index-djYxi-b4.js", "log": "reports/wf-mvp-a-01/comfy-primary-source/cpu-check-build.log"}
+  ],
+  "test_evidence": {
+    "new_page_tests": [
+      "the page starts on Comfy and a recommendation of the deferred engine does not move it",
+      "a failed metadata read keeps the page on the primary route",
+      "the option of the deferred engine is disabled and says that it is planned for V3",
+      "a request for the deferred engine is refused and the page stays on Comfy",
+      "the manual draft is not touched by the route policy"
+    ],
+    "adjusted_page_test": "the current page default policy test of resolveEngine now expects Comfy for the first start, for a recommendation of the deferred engine and for an older stored choice",
+    "retained_provider_tests": "the six page tests of the frozen provider behaviour of the deferred route keep their assertions and their subject. They reach that route through a seam in the test driver, because the page itself no longer selects it. The seam is in the test file only; no product code was changed for it.",
+    "retained_lock_test": "engineSwitchLockReason and configLockReason keep their existing tests in enginePreview.test.ts, so the switch lock and the configuration lock are unchanged"
+  },
+  "risks_and_open_items": [
+    "The product serves the built bundle. The bundle is part of this candidate, so the page shows the new policy. A later source change without a build would show the old page again.",
+    "The deferred route of the page is unreachable for a user now. Its code and its provider behaviour stay, and the coverage of that behaviour is now driven by a test seam. When the V3 work starts, the seam and the refusal should be removed together.",
+    "The backend still recommends an engine and the backend still offers the Ollama provider. Nothing of the backend was changed, so the recommended engine of the service is simply ignored by the page. If the recommendation should also disappear from the backend, that is a backend change and is reported, not done here.",
+    "This package is the route UI only. It is not the automatic acceptance of WF-MVP-A-01 and it does not cover the quality of the video prompts or a new model acceptance.",
+    "The contract mapping of the provider specific obligations of the old cases (which stay, which become a Comfy equivalent and which are deferred to V3) is not frozen here. ADR-25 requires it before the fixed manifest is changed, and nothing of the manifest was changed."
+  ],
+  "verdict": "READY_FOR_REVIEW"
+}

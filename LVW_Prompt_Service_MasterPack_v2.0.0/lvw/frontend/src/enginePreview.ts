@@ -146,13 +146,25 @@ export function cleanupStateText(run: RunState | null): string {
 /**
  * The engine the page starts with.
  *
- * A manual choice is never taken back by a later probe; the recommendation
- * only decides the first start.
+ * CHANGE-COMFY-PRIMARY-01 (ADR-25): Comfy is the only selectable route of
+ * this page. The first start, a failed metadata read, the recommendation of
+ * the service and an older stored choice all resolve to Comfy. Ollama is
+ * deferred to V3 and is never selected silently.
  */
+export const PRIMARY_ENGINE: EngineKind = "comfy";
+
+/** The engine whose compatibility is planned for V3 and is paused here. */
+export const DEFERRED_ENGINE: EngineKind = "ollama";
+
+/** The words of the page about the deferred engine. */
+export const DEFERRED_ENGINE_NOTE = "V3兼容规划，当前暂停";
+
 export function resolveEngine(current: EngineKind | null, chosen: boolean,
                               recommended: EngineKind): EngineKind {
-  if (chosen && current) return current;
-  return recommended;
+  // The arguments are kept, so the callers and their tests keep their shape.
+  // None of them may move this page away from the primary route.
+  void current; void chosen; void recommended;
+  return PRIMARY_ENGINE;
 }
 
 /**
