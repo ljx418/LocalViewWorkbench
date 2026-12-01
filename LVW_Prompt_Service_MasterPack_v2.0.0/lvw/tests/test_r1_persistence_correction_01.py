@@ -15,7 +15,7 @@ from app.repositories import Repository
 from app.service import AnalysisService
 from app.storage import Database
 from test_workbench_save import _body, _client, _spec, _save
-from test_compiler_import import old_json, import_request
+from test_compiler_import import import_request
 from test_comfy_source_save import body as comfy_body, save as comfy_save, successful
 from test_engine_preview import FakeComfy, client_for, image_history, make_root
 
@@ -162,20 +162,18 @@ def test_save_exact_replay_does_not_consult_ephemeral_source_resolver(tmp_path, 
 
 
 def test_nonfinite_save_fingerprint_is_stable_422_before_write(tmp_path):
-    """A non-finite public scalar is rejected before a fingerprint or write."""
+    """The service maps an uncanonicalizable fingerprint to 422 before writes."""
     client, _ = _client(tmp_path)
-    body = _body()
-    body["spec"]["technical"]["fps_intent"] = float("inf")
     with client:
-        # Use raw JSON with the non-standard Infinity token. HTTPX's json=
-        # encoder rejects it client-side, before the public handler is reached.
-        response = client.post("/api/v1/workbench/documents",
-            headers={"Idempotency-Key": "nonfinite-save", "X-LVW-Control": "local-ui",
-                     "Content-Type": "application/json"},
-            content=__import__("json").dumps(body, ensure_ascii=False, allow_nan=True,
-                                     separators=(",", ":")))
-        assert response.status_code == 422
-        assert response.json()["error"]["code"] == "INVALID_REQUEST"
+        # Public DTO validation sanitizes/rejects non-finite values before
+        # this defensive service branch. Inject an uncanonicalizable payload
+        # here to exercise save_document -> operation_identity directly.
+        payload = SimpleNamespace(model_dump=lambda mode: {"value": float("inf")})
+        with pytest.raises(AppError) as caught:
+            client.app.state.workbench.save_document(
+                payload, shot_id=None, if_match=None, idempotency_key="nonfinite-save")
+        assert caught.value.status_code == 422
+        assert caught.value.code == "INVALID_REQUEST"
         assert client.get("/api/v1/workbench/documents").json()["data"]["items"] == []
 
 
