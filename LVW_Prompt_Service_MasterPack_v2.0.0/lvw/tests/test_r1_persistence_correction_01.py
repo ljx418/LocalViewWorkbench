@@ -129,8 +129,8 @@ def test_same_content_different_media_id_cannot_adopt_live_ollama_run(tmp_path, 
 
 
 def test_save_exact_replay_does_not_consult_ephemeral_source_resolver(tmp_path, png_bytes):
-    client = client_for(tmp_path, FakeComfy(history=image_history()), comfy_root=make_root(tmp_path))
-    with client:
+    with client_for(tmp_path, FakeComfy(history=image_history()),
+                    comfy_root=make_root(tmp_path)) as client:
         media, capture = successful(client, png_bytes)
         payload = comfy_body(media, capture)
         first = comfy_save(client, payload, key="exact-source-replay")
@@ -152,7 +152,13 @@ def test_nonfinite_save_fingerprint_is_stable_422_before_write(tmp_path):
     body = _body()
     body["spec"]["domains"]["user_evidence"] = [{"confidence": float("inf")}]
     with client:
-        response = _save(client, body, key="nonfinite-save")
+        # Use raw JSON with the non-standard Infinity token. HTTPX's json=
+        # encoder rejects it client-side, before the public handler is reached.
+        response = client.post("/api/v1/workbench/documents",
+            headers={"Idempotency-Key": "nonfinite-save", "X-LVW-Control": "local-ui",
+                     "Content-Type": "application/json"},
+            content=json.dumps(body, ensure_ascii=False, allow_nan=True,
+                               separators=(",", ":")))
         assert response.status_code == 422
         assert response.json()["error"]["code"] == "INVALID_REQUEST"
         assert client.get("/api/v1/workbench/documents").json()["data"]["items"] == []
