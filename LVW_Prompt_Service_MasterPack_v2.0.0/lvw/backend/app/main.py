@@ -97,7 +97,8 @@ def create_app(settings: Settings | None = None, provider=None, runtime=None, co
         return run, job
 
 
-    workbench = WorkbenchService(database, repository, shots, run_resolver=resolve_model_run)
+    workbench = WorkbenchService(database, repository, shots, run_resolver=resolve_model_run,
+                                 run_media_resolver=service.media_ref_id_for_run)
     app = FastAPI(title="LVW Prompt Service", version="0.1.0", docs_url=None, redoc_url=None)
     app.add_middleware(RequestBodyLimit, upload_limit=MAX_UPLOAD_REQUEST_BYTES)
     app.state.database = database

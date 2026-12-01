@@ -1,6 +1,8 @@
 import type { WorkbenchDocument, WorkbenchDocumentPage, WorkbenchSaveRequest, ComfySourceReply, CompileResult, CompileTarget, CompileRendering, PromptSpec } from "./types";
 import type { ApiEnvelope, CleanupResult, ComfyRuntimeStatus, ContentProfile, EngineConnection, EngineLocations, EnginePreview, EnginePreviewStatus, Job, MediaRef, ModelRun, Mode, Readiness, RuntimeStatus } from "./types";
 
+export const MAX_V0_IMPORT_FILE_BYTES = 1024 * 1024;
+
 export class ApiError extends Error {
   code: string;
   retryable: boolean;

@@ -5,6 +5,9 @@ from .errors import AppError
 from fastapi import HTTPException
 
 MAX_UPLOAD_REQUEST_BYTES = 256 * 1024 * 1024 + 1024 * 1024
+MAX_V0_IMPORT_FILE_BYTES = 1024 * 1024
+# JSON escaping can expand control characters to six bytes per source byte.
+MAX_V0_IMPORT_REQUEST_BYTES = MAX_V0_IMPORT_FILE_BYTES * 6 + 4096
 
 
 class BodyLimitExceeded(HTTPException):
@@ -19,7 +22,12 @@ class RequestBodyLimit:
     async def __call__(self, scope, receive, send):
         if scope["type"] != "http" or scope["method"] not in {"POST", "PUT", "PATCH"}:
             return await self.app(scope, receive, send)
-        limit = self.upload_limit if scope["path"] == "/api/v1/media" else 1024 * 1024
+        if scope["path"] == "/api/v1/media":
+            limit = self.upload_limit
+        elif scope["path"] == "/api/v1/workbench/imports/v0":
+            limit = MAX_V0_IMPORT_REQUEST_BYTES
+        else:
+            limit = 1024 * 1024
         headers = dict(scope.get("headers", []))
         try:
             length = int(headers.get(b"content-length", b"0"))

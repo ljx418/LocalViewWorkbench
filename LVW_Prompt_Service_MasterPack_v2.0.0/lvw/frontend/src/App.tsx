@@ -1,7 +1,7 @@
 import type { EditorFields, WorkbenchDocument, CompileTarget, CompileRendering, CompileResult, PromptSpec, Evidence } from "./types";
 import { canStartAnalysis, canSwitchDocument, currentCopyContext, emptyActiveContext, historyBinding, historyBindingIsLive, mergeSaveOutcome, provenanceOf, type ActiveContext, type HistoryBinding, type SaveState } from "./workbench-state";
 import { adoptionIntent, liveCapture, manualIntent, operationFingerprint, requestSource, restoredIntent, specFor } from "./domain";
-import { compilePrompt, importV0Document, getComfySource, getWorkbenchDocument, listWorkbenchDocuments, listWorkbenchRevisions, saveWorkbenchDocument } from "./api";
+import { compilePrompt, importV0Document, getComfySource, getWorkbenchDocument, listWorkbenchDocuments, listWorkbenchRevisions, saveWorkbenchDocument, MAX_V0_IMPORT_FILE_BYTES } from "./api";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { applyEngineConnection, cancelJob, ApiError, cleanupResources, controlComfyRuntime, controlOllama, getComfyRuntimeStatus, getEngineLocations, getEnginePreviewStatus, getModelRun, getReadiness, getRuntimeStatus, startAnalysis, uploadMedia, waitForJob } from "./api";
 import { cleanupMessage, sampleMessage } from "./cleanup";
@@ -13,7 +13,7 @@ import { acceptConnection, acceptsObservation, analysisAllowedState, analysisRef
   ollamaReachableFact, ollamaLocalState, ollamaReasonLabel, resolveEngine, runtimeObservation,
   DEFERRED_ENGINE, DEFERRED_ENGINE_NOTE, PRIMARY_ENGINE,
   type ConnectionDecision, type RuntimeObservation } from "./enginePreview";
-import { EnginePreview } from "./EnginePreview";
+import { EnginePreview } from "./EnginePreviewPanel";
 import type { CleanupResult, ComfyRuntimeStatus, ContentProfile, EngineConnection, EngineKind, EngineLocations, EnginePreviewStatus, Job, MediaRef, Mode, ModelRun, Readiness, RuntimeStatus } from "./types";
 
 const modes: Array<{ value: Mode; label: string }> = [
@@ -1342,7 +1342,7 @@ export function App() {
     const generation = ++requestGen.current, edit = editGen.current;
     setSaveState("loading"); setSaveError("");
     try {
-      if (file.size > 1024 * 1024) throw new ApiError("MEDIA_LIMIT_EXCEEDED", "旧JSON超过1MiB");
+      if (file.size > MAX_V0_IMPORT_FILE_BYTES) throw new ApiError("MEDIA_LIMIT_EXCEEDED", "旧JSON超过1MiB");
       const bytes = await file.arrayBuffer();
       let raw: string;
       try {

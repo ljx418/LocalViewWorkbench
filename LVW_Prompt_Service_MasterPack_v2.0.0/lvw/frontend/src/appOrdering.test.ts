@@ -96,7 +96,7 @@ function buildDriver(deferDocuments = false) {
     if (name === "react") return hooks;
     if (name === "react/jsx-runtime") return React;
     if (name === "./api") return mocks;
-    if (name === "./EnginePreview") return { EnginePreview: Preview };
+    if (name === "./EnginePreviewPanel") return { EnginePreview: Preview };
     if (cache.has(name)) return cache.get(name);
     const loader = name === "./App" ? "tsx" : "ts";
     const code = transformSync(fs.readFileSync(path.join(here, `${name}.${loader}`), "utf8"),
@@ -179,7 +179,7 @@ function buildDriver(deferDocuments = false) {
   // a browser, child lifecycle, polling, model output or resource release.
   const previewControl = () => {
     const props = find((node: any) => typeof node.props?.onAdopt === "function").props;
-    const code = transformSync(fs.readFileSync(path.join(here, "EnginePreview.tsx"), "utf8"),
+    const code = transformSync(fs.readFileSync(path.join(here, "EnginePreviewPanel.tsx"), "utf8"),
       { loader: "tsx", format: "cjs", jsx: "automatic" }).code;
     const mod = { exports: {} as Record<string, any> };
     const entryHooks = {

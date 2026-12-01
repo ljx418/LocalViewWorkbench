@@ -16,6 +16,7 @@ from .shots import ShotService
 from .storage import Database
 from .workbench import WorkbenchService
 from .workbench_models import V0ImportRequest
+from .body_limit import MAX_V0_IMPORT_FILE_BYTES
 
 
 def services(data_root: Path):
@@ -45,8 +46,8 @@ def main(argv=None) -> int:
         if args.command == "compile":
             # Same HTTP body limit, without loading an unbounded file.
             with args.request.open("rb") as stream:
-                raw = stream.read(1024 * 1024 + 1)
-            if len(raw) > 1024 * 1024:
+                raw = stream.read(MAX_V0_IMPORT_FILE_BYTES + 1)
+            if len(raw) > MAX_V0_IMPORT_FILE_BYTES:
                 raise AppError("MEDIA_LIMIT_EXCEEDED", "编译请求超过1MiB", status_code=422)
             result = compiler.compile(CompileRequest.model_validate_json(raw))
         elif args.command == "import-v0":
@@ -76,5 +77,19 @@ def main(argv=None) -> int:
         return 1
 
 
+def module_main() -> int:
+    """Keep the command's byte protocol UTF-8 on Windows and redirected pipes.
+
+    Imported callers keep control of their streams. Only the actual module
+    entry configures the command's own stdout/stderr, before argparse can
+    produce an error or the shared service can emit a result.
+    """
+    for stream in (sys.stdout, sys.stderr):
+        configure = getattr(stream, "reconfigure", None)
+        if configure is not None:
+            configure(encoding="utf-8", errors="strict", newline="\n")
+    return main()
+
+
 if __name__ == "__main__":
-    raise SystemExit(main())
+    raise SystemExit(module_main())

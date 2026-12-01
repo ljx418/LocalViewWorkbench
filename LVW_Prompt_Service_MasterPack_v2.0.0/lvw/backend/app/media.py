@@ -29,6 +29,7 @@ MEDIA_SCOPE = "media.upload"
 # The name of an owned copy is a generated basename of the media root:
 # it never carries a directory, a traversal or an absolute path.
 OWNED_NAME = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$")
+RECOVERABLE_NAME = re.compile(r"^(?:\.staging-)?med_[0-9a-f]{32}\.(?:png|mp4|mov)$")
 
 
 class _OwnedMedia(MutableMapping):
@@ -85,9 +86,54 @@ class MediaStore:
         self.repository = repository
         self._verified_copies = {}
         self.database = repository.database
+        self.recovery = self._reconcile_unregistered_files()
         self.refs: MutableMapping[str, MediaRef] = _OwnedMedia(self, "ref")
         self.paths: MutableMapping[str, Path] = _OwnedMedia(self, "path")
         self.video = VideoKernel(self.root, root / "video-temp")
+
+    def _reconcile_unregistered_files(self) -> dict:
+        """Remove only uniquely owned generated files absent from the DB.
+
+        A failed or corrupt DB read disables cleanup completely. The short
+        SQLite writer reservation remains held through the orphan scan, so a
+        concurrent registration cannot race the decision to unlink a file.
+        In-flight staging names, links and unknown files are retained and
+        reported by basename.
+        """
+        removed, retained = [], []
+        try:
+            with self.database.write() as connection:
+                rows = connection.execute("SELECT stored_name FROM media_blob").fetchall()
+                registered = {str(row[0]) for row in rows}
+                for path in self.root.iterdir():
+                    if path.name in registered:
+                        continue
+                    if not RECOVERABLE_NAME.fullmatch(path.name):
+                        retained.append(path.name)
+                        continue
+                    if path.name.startswith(".staging-"):
+                        retained.append(path.name)
+                        continue
+                    try:
+                        info = path.lstat()
+                        reparse = getattr(info, "st_file_attributes", 0) & getattr(
+                            stat, "FILE_ATTRIBUTE_REPARSE_POINT", 0)
+                        if not stat.S_ISREG(info.st_mode) or info.st_nlink != 1 or reparse:
+                            retained.append(path.name)
+                            continue
+                        path.unlink()
+                        removed.append(path.name)
+                    except OSError:
+                        retained.append(path.name)
+        except AppError:
+            return {"status": "unavailable", "removed": [], "retained": [],
+                    "reason": "media_registry_unavailable"}
+        except OSError:
+            return {"status": "unavailable", "removed": [], "retained": [],
+                    "reason": "media_directory_unavailable"}
+        return {"status": "attention_required" if retained else "complete",
+                "removed": sorted(removed),
+                "retained": sorted(retained)}
 
     # -- the owned copy ---------------------------------------------------
     def _owned_copy(self, stored_name: str) -> Path:

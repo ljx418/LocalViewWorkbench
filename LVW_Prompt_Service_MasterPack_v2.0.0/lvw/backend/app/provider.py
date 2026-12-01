@@ -524,6 +524,7 @@ class OllamaProvider:
                     separators=(',',':') if compact_video else None)
                 messages[-1]["content"] += '\nMeasured adjacent-frame pixel differences (not motion estimates): '+json.dumps(pixel_measurements)
         messages[-1]["images"] = [base64.b64encode(payload).decode("ascii") for payload in images]
+        self._last_input_sha256 = hashlib.sha256(b"".join(images)).hexdigest()
         payload = {
             "model": self.model,
             "messages": messages,

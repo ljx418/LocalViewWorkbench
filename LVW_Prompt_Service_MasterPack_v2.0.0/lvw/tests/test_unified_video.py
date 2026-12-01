@@ -33,7 +33,7 @@ def test_video_public_upload_analyze_contract_and_real_pts(tmp_path):
     assert u.status_code==201,u.text
     validate_response('/api/v1/media','post','201',u.json())
     media=u.json()['data'];assert media['kind']=='video' and media['duration_seconds']==8
-    submit=c.post('/api/v1/jobs/analyze',headers={'Idempotency-Key':'video'},json={'media_ref_id':media['id'],'mode':'realistic','config_profile':'local-default'})
+    submit=c.post('/api/v1/jobs/analyze',headers={'Idempotency-Key':'video'},json={'media_ref_id':media['id'],'shot_id':None,'mode':'realistic','config_profile':'local-default'})
     job=c.get('/api/v1/jobs/'+submit.json()['data']['id']).json()['data'];assert job['status']=='succeeded'
     run=c.get('/api/v1/model-runs/'+job['result_ref']).json();validate_response('/api/v1/model-runs/{id}','get','200',run)
     value=run['data'];assert value['input_sha256']==media['sha256'] and len(value['frames'])==4
@@ -60,7 +60,7 @@ def test_queued_cancel_is_idempotent_and_never_calls_provider(tmp_path,png_bytes
         p=VideoProvider();app=create_app(Settings.local(data_root=tmp_path),provider=p,runtime=FakeRuntime())
         async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app),base_url='http://127.0.0.1') as c:
             u=await c.post('/api/v1/media',headers={'Idempotency-Key':'u'},files={'file':('a.png',png_bytes,'image/png')})
-            service=app.state.analysis;body=AnalyzeRequest(media_ref_id=u.json()['data']['id'],mode='realistic',config_profile='local-default');j=service.submit(body,'queued')
+            service=app.state.analysis;body=AnalyzeRequest(media_ref_id=u.json()['data']['id'],shot_id=None,mode='realistic',config_profile='local-default');j=service.submit(body,'queued')
             for i in range(2):
                 r=await c.post(f'/api/v1/jobs/{j.id}/cancel',headers={'Idempotency-Key':'c','X-LVW-Control':'local-ui'});validate_response('/api/v1/jobs/{id}/cancel','post','200',r.json());assert r.json()['data']['cancel_epoch']==1
             await service.run(j.id,body);assert service.get_job(j.id).status=='cancelled' and p.calls==0
@@ -83,7 +83,7 @@ def test_cancel_during_provider_rejects_success_after_cancel(tmp_path,png_bytes,
         p=Delayed();app=create_app(Settings.local(data_root=tmp_path),provider=p,runtime=FakeRuntime())
         async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app),base_url='http://127.0.0.1') as c:
             u=await c.post('/api/v1/media',headers={'Idempotency-Key':'u'},files={'file':('a.png',png_bytes,'image/png')})
-            submit=asyncio.create_task(c.post('/api/v1/jobs/analyze',headers={'Idempotency-Key':'a'},json={'media_ref_id':u.json()['data']['id'],'mode':'realistic','config_profile':'local-default'}))
+            submit=asyncio.create_task(c.post('/api/v1/jobs/analyze',headers={'Idempotency-Key':'a'},json={'media_ref_id':u.json()['data']['id'],'shot_id':None,'mode':'realistic','config_profile':'local-default'}))
             await p.started.wait();id=next(iter(app.state.analysis.jobs));r=await c.post(f'/api/v1/jobs/{id}/cancel',headers={'Idempotency-Key':'c','X-LVW-Control':'local-ui'});assert r.json()['data']['status']=='cancelling'
             await submit;j=(await c.get('/api/v1/jobs/'+id)).json()['data'];assert j['status']=='cancelled' and j['result_ref'] is None and p.released;assert app.state.analysis.runs=={}
     asyncio.run(scenario())
@@ -95,7 +95,7 @@ def test_unproven_release_is_unknown_not_success(tmp_path,png_bytes,monkeypatch)
         async def acquire(self,_):pass
         async def release(self,_):return False
         def _record(self,*_,**__):pass
-    c=client(tmp_path,Unreleased());m=upload(c,png_bytes).json()['data'];s=c.post('/api/v1/jobs/analyze',headers={'Idempotency-Key':'a'},json={'media_ref_id':m['id'],'mode':'realistic','config_profile':'local-default'})
+    c=client(tmp_path,Unreleased());m=upload(c,png_bytes).json()['data'];s=c.post('/api/v1/jobs/analyze',headers={'Idempotency-Key':'a'},json={'media_ref_id':m['id'],'shot_id':None,'mode':'realistic','config_profile':'local-default'})
     j=c.get('/api/v1/jobs/'+s.json()['data']['id']).json()['data'];assert j['status']=='failed' and j['resource_state']=='unknown' and j['error_code']=='RESOURCE_RELEASE_PENDING'
     if j['result_ref']:assert c.get('/api/v1/model-runs/'+j['result_ref']).json()['data']['parsed_spec'] is None
 
@@ -117,7 +117,7 @@ def test_total_analysis_deadline_covers_acquisition_before_any_inference(tmp_pat
     monkeypatch.setattr('app.service.ANALYSIS_SECONDS',.02)
     class SlowAcquire(VideoProvider):
         async def acquire(self,_):await asyncio.sleep(20)
-    c=client(tmp_path,SlowAcquire());m=upload(c,png_bytes).json()['data'];s=c.post('/api/v1/jobs/analyze',headers={'Idempotency-Key':'deadline'},json={'media_ref_id':m['id'],'mode':'realistic','config_profile':'local-default'})
+    c=client(tmp_path,SlowAcquire());m=upload(c,png_bytes).json()['data'];s=c.post('/api/v1/jobs/analyze',headers={'Idempotency-Key':'deadline'},json={'media_ref_id':m['id'],'shot_id':None,'mode':'realistic','config_profile':'local-default'})
     j=c.get('/api/v1/jobs/'+s.json()['data']['id']).json()['data']
     assert j['status']=='failed' and j['error_code']=='MODEL_TIMEOUT' and j['result_ref'] is None
 
@@ -146,7 +146,7 @@ def test_preparing_cancel_waits_decoder_cleanup_before_terminal(tmp_path, monkey
         async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app),base_url='http://127.0.0.1') as c:
             u=await c.post('/api/v1/media',headers={'Idempotency-Key':'u'},files={'file':('scene.mov',(FIXTURES/'tracking.mov').read_bytes(),'video/quicktime')})
             assert u.status_code==201
-            submit=asyncio.create_task(c.post('/api/v1/jobs/analyze',headers={'Idempotency-Key':'a'},json={'media_ref_id':u.json()['data']['id'],'mode':'realistic','config_profile':'local-default'}))
+            submit=asyncio.create_task(c.post('/api/v1/jobs/analyze',headers={'Idempotency-Key':'a'},json={'media_ref_id':u.json()['data']['id'],'shot_id':None,'mode':'realistic','config_profile':'local-default'}))
             assert await asyncio.to_thread(entered.wait,5)
             job=next(iter(app.state.analysis.jobs.values()));assert job.status=='preparing'
             cancel=await c.post('/api/v1/jobs/'+job.id+'/cancel',headers={'Idempotency-Key':'c','X-LVW-Control':'local-ui'})
@@ -187,7 +187,7 @@ def test_production_public_owner_composes_true_measurements_without_rewriting_ra
     app=create_app(Settings.local(data_root=tmp_path),provider=provider,runtime=FakeRuntime())
     with TestClient(app) as c:
         response=upload(c,(FIXTURES/'tracking.mov').read_bytes(),name='tracking.mov');media=response.json()['data']
-        body={'media_ref_id':media['id'],'mode':'realistic','config_profile':'local-default'}
+        body={'media_ref_id':media['id'],'shot_id':None,'mode':'realistic','config_profile':'local-default'}
         submitted=c.post('/api/v1/jobs/analyze',headers={'Idempotency-Key':'actual-owner'},json=body)
         job=c.get('/api/v1/jobs/'+submitted.json()['data']['id']).json()['data']
         run=c.get('/api/v1/model-runs/'+job['result_ref']).json()['data']
