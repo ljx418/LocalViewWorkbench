@@ -15,7 +15,7 @@ from app.repositories import Repository
 from app.service import AnalysisService
 from app.storage import Database
 from test_workbench_save import _body, _client, _spec, _save
-from test_compiler_import import import_request
+from test_compiler_import import old_json, import_request
 from test_comfy_source_save import body as comfy_body, save as comfy_save, successful
 from test_engine_preview import FakeComfy, client_for, image_history, make_root
 
