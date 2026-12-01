@@ -72,7 +72,7 @@ class Domains(StrictModel):
 class Technical(StrictModel):
     duration_seconds: float | None = Field(..., gt=0, le=7200, allow_inf_nan=False)
     aspect_ratio: str
-    fps_intent: float | None
+    fps_intent: float | None = Field(..., allow_inf_nan=False)
     camera_motion: str
     subject_action: str
     lighting: str
@@ -91,6 +91,18 @@ class Technical(StrictModel):
             return float(value)
         except (OverflowError, ValueError) as error:
             raise ValueError("duration_seconds must be finite") from error
+
+    @field_validator("fps_intent", mode="before")
+    @classmethod
+    def require_fps_json_number(cls, value):
+        if value is None:
+            return None
+        if isinstance(value, bool) or not isinstance(value, (int, float)):
+            raise ValueError("fps_intent must be a JSON number or null")
+        try:
+            return float(value)
+        except (OverflowError, ValueError) as error:
+            raise ValueError("fps_intent must be finite") from error
 
 
 class PromptSpec(StrictModel):

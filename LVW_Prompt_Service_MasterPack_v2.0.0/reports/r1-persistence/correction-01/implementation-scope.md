@@ -22,6 +22,10 @@ Resolve all findings from the independent review in one concentrated package:
 9. **R1-m02:** make the documented maximum V0-import file size consistent between local file validation and the wrapped HTTP request body, with exact-limit and one-over cases.
 10. **R1-m03:** enforce the required non-empty `shot_id` field before readiness, idempotency reservation, or provider calls.
 
+### Scope resolution
+
+The nullability conflict discovered during independent review is resolved by `scope-resolution-01.md`: keep the legacy `/api/v1/jobs/analyze` key required but nullable as frozen by OpenAPI and PP16; require non-empty IDs in the separate versioned M1 shot-batch contract. This addendum does not change public DTOs, acceptance denominators, thresholds, or historical evidence.
+
 ## Verification package
 
 After implementation, run one affected CPU checkpoint against the final source SHA:

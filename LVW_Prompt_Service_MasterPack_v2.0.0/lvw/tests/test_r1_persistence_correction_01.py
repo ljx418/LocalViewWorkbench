@@ -42,6 +42,20 @@ def test_prompt_duration_and_analyze_shot_id_enforce_frozen_scalar_rules():
         with pytest.raises(ValidationError):
             AnalyzeRequest.model_validate(body)
 
+    # Preserve the frozen nullable behavior of the legacy public endpoint.
+    # The versioned multi-shot batch contract owns mandatory shot binding.
+    assert AnalyzeRequest.model_validate({**base, "shot_id": None}).shot_id is None
+
+    for value in ("24", True, float("inf"), float("-inf"), float("nan")):
+        spec = _spec()
+        spec["technical"]["fps_intent"] = value
+        with pytest.raises(ValidationError):
+            PromptSpec.model_validate(spec)
+    for value in (None, 24, 23.976):
+        spec = _spec()
+        spec["technical"]["fps_intent"] = value
+        assert PromptSpec.model_validate(spec).technical.fps_intent == value
+
 
 def test_analysis_worker_publishes_terminal_when_queued_media_disappears():
     class Media:
@@ -157,8 +171,8 @@ def test_nonfinite_save_fingerprint_is_stable_422_before_write(tmp_path):
         response = client.post("/api/v1/workbench/documents",
             headers={"Idempotency-Key": "nonfinite-save", "X-LVW-Control": "local-ui",
                      "Content-Type": "application/json"},
-            content=json.dumps(body, ensure_ascii=False, allow_nan=True,
-                               separators=(",", ":")))
+            content=old_json.dumps(body, ensure_ascii=False, allow_nan=True,
+                                   separators=(",", ":")))
         assert response.status_code == 422
         assert response.json()["error"]["code"] == "INVALID_REQUEST"
         assert client.get("/api/v1/workbench/documents").json()["data"]["items"] == []
@@ -219,6 +233,27 @@ def test_media_recovery_only_removes_unregistered_final_generated_file(tmp_path)
         assert linked.name in media.recovery["retained"]
     else:
         assert linked.name in media.recovery["removed"]
+
+
+def test_startup_orphan_recovery_refuses_a_linked_media_root(tmp_path):
+    data_root = tmp_path / "data"
+    data_root.mkdir()
+    outside = tmp_path / "outside"
+    outside.mkdir()
+    orphan = outside / ("med_" + "a" * 32 + ".png")
+    orphan.write_bytes(b"must not be deleted through the media-root link")
+    (data_root / "media").symlink_to(outside, target_is_directory=True)
+
+    database = Database(data_root / "lvw.sqlite3")
+    database.ensure_ready()
+    store = MediaStore(data_root, Repository(database))
+
+    assert store.recovery == {"status": "attention_required", "removed": [],
+                              "retained": [], "reason": "media_directory_untrusted"}
+    assert orphan.read_bytes() == b"must not be deleted through the media-root link"
+    with pytest.raises(AppError) as caught:
+        store._owned_copy(orphan.name)
+    assert caught.value.code == "MEDIA_INVALID"
 
 
 def test_import_request_body_limit_allows_exact_file_limit_and_rejects_one_over(tmp_path):

@@ -81,8 +81,11 @@ class MediaStore:
     """
 
     def __init__(self, root: Path, repository):
+        root = Path(root)
+        self.data_root = root.resolve()
         self.root = root / "media"
         self.root.mkdir(parents=True, exist_ok=True)
+        self._media_root_identity = self._current_media_root_identity()
         self.repository = repository
         self._verified_copies = {}
         self.database = repository.database
@@ -90,6 +93,28 @@ class MediaStore:
         self.refs: MutableMapping[str, MediaRef] = _OwnedMedia(self, "ref")
         self.paths: MutableMapping[str, Path] = _OwnedMedia(self, "path")
         self.video = VideoKernel(self.root, root / "video-temp")
+
+    def _current_media_root_identity(self):
+        """Return the expected media-directory identity, refusing links/reparse points."""
+        try:
+            info = self.root.lstat()
+            reparse = getattr(info, "st_file_attributes", 0) & getattr(
+                stat, "FILE_ATTRIBUTE_REPARSE_POINT", 0)
+            expected = self.data_root / "media"
+            if (not stat.S_ISDIR(info.st_mode) or self.root.is_symlink() or reparse
+                    or self.root.resolve(strict=True) != expected):
+                return None
+            return (info.st_dev, info.st_ino)
+        except OSError:
+            return None
+
+    def _media_root_is_trusted(self) -> bool:
+        current = self._current_media_root_identity()
+        return current is not None and current == self._media_root_identity
+
+    def _require_trusted_media_root(self) -> None:
+        if not self._media_root_is_trusted():
+            raise AppError("MEDIA_INVALID", "媒体目录身份无法验证", status_code=503)
 
     def _reconcile_unregistered_files(self) -> dict:
         """Remove only uniquely owned generated files absent from the DB.
@@ -101,6 +126,9 @@ class MediaStore:
         reported by basename.
         """
         removed, retained = [], []
+        if not self._media_root_is_trusted():
+            return {"status": "attention_required", "removed": [], "retained": [],
+                    "reason": "media_directory_untrusted"}
         try:
             with self.database.write() as connection:
                 rows = connection.execute("SELECT stored_name FROM media_blob").fetchall()
@@ -115,6 +143,12 @@ class MediaStore:
                         retained.append(path.name)
                         continue
                     try:
+                        if not self._media_root_is_trusted():
+                            retained.append(path.name)
+                            return {"status": "attention_required",
+                                    "removed": sorted(removed),
+                                    "retained": sorted(retained),
+                                    "reason": "media_directory_untrusted"}
                         info = path.lstat()
                         reparse = getattr(info, "st_file_attributes", 0) & getattr(
                             stat, "FILE_ATTRIBUTE_REPARSE_POINT", 0)
@@ -138,6 +172,7 @@ class MediaStore:
     # -- the owned copy ---------------------------------------------------
     def _owned_copy(self, stored_name: str) -> Path:
         """The path of an owned copy, refused when it is not one."""
+        self._require_trusted_media_root()
         if (not isinstance(stored_name, str) or not stored_name
                 or not OWNED_NAME.match(stored_name)
                 or stored_name in (".", "..") or "/" in stored_name
@@ -153,6 +188,7 @@ class MediaStore:
     # -- the upload --------------------------------------------------------
     async def ingest(self, upload: UploadFile, *, idempotency_key: str) -> MediaRef:
         """Register one controlled upload durably and keep its owned copy."""
+        self._require_trusted_media_root()
         staged = await (self._stage_video(upload)
                         if Path(upload.filename or "").suffix.lower() in {".mp4", ".mov"}
                         else self._stage_image(upload))
