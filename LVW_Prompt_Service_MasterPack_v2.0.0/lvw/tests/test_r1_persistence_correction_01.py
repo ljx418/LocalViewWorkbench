@@ -162,17 +162,18 @@ def test_save_exact_replay_does_not_consult_ephemeral_source_resolver(tmp_path, 
 
 
 def test_nonfinite_save_fingerprint_is_stable_422_before_write(tmp_path):
+    """A non-finite public scalar is rejected before a fingerprint or write."""
     client, _ = _client(tmp_path)
     body = _body()
-    body["spec"]["domains"]["user_evidence"] = [{"confidence": float("inf")}]
+    body["spec"]["technical"]["fps_intent"] = float("inf")
     with client:
         # Use raw JSON with the non-standard Infinity token. HTTPX's json=
         # encoder rejects it client-side, before the public handler is reached.
         response = client.post("/api/v1/workbench/documents",
             headers={"Idempotency-Key": "nonfinite-save", "X-LVW-Control": "local-ui",
                      "Content-Type": "application/json"},
-            content=old_json.dumps(body, ensure_ascii=False, allow_nan=True,
-                                   separators=(",", ":")))
+            content=__import__("json").dumps(body, ensure_ascii=False, allow_nan=True,
+                                     separators=(",", ":")))
         assert response.status_code == 422
         assert response.json()["error"]["code"] == "INVALID_REQUEST"
         assert client.get("/api/v1/workbench/documents").json()["data"]["items"] == []
