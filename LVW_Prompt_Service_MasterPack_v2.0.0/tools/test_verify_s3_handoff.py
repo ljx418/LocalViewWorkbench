@@ -55,6 +55,17 @@ def authority_files() -> list:
     files.add(EXECUTION_REL)
     files.add(PACKET_REL + "/PAYLOAD_MANIFEST.sha256")
     files.add("reports/unified-media/independent-live-15/receipt.json")
+    files.add(checker.SOURCE_ALIGNMENT_REL)
+    files.add(checker.PREVIOUS_SOURCE_ALIGNMENT_REL)
+    files.add(checker.LEGACY_SOURCE_ALIGNMENT_REL)
+    files.add(checker.RESOURCE_POLICY_OVERRIDE_REL)
+    files.add(checker.S2_CURRENT_EVENT_REL)
+    files.add(checker.COMFY_ROUTE_ADR_PIN["path"])
+    files.add(checker.COMFY_ROUTE_APPROVAL_PIN["path"])
+    files.add("reports/formal-route-resumption-2026-12-05/coordinate-event.json")
+    files.add(".agent-governance/stages/V0-S3/overlays/V0-S3-PORTABILITY-DEFERRAL-OVERLAY-01.json")
+    files.add("reports/plan-change-portability-v3-2026-12-03/decision-record.json")
+    files.add("reports/v0-s2/full-v0-auto-08/human-signoff-2026-12-02.json")
     return sorted(files)
 
 
@@ -428,7 +439,7 @@ def test_the_historical_s2_coordinate_snapshot_must_not_be_rewritten(tmp_path, f
 # --------------------------------------------------------------------------
 
 
-def test_the_real_owner_actual_s2_projection_is_seven_of_eight_pending():
+def test_the_real_owner_preserves_historical_s2_and_records_current_scoped_signoff():
     result = checker.evaluate(ROOT)
     assert result["decision"] == "HANDOFF_READINESS_VERIFIED", failed_ids(result)
     assert result["historical_s2_projection"] == {
@@ -436,6 +447,12 @@ def test_the_real_owner_actual_s2_projection_is_seven_of_eight_pending():
         "total_substeps": 8,
         "human_signoff": "PENDING",
     }
+    assert result["current_s2_projection"] == {
+        "completed_substeps": 8,
+        "total_substeps": 8,
+        "human_signoff": "APPROVED_SCOPE_LIMITED",
+    }
+    assert result["current_s2_signoff_event"]["event_id"] == "V0-S2-CURRENT-HUMAN-SIGNOFF-GIT-SYNC-2026-12-02"
     assert result["historical_s2_coordinate_observed"] == {
         "stage_id": "V0-S2",
         "workpack_id": "WP-S2-06",
@@ -443,7 +460,7 @@ def test_the_real_owner_actual_s2_projection_is_seven_of_eight_pending():
         "state": "WAIT_HUMAN",
     }
     assert result["historical_s2_projection_source"] == (
-        "plans/execution-control.json#/development_outline (stage_id=V0-S2)"
+        "plans/execution-control.json#/v1_only_s2_handoff/historical_s2_required_state"
     )
 
 
@@ -466,35 +483,34 @@ def test_the_live_coordinate_may_advance_while_the_historical_snapshot_is_retain
     assert result["historical_s2_coordinate_observed"]["state"] == "WAIT_HUMAN"
 
 
-def test_actual_outline_completed_substeps_eight_is_rejected(tmp_path):
+def test_actual_outline_current_signoff_missing_is_rejected(tmp_path):
     tree = build_tree(tmp_path / "package")
     payload = read_json(tree, EXECUTION_REL)
-    v0_s2_entry(payload)["completed_substeps"] = 8
+    v0_s2_entry(payload)["completed_substeps"] = 7
     write_json(tree, EXECUTION_REL, payload)
     result = evaluate_tree(tree)
     assert_semantically_refused(result, "actual.outline.completed_substeps")
-    # the public report shows the observed value, never a stale 7
-    assert result["historical_s2_projection"]["completed_substeps"] == 8
-    assert result["historical_s2_declared_expected_state"]["completed_substeps"] == 7
+    assert result["current_s2_projection"]["completed_substeps"] == 7
+    assert result["historical_s2_projection"]["completed_substeps"] == 7
 
 
-def test_actual_outline_human_signoff_approved_is_rejected(tmp_path):
+def test_actual_outline_human_signoff_cannot_be_reset_to_pending(tmp_path):
     tree = build_tree(tmp_path / "package")
     payload = read_json(tree, EXECUTION_REL)
-    v0_s2_entry(payload)["human_signoff"] = "APPROVED"
+    v0_s2_entry(payload)["human_signoff"] = "PENDING"
     write_json(tree, EXECUTION_REL, payload)
     result = evaluate_tree(tree)
     assert_semantically_refused(result, "actual.outline.human_signoff")
-    assert result["historical_s2_projection"]["human_signoff"] == "APPROVED"
+    assert result["current_s2_projection"]["human_signoff"] == "PENDING"
 
 
-def test_actual_outline_pending_human_substep_marked_done_is_rejected(tmp_path):
+def test_actual_outline_current_human_substep_cannot_be_reset_to_pending(tmp_path):
     tree = build_tree(tmp_path / "package")
     payload = read_json(tree, EXECUTION_REL)
-    human_substep(v0_s2_entry(payload))["status"] = "DONE"
+    human_substep(v0_s2_entry(payload))["status"] = "PENDING"
     write_json(tree, EXECUTION_REL, payload)
     result = evaluate_tree(tree)
-    identifiers = assert_semantically_refused(result, "actual.outline.human_substep_pending")
+    identifiers = assert_semantically_refused(result, "actual.outline.human_substep_done")
     assert "actual.outline.done_count" in identifiers
     assert "actual.outline.pending_count" in identifiers
 
@@ -532,7 +548,7 @@ def test_actual_outline_duplicate_human_substep_is_rejected(tmp_path):
     result = evaluate_tree(tree)
     identifiers = assert_semantically_refused(result, "actual.outline.human_substep_present")
     assert "actual.outline.substep_count" in identifiers
-    assert "actual.outline.pending_count" in identifiers
+    assert "actual.outline.done_count" in identifiers
 
 
 def test_actual_outline_substep_count_not_eight_is_rejected(tmp_path):
@@ -544,7 +560,7 @@ def test_actual_outline_substep_count_not_eight_is_rejected(tmp_path):
     write_json(tree, EXECUTION_REL, payload)
     result = evaluate_tree(tree)
     identifiers = assert_semantically_refused(result, "actual.outline.substep_count")
-    assert "actual.outline.pending_count" in identifiers
+    assert "actual.outline.done_count" in identifiers
 
 
 def test_actual_outline_without_a_v0_s2_entry_is_rejected(tmp_path):
@@ -597,7 +613,7 @@ def test_public_cli_rejects_a_faked_actual_outline(tmp_path):
     tree = build_tree(tmp_path / "package")
     payload = read_json(tree, EXECUTION_REL)
     entry = v0_s2_entry(payload)
-    entry["completed_substeps"] = 8
+    entry["completed_substeps"] = 9
     entry["total_substeps"] = 8
     entry["human_signoff"] = "APPROVED"
     human_substep(entry)["status"] = "DONE"
@@ -612,12 +628,222 @@ def test_public_cli_rejects_a_faked_actual_outline(tmp_path):
     assert process.returncode == 1, process.stdout
     emitted = json.loads(process.stdout)
     assert emitted["decision"] == "HANDOFF_READINESS_REJECTED"
-    assert emitted["historical_s2_projection"]["completed_substeps"] == 8
-    assert emitted["historical_s2_projection"]["human_signoff"] == "APPROVED"
+    assert emitted["current_s2_projection"]["completed_substeps"] == 9
+    assert emitted["historical_s2_projection"]["completed_substeps"] == 7
+    assert emitted["historical_s2_projection"]["human_signoff"] == "PENDING"
+    assert emitted["current_s2_projection"]["human_signoff"] == "APPROVED"
     assert emitted["historical_s2_declared_expected_state"]["completed_substeps"] == 7
     assert "actual.outline.completed_substeps" in process.stderr
     assert "fence.source_files" not in process.stderr
 
+
+def test_current_signoff_event_candidate_tampering_is_rejected(tmp_path):
+    tree = build_tree(tmp_path / "package")
+    relative = checker.S2_CURRENT_EVENT_REL
+    event = read_json(tree, relative)
+    event["product_candidate_sha"] = "0" * 40
+    write_json(tree, relative, event)
+    result = evaluate_tree(tree)
+    assert "current_event.file_sha256" in failed_ids(result)
+    assert "current_event.untrusted_event_not_followed" in failed_ids(result)
+    assert "current_event.candidate" not in failed_ids(result)
+
+
+def test_current_signoff_event_hash_failure_never_follows_its_signoff_path(tmp_path, monkeypatch):
+    tree = build_tree(tmp_path / "package")
+    event_path = tree / checker.S2_CURRENT_EVENT_REL
+    event = read_json(tree, checker.S2_CURRENT_EVENT_REL)
+    event["signoff_record"]["path"] = str(tmp_path / "outside-secret.json")
+    write_json(tree, checker.S2_CURRENT_EVENT_REL, event)
+    secret = tmp_path / "outside-secret.json"
+    secret.write_text('{"should_not_be_read": true}', encoding="utf-8")
+
+    original_read = Path.read_bytes
+    opened = []
+
+    def recording_read(path):
+        opened.append(Path(path).resolve())
+        return original_read(path)
+
+    monkeypatch.setattr(Path, "read_bytes", recording_read)
+    result = evaluate_tree(tree)
+    assert event_path.resolve() in opened
+    assert secret.resolve() not in opened
+    assert "current_event.file_sha256" in failed_ids(result)
+    assert "current_event.untrusted_event_not_followed" in failed_ids(result)
+
+
+@pytest.mark.parametrize(
+    "relative",
+    [checker.S2_CURRENT_EVENT_REL,
+     "reports/v0-s2/full-v0-auto-08/human-signoff-2026-12-02.json"],
+)
+def test_pinned_json_hash_and_parse_use_the_same_bytes(tmp_path, monkeypatch, relative):
+    tree = build_tree(tmp_path / "package")
+    target = (tree / relative).resolve()
+    original_read = Path.read_bytes
+    swapped = []
+
+    def replace_after_read(path):
+        payload = original_read(path)
+        if Path(path).resolve() == target and not swapped:
+            Path(path).write_bytes(b'{"tampered_after_read": true}')
+            swapped.append(True)
+        return payload
+
+    monkeypatch.setattr(Path, "read_bytes", replace_after_read)
+    result = evaluate_tree(tree)
+    assert swapped == [True]
+    assert result["decision"] == "HANDOFF_READINESS_VERIFIED", failed_ids(result)
+
+
+def test_execution_binding_rejects_unreviewed_s3_claims(tmp_path):
+    tree = build_tree(tmp_path / "package")
+    payload = read_json(tree, EXECUTION_REL)
+    payload["s2_current_signoff_event"]["product_gate0"] = True
+    write_json(tree, EXECUTION_REL, payload)
+    result = evaluate_tree(tree)
+    assert "current_event.execution_binding" in failed_ids(result)
+
+
+def test_route_approval_evidence_is_required_and_hash_bound(tmp_path):
+    tree = build_tree(tmp_path / "package")
+    (tree / checker.COMFY_ROUTE_APPROVAL_PIN["path"]).unlink()
+    result = evaluate_tree(tree)
+    assert "route_evidence.approval.sha256" in failed_ids(result)
+    assert "route_evidence.approval_semantics" in failed_ids(result)
+
+
+def test_route_approval_change_id_cannot_be_replaced(tmp_path):
+    tree = build_tree(tmp_path / "package")
+    relative = checker.SOURCE_ALIGNMENT_REL
+    overlay = read_json(tree, relative)
+    overlay["route_decision_evidence"]["change_id"] = "UNAPPROVED"
+    write_json(tree, relative, overlay)
+    result = evaluate_tree(tree)
+    assert "fence.source_alignment.sha256" in failed_ids(result)
+    assert "fence.source_alignment.route_evidence_binding" in failed_ids(result)
+
+
+def test_git_blob_digest_helper_matches_committed_signoff_bytes():
+    commit = "1433d65d489b2613481e842dcb183cda33903cd1"
+    package_relative = "reports/v0-s2/full-v0-auto-08/human-signoff-2026-12-02.json"
+    top = Path(subprocess.run(
+        ["git", "-C", str(ROOT), "rev-parse", "--show-toplevel"],
+        capture_output=True, text=True, check=True,
+    ).stdout.strip())
+    relative = str((ROOT / package_relative).relative_to(top))
+    assert checker.git_blob_sha256(ROOT, commit, relative) == (
+        "87f79abba69438f0582b2ce8ee7c3beab5509738d6eec2de44996f6ebb989787"
+    )
+    assert checker.git_blob_sha256(ROOT, commit, relative) != "0" * 64
+
+
+def test_source_alignment_overlay_cannot_change_the_fixed_denominator(tmp_path):
+    tree = build_tree(tmp_path / "package")
+    relative = checker.SOURCE_ALIGNMENT_REL
+    overlay = read_json(tree, relative)
+    overlay["preserved_invariants"]["s3_fixed_denominator"].pop()
+    write_json(tree, relative, overlay)
+    result = evaluate_tree(tree)
+    assert "fence.source_alignment.sha256" in failed_ids(result)
+    assert "fence.source_alignment.no_product_gate_change" in failed_ids(result)
+
+
+
+def test_source_alignment_cannot_misstate_approved_scope_as_never_changed(tmp_path):
+    tree = build_tree(tmp_path / "package")
+    relative = checker.SOURCE_ALIGNMENT_REL
+    overlay = read_json(tree, relative)
+    overlay["preserved_invariants"]["scope_changed_by_this_alignment"] = True
+    write_json(tree, relative, overlay)
+    result = evaluate_tree(tree)
+    assert "fence.source_alignment.sha256" in failed_ids(result)
+    assert "fence.source_alignment.no_product_gate_change" in failed_ids(result)
+
+
+def test_source_alignment_must_chain_the_prior_overlay_and_current_sources(tmp_path):
+    tree = build_tree(tmp_path / "package")
+    relative = checker.SOURCE_ALIGNMENT_REL
+    overlay = read_json(tree, relative)
+    overlay["previous_source_sha256"]["AGENTS.md"] = "0" * 64
+    write_json(tree, relative, overlay)
+    result = evaluate_tree(tree)
+    assert "fence.source_alignment.sha256" in failed_ids(result)
+    assert "fence.source_alignment.previous_pins" in failed_ids(result)
+
+
+def test_the_2026_12_02_alignment_is_directly_hash_pinned(tmp_path):
+    tree = build_tree(tmp_path / "package")
+    relative = checker.LEGACY_SOURCE_ALIGNMENT_REL
+    document = read_json(tree, relative)
+    document["revision_id"] = "ALTERED-HISTORICAL-ALIGNMENT"
+    write_json(tree, relative, document)
+    result = evaluate_tree(tree)
+    assert "fence.legacy_source_alignment.sha256" in failed_ids(result)
+    assert "fence.legacy_source_alignment.identity" in failed_ids(result)
+
+
+def test_source_alignment_rejects_a_modified_approved_resource_event(tmp_path):
+    tree = build_tree(tmp_path / "package")
+    relative = checker.RESOURCE_POLICY_OVERRIDE_REL
+    event = read_json(tree, relative)
+    event["effective_policy"]["pre_run_available_vram_floor_mib"] = 19047
+    write_json(tree, relative, event)
+    result = evaluate_tree(tree)
+    assert "resource_policy_override.sha256" in failed_ids(result)
+    assert "resource_policy_override.approved_event" in failed_ids(result)
+
+
+def test_current_resource_override_removes_only_the_pre_run_vram_floor():
+    result = evaluate_tree(ROOT)
+    assert "resource_policy_override.approved_event" not in failed_ids(result)
+    assert result["product_gate0"] is False
+    assert result["product_execution_authorized"] is False
+
+
+def test_formal_route_resumption_is_bound_and_not_personal_mvp_priority(tmp_path):
+    tree = build_tree(tmp_path / "package")
+    relative = checker.SOURCE_ALIGNMENT_REL
+    overlay = read_json(tree, relative)
+    overlay["formal_route_resumption"]["sha256"] = "0" * 64
+    write_json(tree, relative, overlay)
+    result = evaluate_tree(tree)
+    assert "fence.source_alignment.sha256" in failed_ids(result)
+    assert "fence.source_alignment.formal_route_binding" in failed_ids(result)
+
+
+def test_approved_scope_overlay_semantics_are_checked_not_only_referenced(tmp_path):
+    tree = build_tree(tmp_path / "package")
+    relative = ".agent-governance/stages/V0-S3/overlays/V0-S3-PORTABILITY-DEFERRAL-OVERLAY-01.json"
+    overlay = read_json(tree, relative)
+    overlay["preserved"]["minimum_gpu_free_mib"] = 1
+    write_json(tree, relative, overlay)
+    result = evaluate_tree(tree)
+    assert "scope_overlay.sha256" in failed_ids(result)
+    assert "scope_overlay.frozen_obligations" in failed_ids(result)
+
+
+def test_scope_decision_record_must_remain_approved_plan_only(tmp_path):
+    tree = build_tree(tmp_path / "package")
+    relative = "reports/plan-change-portability-v3-2026-12-03/decision-record.json"
+    decision = read_json(tree, relative)
+    decision["decision"] = "STAGE_PASS"
+    write_json(tree, relative, decision)
+    result = evaluate_tree(tree)
+    assert "scope_overlay.decision.sha256" in failed_ids(result)
+    assert "scope_overlay.approval_semantics" in failed_ids(result)
+
+
+def test_formal_route_event_decision_is_semantically_checked(tmp_path):
+    tree = build_tree(tmp_path / "package")
+    relative = "reports/formal-route-resumption-2026-12-05/coordinate-event.json"
+    event = read_json(tree, relative)
+    event["decision"] = "RESUME_MVP_ONLY"
+    write_json(tree, relative, event)
+    result = evaluate_tree(tree)
+    assert "formal_route.event.sha256" in failed_ids(result)
+    assert "fence.source_alignment.formal_route_binding" in failed_ids(result)
 
 def test_pin_override_is_labelled_non_authority(tmp_path):
     tree = build_tree(tmp_path / "package")

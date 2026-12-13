@@ -125,7 +125,7 @@
     {
       "stage_id": "V0-S3",
       "version": "V0.2",
-      "title": "离线质量与增量包",
+      "title": "本机离线质量与累计验收",
       "depends_on": [
         "V0-S2"
       ],
@@ -137,22 +137,26 @@
       ],
       "implementation_doc": "docs/13_V0_IMPLEMENTATION.md",
       "steps": [
-        "核对阶段前置、备份、合同和实际接口",
-        "按实现文档完成功能与对应自动测试，不扩范围",
-        "执行关联用例及阶段出门；保存真实证据；失败修复复跑"
+        "冻结并核对现有16项质量集、50项预览引用与12项产品分母，不替换失败历史",
+        "绑定当前候选、工具/模型/进程、精确预算与隔离运行范围",
+        "验证本机离线/loopback安全、清理及真实固定质量路径",
+        "集中累计验收、独立审查及必要人工签署；不实现跨目录安装迁移"
       ],
       "deliverables": [
-        "runtime-patch",
-        "rollback",
-        "real-acceptance"
+        "fixed-quality-set-and-labels",
+        "preview-reference-index",
+        "local-dependency-manifest-and-user-agent-guide",
+        "bound-offline-execution-evidence",
+        "cumulative-quality-receipts"
       ],
       "work_on_cases": [
         "V0-A06",
         "V0-A11",
         "V0-A12"
       ],
-      "stage_exit": "交付物真实存在、阶段用例通过；发布阶段按release_gates判定",
-      "release_target": "V0.2"
+      "stage_exit": "原V0十二项分母及固定质量义务通过；可在当前授权主机离线使用；可移植安装/跨目录恢复延期V3；本变更不豁免当前S3 Gate0、安全或人签。",
+      "release_target": "V0.2",
+      "scope_change": "CHANGE-PORTABILITY-TO-V3-01"
     },
     {
       "stage_id": "R0",
@@ -175,7 +179,8 @@
       "deliverables": [
         "provider-smoke",
         "v0-import-map",
-        "dependency-lock"
+        "package-level-dependency-manifest",
+        "user-local-agent-setup-skill"
       ],
       "work_on_cases": [
         "A02",
@@ -184,8 +189,9 @@
         "A10",
         "Q01"
       ],
-      "stage_exit": "交付物真实存在、阶段用例通过；发布阶段按release_gates判定",
-      "release_target": null
+      "stage_exit": "真实Comfy provider-smoke及Q01完成，清单/Skill仅作为本机准备资料，不要求随包/跨机兼容性；Stage独审完成。",
+      "release_target": null,
+      "scope_note": "CHANGE-PORTABILITY-TO-V3-01; dependency manifest is local setup guidance, not a portable distribution gate"
     },
     {
       "stage_id": "R1a",
@@ -268,7 +274,6 @@
         "A06",
         "A08",
         "A09",
-        "A11",
         "A12",
         "F01",
         "F02",
@@ -278,7 +283,8 @@
         "X01"
       ],
       "stage_exit": "交付物真实存在、阶段用例通过；发布阶段按release_gates判定",
-      "release_target": null
+      "release_target": null,
+      "scope_change": "CHANGE-PORTABILITY-TO-V3-01"
     },
     {
       "stage_id": "V1-M1",
@@ -327,7 +333,7 @@
     {
       "stage_id": "R2",
       "version": "V1",
-      "title": "推理任务修订与运行包",
+      "title": "V1本机任务、导出与累计收口",
       "depends_on": [
         "R1",
         "V1-M1"
@@ -355,10 +361,11 @@
         "执行关联用例及阶段出门；保存真实证据；失败修复复跑"
       ],
       "deliverables": [
-        "ollama-adapter",
-        "job-cas",
+        "comfy-job-cas",
         "revisions",
-        "portable-runtime"
+        "cli-and-local-project-export",
+        "current-host-sqlite-snapshot-restore",
+        "offline-local-runtime"
       ],
       "work_on_cases": [
         "A01",
@@ -371,7 +378,6 @@
         "A08",
         "A09",
         "A10",
-        "A11",
         "A12",
         "F01",
         "F02",
@@ -391,8 +397,9 @@
         "MS07",
         "MS08"
       ],
-      "stage_exit": "交付物真实存在、阶段用例通过；发布阶段按release_gates判定",
-      "release_target": "V1"
+      "stage_exit": "本机V1累计28项门禁通过；保留X02/X03项目导入导出、本机SQLite一致性快照恢复及离线安全；A11/PORT01可移植生命周期延期V3。",
+      "release_target": "V1",
+      "scope_change": "CHANGE-PORTABILITY-TO-V3-01"
     },
     {
       "stage_id": "R3",
@@ -534,7 +541,8 @@
       "status": "NOT_RUN",
       "requirements": [
         "R18",
-        "R20"
+        "R20",
+        "R31"
       ],
       "implementation_doc": "docs/16_V3_IMPLEMENTATION.md",
       "steps": [
@@ -544,6 +552,8 @@
       ],
       "deliverables": [
         "integrations-ui",
+        "portable-package-and-dependency-provenance",
+        "cross-directory-data-restore",
         "migration-rollback",
         "peer-e2e"
       ],
@@ -552,10 +562,13 @@
         "A21",
         "A22",
         "F07",
-        "X09"
+        "X09",
+        "A11",
+        "PORT01"
       ],
-      "stage_exit": "交付物真实存在、阶段用例通过；发布阶段按release_gates判定",
-      "release_target": "V3"
+      "stage_exit": "V3支持配置Gate0冻结；完成A11/PORT01/A21/X09及原V3分母、三系统E2E、独审和人工签署；不承诺未冻结平台或第二台机器兼容性。",
+      "release_target": "V3",
+      "scope_change": "CHANGE-PORTABILITY-TO-V3-01"
     }
   ],
   "specification_status": "Approved V1 scope; D0 architecture/contracts candidate under independent review; sample/annotation hashes and product Gate0 packets not frozen yet.",
@@ -632,5 +645,26 @@
       "may_apply_to_other_dependency_edges": false,
       "product_execution_authorized_by_predicate_alone": false
     }
-  ]
+  ],
+  "current_delivery_overlay": {
+    "id": "PERSONAL-VIDEO-MVP",
+    "authority": "docs/adr/ADR-29-PERSONAL-VIDEO-MVP-PLAN.md",
+    "plan": "plans/personal-video-mvp-roadmap.json",
+    "status": "HISTORICAL_APPROVED_PRIORITY_SUPERSEDED",
+    "historical_approval_preserved": true,
+    "historical_priority_superseded_by": "reports/formal-route-resumption-2026-12-05/coordinate-event.json",
+    "current_delivery_priority": "FORMAL_V0_REMAINDER_THEN_V1",
+    "current_authority": "plans/execution-control.json",
+    "formal_stages_unchanged": true,
+    "formal_denominators_unchanged": true,
+    "formal_obligations_deferred_not_waived": [
+      "R0 provider-smoke/Q01",
+      "V0-S3 six substeps/Q16/50 previews/A01..A12",
+      "R1→V1-M1→R2",
+      "R3/R4",
+      "R5a/R5b/R5c"
+    ],
+    "mvp_blocked_by_formal_s3_or_q01": false,
+    "not_current_route": true
+  }
 }

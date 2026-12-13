@@ -145,7 +145,8 @@ def operation_identity(method: str, target: str | None, payload: SaveRequest) ->
 class WorkbenchService:
     """The documents of the workbench: their save, their reopen and their history."""
 
-    def __init__(self, database, repository, shots, *, run_resolver=None):
+    def __init__(self, database, repository, shots, *, run_resolver=None,
+                 run_media_resolver=None):
         self.database = database
         self.repository = repository
         self.shots = shots
@@ -154,6 +155,7 @@ class WorkbenchService:
         # and it verifies them itself.  A MISSING run is absent and not
         # an empty pair, so that a stored capture can still be used.
         self.run_resolver = run_resolver
+        self.run_media_resolver = run_media_resolver
         shots.source_resolver = self.resolve_revision_source_run_id
 
     # -- the save ---------------------------------------------------------
@@ -162,7 +164,7 @@ class WorkbenchService:
         spec, editor, raw_sha = parse_v0(payload.v0_json)
         identity = canonical_sha256({"kind": "v0-import/1", "request": payload.model_dump()})
         scope = "workbench.import.v0"
-        self.database.admit_workbench()
+        self.database.ensure_workbench_ready()
         with self.database.write() as connection:
             self.database.ensure_workbench(connection)
             existing = self.repository.find_idempotency(connection, scope, idempotency_key)
@@ -197,24 +199,36 @@ class WorkbenchService:
                       if_match: str | None, idempotency_key: str) -> Document:
         """Save one document in ONE write transaction."""
         method = "create" if shot_id is None else "update"
-        identity = operation_identity(method, shot_id, payload)
+        try:
+            identity = operation_identity(method, shot_id, payload)
+        except (TypeError, ValueError) as error:
+            raise AppError("INVALID_REQUEST", "保存请求包含非有限或不可序列化数据",
+                           status_code=422) from error
         # The mandatory precondition of an update is checked BEFORE a
         # replay is answered: a replay without its own precondition is
         # not a replay.
         if shot_id is not None and not if_match:
             raise AppError("PRECONDITION_REQUIRED", "缺少 If-Match", status_code=428)
-        # A live source is verified BEFORE the write transaction, so a
-        # run that failed, that did not finish or whose resources were
-        # not released is refused before any write of the database.
+        # Exact retries are answered from the immutable idempotency row
+        # before consulting an ephemeral preview or mutable media copy.
+        # The write below repeats this lookup to close a concurrent race.
+        self.database.admit_workbench()
+        with self.database.read() as connection:
+            if self.database.workbench_feature_present(connection):
+                self.database.admit_workbench_in(connection)
+                existing = self.repository.find_idempotency(connection, WORKBENCH_SCOPE,
+                                                            idempotency_key)
+                if existing is not None:
+                    if existing["payload_sha256"] != identity:
+                        raise AppError("IDEMPOTENCY_CONFLICT", "幂等键已用于其他保存",
+                                       status_code=409)
+                    return self._document_of(connection, existing["response_ref"])
+        # A live source is verified only for a genuinely new operation.
         live = None
         if payload.source.kind != "manual" and self.run_resolver is not None:
             live = self.run_resolver(payload.source.model_run_id)
             if live:
                 self._verify_live_run(live[0], live[1])
-        # The admission of the feature happens BEFORE the transaction:
-        # a malformed or a partial feature is refused while the journal,
-        # the schema and the data of the database are still untouched.
-        self.database.admit_workbench()
         with self.database.write() as connection:
             self.database.ensure_workbench(connection)
             existing = self.repository.find_idempotency(connection, WORKBENCH_SCOPE,
@@ -657,7 +671,7 @@ class WorkbenchService:
             run, job = live[:2]
             execution = live[2] if len(live) == 3 else None
             self._verify_live_run(run, job)
-            self._verify_live_media(connection, run, payload.media_ref_id)
+            self._verify_live_media(connection, run, payload.media_ref_id, execution=execution)
             self._verify_execution_media(execution, payload.media_ref_id)
             origin = None
             if source.origin_revision_id:
@@ -717,18 +731,28 @@ class WorkbenchService:
             raise AppError("SOURCE_BINDING_INVALID", "模型运行没有可采纳的解析结果",
                            status_code=422)
 
-    def _verify_live_media(self, connection, run: ModelRun, media_ref_id: str | None) -> None:
+    def _verify_live_media(self, connection, run: ModelRun, media_ref_id: str | None,
+                           *, execution=None) -> None:
         """The media of an adoption must be the media of the run."""
         if media_ref_id is None:
             raise AppError("SOURCE_BINDING_INVALID", "模型来源必须绑定媒体", status_code=422)
         media = self.repository.get_media(connection, media_ref_id)
         if media is None:
             raise AppError("MEDIA_INVALID", "引用的媒体不存在", status_code=422)
+        if self.run_media_resolver is not None and execution is None:
+            expected_ref = self.run_media_resolver(run.id)
+            if expected_ref is None or expected_ref != media_ref_id:
+                raise AppError("SOURCE_BINDING_INVALID", "模型来源与原始媒体引用不匹配",
+                               status_code=422)
         if media["sha256"] != run.input_sha256:
             raise AppError("SOURCE_BINDING_INVALID", "模型来源与所选媒体不匹配", status_code=422)
 
     def _verify_stored_media(self, connection, stored, media_ref_id: str | None) -> None:
         """The media of a stored adoption must be the media of its run."""
+        if (not stored.get("media_ref_id") or media_ref_id is None
+                or stored["media_ref_id"] != media_ref_id):
+            raise AppError("SOURCE_BINDING_INVALID", "存档的模型来源与原始媒体引用不匹配",
+                           status_code=422)
         self._verify_execution_media(stored.get("engine_execution"), media_ref_id)
         if media_ref_id is None:
             raise AppError("SOURCE_BINDING_INVALID", "模型来源必须绑定媒体", status_code=422)
@@ -799,6 +823,13 @@ class WorkbenchService:
         source = self._capture_of_revision(connection, row["shot_id"], origin_revision_id)
         if source is None:
             return None
+        snapshot = self.repository.get_workbench_snapshot(connection, origin_revision_id)
+        if snapshot is None:
+            return None
+        try:
+            snapshot_media_ref_id = json.loads(snapshot["payload_json"])["shot"].get("media_ref_id")
+        except (KeyError, TypeError, ValueError):
+            return None
         run = source.get("model_run")
         if not run or run.get("id") != model_run_id:
             return None
@@ -807,6 +838,7 @@ class WorkbenchService:
                 "run": ModelRun(**run),
                 "job": Job(**job) if job else None,
                 "snapshot_sha256": source.get("snapshot_sha256"),
+                "media_ref_id": snapshot_media_ref_id,
                 "engine_execution": EngineExecution(**source["engine_execution"]) if source.get("engine_execution") else None}
 
     def _inherited_capture(self, connection, shot_id: str) -> SourceCapture:

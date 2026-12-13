@@ -1,0 +1,13 @@
+# WF preview 60s: one bounded implementation package
+
+User explicitly expands the Comfy preview source limit to60s. Root architecture decision ADR-24 in main package applies, baseline8b39413f01e1e08c15be48db15a3ec9136843b5f. Same R1 overlay, old mainline stays paused. Product expansion approved, no claim of real60s acceptance yet; old budgets/failures retained.
+
+Original ClaudeCode owner in lvw-wf-mvp-01 implements source+CPU only, no services/browser/endpoints/inference/GPU/download/install. First429/actual approval refusal immediately stop. Keep .claude and other WIP, no main tree writes or broad refactors.
+
+Change Comfy preview source limit10->60 seconds, preserve256MiB/long-edge640/8fps, expand analysis frame bound80->480. No silent truncation/frames cap that drops the tail, no lower FPS, no new engine/model/node/workflow implementation, timeout900 unchanged. Preserve cancellation/ownership/manual draft and collapsed unified panel. Runtime status/profile/warnings and both frontend hints must state the new bounds wherever applicable, without pretending real performance already passed. Ollama existing path unchanged.
+
+Allowed: lvw/backend/app/engine_preview.py narrowly related bounds/warnings and lvw/tests/test_engine_preview.py, lvw/frontend/src/App.tsx and EnginePreview.tsx hint text only, built dist, reports/workflow-preview-60s/implementation receipt/raw CPU logs. Root owns ADR/docs/control/authorization, no schema/API shape/migration/backend state machine/connection helper changes. Inspect existing tests first and reuse fixtures.
+
+Meaningful tests must drive production preparation/admission owner (not just constant existence): source60 accepted; smallest representable one-over60 refused without copy or Comfy submit;480frames accepted and481 rejected before submit. Actual localFFmpeg-generated nonprivate60s CPU fixture verifies complete temporal span, fps<=8/edge<=640/frames<=480, no t/frames trimming and source hash unchanged; cleanup temp files. Reuse existing guard/negative tests where affected, run pytest targeted engine-preview subtree, frontend typecheck/build (no expensive unrelated/GPU matrix). Source60s with representative few scenes is enough for later finite real check; do not call model now. A CPU fixture proves preprocessing only, not model action understanding.
+
+One source commit and concise receipt with actual commands/raw exit logs, candidate SHA, changed files, inherited model/time/resource boundaries and remaining real check. No self StagePASS. Return READY_FOR_REVIEW and stop; root seals candidate for one bounded real60s path under parent authorization, then one concentrated isolated review. Target <=30active minutes implementation/selfcheck, no fresh global budget or unlimited microfixes.

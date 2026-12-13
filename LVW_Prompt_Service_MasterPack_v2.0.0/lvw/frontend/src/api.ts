@@ -1,6 +1,8 @@
 import type { WorkbenchDocument, WorkbenchDocumentPage, WorkbenchSaveRequest, ComfySourceReply, CompileResult, CompileTarget, CompileRendering, PromptSpec } from "./types";
 import type { ApiEnvelope, CleanupResult, ComfyRuntimeStatus, ContentProfile, EngineConnection, EngineLocations, EnginePreview, EnginePreviewStatus, Job, MediaRef, ModelRun, Mode, Readiness, RuntimeStatus } from "./types";
 
+export const MAX_V0_IMPORT_FILE_BYTES = 1024 * 1024;
+
 export class ApiError extends Error {
   code: string;
   retryable: boolean;
@@ -145,6 +147,26 @@ export async function startEnginePreview(mediaId: string, profileId: string,
 
 export async function getEnginePreview(id: string, signal?: AbortSignal): Promise<EnginePreview> {
   return read(await fetch(`/api/v1/engine-previews/${encodeURIComponent(id)}`, { signal }));
+}
+
+/** A status read is repeatable; bound one stalled read so it cannot freeze the
+ * only poller for an otherwise completed preview. An owner signal can still
+ * cancel the read when its file/request identity is replaced. */
+export async function getEnginePreviewBounded(id: string, signal?: AbortSignal,
+                                               timeoutMs = 12000): Promise<EnginePreview> {
+  const controller = new AbortController();
+  const forwardAbort = () => controller.abort(signal?.reason);
+  if (signal?.aborted) forwardAbort();
+  else signal?.addEventListener("abort", forwardAbort, { once: true });
+  const timeout = globalThis.setTimeout(() => {
+    controller.abort(new DOMException("Preview status read timed out", "TimeoutError"));
+  }, timeoutMs);
+  try {
+    return await getEnginePreview(id, controller.signal);
+  } finally {
+    globalThis.clearTimeout(timeout);
+    signal?.removeEventListener("abort", forwardAbort);
+  }
 }
 
 export async function cancelEnginePreview(id: string, signal?: AbortSignal): Promise<EnginePreview> {

@@ -77,10 +77,11 @@ REQUIRED_PREFLIGHT_FIELDS = (
     "frozen_proof_hashes",
 )
 
-PRODUCTION_PINS = {
-    "child": dict(guard.CHILD_PIN),
-    "proofs": dict(guard.PROOF_PINS),
-}
+# Keep the inventory CLI's default authority envelope in lockstep with the
+# handoff verifier.  Copy the complete frozen map so additions to the predicate
+# (for example resource-policy and Comfy-route bindings) cannot be silently
+# dropped by this preparation entry point.
+PRODUCTION_PINS = dict(guard.PRODUCTION_PINS)
 
 
 class WallBudgetExceeded(Exception):
@@ -442,13 +443,12 @@ def run_inventory(*, binding_path, receipt_path, package_root: Path = ROOT,
     receipt["code_binding"]["observed"] = actual
 
     # 3. the real handoff guard runs BEFORE any stat/read of source media.
-    guard_pins = {
-        "proofs": pins["proofs"],
-        "decision": guard.DECISION_PIN,
-        "child": pins["child"],
-        "spec_manifest": guard.PRODUCTION_PINS["spec_manifest"],
-        "payload_manifest": guard.PRODUCTION_PINS["payload_manifest"],
-    }
+    # Forward the complete pinned authority envelope.  The handoff predicate
+    # has versioned pins beyond the original proofs/decision/child triplet
+    # (source alignment, resource-policy event, current S2 event, and Comfy
+    # route approval).  Reconstructing a partial map here makes the real guard
+    # fail closed even when the frozen production pins are valid.
+    guard_pins = dict(pins)
     guard_result = guard.evaluate(guard_root, pins=guard_pins)
     receipt["guard"] = {
         "decision": guard_result["decision"],

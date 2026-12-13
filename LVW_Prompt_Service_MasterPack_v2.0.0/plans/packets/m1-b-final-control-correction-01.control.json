@@ -1,0 +1,29 @@
+{
+  "schema_version": "lvw.component-contract-supplement/1",
+  "stage_id": "V1-M1",
+  "workpack_id": "WP-M1-B-IMPLEMENTATION-01",
+  "baseline": "59445e699bb63899df7a3c4ea862fd85873e2531",
+  "kind": "CONSOLIDATED_CANCEL_TIMING_AND_UI_CODING_ONLY",
+  "pins": {
+    "reports/m1-b-concentrated-correction-review-01/review/review.md": "05a6b29058756506817d4d9f1bd6eaae4671ccef140fb51fbc63f702c3d3c481",
+    "reports/m1-b-concentrated-correction-review-01/root-decision.json": "68063a59698cf3403bbc10ced1df92df0d6b623ea4b75ea5ac57cb81c3e9e24f"
+  },
+  "allowed_paths": [
+    "lvw/backend/app/shot_jobs.py",
+    "lvw/backend/app/shot_repository.py",
+    "lvw/frontend/src/ShotAnalysis.tsx",
+    "lvw/tests/test_shot_jobs.py",
+    "lvw/tests/test_shot_repository.py",
+    "lvw/frontend/src/appOrdering.test.ts",
+    "lvw/frontend/dist/"
+  ],
+  "protocol": "Persist first cancellation time without extending on repeat; local monotonic clock plus persisted cancellation UTC bounds one absolute30s including prior awaits, input cleanup and terminal persistence; stop remote observation early to retain settlement reserve; unknown if deadline exceeded. Shared remote remains untouched. UI retains unknown-resource fact independently of result fetch; confirmed pre-admission connection errors clear pending intent.",
+  "models": 0,
+  "gpu": 0,
+  "services": 0,
+  "network": 0,
+  "browser": 0,
+  "cpu_seconds_per_batch": 240,
+  "runtime_authorized": false,
+  "formal_stage_pass": false
+}

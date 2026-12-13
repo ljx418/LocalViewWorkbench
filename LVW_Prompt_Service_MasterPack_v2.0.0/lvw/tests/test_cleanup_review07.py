@@ -1439,7 +1439,7 @@ def test_07_2_public_analysis_is_denied_before_a_job_or_the_provider(tmp_path, p
         media_id = _upload(client, png_bytes, "review07-media")
         denied = client.post("/api/v1/jobs/analyze",
                               headers={"Idempotency-Key": "review07-analysis"},
-                              json={"media_ref_id": media_id, "mode": "documentary",
+                              json={"media_ref_id": media_id, "shot_id": None, "mode": "documentary",
                                     "config_profile": "local-default"})
         assert denied.status_code in (409, 503), denied.text
         assert denied.json()["error"]["code"] in ("RESOURCE_RELEASE_PENDING", "MODEL_UNAVAILABLE"), (
@@ -1500,7 +1500,7 @@ def test_07_2_public_analysis_is_not_blocked_for_a_healthy_external_service(tmp_
         media_id = _upload(client, png_bytes, "review07-external-media")
         accepted = client.post("/api/v1/jobs/analyze",
                                headers={"Idempotency-Key": "review07-external-analysis"},
-                               json={"media_ref_id": media_id, "mode": "documentary",
+                               json={"media_ref_id": media_id, "shot_id": None, "mode": "documentary",
                                      "config_profile": "local-default"})
         assert accepted.status_code == 202, accepted.text
         assert len(app.state.analysis.jobs) == 1
@@ -1525,7 +1525,7 @@ def test_07_2_public_analysis_is_not_blocked_for_a_healthy_managed_service(tmp_p
         media_id = _upload(client, png_bytes, "review07-managed-media")
         accepted = client.post("/api/v1/jobs/analyze",
                                headers={"Idempotency-Key": "review07-managed-analysis"},
-                               json={"media_ref_id": media_id, "mode": "documentary",
+                               json={"media_ref_id": media_id, "shot_id": None, "mode": "documentary",
                                      "config_profile": "local-default"})
         assert accepted.status_code == 202, accepted.text
         assert len(app.state.analysis.jobs) == 1
@@ -1611,7 +1611,7 @@ def _admission_oracles(app, client, runtime, provider, png_bytes, key):
     media_id = _upload(client, png_bytes, key + "-media")
     submitted = client.post("/api/v1/jobs/analyze",
                              headers={"Idempotency-Key": key + "-analysis"},
-                             json={"media_ref_id": media_id, "mode": "documentary",
+                             json={"media_ref_id": media_id, "shot_id": None, "mode": "documentary",
                                    "config_profile": "local-default"})
     report["analyze_code"] = submitted.status_code
     report["analyze_error"] = submitted.json().get("error", {}).get("code")
@@ -4563,7 +4563,7 @@ class _ControlledRun:
         response = await self.call("POST", "/api/v1/media", files=files,
                                    headers={"Idempotency-Key": "controlled-media-01"})
         media = response.json()["data"]
-        body = {"media_ref_id": media["id"], "mode": "documentary",
+        body = {"media_ref_id": media["id"], "shot_id": None, "mode": "documentary",
                 "config_profile": "standard"}
         response = await self.call("POST", "/api/v1/jobs/analyze", json=body,
                                    headers={"Idempotency-Key": "controlled-job-01"})
@@ -5766,7 +5766,7 @@ def _public_analysis_race(tmp_path, monkeypatch, png_bytes, *, point="inventory"
                                              files={"file": ("sample.png", png_bytes,
                                                              "image/png")})
                 media_id = response.json()["data"]["id"]
-                body = {"media_ref_id": media_id, "mode": "documentary",
+                body = {"media_ref_id": media_id, "shot_id": None, "mode": "documentary",
                         "config_profile": "standard"}
                 # The jobs of the service are counted and named before the
                 # entry of the analysis, so that the state of the service

@@ -54,7 +54,7 @@ def strict_argv(command):
 class StageRuntimeFactory:
     def __init__(self, *, directory, run_id, candidate_sha, authorization_sha256, paths, tool_sha256,
                  source_identity, samples, fixture_plan, model_digest, archive, authorize,
-                 verify_complete, guard_critical, component_scope=None):
+                 verify_complete, guard_critical, component_scope=None, s3_budget_binding_provider=None):
         directed_scopes={'DIRECTED_BROWSER_COMPONENT_DEPENDENCIES_NOT_FULL_STAGE_SEAL':'browser','DIRECTED_WARM_COMPONENT_DEPENDENCIES_NOT_FULL_STAGE_SEAL':'warm'}
         if (component_scope is not None and (component_scope not in directed_scopes or not re.fullmatch(directed_scopes[component_scope]+'-component-[0-9]{2}',run_id))
                 or component_scope is None and run_id.startswith(('browser-component-','warm-component-'))):
@@ -76,6 +76,26 @@ class StageRuntimeFactory:
         self.used = set(); self.contexts = {}; self.evidence = {}; self.user_roots = {}
         self.manifest = None
         self.component_scope = component_scope
+        if s3_budget_binding_provider is not None and not callable(s3_budget_binding_provider):
+            raise ValueError('S3 budget binding provider must be callable')
+        # S2 callers leave this opt-in hook empty and retain their historical
+        # profile-writer calls. Only the S3 coordinator supplies the provider.
+        self.s3_budget_binding_provider = s3_budget_binding_provider
+
+    def _s3_budget_binding(self, *, label, root, proof):
+        provider = self.s3_budget_binding_provider
+        if provider is None:
+            return None
+        reference = provider(run_id=self.run_id, candidate_sha=self.candidate,
+            authorization_sha256=self.auth, model_digest=self.model, stage_label=label,
+            owned_run_root=str(root), binding_proof=copy.deepcopy(proof),
+            source_identity=copy.deepcopy(self.source_identity), tool_sha256=dict(self.digests))
+        if (not isinstance(reference, dict) or set(reference) != {'path', 'sha256'}
+                or not isinstance(reference.get('path'), str) or not Path(reference['path']).is_absolute()
+                or not isinstance(reference.get('sha256'), str)
+                or not re.fullmatch('[a-f0-9]{64}', reference['sha256'])):
+            raise EvidenceError('S3 budget binding provider returned an invalid sealed reference')
+        return dict(reference)
 
     def _complete(self):
         proof = self.verify_complete()
@@ -210,10 +230,24 @@ class StageRuntimeFactory:
             # after readiness, owned CLI/user-root and registry verification,
             # before any production request; the writer still refuses overwrite.
             parameters = dict(candidate_sha=self.candidate, authorization_sha256=self.auth, model_digest=self.model)
+            s3_budget_binding = self._s3_budget_binding(label=label, root=root, proof=proof)
+            if s3_budget_binding is not None:
+                binder = getattr(driver, 'bind_video_snapshot_root', None)
+                if not callable(binder): raise EvidenceError('S3 native runtime root binder unavailable')
+                evidence['s3_budget_binding_sha256'] = s3_budget_binding['sha256']
+                evidence['video_snapshot_root_binding'] = binder(root)
             if warm:
-                binding = driver.write_warm_binding(root, **parameters, nvidia_sha256=self.digests['nvidia_exe'], baseline_gpu_mib=baseline)
+                if s3_budget_binding is None:
+                    binding = driver.write_warm_binding(root, **parameters, nvidia_sha256=self.digests['nvidia_exe'], baseline_gpu_mib=baseline)
+                else:
+                    binding = driver.write_warm_binding(root, **parameters, nvidia_sha256=self.digests['nvidia_exe'], baseline_gpu_mib=baseline,
+                        s3_budget_binding=s3_budget_binding)
             else:
-                binding = driver.write_native_binding(root, **parameters, max_runs=19)
+                if s3_budget_binding is None:
+                    binding = driver.write_native_binding(root, **parameters, max_runs=19)
+                else:
+                    binding = driver.write_native_binding(root, **parameters, max_runs=19,
+                        s3_budget_binding=s3_budget_binding)
             context.binding = binding
             self._preparation_boundary()
             self.authorize('start_owned_resource_sampler', label)

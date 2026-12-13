@@ -1,0 +1,73 @@
+"""Offline exact-binding checks for the pinned R0 PE-import runner."""
+import copy
+import importlib.util
+import json
+from pathlib import Path
+import tempfile
+import time
+import unittest
+
+ROOT = Path(__file__).resolve().parents[1]
+RUNNER_PATH = ROOT / 'reports/r0-route-reconciliation-01/ffmpeg-candidate-01/pe-closure-05/inspect_pinned_pe_imports.py'
+PLAN_PATH = RUNNER_PATH.with_name('plan.json')
+SPEC = importlib.util.spec_from_file_location('r0_pe_import_runner', RUNNER_PATH)
+RUNNER = importlib.util.module_from_spec(SPEC)
+SPEC.loader.exec_module(RUNNER)
+
+
+class PeImportRunnerBindingTests(unittest.TestCase):
+    def setUp(self):
+        self.plan = json.loads(PLAN_PATH.read_text(encoding='utf-8'))
+        self.plan_hash = RUNNER.sha_file(PLAN_PATH)
+        self.runner_hash = RUNNER.sha_file(RUNNER_PATH)
+        self.ack = {
+            'schema_version': 'lvw.local-child/1',
+            'status': 'ISSUED_WITHIN_PARENT_AUTHORITY',
+            'run_id': self.plan['run_id'],
+            'candidate_sha': self.plan['candidate_fingerprint'],
+            'plan_sha256': self.plan_hash,
+            'runner_sha256': self.runner_hash,
+            'download_scope': self.plan['download_scope'],
+            'max_seconds': 600,
+            'expires_at_epoch': time.time() + 600,
+            'budget': self.plan['child_budget'],
+            'process_budget': self.plan['process_budget'],
+            'program': RUNNER.authority.COMPLETE_APPROVAL,
+            'program_sha256': RUNNER.authority.digest(ROOT / RUNNER.authority.COMPLETE_APPROVAL),
+            'authorization_id': 'AUTH-PROGRAM-V1-COMPLETE-03',
+            'budget_ledger': str(RUNNER.authority.LEDGER.resolve()),
+        }
+
+    def test_frozen_plan_and_child_bindings_match(self):
+        RUNNER.load_and_check(self.plan, self.ack, self.plan_hash, self.runner_hash)
+        RUNNER.check_child_scope(self.ack)
+
+    def test_child_budget_mismatch_fails_before_any_run(self):
+        ack = copy.deepcopy(self.ack)
+        ack['process_budget']['objdump_starts'] = 11
+        with self.assertRaisesRegex(RuntimeError, 'CHILD_PROCESS_BUDGET_MISMATCH'):
+            RUNNER.load_and_check(self.plan, ack, self.plan_hash, self.runner_hash)
+
+    def test_plan_runtime_root_is_fixed_to_unique_run_root(self):
+        plan = copy.deepcopy(self.plan)
+        plan['runtime_root'] = '/tmp/some-other-directory'
+        with self.assertRaisesRegex(RuntimeError, 'RUNTIME_ROOT_NOT_THE_UNIQUE_RUN_ROOT'):
+            RUNNER.load_and_check(plan, self.ack, self.plan_hash, self.runner_hash)
+
+    def test_zip_path_checks_include_directory_members_and_drive_paths(self):
+        self.assertTrue(RUNNER.safe_member('root/bin/', is_dir=True))
+        self.assertFalse(RUNNER.safe_member('../outside.exe'))
+        self.assertFalse(RUNNER.safe_member('C:/outside.exe'))
+        self.assertFalse(RUNNER.safe_member('root/../outside.exe'))
+
+    def test_terminal_json_is_exclusive_and_does_not_overwrite(self):
+        with tempfile.TemporaryDirectory() as temp:
+            path = Path(temp) / 'terminal.json'
+            RUNNER.write_json(path, {'value': 1})
+            with self.assertRaises(FileExistsError):
+                RUNNER.write_json(path, {'value': 2})
+            self.assertEqual(json.loads(path.read_text()), {'value': 1})
+
+
+if __name__ == '__main__':
+    unittest.main()

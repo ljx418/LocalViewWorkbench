@@ -21,6 +21,9 @@ class Settings:
     comfy_endpoint: str = "http://127.0.0.1:8188"
     comfy_root: str | None = None
     comfy_timeout_seconds: int = 90
+    # Opt-in, process-local acceptance campaign budget receipt. The browser
+    # cannot select this path; ordinary installations leave it unset.
+    comfy_campaign_child_receipt: Path | None = None
     # The python that belongs to the local Comfy installation. It is the
     # interpreter of the very same aki installation, never a command that a
     # request or a browser chooses.
@@ -41,5 +44,7 @@ class Settings:
                    # normalised for this host later, so a WSL path and a
                    # Windows path of the same directory stay comparable.
                    comfy_root=str(configured_comfy_root) if configured_comfy_root else None,
+                   comfy_campaign_child_receipt=(Path(os.environ['LVW_COMFY_CAMPAIGN_CHILD_RECEIPT'])
+                       if os.environ.get('LVW_COMFY_CAMPAIGN_CHILD_RECEIPT') else None),
                    comfy_python=os.environ.get("LVW_COMFY_PYTHON")
                    or r"C:\ComfyUI-aki-v2\python\python.exe")

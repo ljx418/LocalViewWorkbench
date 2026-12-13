@@ -208,10 +208,12 @@
       ],
       "acceptance_ids": [
         "A06",
-        "A11"
+        "X02",
+        "X03"
       ],
       "source": "v1.0/v1.1 retained",
       "status": "NOT_RUN",
+      "scope_note": "V1本机SQLite与引用工件；一致性快照恢复由X03覆盖。A11仅由V3 R31验收。",
       "docs": [
         "docs/01_PRD.md",
         "docs/02_UX_TARGET.md",
@@ -315,31 +317,28 @@
     },
     {
       "requirement_id": "R12",
-      "title": "导出迁移",
+      "title": "项目导出/导入（本机数据格式）",
       "introduced_in": "V1",
       "stages": [
         "R2"
       ],
       "acceptance_ids": [
-        "A11",
         "X02",
         "X03"
       ],
       "source": "v1.0/v1.1 retained",
       "status": "NOT_RUN",
       "docs": [
-        "docs/01_PRD.md",
-        "docs/02_UX_TARGET.md",
-        "docs/03_ARCHITECTURE.md",
-        "docs/06_ACCEPTANCE.md",
-        "docs/14_V1_IMPLEMENTATION.md"
+        "docs/14_V1_IMPLEMENTATION.md",
+        "docs/19_DEPLOYMENT_AND_MIGRATION.md"
       ],
       "contracts": [
         "contracts/lvw.schema.json",
         "config/experience-gates.json"
       ],
       "code_paths_to_fill_by_codex": [],
-      "evidence_paths": []
+      "evidence_paths": [],
+      "change_id": "CHANGE-PORTABILITY-TO-V3-01"
     },
     {
       "requirement_id": "R13",
@@ -693,7 +692,7 @@
     },
     {
       "requirement_id": "V0-R06",
-      "title": "断网增量迁移",
+      "title": "本机离线运行与无外联安全",
       "introduced_in": "V0",
       "stages": [
         "V0-S3"
@@ -715,7 +714,8 @@
         "config/experience-gates.json"
       ],
       "code_paths_to_fill_by_codex": [],
-      "evidence_paths": []
+      "evidence_paths": [],
+      "change_id": "CHANGE-PORTABILITY-TO-V3-01"
     },
     {
       "requirement_id": "V0-R07",
@@ -895,6 +895,31 @@
       "contracts": [
         "contracts/lvw.schema.json",
         "config/experience-gates.json"
+      ],
+      "code_paths_to_fill_by_codex": [],
+      "evidence_paths": []
+    },
+    {
+      "requirement_id": "R31",
+      "title": "可移植发行、依赖来源与跨目录恢复",
+      "introduced_in": "V3",
+      "stages": [
+        "R5c"
+      ],
+      "acceptance_ids": [
+        "A11",
+        "PORT01"
+      ],
+      "source": "CHANGE-PORTABILITY-TO-V3-01",
+      "status": "NOT_RUN",
+      "docs": [
+        "docs/16_V3_IMPLEMENTATION.md",
+        "docs/19_DEPLOYMENT_AND_MIGRATION.md",
+        "docs/adr/ADR-28-PORTABILITY-TO-V3.md"
+      ],
+      "contracts": [
+        "plans/acceptance_cases.json",
+        "plans/release_gates.json"
       ],
       "code_paths_to_fill_by_codex": [],
       "evidence_paths": []

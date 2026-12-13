@@ -1,10 +1,13 @@
 """Real SQLite transactions in private copies; never issues a project execution child."""
 import concurrent.futures
+import contextlib
 import json
 from pathlib import Path
+import sqlite3
 import tempfile
 import unittest
 from unittest.mock import patch
+import hashlib
 from tools import local_program_authority as authority
 
 
@@ -22,6 +25,40 @@ class AuthorityTests(unittest.TestCase):
         (self.root / authority.APPROVAL).write_text(json.dumps(self.grant))
         self.ledger = self.root / 'state.sqlite'
         self.budget = dict(model_calls=2, provider_calls=2, full_checkpoints=1, api_starts=1)
+
+    def test_digest_reads_files_in_bounded_chunks(self):
+        path = self.root / 'large-model.bin'
+        payload = bytes(range(256)) * (3 * 1024 * 1024 // 256 + 1)
+        path.write_bytes(payload)
+        expected = hashlib.sha256(payload).hexdigest()
+        original_open = Path.open
+        read_sizes = []
+
+        class Reader:
+            def __init__(self, wrapped):
+                self.wrapped = wrapped
+
+            def __enter__(self):
+                self.wrapped.__enter__()
+                return self
+
+            def __exit__(self, *args):
+                return self.wrapped.__exit__(*args)
+
+            def read(self, size=-1):
+                read_sizes.append(size)
+                return self.wrapped.read(size)
+
+        def tracked_open(candidate, *args, **kwargs):
+            return Reader(original_open(candidate, *args, **kwargs))
+
+        with patch.object(Path, 'open', tracked_open), \
+                patch.object(Path, 'read_bytes', side_effect=AssertionError('unbounded read')):
+            actual = authority.digest(path)
+
+        self.assertEqual(actual, expected)
+        self.assertGreater(len(read_sizes), 1)
+        self.assertEqual(set(read_sizes), {1024 * 1024})
 
     def reserve(self, run='test-01', stage='R1', seconds=100, budget=None, full=True):
         authority.reserve(run, stage, budget if budget is not None else self.budget,
@@ -41,6 +78,226 @@ class AuthorityTests(unittest.TestCase):
     def action(self, child):
         with patch.object(authority, 'ROOT', self.root):
             return authority.model_action(child)
+
+    def _comfy_child(self, run='comfy-test', sample_count=1, h3=False):
+        sample_files = []
+        for index in range(1, sample_count + 1):
+            sample_path = self.root / f'sample-{index:02d}.png'
+            sample_path.write_bytes(f'fixed sample {index}'.encode())
+            sample_files.append(sample_path)
+        source = self.root / 'source.py'; source.write_text('frozen')
+        frozen_files = [{'path': 'source.py', 'sha256': authority.digest(source)}]
+        bindings = {}
+        for key, content in (('model', b'model'), ('workflow_image', b'image workflow'),
+                             ('workflow_video', b'video workflow')):
+            path = self.root / (key + '.bin'); path.write_bytes(content)
+            bindings[key] = {'path': str(path), 'sha256': authority.digest(path)}
+        samples = [{'sample_id': f'image-{index:02d}',
+                    'sha256': authority.digest(sample_path), 'kind': 'image'}
+                   for index, sample_path in enumerate(sample_files, 1)]
+        workflow = {'image': bindings['workflow_image']['sha256'],
+                    'video': bindings['workflow_video']['sha256']}
+        scope = {
+            'schema_version': (authority.COMFY_CAMPAIGN_H3_SCHEMA if h3
+                               else authority.COMFY_CAMPAIGN_SCHEMA),
+            'campaign_id': 'q01-campaign-01', 'stage_id': 'R0',
+            'candidate_sha': 'a' * 40,
+            'frozen_file_manifest_sha256': hashlib.sha256(authority._dump_json(frozen_files).encode()).hexdigest(),
+            'sample_manifest_sha256': hashlib.sha256(authority._dump_json(samples).encode()).hexdigest(),
+            'samples': samples,
+            'profile_id': (authority.COMFY_CAMPAIGN_H3_PROFILE if h3
+                           else 'comfy-qwen35-9b-v1'),
+            'model_name': (authority.COMFY_CAMPAIGN_H3_MODEL if h3
+                           else 'Qwen3.5-9B-abliterated_int8_convrot.safetensors'),
+            'model_sha256': bindings['model']['sha256'], 'workflow_sha256': workflow,
+            'endpoint': 'http://127.0.0.1:8188',
+            'runtime_bindings': {key: value['sha256'] for key, value in bindings.items()},
+            'cleanup_owner': 'test-owner', 'action_cap': sample_count,
+        }
+        budget = {'model_calls': sample_count, 'full_checkpoints': 0}
+        h3_expected_patch = patch.object(authority, 'COMFY_CAMPAIGN_H3_MODEL_SHA256',
+                                          bindings['model']['sha256']) if h3 else contextlib.nullcontext()
+        with patch.object(authority, 'LEDGER', self.ledger), h3_expected_patch:
+            authority.reserve(run, 'R0', budget, 100, False, ledger=self.ledger,
+                              root=self.root, comfy_campaign_scope=scope)
+        child = self.root / (run + '.json')
+        child_value = {
+            'run_id': run, 'stage_id': 'R0', 'candidate_sha': scope['candidate_sha'],
+            'budget_ledger': str(self.ledger), 'program': authority.APPROVAL,
+            'program_sha256': authority.digest(self.root / authority.APPROVAL),
+            'frozen_files': frozen_files, 'frozen_file_manifest_sha256': scope['frozen_file_manifest_sha256'],
+            'samples': [{'sample_id': sample['sample_id'],
+                         'path': sample_file.name, 'sha256': sample['sha256']}
+                        for sample_file, sample in zip(sample_files, samples)],
+            'sample_manifest_sha256': scope['sample_manifest_sha256'],
+            'campaign_samples': scope['samples'], 'comfy_campaign_scope': scope,
+            'execution_bindings_required': True,
+        }
+        child.write_text(json.dumps(child_value))
+        with patch.object(authority, 'LEDGER', self.ledger):
+            authority.bind(run, child, ledger=self.ledger, root=self.root,
+                           require_comfy_campaign=True)
+        binding_path = self.root / (run + '-bindings.json')
+        binding_path.write_text(json.dumps(bindings))
+        with patch.object(authority, 'LEDGER', self.ledger):
+            authority.bind_execution(
+                run, binding_path, ledger=self.ledger, require_comfy_campaign=True,
+                campaign_scope_sha256=hashlib.sha256(
+                    authority._dump_json(scope).encode()).hexdigest())
+        sample = samples[0]
+        action = {'sample_id': sample['sample_id'], 'media_sha256': sample['sha256'],
+                  'media_kind': sample['kind'], 'profile_id': scope['profile_id'],
+                  'model_name': scope['model_name'], 'workflow_sha256': workflow['image'],
+                  'endpoint': scope['endpoint']}
+        if h3:
+            action['model_sha256'] = scope['model_sha256']
+        return child, action
+
+    def test_comfy_campaign_budget_scope_is_exact_and_debits_each_sample_once(self):
+        child, action = self._comfy_child()
+        with patch.object(authority, 'ROOT', self.root), patch.object(authority, 'LEDGER', self.ledger):
+            with self.assertRaisesRegex(ValueError, 'does not match'):
+                bad = dict(action, endpoint='http://127.0.0.1:8189')
+                authority.comfy_campaign_action(child, bad)
+            with sqlite3.connect(self.ledger) as db:
+                self.assertEqual(db.execute('SELECT calls FROM children WHERE run=?',
+                                             ('comfy-test',)).fetchone()[0], 0)
+            authority.comfy_campaign_action(child, action)
+            with self.assertRaisesRegex(ValueError, 'exhausted'):
+                authority.comfy_campaign_action(child, action)
+        report = authority.settle('comfy-test', 1, ledger=self.ledger)
+        self.assertEqual(report['actual_model_actions'], 1)
+
+    def test_h3_campaign_scope_is_versioned_and_debits_the_exact_model_digest(self):
+        child, action = self._comfy_child('comfy-h3-test', h3=True)
+        scope = json.loads(child.read_text())['comfy_campaign_scope']
+        self.assertEqual(scope['schema_version'], authority.COMFY_CAMPAIGN_H3_SCHEMA)
+        self.assertEqual(scope['model_name'], authority.COMFY_CAMPAIGN_H3_MODEL)
+        with patch.object(authority, 'ROOT', self.root), patch.object(authority, 'LEDGER', self.ledger):
+            with self.assertRaisesRegex(ValueError, 'does not match'):
+                authority.comfy_campaign_action(child, dict(action, model_sha256='0' * 64))
+            with patch.object(authority, 'COMFY_CAMPAIGN_H3_MODEL_SHA256', '0' * 64):
+                with self.assertRaisesRegex(ValueError, 'H3 campaign model identity'):
+                    authority._comfy_campaign_scope(
+                        scope, 'R0', {'model_calls': 1, 'full_checkpoints': 0})
+            authority.comfy_campaign_action(child, action)
+        report = authority.settle('comfy-h3-test', 1, ledger=self.ledger)
+        self.assertEqual(report['actual_model_actions'], 1)
+
+    def test_duplicate_comfy_sample_rejected_while_child_budget_remains(self):
+        child, action = self._comfy_child('comfy-test-duplicate', sample_count=2)
+        with patch.object(authority, 'ROOT', self.root), patch.object(authority, 'LEDGER', self.ledger):
+            authority.comfy_campaign_action(child, action)
+            with self.assertRaisesRegex(ValueError, 'already submitted'):
+                authority.comfy_campaign_action(child, action)
+            with sqlite3.connect(self.ledger) as db:
+                self.assertEqual(db.execute('SELECT calls FROM children WHERE run=?',
+                    ('comfy-test-duplicate',)).fetchone()[0], 1)
+
+    def test_comfy_campaign_scope_rejects_changed_version_and_excess_comfy_start(self):
+        scope_child, _ = self._comfy_child('comfy-test-1')
+        scope = json.loads(scope_child.read_text())['comfy_campaign_scope']
+        with self.assertRaisesRegex(ValueError, 'identity is invalid'):
+            with patch.object(authority, 'LEDGER', self.ledger):
+                authority.reserve('comfy-test-2', 'R0', {'model_calls': 1, 'full_checkpoints': 0},
+                                  100, False, ledger=self.ledger, root=self.root,
+                                  comfy_campaign_scope=dict(scope, schema_version='lvw.comfy-campaign-scope/3'))
+        with self.assertRaisesRegex(ValueError, 'reserve no Comfy start'):
+            with patch.object(authority, 'LEDGER', self.ledger):
+                authority.reserve('comfy-test-3', 'R0', {'model_calls': 1, 'full_checkpoints': 0,
+                                  'comfy_starts': 1}, 100, False, ledger=self.ledger, root=self.root,
+                                  comfy_campaign_scope=scope)
+
+    def test_comfy_scope_rejects_non_string_hash_and_empty_source_manifest(self):
+        scope_child, _ = self._comfy_child('comfy-test-types')
+        scope = json.loads(scope_child.read_text())['comfy_campaign_scope']
+        with patch.object(authority, 'LEDGER', self.ledger):
+            with self.assertRaisesRegex(ValueError, 'identity is invalid'):
+                authority.reserve('comfy-test-bad-hash', 'R0',
+                    {'model_calls': 1, 'full_checkpoints': 0}, 100, False,
+                    ledger=self.ledger, root=self.root,
+                    comfy_campaign_scope=dict(scope, candidate_sha=10 ** 40))
+            with self.assertRaisesRegex(ValueError, 'exact image/video workflow digests required'):
+                authority.reserve('comfy-test-bad-workflow', 'R0',
+                    {'model_calls': 1, 'full_checkpoints': 0}, 100, False,
+                    ledger=self.ledger, root=self.root,
+                    comfy_campaign_scope=dict(scope, workflow_sha256={
+                        'image': 10 ** 64, 'video': scope['workflow_sha256']['video']}))
+            source_value = json.loads(scope_child.read_text())
+            empty_scope = dict(scope, frozen_file_manifest_sha256=
+                hashlib.sha256(authority._dump_json([]).encode()).hexdigest())
+            empty_value = dict(source_value, run_id='comfy-test-empty-source',
+                               frozen_files=[], frozen_file_manifest_sha256=
+                               empty_scope['frozen_file_manifest_sha256'],
+                               comfy_campaign_scope=empty_scope)
+            empty_child = self.root / 'comfy-test-empty-source.json'
+            empty_child.write_text(json.dumps(empty_value))
+            authority.reserve('comfy-test-empty-source', 'R0',
+                {'model_calls': 1, 'full_checkpoints': 0}, 100, False,
+                ledger=self.ledger, root=self.root, comfy_campaign_scope=empty_scope)
+            with self.assertRaisesRegex(ValueError, 'frozen source manifest is empty'):
+                authority.bind('comfy-test-empty-source', empty_child, ledger=self.ledger,
+                               root=self.root)
+
+    def test_wrong_comfy_ledger_is_rejected_before_sqlite_open(self):
+        child, _ = self._comfy_child('comfy-test-wrong-ledger')
+        value = json.loads(child.read_text())
+        wrong_ledger = self.root / 'other-program.sqlite'
+        value['budget_ledger'] = str(wrong_ledger)
+        child.write_text(json.dumps(value))
+        bindings = self.root / 'wrong-ledger-bindings.json'
+        bindings.write_text('{}')
+
+        with patch.object(authority, 'LEDGER', self.ledger), \
+                patch.object(authority.sqlite3, 'connect') as sqlite_connect:
+            with self.assertRaisesRegex(ValueError, 'canonical program ledger'):
+                authority.bind('comfy-test-wrong-ledger', child, ledger=self.ledger,
+                               root=self.root)
+            sqlite_connect.assert_not_called()
+
+            with self.assertRaisesRegex(ValueError, 'canonical program ledger'):
+                authority.bind_execution('comfy-test-wrong-ledger', bindings,
+                                         ledger=wrong_ledger, require_comfy_campaign=True,
+                                         campaign_scope_sha256=hashlib.sha256(
+                                             authority._dump_json(
+                                                 value['comfy_campaign_scope']).encode()).hexdigest())
+            sqlite_connect.assert_not_called()
+
+    def test_missing_comfy_scope_is_rejected_before_sqlite_open(self):
+        child = self.root / 'comfy-test-missing-scope.json'
+        child.write_text(json.dumps({'run_id': 'comfy-test-missing-scope',
+                                     'comfy_campaign_scope': None}))
+        bindings = self.root / 'missing-scope-bindings.json'
+        bindings.write_text('{}')
+        with patch.object(authority, 'LEDGER', self.ledger), \
+                patch.object(authority.sqlite3, 'connect') as sqlite_connect:
+            with self.assertRaisesRegex(ValueError, 'scope required before ledger bind'):
+                authority.bind('comfy-test-missing-scope', child, ledger=self.ledger,
+                               root=self.root, require_comfy_campaign=True)
+            with self.assertRaisesRegex(ValueError, 'scope digest required before execution bind'):
+                authority.bind_execution('comfy-test-missing-scope', bindings,
+                                         ledger=self.ledger, require_comfy_campaign=True)
+            sqlite_connect.assert_not_called()
+
+    def test_non_campaign_binding_keeps_isolated_ledger_compatibility(self):
+        child = self.child('isolated-ledger-compat')
+        bindings = self.root / 'isolated-ledger-bindings.json'
+        tool = self.root / 'isolated-tool'
+        tool.write_text('installed')
+        bindings.write_text(json.dumps({'tool': {'path': str(tool),
+                                                 'sha256': authority.digest(tool)}}))
+        authority.bind_execution('isolated-ledger-compat', bindings, ledger=self.ledger)
+
+    def test_comfy_campaign_uses_only_canonical_ledger_and_local_validator(self):
+        child, action = self._comfy_child('comfy-test-ledger')
+        with patch.object(authority, 'ROOT', self.root), patch.object(authority, 'LEDGER', self.ledger):
+            authority.comfy_campaign_validate(child, action)
+            wrong_ledger = self.root / 'other.sqlite'
+            with self.assertRaisesRegex(ValueError, 'canonical program ledger'):
+                authority.reserve('comfy-test-alt-ledger', 'R0',
+                    {'model_calls': 1, 'full_checkpoints': 0}, 100, False,
+                    ledger=wrong_ledger, root=self.root,
+                    comfy_campaign_scope=json.loads(child.read_text())['comfy_campaign_scope'])
 
     def test_absent_revoked_and_hash_changed_approval(self):
         for field, value in [('status','REVOKED'),('decision','PENDING'),('request_sha256','0'*64)]:
@@ -170,7 +427,8 @@ class AuthorityTests(unittest.TestCase):
         tool=self.root/'tool';tool.write_text('installed')
         bindings=self.root/'bindings.json'
         bindings.write_text(json.dumps({'tool':{'path':str(tool),'sha256':authority.digest(tool)}}))
-        authority.bind_execution('test-01',bindings,ledger=self.ledger)
+        with patch.object(authority, 'LEDGER', self.ledger):
+            authority.bind_execution('test-01',bindings,ledger=self.ledger)
         self.action(child)
         tool.write_text('changed')
         with self.assertRaises(ValueError):self.action(child)
@@ -180,6 +438,8 @@ class CompleteProgramTests(unittest.TestCase):
     def setUp(self):
         self.fixture=AuthorityTests(methodName='runTest')
         self.fixture.setUp();self.addCleanup(self.fixture.doCleanups)
+        self.legacy_import_patch=patch.object(authority,'LEGACY_BUILD_DOWNLOAD_IMPORTS',())
+        self.legacy_import_patch.start();self.addCleanup(self.legacy_import_patch.stop)
         self.root=self.fixture.root;self.ledger=self.fixture.ledger
         request=json.loads((authority.ROOT/authority.COMPLETE_REQUEST).read_text())
         request['existing_program_approval_sha256']=authority.digest(self.root/authority.APPROVAL)
@@ -254,6 +514,116 @@ class CompleteProgramTests(unittest.TestCase):
         with patch.object(authority,'ROOT',self.root):authority.model_action(child)
         result=authority.settle('live-08',1,ledger=self.ledger)
         self.assertTrue(result['effective_full_checkpoint'])
+
+
+class BudgetIncrementTests(unittest.TestCase):
+    """One exact versioned global increment on top of the single approved program."""
+
+    def setUp(self):
+        self.fixture=AuthorityTests(methodName='runTest')
+        self.fixture.setUp();self.addCleanup(self.fixture.doCleanups)
+        self.legacy_import_patch=patch.object(authority,'LEGACY_BUILD_DOWNLOAD_IMPORTS',())
+        self.legacy_import_patch.start();self.addCleanup(self.legacy_import_patch.stop)
+        self.root=self.fixture.root;self.ledger=self.fixture.ledger
+        request=json.loads((authority.ROOT/authority.COMPLETE_REQUEST).read_text())
+        request['existing_program_approval_sha256']=authority.digest(self.root/authority.APPROVAL)
+        (self.root/authority.COMPLETE_REQUEST).write_text(json.dumps(request))
+        (self.root/authority.COMPLETE_APPROVAL).write_text(json.dumps(dict(
+            status='ACTIVE',decision='APPROVED',granted_by='project_owner',
+            authorization_id='AUTH-PROGRAM-V1-COMPLETE-03',
+            request_sha256=authority.digest(self.root/authority.COMPLETE_REQUEST))))
+        self.parent_limits=json.loads((self.root/authority.COMPLETE_REQUEST).read_text())['global_cumulative_limits']
+        self.previous=self.parent_limits['production_runtime_seconds']
+
+    def write_amendment(self, additional=45000, unchanged=None, request_extra=None):
+        request=json.loads((authority.ROOT/(authority.COMPLETE_AMENDMENT+'.request.json')).read_text())
+        request['parent_request_sha256']=authority.digest(self.root/authority.COMPLETE_REQUEST)
+        request['parent_approval_sha256']=authority.digest(self.root/authority.COMPLETE_APPROVAL)
+        request['previous_production_runtime_seconds']=self.previous
+        request['additional_production_runtime_seconds']=additional
+        request['new_production_runtime_seconds']=self.previous+additional
+        request['unchanged_limits']=unchanged if unchanged is not None else {
+            'model_actions':self.parent_limits['model_actions'],
+            'effective_full_checkpoints':self.parent_limits['effective_full_checkpoints'],
+            'per_child_model_actions_ceiling':self.parent_limits['per_child_model_actions_ceiling'],
+            'per_child_wall_seconds_ceiling':self.parent_limits['per_child_wall_seconds_ceiling']}
+        if request_extra:request.update(request_extra)
+        (self.root/(authority.COMPLETE_AMENDMENT+'.request.json')).write_text(json.dumps(request))
+        (self.root/(authority.COMPLETE_AMENDMENT+'.approval.json')).write_text(json.dumps(dict(
+            status='ACTIVE',decision='APPROVED',granted_by='project_owner',
+            authorization_id=authority.COMPLETE_AMENDMENT_ID,
+            request_sha256=authority.digest(self.root/(authority.COMPLETE_AMENDMENT+'.request.json')),
+            parent_approval_sha256=authority.digest(self.root/authority.COMPLETE_APPROVAL))))
+
+    def policy(self):
+        return authority.approved(self.root)['budget_policy']
+
+    def test_absent_amendment_keeps_the_parent_ceiling(self):
+        self.assertEqual(self.policy()['program_total_production_runtime_seconds'],self.previous)
+        self.assertNotIn('budget_amendment',authority.approved(self.root))
+
+    def test_exact_amendment_raises_only_the_production_runtime_ceiling(self):
+        self.write_amendment()
+        value=authority.approved(self.root)
+        self.assertEqual(value['budget_policy']['program_total_production_runtime_seconds'],
+                         self.previous+45000)
+        self.assertEqual(value['budget_policy']['program_total_model_actions'],
+                         self.parent_limits['model_actions'])
+        self.assertEqual(value['budget_policy']['program_total_effective_full_checkpoints'],
+                         self.parent_limits['effective_full_checkpoints'])
+        self.assertEqual(value['budget_policy']['per_child_wall_seconds_ceiling'],
+                         self.parent_limits['per_child_wall_seconds_ceiling'])
+        self.assertEqual(value['budget_amendment']['additional_production_runtime_seconds'],45000)
+        self.assertEqual(value['budget_amendment']['new_production_runtime_seconds'],
+                         self.previous+45000)
+        self.assertEqual(value['global_cumulative_limits']['production_runtime_seconds'],
+                         self.previous+45000)
+        self.assertEqual(value['global_cumulative_limits']['model_actions'],
+                         self.parent_limits['model_actions'])
+
+    def test_tampered_increment_is_refused_and_never_silently_applied(self):
+        self.write_amendment()
+        request=json.loads((self.root/(authority.COMPLETE_AMENDMENT+'.request.json')).read_text())
+        request['additional_production_runtime_seconds']=450000
+        (self.root/(authority.COMPLETE_AMENDMENT+'.request.json')).write_text(json.dumps(request))
+        with self.assertRaises(ValueError):self.policy()
+        grant=json.loads((self.root/(authority.COMPLETE_AMENDMENT+'.approval.json')).read_text())
+        grant['request_sha256']=authority.digest(self.root/(authority.COMPLETE_AMENDMENT+'.request.json'))
+        (self.root/(authority.COMPLETE_AMENDMENT+'.approval.json')).write_text(json.dumps(grant))
+        with self.assertRaises(ValueError):self.policy()
+
+    def test_incomplete_pair_and_revoked_grant_are_refused(self):
+        self.write_amendment()
+        (self.root/(authority.COMPLETE_AMENDMENT+'.approval.json')).unlink()
+        with self.assertRaises(ValueError):self.policy()
+        self.write_amendment()
+        grant=json.loads((self.root/(authority.COMPLETE_AMENDMENT+'.approval.json')).read_text())
+        grant['status']='REVOKED'
+        (self.root/(authority.COMPLETE_AMENDMENT+'.approval.json')).write_text(json.dumps(grant))
+        with self.assertRaises(ValueError):self.policy()
+
+    def test_increment_may_not_touch_other_limits_or_reduce_the_ceiling(self):
+        self.write_amendment(unchanged=dict(self.parent_limits,model_actions=9999))
+        with self.assertRaises(ValueError):self.policy()
+        self.write_amendment(additional=-45000)
+        with self.assertRaises(ValueError):self.policy()
+        self.write_amendment(request_extra={'increment_kind':'ANYTHING_ELSE'})
+        with self.assertRaises(ValueError):self.policy()
+
+    def test_increment_bound_to_the_exact_parent_approval(self):
+        self.write_amendment()
+        grant=json.loads((self.root/(authority.COMPLETE_AMENDMENT+'.approval.json')).read_text())
+        grant['parent_approval_sha256']='0'*64
+        (self.root/(authority.COMPLETE_AMENDMENT+'.approval.json')).write_text(json.dumps(grant))
+        with self.assertRaises(ValueError):self.policy()
+
+    def test_repository_amendment_pair_validates_against_the_repository_parent(self):
+        value=authority.approved(authority.ROOT)
+        self.assertEqual(value['budget_amendment']['authorization_id'],
+                         authority.COMPLETE_AMENDMENT_ID)
+        self.assertEqual(value['budget_amendment']['additional_production_runtime_seconds'],45000)
+        self.assertEqual(value['budget_policy']['program_total_production_runtime_seconds'],
+                         value['global_cumulative_limits']['production_runtime_seconds'])
 
 
 if __name__ == '__main__':unittest.main()

@@ -1,6 +1,6 @@
 {
   "schema_version": "2.0",
-  "note": "原58组保留；批准增加V1多镜头MS01–MS08，共66组；NOT_RUN不是产品通过。",
+  "note": "原58组保留；批准增加V1多镜头MS01–MS08后为66组；按CHANGE-PORTABILITY-TO-V3-01新增V3 PORT01后为67组；NOT_RUN不是产品通过。",
   "cases": [
     {
       "case_id": "V0-A01",
@@ -140,29 +140,38 @@
     {
       "case_id": "V0-A06",
       "version": "V0",
-      "name": "断网增量迁移",
+      "name": "LVW loopback Comfy连接与共享服务安全边界",
       "priority": "P0",
       "status": "NOT_RUN",
       "preconditions": [
-        "预置宿主模型/最小补丁"
+        "用户管理的本机 loopback ComfyUI、目标模型及工作流；服务可由其他任务共享"
       ],
       "steps": [
-        "禁外联冷启动图/片/人工；中文目录安装及回滚",
-        "保存原始结果、配置和证据；失败修复后完整复跑。"
+        "验证 LVW 对非-loopback/云端 Comfy endpoint fail-closed，拒绝发生于媒体发送前",
+        "经公开生产入口提交并以本次 prompt_id 读取状态/history/结果；检查共享忙碌时只等待且不干预其他任务",
+        "记录 LVW 请求/结果来源、模型/工作流状态及 LVW-owned 工件清理"
       ],
       "assertions": [
-        "无外联尝试、无需新权重、旧工作流仍可用",
-        "任何失败不得静默转为跳过或降低门槛。"
+        "LVW仅调用用户配置的loopback Comfy endpoint，不调用云端/远程provider或下载模型/媒体；状态/history/结果绑定本次prompt_id",
+        "共享队列不被清空/插队/取消；LVW不全局interrupt/free、不卸载、不停止或重启既有ComfyUI；只清理可证明归属的LVW工件",
+        "本用例不验证或宣称 ComfyUI/custom nodes/启动器及其子进程被 OS 级断网或完整观测",
+        "不得将安装到新路径、跨用户恢复或清洁机器部署计入本用例；这些移至V3",
+        "失败不得跳过或降低门槛。"
       ],
       "evidence_required": [
         "steps_or_command.log",
         "result_or_screenshot",
         "runtime_versions.json",
-        "evidence_sha256.json"
+        "evidence_sha256.json",
+        "loopback_endpoint_and_prompt_binding.json",
+        "shared_queue_non_interference.json",
+        "lvw_owned_cleanup.json"
       ],
       "test_layer": "real_runtime",
       "requires_target_execution": true,
-      "evidence_path": null
+      "evidence_path": null,
+      "scope_change": "CHANGE-A06-SHARED-COMFY-01",
+      "scope_overlay": "reports/plan-change-a06-shared-comfy-2026-12-08/a06-scope-overlay-01.json"
     },
     {
       "case_id": "V0-A07",
@@ -598,20 +607,21 @@
     },
     {
       "case_id": "A11",
-      "version": "V1",
-      "name": "跨目录迁移和恢复",
+      "version": "V3",
+      "name": "跨目录/用户数据迁移与恢复",
       "priority": "P0",
       "status": "NOT_RUN",
       "preconditions": [
-        "V1便携包和测试项目"
+        "V3 Gate0冻结的支持配置与同一主机隔离测试配置；V1/V2项目包及SQLite一致性快照"
       ],
       "steps": [
-        "换中文路径/用户名、重绑定素材，恢复snapshot",
-        "保存原始结果、配置和证据；失败修复后完整复跑。"
+        "在不同目录/用户配置副本中恢复并重新绑定媒体引用",
+        "核验项目与历史revision，再执行回滚"
       ],
       "assertions": [
-        "无Node/pip运行依赖，版本/来源/hash不变",
-        "任何失败不得静默转为跳过或降低门槛。"
+        "版本、来源、内容hash及revision身份保持；缺依赖有明确诊断",
+        "不要求第二台物理机器；部署范围限V3冻结的支持配置",
+        "失败不得跳过或降低门槛。"
       ],
       "evidence_required": [
         "steps_or_command.log",
@@ -619,9 +629,10 @@
         "runtime_versions.json",
         "evidence_sha256.json"
       ],
-      "test_layer": "portable package",
+      "test_layer": "isolated portability and restore",
       "requires_target_execution": true,
-      "evidence_path": null
+      "evidence_path": null,
+      "scope_change": "CHANGE-PORTABILITY-TO-V3-01"
     },
     {
       "case_id": "A12",
@@ -873,7 +884,7 @@
       "priority": "P0",
       "status": "NOT_RUN",
       "preconditions": [
-        "V3软件和V2数据备份，干净Windows宿主"
+        "V3软件与V2数据备份；按冻结支持配置创建的隔离恢复目标（可在同一物理主机）"
       ],
       "steps": [
         "离线迁移、升级中断、回滚、恢复媒体引用",
@@ -889,9 +900,10 @@
         "runtime_versions.json",
         "evidence_sha256.json"
       ],
-      "test_layer": "portable rollback",
+      "test_layer": "isolated upgrade rollback",
       "requires_target_execution": true,
-      "evidence_path": null
+      "evidence_path": null,
+      "scope_change": "CHANGE-PORTABILITY-TO-V3-01"
     },
     {
       "case_id": "A22",
@@ -1201,21 +1213,27 @@
       ],
       "steps": [
         "导入负例/写盘失败/恢复",
+      "在当前支持主机创建包含SQLite WAL一致状态的本机快照，在隔离的当前主机目录恢复并核对媒体/修订引用与内容hash；不把此步骤解释为跨目录、跨用户或干净主机迁移验收",
         "保存原始结果、配置和证据；失败修复后完整复跑。"
       ],
       "assertions": [
         "无越界写和半提交；错误可读，保留草稿",
+      "本机快照恢复后引用可解析，revision_id与content_hash保持；不得只复制活动WAL数据库主文件",
         "任何失败不得静默转为跳过或降低门槛。"
       ],
       "evidence_required": [
         "steps_or_command.log",
         "result_or_screenshot",
         "runtime_versions.json",
-        "evidence_sha256.json"
+        "evidence_sha256.json",
+        "sqlite_backup_receipt.json",
+        "restore_verification.json",
+        "cleanup_proof.json"
       ],
       "test_layer": "security",
       "requires_target_execution": true,
-      "evidence_path": null
+    "evidence_path": null,
+    "scope_change": "CHANGE-PORTABILITY-TO-V3-01"
     },
     {
       "case_id": "X04",
@@ -1543,15 +1561,16 @@
       "priority": "P0",
       "status": "NOT_RUN",
       "preconditions": [
-        "干净Windows环境/损坏包/备份"
+        "V3支持配置、损坏包/依赖清单及备份的隔离测试夹具"
       ],
       "steps": [
         "验证签收hash、离线恢复、升级失败回滚",
         "保存原始结果、配置和证据；失败修复后完整复跑。"
       ],
       "assertions": [
-        "无需现场安装/编译/权重复制，版本数据一致",
-        "任何失败不得静默转为跳过或降低门槛。"
+        "在V3冻结支持配置中核验签收hash、依赖来源/许可告知、离线恢复及升级失败回滚；允许按文档由用户Agent准备依赖",
+        "软件与对应snapshot成套恢复；模型权重不捆绑、不自动下载",
+        "失败不得跳过或降低门槛。"
       ],
       "evidence_required": [
         "steps_or_command.log",
@@ -1561,7 +1580,8 @@
       ],
       "test_layer": "deployment",
       "requires_target_execution": true,
-      "evidence_path": null
+      "evidence_path": null,
+      "scope_change": "CHANGE-PORTABILITY-TO-V3-01"
     },
     {
       "case_id": "MS01",
@@ -1778,6 +1798,39 @@
       "test_layer": "contract_cpu_real_ui_and_quality",
       "requires_target_execution": true,
       "evidence_path": null
+    },
+    {
+      "case_id": "PORT01",
+      "version": "V3",
+      "name": "支持配置、依赖来源与可移植交付告知",
+      "priority": "P0",
+      "status": "NOT_RUN",
+      "preconditions": [
+        "V3 Gate0批准的精确Windows/WSL支持矩阵、依赖清单、发行方式及用户准备指引"
+      ],
+      "steps": [
+        "按清单在隔离目标目录/配置准备应用依赖，不自动下载模型",
+        "校验包/源码身份、依赖版本与来源、许可告知、启动/诊断/回滚说明",
+        "留存一次可复现部署和一次失败诊断证据"
+      ],
+      "assertions": [
+        "声明的支持配置与依赖来源/许可告知完整且可复算",
+        "不承诺未列出的平台或任意Comfy安装；不要求第二台物理机器",
+        "模型与用户媒体不捆绑；缺依赖时明确停止且不静默联网安装",
+        "失败不得跳过或降低门槛。"
+      ],
+      "evidence_required": [
+        "support-matrix.json",
+        "dependency-provenance.json",
+        "steps_or_command.log",
+        "result_or_screenshot",
+        "runtime_versions.json",
+        "evidence_sha256.json"
+      ],
+      "test_layer": "isolated deployment and provenance",
+      "requires_target_execution": true,
+      "evidence_path": null,
+      "scope_change": "CHANGE-PORTABILITY-TO-V3-01"
     }
   ]
 }

@@ -1,0 +1,261 @@
+{
+  "schema": "lvw.execution.overlay-candidate/1",
+  "overlay_id": "V0-LOCAL-USABLE-01",
+  "package_id": "LVW-V0-LOCAL-USABLE-DESIGN-01",
+  "status": "APPROVED_DESIGN_PENDING_OVERLAY_VALIDATION_AND_INDEPENDENT_REVIEW",
+  "user_approved_direction": "2026-12-13 A-D product decision including one acceptance rebaseline; user authorized inspection of the specified Comfy workflows and local model weights",
+  "does_not_mutate": {
+    "historical_runs": true,
+    "historical_denominators": true,
+    "old_stage_receipts": true,
+    "old_pass_fail": true
+  },
+  "current_projection_before_activation": {
+    "target_version": "V1",
+    "stage_id": "V0-S3",
+    "gate": "S3_GATE0_PREPARATION_ONLY",
+    "formal_count": "20/59",
+    "v0_delivery_line": "14/21",
+    "v0_s3": "0/6",
+    "r0": "1/2"
+  },
+  "supersedes_for_future_v0_lu_only": [
+    {
+      "old_obligation": "R0/Q01 aggregate semantic usability thresholds",
+      "new_disposition": "Retain Q21/Q25/Q01 runs as immutable quality-baseline NO-GO evidence; do not block personal V0-LU on aggregate semantic threshold; transfer iterative semantic optimization to V1"
+    },
+    {
+      "old_obligation": "V0-S3 fixed Q16 semantic set and 50-preview semantic references as V0 release blocker",
+      "new_disposition": "Preserve/freeze existing assets and outcomes; map Q16/50 plus V0-A11/A12 numeric semantic scoring to V1 quality-feedback; do not delete rows, rescore, or claim pass."
+    },
+    {
+      "old_obligation": "V0-S3 dependency instructions, model/runtime/budget identity, shared-Comfy non-interference, A01-A12 functional/safety behavior, independent review",
+      "new_disposition": "Use the case-level a01_a12_case_mapping for each formal case. Retain scoped V0-LU safety/function checks and focused independent review; preserve the formal A01-A12 denominator/status and do not grant case credit by overlay alone."
+    }
+  ],
+  "new_v0_lu_exit": {
+    "functional_media_denominator": {
+      "images": 1,
+      "videos": 1,
+      "note": "One bound representative sample per media type; no replacement after seeing output; exact sample identity/hash frozen before run."
+    },
+    "required": "Production LVW page -> real Comfy request -> prompt_id/history-bound non-empty displayed suggestion -> edit -> clipboard and TXT/JSON export for image and video; correct errors; manual draft protected; no shared service/queue control; owned cleanup; candidate/model/workflow/input identity binding; relevant CPU checks; one isolated read-only review with no open Fatal/Major.",
+    "semantic_threshold": "No numeric semantic-accuracy or adult-refusal-rate threshold for V0-LU; user judges quality at the human gate. Blank, malformed, non-displayable, disconnected or fabricated-source result is functional failure, not a semantic quality pass.",
+    "video_limit": "Design target is <=60 sec and <=256 MiB. LU-ROUTE-01 must verify the effective UI/profile/adapter value before runtime; disclose sampling and never silently truncate.",
+    "signoff": "Stop at WAIT_HUMAN after machine and independent-review gates. V0-LU becomes user-confirmed only when the user signs."
+  },
+  "model_policy": {
+    "h3_32b": "The current Comfy text-generation route rejects all three installed H3 weights; do not retry or call them V0-ready.",
+    "primary_v0_candidate": {
+      "profile_id": "comfy-qwen35-9b-v1",
+      "weight": "Qwen3.5-9B-abliterated_int8_convrot.safetensors",
+      "clip_type": "minimax",
+      "image_path": "CLIPLoader -> TextGenerateV2",
+      "video_path": "LoadVideo -> GetVideoComponents(images, actual fps) -> ReaVideoBreakdown(CLIP)",
+      "basis": "User-approved local reverse-workflow API graphs and user-provided saved video graph; existing dirty-tree legacy_qwen35 profile",
+      "status": "workflow-reference-and-local-profile-confirmed; target endpoint real execution not yet verified"
+    },
+    "secondary_research_only": "Qwen3.8-VL-27B GGUF + mmproj + QwenTE H3 prompt skill is a separate image/multi-image prompt-refinement stack; do not insert it as a second V0 inference or treat it as video temporal analysis.",
+    "guard": "No automatic fallback. Bind exactly one profile per real run. Before inference bind endpoint object_info, model path and SHA-256, workflow hash, candidate source set, input hash, budget and fresh child authorization."
+  },
+  "activation_checks": [
+    "User-approved package and decision event are linked to the exact manifest hash",
+    "All six current S3 obligations and the separate legacy S3-P2 portability deferral have explicit old-to-new mapping and preserved/deferred dispositions",
+    "Formal coordinate accounting preserves 20/59, V0 14/21, R0 1/2 and S3 0/6 until a versioned adjudication event; V0-LU is tracked separately",
+    "All frozen V0-A01–V0-A12 case IDs have explicit V0-LU disposition, required check, and preserved formal status/denominator; no case is silently dropped",
+    "Existing ALT-B1/ALT-B2/ALT-D/ALT-A/ALT-C route decision is marked superseded for V0-LU only; historical Q01 contract/results remain unchanged",
+    "Candidate source set is frozen and hashed before any default-profile change",
+    "Effective budget source and any pending A01 amendment are reconciled; no unreviewed balance is treated as spendable",
+    "Release/requirements/task mapping is validated without editing historical rows",
+    "One isolated read-only independent review of the overlay, mappings, and package passes",
+    "Formal projection is updated only through the existing versioned event flow after prerequisites pass",
+    "Any model inference requires a fresh runtime authorization/child receipt bound to endpoint, profile, model/workflow/sample hashes, budget, and cleanup"
+  ],
+  "coordinate_accounting": {
+    "formal_outline_before_and_after": "20/59; unchanged by V0-LU overlay",
+    "v0_delivery_line_before_and_after": "14/21; unchanged by V0-LU overlay",
+    "r0_before_and_after": "1/2; historical Q01 remains NO-GO in its fixed 18-row denominator",
+    "v0_s3_before_and_after": "0/6 until a separately adjudicated mapping event; V0-LU is an additive named delivery track, not credit against S3",
+    "v0_lu_state": "track separately as PLANNED -> IMPLEMENTATION -> MACHINE_REVIEW -> WAIT_HUMAN -> USER_CONFIRMED; never add V0-LU progress to the 20/59 numerator without an explicit versioned plan event"
+  },
+  "s3_obligation_mapping": [
+    {
+      "source_id": "S3 dependency inventory and user/agent instructions",
+      "source": "docs/24_EXECUTION_MASTER_PLAN.md current V0-S3 summary",
+      "v0_lu_mapping": "LU-UX-02 retains only current-host launch/use/model readiness instructions needed for the approved local-usability experience; broad cross-host portability and dependency lifecycle remain V3",
+      "disposition": "partially retained for V0-LU; portability remainder deferred; no S3 credit",
+      "formal_workpack_or_contract_ids": [
+        "S3-P1"
+      ]
+    },
+    {
+      "source_id": "S3-Q16 and 50 preview references",
+      "source": "docs/24_EXECUTION_MASTER_PLAN.md current V0-S3 summary",
+      "v0_lu_mapping": "Preserve the frozen set, annotations, and outcomes; transfer future semantic feedback to V1 quality backlog using the same immutable source identities",
+      "disposition": "not a V0-LU semantic blocker; not passed or deleted",
+      "formal_workpack_or_contract_ids": [
+        "S3-P3"
+      ]
+    },
+    {
+      "source_id": "S3 candidate/model/sample/budget binding",
+      "source": "docs/24_EXECUTION_MASTER_PLAN.md current V0-S3 summary",
+      "v0_lu_mapping": "LU-REAL-03 binds candidate source set, image/video sample hashes, exact profile/weight/workflow hashes, loopback endpoint, prompt_id/history, effective budget, fresh child authorization, and cleanup owner before execution",
+      "disposition": "retained as a V0-LU hard prerequisite",
+      "formal_workpack_or_contract_ids": [
+        "S3-P4",
+        "S3-P5"
+      ]
+    },
+    {
+      "source_id": "S3 ADR-30 loopback connector/shared-Comfy boundary",
+      "source": "docs/24_EXECUTION_MASTER_PLAN.md current V0-S3 summary",
+      "v0_lu_mapping": "LU-REAL-03 and LU-GATE-04 verify LVW-owned prompt tracking/cancellation and no control of user-managed Comfy service or unrelated queue items",
+      "disposition": "retained as a V0-LU hard prerequisite",
+      "formal_workpack_or_contract_ids": [
+        "S3-P5",
+        "ADR-30"
+      ]
+    },
+    {
+      "source_id": "S3 V0-A01–V0-A12 cumulative acceptance",
+      "source": "docs/24_EXECUTION_MASTER_PLAN.md current V0-S3 summary",
+      "v0_lu_mapping": "See a01_a12_case_mapping for every V0-A case ID; LU-GATE-04 runs the scoped functional/safety subset and explicitly defers the numeric quality cases V0-A11/V0-A12 to V1.",
+      "disposition": "case-level mapping required and now listed; no formal S3 or A-case credit until a separate versioned event",
+      "formal_workpack_or_contract_ids": [
+        "S3-P4",
+        "S3-P5",
+        "V0-A01–V0-A12"
+      ]
+    },
+    {
+      "source_id": "S3 independent review and human closure",
+      "source": "docs/24_EXECUTION_MASTER_PLAN.md current V0-S3 summary",
+      "v0_lu_mapping": "LU-GATE-04 requires one isolated read-only review with no open Fatal/Major; then stop at WAIT_HUMAN for the user’s actual product-quality judgment",
+      "disposition": "retained for V0-LU; only user may sign",
+      "formal_workpack_or_contract_ids": [
+        "S3-P6"
+      ]
+    }
+  ],
+  "supersedes_prior_decisions": {
+    "scope": "V0-LU only",
+    "supersedes_for_v0_lu_route": "The unresolved ALT-B1/ALT-B2/ALT-D/ALT-A/ALT-C route choice in reports/v0-s3/h3-generation-capability-requirement-01/requirement-02.json and requirement-02-addendum-01.md is superseded for the new V0-LU track by the user-approved Qwen3.5-9B existing image/video API profile candidate. The stale coordinate.next_action wording that still asks for this route decision is also superseded for V0-LU only; the formal projection requires an append-only versioned coordinate event before it is updated, and this does not decide the original full-R0 route.",
+    "does_not_supersede": "The historical Q01 18-row denominator or NO-GO; any frozen quality rubric or result for Q01/Q21/Q25; R0/S3 formal completion counts; or any future route choice for the original full-quality R0 track unless separately changed.",
+    "rubric": "No V0-LU semantic accuracy/adult-refusal numeric threshold; semantic-quality iteration goes to V1 feedback. This does not re-score or modify the historical rubric/results."
+  },
+  "budget_reconciliation": {
+    "execution_control_pointer": "reports/authorization-program-v1-complete-03/current-budget-snapshot-2026-12-12-01.json",
+    "pointer_snapshot": "172800-second limit; 117846 charged_or_reserved; 54954 remaining at 2026-12-12 snapshot",
+    "a01_candidate": "reports/authorization-program-v1-complete-03/amendment-01/candidate-manifest.json; owner approval AUTH-PROGRAM-V1-COMPLETE-03-A01 is ACTIVE/APPROVED (+45000 seconds); the implementation candidate manifest records a 217800-second limit and 57098 seconds remaining at receipt time but remains READY_FOR_READ_ONLY_REVIEW; those snapshot numbers are not the live spendable balance.",
+    "rule": "Owner approval is present. Independently review the implementation candidate and reconcile its effective state before relying on the increment; regardless, recalculate the live effective parent ledger before V0-LU runtime and issue a fresh child receipt. Design/overlay validation itself spends no runtime budget."
+  },
+  "candidate_freeze_requirement": "Before changing the default from comfy-minimax-h3-32b-v1 to comfy-qwen35-9b-v1, freeze and hash the exact allowed source files, workflows, model binding, and UI profile-selection state. A default-profile edit alone is not a frozen candidate or a verified route.",
+  "additional_legacy_mapping": [
+    {
+      "formal_id": "S3-P2",
+      "source": "docs/24_EXECUTION_MASTER_PLAN.md and approved CHANGE-PORTABILITY-TO-V3-01 / ADR-28",
+      "v0_lu_mapping": "No cross-host install/rollback deliverable is added to V0-LU. Current-host launch/use instructions are covered only by LU-UX-02.",
+      "destination": "V3 portability work; keep the old packet and receipts immutable",
+      "disposition": "deferred, not passed and not deleted"
+    }
+  ],
+  "a01_a12_case_mapping": [
+    {
+      "case_id": "V0-A01",
+      "original_case_name": "图片真实输入",
+      "v0_lu_disposition": "retained_scoped_subset",
+      "required_v0_lu_check": "一张预先冻结的图片走页面上传→本次Comfy模型→raw与可显示建议；核对原媒体SHA及副本处理。",
+      "formal_case_and_denominator_effect": "旧V0-A01正式状态和Q01 12图分母不改；单图V0-LU不能计旧A01或Q01 PASS。",
+      "destination_or_workpack": "LU-REAL-03"
+    },
+    {
+      "case_id": "V0-A02",
+      "original_case_name": "视频有限抽帧",
+      "v0_lu_disposition": "retained_scoped_subset",
+      "required_v0_lu_check": "一段预先冻结的有界视频真实推理；核对实际FPS、有限采样、可展示镜头/时间信息与覆盖限制。",
+      "formal_case_and_denominator_effect": "旧4帧合同/完整累计验证状态不改；不据单视频宣称旧A02 PASS。",
+      "destination_or_workpack": "LU-REAL-03"
+    },
+    {
+      "case_id": "V0-A03",
+      "original_case_name": "四输出与数据合同",
+      "v0_lu_disposition": "retained_scoped_subset",
+      "required_v0_lu_check": "验证V0-LU页面支持的建议/人工稿视图、TXT/JSON导出与来源绑定；视图切换和导出不触发新推理。",
+      "formal_case_and_denominator_effect": "不新增或改写strict DTO；传统四视图完整数据合同映射留在V1，不宣称旧A03 PASS。",
+      "destination_or_workpack": "LU-REAL-03; LU-GATE-04"
+    },
+    {
+      "case_id": "V0-A04",
+      "original_case_name": "独立人工编辑导出",
+      "v0_lu_disposition": "retained_core_behavior",
+      "required_v0_lu_check": "编辑模型建议、复制并导出TXT/JSON；后续状态刷新或新建议不得覆盖人工稿。",
+      "formal_case_and_denominator_effect": "正式20000字符压力范围和旧case状态不改；新闭环仅证明其冻结输入范围内行为。",
+      "destination_or_workpack": "LU-REAL-03; LU-GATE-04"
+    },
+    {
+      "case_id": "V0-A05",
+      "original_case_name": "异常不覆盖草稿",
+      "v0_lu_disposition": "retained_scoped_subset",
+      "required_v0_lu_check": "以CPU定向/故障夹具检查空、非法结构、超时/unknown终态时保留raw、人工稿可导出且不无限重试。",
+      "formal_case_and_denominator_effect": "不人为触发GPU OOM；旧A05正式状态保留，不能据模拟负例宣称旧A05完整PASS。",
+      "destination_or_workpack": "LU-GATE-04"
+    },
+    {
+      "case_id": "V0-A06",
+      "original_case_name": "LVW loopback Comfy连接与共享服务安全边界",
+      "v0_lu_disposition": "retained_for_v0_lu",
+      "required_v0_lu_check": "只连接用户配置的loopback；结果绑定本次prompt_id/history；忙碌时不清空/插队/取消他人任务；仅清理可证明属于LVW的工件。",
+      "formal_case_and_denominator_effect": "不停止/重启/卸载共享Comfy、不全局interrupt/free；不宣称OS级断网或完整观测；旧case无正式信用。",
+      "destination_or_workpack": "LU-REAL-03; LU-GATE-04"
+    },
+    {
+      "case_id": "V0-A07",
+      "original_case_name": "文件输入安全",
+      "v0_lu_disposition": "retained_local_boundary_subset",
+      "required_v0_lu_check": "确认页面不接受任意绝对路径/UNC作为服务端路径；对上传文件名、损坏/超限媒体和元数据进行定向负例，证明不越界读取/执行、只清理本任务临时文件。",
+      "formal_case_and_denominator_effect": "跨卷、reparse/junction、清洁机器及跨用户路径矩阵仍归V3；旧A07及正式分母不改。",
+      "destination_or_workpack": "LU-UX-02; LU-GATE-04; V3/R5c"
+    },
+    {
+      "case_id": "V0-A08",
+      "original_case_name": "无人审审批阻断",
+      "v0_lu_disposition": "retained_for_v0_lu",
+      "required_v0_lu_check": "手工稿无需模型分析即可复制/导出；成人/裸露类别不触发产品预拦截；无NSFW节点、无Ollama/云自动回退、无内容审批状态前置。",
+      "formal_case_and_denominator_effect": "不承诺所有模型零拒答或内容质量；旧A08正式状态不改。",
+      "destination_or_workpack": "LU-UX-02; LU-REAL-03"
+    },
+    {
+      "case_id": "V0-A09",
+      "original_case_name": "资源与性能",
+      "v0_lu_disposition": "retained_observation_only",
+      "required_v0_lu_check": "记录本次冷/热运行实际可观测的启动、哈希、模型加载、预处理、排队、推理、轮询、清理分段；发生真实OOM/崩溃即停并保留证据。",
+      "formal_case_and_denominator_effect": "不执行10次统计批次，不宣称旧GPU/RAM/P95量化门槛已通过；V1再决定是否按使用反馈做性能批次。",
+      "destination_or_workpack": "LU-REAL-03; V1 quality/performance feedback"
+    },
+    {
+      "case_id": "V0-A10",
+      "original_case_name": "取消与卸载",
+      "v0_lu_disposition": "retained_owned-cancel_subset",
+      "required_v0_lu_check": "定向验证取消只作用于LVW自有prompt、晚到结果不覆盖稿、清理只作用于LVW-owned工件；不得提供或调用共享Comfy全局卸载/停止。",
+      "formal_case_and_denominator_effect": "不测完整1s/30s统计门槛，不卸载共享服务；若真实端点不支持安全取消则如实标记限制，不假报成功。旧A10状态不改。",
+      "destination_or_workpack": "LU-GATE-04"
+    },
+    {
+      "case_id": "V0-A11",
+      "original_case_name": "独立图片质量",
+      "v0_lu_disposition": "deferred_to_v1_quality_feedback",
+      "required_v0_lu_check": "保留原始标注和评分资产；V0-LU人工页面展示真实输出供用户判断，不作模型自评。",
+      "formal_case_and_denominator_effect": "8/10与零关键幻觉门槛、原10图分母及Q16关联不改写、不计V0-LU通过。",
+      "destination_or_workpack": "V1 quality feedback; S3-P3/Q16"
+    },
+    {
+      "case_id": "V0-A12",
+      "original_case_name": "独立视频质量",
+      "v0_lu_disposition": "deferred_to_v1_quality_feedback",
+      "required_v0_lu_check": "保留原始标注和50个预览引用；用户在V0-LU人工验收中判断镜头、动作和运镜是否有用。",
+      "formal_case_and_denominator_effect": "5/6与零关键幻觉门槛、原6视频分母及Q16关联不改写、不计V0-LU通过。",
+      "destination_or_workpack": "V1 quality feedback; S3-P3/Q16/50 previews"
+    }
+  ]
+}

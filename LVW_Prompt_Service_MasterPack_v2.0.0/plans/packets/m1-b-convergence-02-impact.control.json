@@ -1,0 +1,23 @@
+{
+  "schema_version": "lvw.component-contract-supplement/1",
+  "stage_id": "V1-M1",
+  "workpack_id": "WP-M1-B-IMPLEMENTATION-01",
+  "baseline": "81f801feb72d1478c1c354745bb5caab65b1f361",
+  "parent_control": "plans/packets/m1-b-convergence-02.control.json",
+  "review": "reports/m1-b-convergence-review-01/review/review.md",
+  "kind": "ONE_CONCENTRATED_IMPACT_CORRECTION_M4_A_B_C",
+  "allowed_paths": ["lvw/backend/app/shot_jobs.py", "lvw/backend/app/shot_repository.py", "lvw/backend/app/shot_release.py", "lvw/tests/test_shot_jobs.py", "lvw/tests/test_shot_repository.py", "lvw/tests/test_shot_release.py", "lvw/tests/test_shot_routes.py"],
+  "changes": [
+    "Register preparation custody before submitting a thread; cancelling await never proves that thread exited. Physical closure requires positive thread completion plus source/artifact custody, or retains unknown.",
+    "Persist first cancellation monotonic time and process clock-domain marker for every parent/child. Same-domain physical proof must satisfy that actual monotonic deadline; foreign/missing marker is unknown rather than UTC-derived false assurance.",
+    "Effective resource projection checks bound model_run raw bytes against immutable capture digest and terminal output for applicable profile; history/graph/prompt alone is insufficient."
+  ],
+  "scope": "M5/M6 are source/CPU closed and retained. M2 remains open. No new profile, public DTO, schema migration, numerical threshold, model or native runtime change.",
+  "verification": "Seal new candidate/exact CPU nodes/private scratch/original guard/root ACK before executing; one affected batch then concentrated independent impact review. Preserve all prior results. No frontend rerun without frontend changes.",
+  "models": 0,
+  "gpu": 0,
+  "services": 0,
+  "browser": 0,
+  "network": 0,
+  "formal_stage_pass": false
+}

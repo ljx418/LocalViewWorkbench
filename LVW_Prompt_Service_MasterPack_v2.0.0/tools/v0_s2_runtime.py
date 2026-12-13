@@ -7,12 +7,15 @@ from LVW_V0_RuntimePatch.custom_nodes.lvw_v0_bridge.resource_policy import valid
 import hashlib
 import json
 import math
+import os
 import re
+import stat
 from pathlib import Path
 import subprocess
 import time
 
 from tools.v0_s2_driver import S2SystemDriver,ROOT,base
+from tools.v0_s2_execution_bindings import plain, directory_handle
 from LVW_V0_RuntimePatch.custom_nodes.lvw_v0_bridge import core as bridge_core
 
 
@@ -36,9 +39,119 @@ class NativeRuntime(S2SystemDriver):
         super().__init__(args,evidence)
         self.clock_reads=0;self.workers=[]
         self.preloads=0;self.resource_observer=None;self.resource_abort_latched=False;self._emergency_done=False
+        self._video_snapshot_binding=None
         self.clock_limit=getattr(args,'max_native_clock_reads',64)
         if type(self.clock_limit) is not int or not 1<=self.clock_limit<=128:
             raise base.StopProbe('NATIVE_CLOCK_BUDGET_INVALID')
+
+    @staticmethod
+    def _snapshot_directory_identity(info):
+        attributes = getattr(info, 'st_file_attributes', 0)
+        if (not stat.S_ISDIR(info.st_mode) or stat.S_ISLNK(info.st_mode)
+                or attributes & 0x400):
+            raise base.StopProbe('VIDEO_SNAPSHOT_DIRECTORY_NOT_OWNED')
+        return (info.st_dev, info.st_ino, info.st_mode, attributes)
+
+    def bind_video_snapshot_root(self, run_root):
+        """Pin the exact owned run root and its temp directory, without scanning it."""
+        expected = self.evidence.get('owned_run_root')
+        root = Path(run_root)
+        if not isinstance(expected, str) or not root.is_absolute() or str(root) != expected:
+            raise base.StopProbe('VIDEO_SNAPSHOT_ROOT_BINDING_MISMATCH')
+        try:
+            root = plain(root)
+            temp = plain(root / 'temp')
+            with directory_handle(root) as root_fd:
+                root_info = os.fstat(root_fd)
+                root_identity = self._snapshot_directory_identity(root_info)
+                flags = os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW
+                temp_fd = os.open('temp', flags, dir_fd=root_fd)
+                try:
+                    temp_info = os.fstat(temp_fd)
+                    temp_identity = self._snapshot_directory_identity(temp_info)
+                finally:
+                    os.close(temp_fd)
+            self._video_snapshot_binding = {
+                'root': str(root), 'temp': str(temp),
+                'root_identity': root_identity, 'temp_identity': temp_identity,
+            }
+            return {
+                'status': 'BOUND', 'root_identity': list(root_identity),
+                'temp_identity': list(temp_identity), 'read_only': True,
+                'no_follow': True,
+            }
+        except base.StopProbe:
+            raise
+        except (OSError, ValueError, TypeError, AttributeError) as error:
+            # Platforms without descriptor-relative, no-follow directory access
+            # remain unknown; a pathname scan is never used as a fallback.
+            raise base.StopProbe('VIDEO_SNAPSHOT_ROOT_BINDING_UNPROVEN') from error
+
+    def video_snapshot_residue(self):
+        """Bounded first-level read-only snapshot of this run's temp residues."""
+        binding = self._video_snapshot_binding
+        if not isinstance(binding, dict):
+            raise base.StopProbe('VIDEO_SNAPSHOT_ROOT_UNBOUND')
+        root = Path(binding['root'])
+        try:
+            root = plain(root)
+            temp = plain(Path(binding['temp']))
+            if temp != root / 'temp':
+                raise base.StopProbe('VIDEO_SNAPSHOT_ROOT_BINDING_MISMATCH')
+            rows = []
+            count = 0
+            with directory_handle(root) as root_fd:
+                root_info = os.fstat(root_fd)
+                if self._snapshot_directory_identity(root_info) != binding['root_identity']:
+                    raise base.StopProbe('VIDEO_SNAPSHOT_ROOT_IDENTITY_CHANGED')
+                flags = os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW
+                temp_fd = os.open('temp', flags, dir_fd=root_fd)
+                try:
+                    temp_info = os.fstat(temp_fd)
+                    if self._snapshot_directory_identity(temp_info) != binding['temp_identity']:
+                        raise base.StopProbe('VIDEO_SNAPSHOT_TEMP_IDENTITY_CHANGED')
+                    # Descriptor-based enumeration prevents a pathname swap
+                    # from redirecting the scan to another directory.
+                    scan_fd = os.dup(temp_fd)
+                    with os.scandir(scan_fd) as entries:
+                        for entry in entries:
+                            count += 1
+                            if count > 512:
+                                raise base.StopProbe('VIDEO_SNAPSHOT_ENTRY_LIMIT')
+                            if not entry.name.casefold().startswith('lvw-video-'):
+                                continue
+                            if len(entry.name) > 255:
+                                raise base.StopProbe('VIDEO_SNAPSHOT_NAME_LIMIT')
+                            info = entry.stat(follow_symlinks=False)
+                            attributes = getattr(info, 'st_file_attributes', 0)
+                            if stat.S_ISLNK(info.st_mode) or attributes & 0x400:
+                                raise base.StopProbe('VIDEO_SNAPSHOT_REPARSE_RESIDUE')
+                            if len(rows) >= 256:
+                                raise base.StopProbe('VIDEO_SNAPSHOT_RESIDUE_LIMIT')
+                            if stat.S_ISDIR(info.st_mode): kind = 'directory'
+                            elif stat.S_ISREG(info.st_mode): kind = 'file'
+                            else: kind = 'other'
+                            rows.append({'name': entry.name, 'kind': kind,
+                                'identity': [info.st_dev, info.st_ino], 'bytes': info.st_size})
+                    if self._snapshot_directory_identity(os.fstat(temp_fd)) != binding['temp_identity']:
+                        raise base.StopProbe('VIDEO_SNAPSHOT_TEMP_IDENTITY_CHANGED')
+                finally:
+                    os.close(temp_fd)
+            # Verify the bound pathname still names the pinned root after the
+            # descriptor scan; replacement is an unknown result, never empty.
+            current = plain(root)
+            current_info = current.lstat()
+            if self._snapshot_directory_identity(current_info) != binding['root_identity']:
+                raise base.StopProbe('VIDEO_SNAPSHOT_ROOT_IDENTITY_CHANGED')
+            return {
+                'status': 'OBSERVED_RESIDUES' if rows else 'OBSERVED_EMPTY',
+                'entry_count': count, 'residue_count': len(rows), 'residues': rows,
+                'read_only': True, 'no_follow': True,
+            }
+        except base.StopProbe:
+            raise
+        except (OSError, ValueError, TypeError, AttributeError) as error:
+            raise base.StopProbe('VIDEO_SNAPSHOT_RESIDUE_UNPROVEN') from error
 
     def preflight(self):
         """Current policy override; historical S1 Harness stays immutable."""

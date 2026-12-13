@@ -426,50 +426,22 @@ def test_the_node_passes_the_prompts_into_the_production_read_shot(patched_copy)
 
 # ---- P03 · the policy of the prompts that are really sent ------------------
 
-def test_the_prompts_of_the_production_graph_carry_the_policy():
-    """An input policy check on the real prompts, not an accuracy test."""
+def test_the_production_graph_uses_native_video_batch_without_timestamp_claims():
+    """The LVW graph preserves native batch input and its prompt matches that evidence."""
     inputs = json.loads(VIDEO_GRAPH.read_text(encoding="utf-8"))["4"]["inputs"]
-    system = inputs["system_prompt"]
-    user = inputs["user_prompt_template"]
-    for needed in ("空镜", "不补人物", "物体", "人物", "起始状态", "结束状态", "unknown",
-                   "非露骨", "不能单独证明摄影机", "不推断声音", "严格 JSON"):
-        assert needed in system, needed
-    for needed in ("稀疏采样帧", "不是完整连续观察", "不是物理相机测量", "{duration:.2f}",
-                   "{camera}", "{pan:.0f}", "{zoom:+.1f}"):
-        assert needed in user, needed
-    assert "Measured global camera" not in user
-    # the ten key contract of the original answer is kept
-    for key in ("description", "made_of", "made_of_reason", "shot_size", "camera_move",
-                "subject_motion", "lighting", "style", "video_prompt"):
-        assert '"%s"' % key in system, key
-    for label in ("live_action", "ai_video", "avatar", "cg_3d", "code_render",
-                  "screen_capture", "still_motion", "static_hold", "anim_2d",
-                  "stop_motion", "film_footage"):
-        assert label in system, label
-    for size in ("extreme_close_up", "close_up", "medium", "wide", "extreme_wide",
-                 "top_down", "pov"):
-        assert size in system, size
-
-
-def test_the_policy_of_the_production_graph_reaches_the_text_encoder(patched_copy):
-    """The same policy, checked on the prompt that tokenize really receives."""
-    vlm = load_module("lvw_rea_vlm", patched_copy / "rea_clip" / "vlm.py")
-    inputs = json.loads(VIDEO_GRAPH.read_text(encoding="utf-8"))["4"]["inputs"]
-    clip = FakeClip()
-    vlm.read_shot(clip, frames(), 2.5, camera(), lang="zh", max_frames=3, max_side=512,
-                  system_prompt=inputs["system_prompt"],
-                  user_prompt_template=inputs["user_prompt_template"])
-    system = clip.tokenize_calls[0]["system_prompt"]
-    user = clip.tokenize_calls[0]["prompt"]
-    assert system == inputs["system_prompt"]
-    assert "空镜" in system and "不补人物" in system
-    assert "非露骨" in system
-    assert "不能单独证明摄影机" in system
-    assert "稀疏采样帧" in user and "不是完整连续观察" in user
-    assert "不是物理相机测量" in user
-    assert "Measured global camera" not in user
-    # the original numeric parameters are still passed
-    assert "2.50s" in user and "static" in user and "12px/s" in user and "-0.5%/s" in user
+    assert inputs["system_prompt"]
+    assert inputs["user_prompt_template"]
+    assert "原生视频帧批次" in inputs["system_prompt"]
+    assert "真实时间" not in inputs["user_prompt_template"]
+    assert "reader_input_mode" not in inputs
+    assert inputs["frames_per_shot"] == 8
+    assert inputs["min_shot_seconds"] == 0.75
+    assert inputs["sensitivity"] == 0.95
+    assert "{camera}" not in inputs["user_prompt_template"]
+    assert "{pan}" not in inputs["user_prompt_template"]
+    assert "{zoom}" not in inputs["user_prompt_template"]
+    assert inputs["max_length"] == 1024
+    assert inputs["temperature"] == 0.4
 
 
 # ---- WFP-M3 · the write boundary is proved before anything is written ------

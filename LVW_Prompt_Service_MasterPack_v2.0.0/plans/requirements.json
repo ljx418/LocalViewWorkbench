@@ -117,10 +117,12 @@
       ],
       "acceptance_ids": [
         "A06",
-        "A11"
+        "X02",
+        "X03"
       ],
       "source": "v1.0/v1.1 retained",
-      "status": "NOT_RUN"
+      "status": "NOT_RUN",
+      "scope_note": "V1使用当前主机内的SQLite/引用工件与项目导入导出；一致性快照恢复由X03覆盖。A11跨目录/用户恢复仅属于V3 R31。"
     },
     {
       "requirement_id": "R09",
@@ -172,18 +174,18 @@
     },
     {
       "requirement_id": "R12",
-      "title": "导出迁移",
+      "title": "项目导出/导入（本机数据格式）",
       "introduced_in": "V1",
       "stages": [
         "R2"
       ],
       "acceptance_ids": [
-        "A11",
         "X02",
         "X03"
       ],
       "source": "v1.0/v1.1 retained",
-      "status": "NOT_RUN"
+      "status": "NOT_RUN",
+      "scope_note": "不含跨目录/用户迁移、可移植安装包或干净环境恢复；这些由V3 R31验收。"
     },
     {
       "requirement_id": "R13",
@@ -368,7 +370,7 @@
     },
     {
       "requirement_id": "V0-R06",
-      "title": "断网增量迁移",
+      "title": "LVW本机Comfy连接与共享服务安全边界",
       "introduced_in": "V0",
       "stages": [
         "V0-S3"
@@ -376,7 +378,7 @@
       "acceptance_ids": [
         "V0-A06"
       ],
-      "source": "approved V0 MVP",
+      "source": "approved V0 MVP with A06 scope overlay CHANGE-A06-SHARED-COMFY-01; Comfy process-tree isolation is not claimed",
       "status": "NOT_RUN"
     },
     {
@@ -490,6 +492,21 @@
       ],
       "source": "CHANGE-V1-MULTISHOT-01 approved2026-11-11",
       "status": "NOT_RUN"
+    },
+    {
+      "requirement_id": "R31",
+      "title": "可移植发行、依赖来源与跨目录恢复",
+      "introduced_in": "V3",
+      "stages": [
+        "R5c"
+      ],
+      "acceptance_ids": [
+        "A11",
+        "PORT01"
+      ],
+      "source": "CHANGE-PORTABILITY-TO-V3-01",
+      "status": "NOT_RUN",
+      "scope_note": "限V3 Gate0冻结的支持配置；不承诺任意平台，不要求第二台物理机器。"
     }
   ]
 }

@@ -1,0 +1,60 @@
+{
+  "schema_version": "lvw.stage-scope-overlay/1",
+  "overlay_id": "V0-S3-PORTABILITY-DEFERRAL-OVERLAY-01",
+  "change_id": "CHANGE-PORTABILITY-TO-V3-01",
+  "approval_source": "explicit user instruction in current conversation, 2026-12-03",
+  "status": "APPROVED_PLAN_REBASELINE_NOT_GATE0_NOT_STAGE_PASS",
+  "stage_id": "V0-S3",
+  "workpack_id": "S3-P4-OFFLINE",
+  "frozen_packet": ".agent-governance/stages/V0-S3/production-quality",
+  "frozen_packet_manifest_sha256": "d167feb76e99dc3d9abcaa9892db6754e19e765a27c967ca8d012629a6e77a78",
+  "scope_only_overlay": true,
+  "preserved": {
+    "stage_substep_count": 6,
+    "completed_substeps": 0,
+    "product_cases": [
+      "V0-A01",
+      "V0-A02",
+      "V0-A03",
+      "V0-A04",
+      "V0-A05",
+      "V0-A06",
+      "V0-A07",
+      "V0-A08",
+      "V0-A09",
+      "V0-A10",
+      "V0-A11",
+      "V0-A12"
+    ],
+    "quality_set_count": 16,
+    "preview_reference_count": 50,
+    "minimum_gpu_free_mib": 19047,
+    "process_scoped_offline_security": true,
+    "loopback_allowed": true,
+    "historical_failures_and_receipts": true
+  },
+  "deferred_to_v3": [
+    "portable runtime/package distribution",
+    "cross-directory or cross-user install/restore",
+    "installer and distribution rollback",
+    "dependency redistribution/license closure",
+    "clean-host support profile"
+  ],
+  "six_current_substeps": [
+    "固定质量集/标注与50项预览引用",
+    "本机依赖清单与用户Agent准备指引",
+    "候选/模型/工具/进程及有限预算绑定",
+    "本机离线与loopback安全/清理",
+    "累计12项与16项质量集中验收",
+    "独立审查/必要人工签署/阶段Git同步"
+  ],
+  "non_waivers": [
+    "19,047 MiB free-memory gate",
+    "finite authorization and run budgets",
+    "candidate/model/tool/process/sample binding",
+    "no non-loopback egress or download",
+    "quality thresholds and fixed denominators",
+    "independent review and human signoff"
+  ],
+  "current_state": "S3 remains 0/6, Gate0 preparation only; process-scoped offline executor, exact current candidate binding, finite budget and combined review remain open."
+}

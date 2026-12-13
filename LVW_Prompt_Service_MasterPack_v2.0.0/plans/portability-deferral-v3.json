@@ -1,0 +1,52 @@
+{
+  "change_id": "CHANGE-PORTABILITY-TO-V3-01",
+  "status": "APPROVED_PLAN_REBASELINE_NOT_STAGE_PASS",
+  "approved_by": "user instruction 2026-12-03: defer portability goals to V3",
+  "effective_scope": {
+    "V0": "current-host use with ADR-30 LVW-owned loopback Comfy safety and shared-service non-interference, fixed 12 product cases and Q16 quality; no portable install or cross-directory lifecycle",
+    "V1": "current-host Comfy-based product, 28 local cases; retain X02/X03 import/export; no portable runtime/package gate",
+    "V2": "library/naming/batch/backup features on current-host local runtime, 37 local cumulative cases; no portable distribution gate",
+    "V3": "R5c adds R31, A11, PORT01 plus existing A21/X09; exact support matrix frozen at V3 Gate0; same physical host isolated profile acceptable"
+  },
+  "preserved_obligations": {
+    "V0_product_cases": 12,
+    "quality_samples": 16,
+    "preview_references": 50,
+    "resource_free_mib_min": null,
+    "resource_policy_event": "reports/v0-s3/coordinate-reconciliation-2026-12-08/resource-policy-change-01.json",
+    "lvw_loopback_endpoint_and_shared_comfy_boundary": "current scope is defined by CHANGE-A06-SHARED-COMFY-01; no whole-host or Comfy process-tree egress guarantee",
+    "sqlite_backup_restore_and_project_import_export": true,
+    "historical_failures_receipts_packets_signoffs": true
+  },
+  "deferred_to_v3": [
+    "portable Python/FFmpeg/native dependency distribution",
+    "distribution license/provenance closure",
+    "installer/launcher portability",
+    "cross-directory or cross-user profile restore",
+    "clean-host deployment profile",
+    "V1 A11 cross-directory restore case",
+    "V3 support profile verification PORT01"
+  ],
+  "not_deferred": [
+    "current host dependency manifest and Agent-guided setup",
+    "Comfy provider smoke and Q01",
+    "project ZIP/JSON import/export X02/X03",
+    "SQLite consistency backup/restore within current supported host"
+  ],
+  "superseding_a06_scope_amendment": {
+    "change_id": "CHANGE-A06-SHARED-COMFY-01",
+    "current_requirement": "LVW-owned loopback connector and shared-Comfy non-interference; no process-tree isolation or complete egress observation for user-managed ComfyUI/custom nodes.",
+    "record": "reports/plan-change-a06-shared-comfy-2026-12-08/decision-record.json",
+    "overlay": "reports/plan-change-a06-shared-comfy-2026-12-08/a06-scope-overlay-01.json"
+  },
+  "denominators": {
+    "V0": 12,
+    "V1_local": 28,
+    "V2_local_candidate": 37,
+    "V3": 48,
+    "V2_candidate_overlay": 55,
+    "V3_candidate_overlay": 66
+  },
+    "historical_rule": "Old packets, baseline snapshots, ACKs, failures and signatures remain immutable; current plan projections use this versioned overlay. No stage PASS inferred.",
+  "v2_candidate_overlay": "plans/candidates/v2-library/release_gates.portability-deferral.overlay.json"
+}

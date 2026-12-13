@@ -1,0 +1,42 @@
+{
+  "schema_version": "lvw.component-contract-supplement/1",
+  "stage_id": "V1-M1",
+  "workpack_id": "WP-M1-B-IMPLEMENTATION-01",
+  "baseline": "9f071ae2e12dd31e207fd586efdcffcc42e971da",
+  "kind": "QUALITY_PIPELINE_CODING_ONLY",
+  "pins": {
+    "plans/packets/m1-b-quality-pipeline-01.md": "4fa99a421a30611d72c09ea196a9aefab0bff8de89211cc864ee32458bded65c"
+  },
+  "new_profile_id": "comfy-shot-observe-verify-v1",
+  "old_profile_preserved": true,
+  "public_DTO_change": false,
+  "allowed_paths": [
+    "lvw/backend/app/shot_workflow.py",
+    "lvw/backend/app/shot_jobs.py",
+    "lvw/backend/app/shot_evidence.py",
+    "lvw/backend/app/shot_repository.py",
+    "templates/analysis_shot_observe_verify_zh.txt",
+    "contracts/candidates/m1-shot-execution/observe-verify-profile.json",
+    "lvw/frontend/src/ShotAnalysis.tsx",
+    "lvw/frontend/src/types.ts",
+    "lvw/tests/test_shot_workflow.py",
+    "lvw/tests/test_shot_jobs.py",
+    "lvw/tests/test_shot_repository.py",
+    "lvw/frontend/src/appOrdering.test.ts",
+    "lvw/frontend/dist/"
+  ],
+  "runtime_authorized": false,
+  "cpu_seconds_per_batch": 240,
+  "models": 0,
+  "services": 0,
+  "gpu": 0,
+  "network": 0,
+  "browser": 0,
+  "stage_pass": false,
+  "pre_execution_refinement": "New explicit profile identity and draft ShowText22 dependency verified before any candidate test/real run. Old frozen profiles/candidates untouched.",
+  "supersedes_coding_control": {
+    "path": "plans/packets/m1-b-quality-pipeline-01.control.json",
+    "sha256": "1a9b4f307cdaada40df9c5ed4d98a78b1aed1a4919e1996baa47b69f10ce7dbf"
+  },
+  "clarification": "Draft ShowText22 must execute before final node30; this pre-test implementation refinement changed the design note after initial coding-control hash was captured. Initial control remains retained; this additive correction aligns the design-note pin before any real runtime/independent quality review, does not retroactively claim formal Gate0. Existing CPU logs prove source behavior only."
+}

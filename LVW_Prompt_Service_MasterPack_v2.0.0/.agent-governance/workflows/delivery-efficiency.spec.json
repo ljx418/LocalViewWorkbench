@@ -7,7 +7,7 @@
   "coordinate_authority": "plans/execution-control.json",
   "roles": {
     "architect_and_gate": "Codex",
-    "implementation": "visible ClaudeCode",
+    "implementation": "ClaudeCode CLI is preferred for newly routed concrete implementation and targeted verification; existing Codex V1 authorization remains scope permission but is not the default route",
     "independent_review": "isolated reviewer, never same implementation session",
     "facts": "controlled executor",
     "experience_and_release_signature": "human"
@@ -17,7 +17,31 @@
     "one_implementation_owner_per_workpack": true,
     "agents_per_workspace": 1,
     "agents_per_project": 3,
-    "next_stage_docs_only": 1
+    "next_stage_docs_only": 1,
+    "child_worktrees_per_project": 3,
+    "concurrent_implementation_agents": 2,
+    "concurrent_independent_review_agents": 1,
+    "third_child_worktree_role": "sequential_reserve_or_next_stage_preparation"
+  },
+  "workspace_coordination_2026_12_05": {
+    "status": "ACTIVE_APPROVED_POLICY",
+    "approval_basis": "2026-12-05 user approval of three-child-worktree consolidation and role split",
+    "root_role": "Codex coordinator, architecture/contracts, stage sequencing and gate owner",
+    "implementation": "exactly one owner per frozen Workpack; Codex V1 implementation authorization remains available as scope permission, while current routing prefers ClaudeCode CLI and Codex does not auto-take over after Claude 429",
+    "independent_review": "one isolated read-only reviewer, distinct from implementation session and candidate writer",
+    "reserve_lane": "third child worktree is sequential reserve/preparation only; no second concurrent product writer",
+    "formal_sequence_authority": "plans/execution-control.json",
+    "no_stage_activation_or_gate_change": true,
+    "worktree_retirement": [
+      "inventory exact Orca and Git worktree identity, branch, HEAD, status and active Agent/terminal",
+      "archive dirty/untracked payload outside the repository and verify archive hash before removal",
+      "preserve branch/commit or create a preservation ref for detached HEAD",
+      "remove only the explicitly selected worktree; never reset, clean, bulk-stage or delete unrelated resources",
+      "re-list worktrees and Agent/terminal status after removal"
+    ],
+    "stage_handoff": "after human acceptance, scoped commit/push follows AGENTS.md; no unreviewed candidate push",
+    "runtime_permissions_changed": false,
+    "product_scope_or_denominators_changed": false
   },
   "review_loop": {
     "before_code": [
@@ -32,7 +56,20 @@
       "one consolidated defect packet per review"
     ],
     "checkpoint": "one concentrated Stage checkpoint; corrections use affected-path verification without shrinking formal denominators",
-    "escalation": "two review rounds without gate exit require scope/architecture/oracle retrospective before another repair packet; no automatic PASS or defect downgrade"
+    "escalation": "two review rounds without gate exit require scope/architecture/oracle retrospective before another repair packet; no automatic PASS or defect downgrade",
+    "migration_quality_oracle": {
+      "purpose": "Operationalize existing production-path and no-false-green rules for workflow migration; no new numeric threshold",
+      "before_mechanical_matrix": "Compare source workflow raw fields and report against public DTO, UI, editing and export; known field loss is a product gap even when transport passes",
+      "separate_states": [
+        "transport_runtime_verified",
+        "output_representation_fidelity",
+        "semantic_quality_validated",
+        "human_experience_accepted"
+      ],
+      "parameter_comparison": "Same input/model/profile/seed before comparing adapters; vary one factor and record sampling",
+      "targeted_retest": "Unchanged model/graph transport uses bound evidence; field/UI repairs start CPU+affected page; do not rerun fullGPU matrix to prove formatting",
+      "loop_convergence": "After two review rounds without exit, review complete frozen predicate/oracle and consolidate feedback before another packet; do not patch individual sample strings"
+    }
   },
   "ownership": {
     "platform_adapter": "original native handle/Job/control primitives",
@@ -82,6 +119,53 @@
       "self_independent_approval"
     ]
   },
+  "goal_stop_report": {
+    "status": "ACTIVE_POLICY",
+    "trigger": "Every goal stop, pause, handoff, completion report, or blocked report",
+    "required_sections": [
+      "本轮进展",
+      "当前阻塞",
+      "计划坐标",
+      "完整V0-V3计划大纲及子阶段完成数",
+      "当前计划GAP",
+      "决策/验证/阻塞/返工点",
+      "下一步或停止结论"
+    ],
+    "coordinate_and_progress_source": "plans/execution-control.json development_outline plus current candidate-bound receipts; distinguish implementation, machine acceptance, independent review, human signature and release",
+    "always_include_ten_fields": [
+      "当前坐标",
+      "本批完成",
+      "最后通过门禁",
+      "当前阻塞门禁",
+      "全局路线位置",
+      "剩余工作",
+      "下一责任人",
+      "所需授权",
+      "证据目录",
+      "精确停止原因"
+    ],
+    "if_blocked": [
+      "explain concrete blocker and downstream impact",
+      "give bounded alternatives with cost, risk and gate impact",
+      "identify the exact owner decision or external state needed"
+    ],
+    "if_unblocked": "provide a copy-ready long-running goal prompt for the next stage",
+    "if_human_acceptance_is_required": [
+      "list acceptance items and scope limits",
+      "give exact Windows paths for acceptance documents",
+      "give concrete user steps"
+    ],
+    "if_repeated_loop_is_detected": [
+      "cite repeated attempts and outcomes",
+      "summarize lessons and root cause",
+      "change workflow and plan to prevent recurrence"
+    ],
+    "truth_constraints": [
+      "do not infer PASS from implementation, a model statement, or a partial check",
+      "do not claim unverified quality, human signature, Git sync, or release",
+      "preserve historical failures, budgets, candidate identity and frozen denominators"
+    ]
+  },
   "evidence_hygiene": {
     "canonical_logs_and_failures": "retain immutable bytes; archive with path/hash restore map",
     "reconstructible_cache": "quarantine or remove only after inventory",
@@ -89,7 +173,7 @@
     "frozen_specs": "retain or hash-preserving archive; no silent overwrite",
     "new_reports": "no source extraction/pytest trees; keep source SHA and raw outputs"
   },
-  "quota429": "STOP immediately; no retry/supplier switch/root takeover without explicit new user authority",
+  "quota429": "STOP immediately for the affected ClaudeCode task; preserve raw error, candidate, commands, exit codes, counter, budget and WIP. No automatic retry, provider switch, or Codex takeover. The existing Codex V1 authorization is scope permission, not an automatic fallback; resume only after Claude route recovery or explicit user direction for that task.",
   "metrics": [
     "qualified workpack total cost if measurable",
     "review rounds and new-Major source layer",
@@ -253,12 +337,30 @@
             "derive declaration and argv from one ordered node list; exact equality and no duplicates",
             "validate synthetic DTOs with existing schema and cross-check run/job/attempt/media/hash links",
             "bind endpoints/ports to current production contract",
-            "verify candidate/tool/build/source bytes, isolated roots, budget, one-shot identity and cleanup"
+            "verify candidate/tool/build/source bytes, isolated roots, budget, one-shot identity and cleanup",
+            "verify validator stage/revision/claim applicability before ACK; historical frozen-coordinate design checks are not current product checks"
           ],
           "preflight_imports_candidate_or_starts_runtime": false,
           "on_root_preparation_error": "retain original failure and actual passed nodes; issue one exact missing/affected supplement, do not repeat unaffected passes",
           "acceptance_denominator_or_threshold_change": false,
-          "new_harness": false
+          "new_harness": false,
+          "validator_applicability": {
+            "kind": "clarification_of_existing_impact_retest_no_new_gate",
+            "example": "tools/verify_v1_plan.py pins historical D0 R1/WAIT_HUMAN, not current M1 provider mapping",
+            "forbidden": [
+              "roll back current execution coordinate to satisfy historical checker",
+              "relax historical frozen validator constants for green",
+              "count static mapping consistency as product behavior pass"
+            ],
+            "evidence": [
+              "reports/m1-b-observe-verify-review-01/provider-mapping-controller/stdout.log",
+              "reports/m1-b-observe-verify-review-01/workflow-applicability-controller/stdout.log"
+            ],
+            "examples": [
+              "tools/verify_v1_plan.py pins historical D0 R1/WAIT_HUMAN, not current M1 provider mapping",
+              "tools/verify_delivery_efficiency.py CLI main compares execution coordinate/progress to 2026-11-20 planning-transaction baseline; not a current-stage progress validator"
+            ]
+          }
         }
       }
     },
@@ -285,7 +387,8 @@
       "reforecast_after": [
         "resource_cleanup_usable",
         "persistence_closed_loop"
-      ]
+      ],
+      "superseded_for_workflow_preview_by": "one_day_workflow_mvp"
     },
     "pause": {
       "resume_from_docs_approval": false,
@@ -294,5 +397,415 @@
     },
     "formal_obligations_retained": true,
     "new_harness_as_prerequisite": false
+  },
+  "one_day_workflow_mvp": {
+    "change_id": "CHANGE-V1-WORKFLOW-MVP-04",
+    "status": "USER_DIRECTION_ADOPTED_IMPLEMENTATION_PACKET_PENDING",
+    "authority": "docs/adr/ADR-23-ONE-DAY-WORKFLOW-MVP.md",
+    "design": "docs/40_LOCAL_ENGINE_ARCHITECTURE.md#10",
+    "hours_accounting": "Sum design implementation verification review repair; estimate/progress/retrospective only, no effort hard stop; waiting separate and no runtime ledger reset",
+    "allocation_hours": {
+      "design_freeze": 0.75,
+      "workflow_api_bridge": 2.5,
+      "ui_wiring": 1.5,
+      "verification": 1.5,
+      "review_correction_delivery": 1.75
+    },
+    "implementation_packages": 1,
+    "concentrated_reviews": 1,
+    "maximum_correction_rounds": 1,
+    "cpu_only_correction_amendment": {
+      "approval": "reports/workflow-mvp-01/cpu-correction-approval.json",
+      "repeated_human_approval_required": false,
+      "scope": "Existing WF-MVP-01 scope and original 8 cumulative active Agent hours only; no GPU/model/service/browser/download actions",
+      "current_package_active_agent_seconds_cap": 3600,
+      "supersedes_original_round_stop_for_cpu_only": true,
+      "original_counts_and_failures_retained": true,
+      "no_progress_stop_and_independent_review_retained": true
+    },
+    "model": "Qwen3.5-9B-abliterated_int8_convrot",
+    "first_backend": "optional_comfyui",
+    "preserve_existing_ollama": true,
+    "new_harness": false,
+    "second_backend_refactor_required": false,
+    "canonical_contract_changes": false,
+    "stage_activation": false,
+    "quota_probe": false,
+    "download_authorization_inferred": false,
+    "formal189_29_retained": true,
+    "r1_save_reopen_obligation_retained": true,
+    "stop_on": [
+      "first429",
+      "approval rejection",
+      "missing model or runtime authority",
+      "unproven cleanup",
+      "one correction exhausted"
+    ],
+    "candidate_packet": "plans/candidates/local-engines/workflow-mvp-01.md",
+    "mainline_hold_until_docs_complete": true,
+    "r1_persistence_full_exit_is_preview_prerequisite": false,
+    "formal_goal_completion_from_preview": false,
+    "quota_restoration_status": "USER_CONFIRMED_2026_11_27_NO_PROVIDER_PROBE",
+    "design_reserve_agent_hours": 0.75,
+    "historical_active_agent_hours_cap": 8,
+    "active_agent_hours_estimate": 8
+  },
+  "incident_convergence_2026_11_29": {
+    "status": "ACTIVE_OPERATIONAL_REFINEMENT_NO_PRODUCT_GATE_CHANGE",
+    "basis": "User requests stop/review/adjust after repeated same-loop rework; reports/development-status-2026-11-29.md",
+    "scope": "Future incident packets; historical outcomes and frozen product contracts unchanged",
+    "observe_before_fix": {
+      "capture_actual_error": true,
+      "finite_read_only_runtime_evidence_before_implementation_when_authorized": true,
+      "facts": [
+        "service_reachable",
+        "model_registration",
+        "resource_admission",
+        "analysis_quality"
+      ],
+      "unknown_is_not_false_or_old_green": true
+    },
+    "one_obligation_matrix": [
+      "public_success",
+      "all_controls_disabled_recovery_entry",
+      "critical_negative_identity_EOF_job_empty",
+      "draft_protection",
+      "fresh_and_stale_UI_observation"
+    ],
+    "validation": {
+      "exact_affected_nodes_first": true,
+      "actual_commands_counts_and_exit_codes_are_authority": true,
+      "reuse_unchanged_evidence_by_impact": true,
+      "production_shaped_native_fixtures_required": true,
+      "per_commit_full_suite_or_GPU_matrix": false
+    },
+    "convergence": {
+      "after_two_review_cycles_without_exit": "STOP_CODE_DISPATCH_AND_CONSOLIDATE_ROOT_CAUSE_REMAINING_OBLIGATIONS_AND_BUDGET",
+      "new_task_or_name_resets_budget": false,
+      "root_may_expand_user_hard_cap": false,
+      "budget_exhaustion": "STOP_NEW_CODING_NO_ROLLING_MICROPACKS"
+    },
+    "accounting": {
+      "separate": [
+        "planned_estimate",
+        "implementer_reported_actual",
+        "root_and_review",
+        "waiting"
+      ],
+      "conflicts": "retain originals and conservatively reconcile; never add planned estimate as actual",
+      "implementation_subtotal_is_total_agent_cost": false
+    },
+    "human_boundary": "Only unsaved-content decisions, experience/content judgment, explicit high-risk authorization and actual signature; automated regression/evidence remain agents responsibility",
+    "formal_denominator_changed": false,
+    "stage_activation": false,
+    "old_mainline_resumed": false,
+    "temporal_input_lessons_2026_11_30": {
+      "status": "OPERATIONAL_REFINEMENT_EXISTING_POLICY_NO_NEW_AUTHORITY",
+      "report": "reports/development-status-2026-11-30.md",
+      "before_semantic_claim": "Verify effective tokenizer image binding and time basis; FakeClip proves arguments only",
+      "implementation_selfcheck": "Batch invalid FPS/origin, template control prefixes, fallback metadata and interrupted deployment recovery in same package",
+      "budget_checkpoints": [
+        "periodic progress and estimate variance review",
+        "report root causes of effort overruns",
+        "Agent effort alone does not stop work; operational hard limits still stop"
+      ],
+      "next_packet": "One consolidated correction, affected verification and isolated review; no rolling micro-packets",
+      "unchanged_evidence": "Reuse only by proven impact; do not reopen closed resource or image UI paths merely for new commit",
+      "model_quality_failure": "Report observed capability limit, do not fit prompt to reference answers",
+      "new_budget_granted": false
+    }
+  },
+  "agent_effort_policy": {
+    "authority": "reports/wf-mvp-a-01/temporal-input-01/option-a-continue.approval.json",
+    "effective": "2026-11-30 user approval",
+    "mode": "ESTIMATE_AND_RETROSPECTIVE_ONLY",
+    "hard_stop": false,
+    "applies_to": "Future project development including all derived agents; overrides earlier Agent-hours hard caps only",
+    "retain_historical_accounting": true,
+    "runtime_model_money_attempts_safety_limits_unchanged": true
+  },
+  "v1_codex_implementation_override": {
+    "status": "ACTIVE",
+    "target_version": "V1",
+    "authority": "reports/authorization-codex-v1-implementation-01.approval.json",
+    "root_direct_implementation_allowed": true,
+    "independent_session_required": true,
+    "runtime_budget_reset": false,
+    "expires_on": "V1 development completion or user supersession",
+    "automatic_claude_resumption": false
+  },
+  "mvp_harness_right_sizing": {
+    "change_id": "CHANGE-PERSONAL-VIDEO-MVP-01",
+    "status": "ACTIVE_APPROVED_POLICY_NOT_PRODUCT_PASS",
+    "authority": "docs/adr/ADR-29-PERSONAL-VIDEO-MVP-PLAN.md",
+    "goal": "deliver the local image/video prompt-reverse user path, not a verification platform",
+    "reuse_existing_runners": true,
+    "new_general_harness_for_mvp": false,
+    "new_watchdog_executor_ack_platform_for_mvp": false,
+    "verification_shape": [
+      "affected deterministic checks",
+      "one representative real image path",
+      "one representative real short-video path",
+      "one focused independent review",
+      "user experience signoff"
+    ],
+    "mandatory_product_evidence": [
+      "current candidate/input/workflow/result identity",
+      "public production entry",
+      "editable result and copy/export",
+      "manual draft protection",
+      "critical failure/cancel cleanup"
+    ],
+    "formal_gates": {
+      "q01_q16_preview50_and_s3": "retained_for_formal_v0_2_or_full_release; not a personal_mvp_prerequisite",
+      "denominators_or_thresholds_changed": false,
+      "formal_pass_inferred_from_mvp": false
+    },
+    "runtime_authority": "existing parent authorization and exact finite child receipt remain required; this policy grants no additional model/GPU/runtime actions",
+    "stop_rule": "stop at ready-for-user-experience; do not auto-continue to formal release stages"
+  },
+  "event_driven_coordination_2026_12_08": {
+    "status": "ACTIVE_APPROVED_POLICY",
+    "approval_basis": "2026-12-08 user approval to lower delegation threshold, proceed with Scheme A, and use long-running event-driven Orca coordination",
+    "routing": {
+      "default_implementation_agent": "Claude Code when available",
+      "coordinator": "Codex owns architecture, contracts, scope, task routing, review, and gate decision",
+      "dispatch_trigger": [
+        "frozen Workpack touches multiple files or multiple owners",
+        "production call path, lifecycle, evidence, budget, or security boundary",
+        "implementation plus targeted verification is expected"
+      ],
+      "coordinator_direct_work_allowed": "single-file, low-risk, less-than-30-minute change that does not alter contract, acceptance, or runtime authority",
+      "independent_reviewer": "one isolated read-only reviewer may start in parallel on frozen contract/oracle/path; candidate review occurs after implementation is frozen"
+    },
+    "capacity": {
+      "concurrent_implementation_agents": 1,
+      "concurrent_independent_review_agents": 1,
+      "child_worktrees_per_project": 3,
+      "one_agent_per_workspace": true,
+      "same_owner_parallel_writes": false
+    },
+    "verification_convergence": {
+      "implementation_loop": "targeted deterministic checks for affected code are allowed; do not run the Stage matrix per edit",
+      "stage_checkpoint": "one concentrated relevant Stage checkpoint after the candidate is frozen",
+      "independent_review": "one concentrated isolated review",
+      "correction": "one consolidated correction packet followed only by affected-path checks",
+      "historical_failures_and_denominators": "immutable; never rewrite, shrink, stitch, or infer PASS"
+    },
+    "long_running_coordination": {
+      "mechanism": "Orca Run/Task/worker completion and escalation events",
+      "idle_behavior": "coordinator waits without continuous model reasoning or token use; Orca wakes it on a relevant event",
+      "wake_action": "read the event and receipt, continue ready tasks, and stop only at goal completion, formal/human gate, external authorization/429, scope decision, or repeated same-root no-progress condition",
+      "polling": false,
+      "never_claim_background_reasoning": true
+    },
+    "stop_conditions": [
+      "first Claude Code 429 or approval rejection: stop affected route, preserve raw evidence, do not retry or reroute automatically",
+      "contract, fixed denominator, threshold, product scope, or external authorization change",
+      "human experience/signature or product decision gate",
+      "two consecutive same-root attempts without new evidence",
+      "formal budget exhaustion, unknown process ownership, or cleanup ambiguity"
+    ],
+    "state_changes_not_granted": [
+      "no Stage activation or PASS",
+      "no change to fixed denominators, thresholds, model/runtime budgets, or historical receipts",
+      "no additional worktrees, provider/model rerouting, external calls, or user-data access"
+    ]
+  },
+  "adaptive_dispatch_and_parallelism_2026_12_08_v2": {
+    "policy_revision": "1.0.2",
+    "status": "ACTIVE_APPROVED_POLICY",
+    "approval_basis": "2026-12-08 user instruction to lower agent dispatch barriers, run independent development work in parallel, and continue event-driven until the requested stage goal or a real decision/authorization blocker",
+    "supersedes_for_new_work": "event_driven_coordination_2026_12_08",
+    "routing": {
+      "default_for_new_qualifying_workpack": "Claude Code when available",
+      "existing_assignment_custody": "Existing authorized Codex V1 assignments retain their owner; Codex may take or continue an assignment only under the existing explicit authorization and after the prior writer is confirmed stopped.",
+      "dispatch_when_ready": "Dispatch as soon as a Workpack is frozen, dependencies and capacity are satisfied, and any one trigger applies.",
+      "dispatch_triggers_any_of": [
+        "more than one source file or owner is expected to change",
+        "production call path, lifecycle, evidence, budget, security, persistence, or cleanup behavior is involved",
+        "implementation requires substantive affected-path verification"
+      ],
+      "coordinator_direct_work": "Only a single-file low-risk change estimated under 30 minutes, with no contract, acceptance, runtime-authority, production-boundary, or substantive behavior change; its routine check may remain with the coordinator.",
+      "minimum_frozen_packet": [
+        "one-sentence outcome and same-Stage dependency",
+        "candidate/base identity and exact writable paths",
+        "read-only authority and owner map",
+        "affected behavior oracle and one bounded command set",
+        "budget, stop conditions, receipt path, and next owner"
+      ]
+    },
+    "capacity": {
+      "project_active_agents_including_coordinator": 3,
+      "concurrent_implementation_agents": 2,
+      "concurrent_independent_review_agents": 1,
+      "child_worktrees_per_project": 3,
+      "one_agent_per_workspace": true,
+      "implementation_parallelism": "Two implementation agents may work at once only on dependency-ready Workpacks in the same frozen Stage with disjoint owners and disjoint writable paths. The coordinator does not write either candidate while those slots are occupied.",
+      "review_parallelism": "An independent reviewer may overlap one implementer for frozen-contract/oracle review. With two active implementers, candidate review waits until implementation outputs are frozen and a project slot is free.",
+      "same_owner_or_shared_contract_parallel_writes": false,
+      "stage_parallelism": "One product Stage at a time; no parallel execution across unmet Stage dependencies.",
+      "third_child_worktree_role": "review, read-only preparation, or sequential reserve; not a third implementation slot"
+    },
+    "task_pacing": {
+      "workpack_size": "Give each worker one bounded deliverable with exact authority files, allowed paths, and a concrete receipt; avoid broad 'investigate everything' prompts.",
+      "read_only_inventory": "Use the named authoritative sources and answer only the frozen questions. Once the requested mapping and minimum blockers are evidenced, stop. If a material scope or owner decision emerges, report the conflict and bounded options instead of expanding the audit.",
+      "long_task_checkpoint": "For work spanning multiple distinct substeps, send one concise evidence checkpoint when the first material blocker or candidate defect is established; continue only the remaining frozen subquestions that do not depend on that decision.",
+      "coordinator_behavior": "Keep ready, non-conflicting same-Stage work moving while a worker runs. Do not repeatedly poll or restart an agent; use the confirmed Orca completion/escalation event or a single explicit-resume reconciliation.",
+      "effort_policy": "Record elapsed time and agent effort as retrospective planning data only; do not impose an artificial token or agent-hour ceiling."
+    },
+    "verification_convergence": {
+      "preflight": "Before dispatch, compare each assertion with the actual public error/serialization contract and identify which negative-path assertions prove no side effect, no write, and no cleanup residue.",
+      "implementation_loop": "Run only affected deterministic checks during implementation; do not rerun the full Stage matrix per edit.",
+      "stage_checkpoint": "One concentrated relevant checkpoint after the candidate is frozen.",
+      "independent_review": "One isolated review bound to the frozen candidate, receipt, and original acceptance denominator.",
+      "correction": "At most one consolidated correction package, followed only by checks affected by that correction. If that check fails again for the same root cause, preserve evidence and stop for a decision.",
+      "historical_failures_and_denominators": "Immutable; never rewrite, shrink, stitch, or infer PASS"
+    },
+    "event_driven_coordination": {
+      "mechanism": "Use an Orca Run/Task worker DAG when the current Orca session exposes a confirmed completion/escalation wake channel; retain the exact Run, Task, terminal, candidate, and receipt identities.",
+      "yield_condition": "Yield only after confirming the active Run's worker/event delivery path. If it cannot be confirmed, write a resumable handoff and stop; do not promise automatic wake.",
+      "wake_action": "Correlate the delivered event and receipt, process each event identity once, update the current coordinate, then continue all ready same-Stage tasks until the goal, formal/human gate, or an explicit stop condition.",
+      "idle_claims": "Do not claim background reasoning, guaranteed notification, or a specific idle-token cost.",
+      "polling": false,
+      "reconciliation": "Reconcile once on explicit user resume or observed delivery failure; do not repeatedly poll or restart the same worker."
+    },
+    "agent_lifecycle": {
+      "completion_receipt": [
+        "terminal outcome and confirmed Agent exit",
+        "candidate identity and changed paths",
+        "actual commands and exit codes",
+        "raw failure references and unresolved risk",
+        "budget spent/remaining and next owner"
+      ],
+      "workspace_recycle": "Release the exact settled Agent and confirm exit before recycling its workspace. Window closure alone is not proof of Agent exit. Preserve branches, dirty/untracked evidence, and hashes; never reset, clean, or bulk-stage."
+    },
+    "stop_conditions": [
+      "first Claude Code 429 or approval rejection: preserve raw evidence, stop that route, and do not retry or switch provider; an already-active explicit Codex takeover authorization remains usable only for its covered assignment",
+      "contract, fixed denominator, threshold, product scope, or external authorization change",
+      "human experience/signature or product decision gate",
+      "same-root affected verification still fails after the single consolidated correction",
+      "formal budget exhaustion, unknown process ownership, or cleanup ambiguity"
+    ],
+    "state_changes_not_granted": [
+      "no Stage activation or PASS",
+      "no change to product denominators, quality thresholds, model/runtime budgets, or historical receipts",
+      "no more than three child worktrees and no third concurrent implementation",
+      "no provider/model switch, external call, user-data access, or runtime action beyond existing authorization"
+    ]
+  },
+  "goal_continuation_and_blocker_isolation_2026_12_08_v1": {
+    "policy_revision": "1.0.3",
+    "status": "ACTIVE_APPROVED_POLICY",
+    "approval_basis": "2026-12-08 user instruction to keep the project moving with parallel work and stop interrupting for automatable work",
+    "blocked_workpack_policy": {
+      "scope": "A blocker blocks only its Workpack and dependent Tasks, not the entire goal or Stage",
+      "coordinator_action": "Continue every dependency-ready same-Stage Workpack whose owner and writable paths are disjoint; keep the blocked item visible with its exact reason and next unblock condition",
+      "stop_goal_only_when": [
+        "all dependency-ready work is blocked by the same decision or external condition",
+        "the entire ready frontier is blocked by one or more independent decisions, unavailable shared resources, or external conditions",
+        "the only remaining action would cross frozen scope, denominator, threshold, authorization, or human-signature boundaries"
+      ],
+      "workpack_budget_exhaustion": "Set the affected Workpack BLOCKED and continue unrelated ready Tasks; only stop the goal if no safe, dependency-ready work remains.",
+      "forbidden": [
+        "repeatedly asking the user to resume already-authorized independent work",
+        "using a new Workpack ID to reset an exhausted counter or correction limit",
+        "starting a dependent Stage early to bypass a blocked gate"
+      ]
+    },
+    "long_running_goal": {
+      "unit": "one Orca Run with a small Task DAG for one formal Stage goal",
+      "worker_dispatch": "Create and dispatch frozen dependency-ready Tasks promptly; resume coordination on each confirmed worker_done/question/escalation event and continue the ready frontier",
+      "idle_behavior": "Workers and coordinator do not reason continuously while idle; event-driven continuation is not a promise of background model execution or zero-delay wake",
+      "no_event_channel": "If delivery for any event type needed for coordination (worker_done, question, or escalation) cannot be confirmed, do not wait on that event; save a resumable handoff and stop without polling or claiming automatic wake. Wait only when no Task is READY, at least one worker remains active, and the specific wake event expected from that worker has a confirmed delivery path.",
+      "run_reuse": "Do not add Tasks to a fully settled Run. If its formal Stage goal remains incomplete and same-goal work already authorized by the frozen plan becomes ready after settlement, create a linked continuation Run with the same goal identity and carry forward all budgets, receipts, failures and dependencies unchanged. If no already-authorized work becomes ready, report the exact decision/auth/human gate; creating a continuation Run does not grant authority.",
+      "event_confirmation": {
+        "worker_done": "Confirmed only when a current-Run worker_done message or equivalent receipt is actually delivered to the coordinator terminal; a worker-start ready receipt is not completion proof.",
+        "question_or_escalation": "Confirmed only for the exact delivered message/Run identity; do not infer support or delivery from a different event type.",
+        "current_observation": "The current coordinator has observed one delivered worker_done event for run_41bb087a16af; question/escalation wake delivery remains untested."
+      }
+    },
+    "review_finding_response": {
+      "rule": "An independent-review Major/Fatal is a blocker even when self-check passes; classify it against the existing correction allowance, frozen paths, candidate binding, and commands before editing",
+      "within_scope": "A review-response consumes the Workpack's existing single consolidated correction allowance; it is not a second allowance. If that allowance is already consumed, preserve CHANGES_REQUIRED and request explicit additional authorization before any new code edit or verification command.",
+      "outside_scope": "If the finding needs new writable paths, new commands, or an exhausted correction allowance, preserve CHANGES_REQUIRED and request only the specific additional authorization required; continue unrelated ready Workpacks",
+      "no_self_approval": true,
+      "no_history_rewrite": true
+    },
+    "capacity_inherits": "adaptive_dispatch_and_parallelism_2026_12_08_v2.capacity",
+    "task_settlement_is_not_gate_pass": "A succeeded worker Task records delivery of its result only. No dependent implementation or Stage gate is released until a candidate-bound coordinator disposition confirms the required machine/review predicates; CHANGES_REQUIRED, BLOCKED and missing evidence keep dependents locked.",
+    "product_scope_denominators_thresholds_runtime_authorization_changed": false
+  },
+  "v0_closeout_anti_loop_2026_12_09": {
+    "status": "ACTIVE_CONTINUATION_POLICY",
+    "authority": "User instruction to persist the 2026-12-09 V0 closeout sequence and stop repeated A13 correction loops",
+    "goal": "Finish the frozen V0 route and stop at the overall V0 machine-acceptance and independent-review gate; do not start V1/V2/V3 or claim Stage PASS from component checks",
+    "coordinate_source": "plans/execution-control.json is the only current coordinate; current-evidence-index-03 is navigation/evidence index, not a second coordinate authority",
+    "a13": {
+      "correction_01": "Preserve its failed receipt and historical state; never rerun or relabel it PASS",
+      "correction_04": "Concentrated CPU correction and isolated read-only review are complete; do not reopen the A13 CPU pack or add another micro-correction for nonblocking Minor findings",
+      "projection_alignment": "A versioned evidence/coordinate projection alignment may be done without changing history, denominators, thresholds, Stage obligations, or completion counts"
+    },
+    "next_frozen_workpack": {
+      "id": "A06",
+      "scope": [
+        "LVW-owned loopback Comfy allowlist",
+        "prompt_id/history/result source binding",
+        "non-interference with the shared Comfy queue",
+        "cleanup of resources owned by this LVW run"
+      ],
+      "claims_not_authorized": ["OS-level process isolation", "whole-host no-egress"]
+    },
+    "quality_runs": {
+      "q01": {"fixed_denominator": "12 images + 6 videos", "independent_campaign": true},
+      "s3_q16": {"fixed_denominator": "10 images + 6 videos", "independent_campaign": true},
+      "preserve_a12_no_go": true,
+      "no_sample_substitution_or_denominator_reduction": true,
+      "pre_run_binding": ["candidate", "model", "workflow", "samples", "endpoint/port/process", "budget", "cleanup owner", "fresh finite child receipt"]
+    },
+    "verification_convergence": {
+      "stage_checkpoint": "One concentrated Stage check and one isolated read-only independent review",
+      "correction": "Correct only affected obligations; do not reopen completed CPU work for unrelated findings",
+      "nonblocking_minor": "Record for later; do not add a micro-pack",
+      "runtime_failure": "OOM, model crash, or model resource failure is fail-stop: preserve evidence and stop without retry or model/sample substitution"
+    },
+    "state_changes_not_granted": [
+      "no Stage activation or PASS",
+      "no change to contracts, denominators, thresholds, authorization, or execution-control coordinate",
+      "no V1/V2/V3 work"
+    ],
+    "stop_report": ".agent-governance/workflows/delivery-efficiency.spec.json#goal_stop_report"
+  },
+  "claude_cli_primary_implementation_2026_12_13": {
+    "policy_revision": "1.0.4",
+    "status": "ACTIVE_ADDITIVE_POLICY",
+    "approval_basis": "2026-12-13 user instruction: ClaudeCode CLI is the preferred implementer while its quota is available; Codex keeps architecture, public contracts, acceptance gates, risk adjudication and final review",
+    "extends": "adaptive_dispatch_and_parallelism_2026_12_08_v2",
+    "routing": {
+      "preferred_implementer": "ClaudeCode CLI (visible Orca window)",
+      "preferred_implementer_scope": "concrete implementation, repository investigation and targeted CPU verification inside a frozen Stage workpack",
+      "codex_scope": "architecture boundaries, public contracts, acceptance gates, risk adjudication, stage coordinate, final PASS/NO-GO review",
+      "codex_must_not": "repeat the routine implementation of a dispatched workpack or sign its own independent review",
+      "codex_quota_protection": "When Codex quota is reported tight, do not spend it on routine implementation, repository investigation, or targeted verification; keep Codex on coordination and gate/review duties.",
+      "codex_fallback_requires_user_direction": true,
+      "single_writer_per_workspace": true,
+      "reuse_main_workspace_and_open_windows": true,
+      "no_additional_worktree_per_workpack": true
+    },
+    "quota_429": {
+      "action": "stop the affected implementation task immediately and save an exact handover",
+      "handover_fields": ["candidate", "changed files", "commands and real exit codes", "failure history", "unverified limits"],
+      "no_automatic_retry": true,
+      "no_codex_takeover_without_explicit_user_authorization": true,
+      "counter_and_budget_preserved": true
+    },
+    "unchanged_by_this_policy": [
+      "no Stage contract change",
+      "no fixed denominator, threshold or sample change",
+      "no budget change",
+      "no GPU or model run authorization change",
+      "no human sign-off substitution"
+    ],
+    "notes": ".agent-governance/parallel-execution.md#2026-12-13 当前生效：ClaudeCode CLI 首选实现负责人与 Codex 复核分工（治理修订 1.0.4，加法式）"
   }
 }

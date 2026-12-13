@@ -125,13 +125,20 @@ V1改为独立React/FastAPI/Ollama，不依赖Comfy进程；迁移templates/sche
 
 显示4帧与时间性质，生成视频描述及运动推断；保存采样顺序与哈希。完成请求级锁、取消晚到、finally卸载/释放监测，验证下一任务不能抢入。真实交付视频UI/API工作流。真视频至少包括静态、跟拍、快切、VFR；高级8帧不通过就不开放，不能默默降级且仍标8帧。
 
-## V0-S3｜完整验收、封装、回滚
+## V0-S3｜当前本机离线质量与累计验收（2026-12-03重基线）
 
-冻结10图+6视频质量集，完成12组验收。限制外联、保留loopback，重启宿主/浏览器/Ollama再测试；只清浏览器应用缓存，不删除预置模型权重。记录外联尝试，不仅记录“被防火墙挡住所以没成功”。
+V0-S3仍有六个子项，当前进度读取execution-control；固定V0-A01–A12分母、10图+6视频的16项质量集、50项预览引用、阈值、19,047 MiB最低可用显存和历史失败不变。跨机器/用户/目录可移植安装、发行包与安装回滚不属于V0-S3，统一移至V3/R5c。
 
-资源测试将冷启动与热模型分开；检查默认卸载后恢复空闲。复用环境增量包换到含中文/空格的新路径安装，工作流导入、模型复用与导出正常；卸载本扩展并回滚配置后，原有Comfy工作流仍能打开运行。
+1. 冻结并核对10图+6片质量样本、盲标和50项预览引用；失败样本不得替换。
+2. 交付本机依赖清单及用户Agent准备说明；不制作发行级便携包，不把清单当已安装/已兼容证明。
+3. 绑定当前候选、模型、工作流/节点、工具、进程、样本、预算和清理策略。
+4. 证明当前主机禁非loopback外联、保留loopback、旧工作流可用、请求隔离与清理；不要求中文路径重装。
+5. 完成十二项累计与固定质量集中验收，保留原始结果、资源和清理收据。
+6. 完成隔离独审、必要人工签署及阶段Git同步；不得把机器PASS冒充人工签署。
 
-最终产物：版本锁/节点依赖表、模型引用而非权重副本、实际工作流、必要扩展与静态JS、templates、diagnose/install/rollback、README_V0、tests及实际验收证据。工具和依赖只在构建准备时安装，正式运行不联网拉包。
+本地使用路径：用户按`docs/41_LOCAL_DEPENDENCY_SETUP.md`准备依赖；产品启动不自动联网安装依赖或模型。V0-S3的离线安全和真实运行授权仍须遵守当前Gate0，不因本范围调整自动开闸。
+
+V0目标交付物是可在已准备的本机使用的工作流/必要扩展、规则、依赖清单、诊断说明、质量和安全证据；不要求`install/rollback`跨目录部署脚本、Python/FFmpeg二进制或原生依赖许可发行包。
 
 ## 目标交付目录（逐项状态见总纲，目录存在不代表已验收）
 
@@ -142,8 +149,8 @@ LVW_V0_RuntimePatch/
   workflows/manual_prompt_v0.ui.json    # 或已验独立人工面板
   custom_nodes/lvw_v0_bridge/           # 仅确有缺口才提供
   templates/   contracts/   config/
-  scripts/{diagnose,install,rollback}.ps1
-  manifests/{versions,node-bindings,licenses,sha256}.json
+  scripts/diagnose.ps1                 # 当前主机健康与依赖诊断；发行安装/回滚属V3
+  manifests/{versions,node-bindings,local-dependencies,sha256}.json
   tests/   reports/                    # 无私密素材默认打包
 ```
 

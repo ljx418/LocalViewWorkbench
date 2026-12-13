@@ -123,6 +123,60 @@ def test_owned_timeout_reaps_and_joins_and_preserves_exit(monkeypatch):
     assert result['reaped'] and result['readers_joined'] and children[0].poll() is not None
     assert all(p.closed for p in (children[0].stdin,children[0].stdout,children[0].stderr))
 
+def test_partial_thread_start_failure_reaps_child_and_preserves_request_id(fixture,monkeypatch):
+    f=fixture;f.enable(monkeypatch)
+    real_thread=budget.threading.Thread;starts=0
+    class FailSecondStart:
+        def __init__(self,*args,**kwargs):self.inner=real_thread(*args,**kwargs)
+        def start(self):
+            nonlocal starts
+            starts+=1
+            if starts==2:raise RuntimeError('injected thread start failure')
+            return self.inner.start()
+        def join(self,*args,**kwargs):return self.inner.join(*args,**kwargs)
+        def is_alive(self):return self.inner.is_alive()
+    monkeypatch.setattr(budget.threading,'Thread',FailSecondStart)
+    with pytest.raises(core.BridgeError) as failure:
+        budget.authorize_model_action('chat',b'{"model":"gemma4:26b"}')
+    assert failure.value.details['subcode']=='S3_BRIDGE_PROCESS_FAILED'
+    assert failure.value.details['request_id']
+    assert failure.value.details['reaped'] and failure.value.details['readers_joined']
+    assert failure.value.details['pipe_closed']
+    assert f.row()['calls']==0
+
+def test_wait_failure_is_retried_for_cleanup_and_keeps_request_id(monkeypatch):
+    real_popen=budget.subprocess.Popen;children=[]
+    class FailFirstWait:
+        def __init__(self,process):self.process=process;self.wait_calls=0
+        def wait(self,*args,**kwargs):
+            self.wait_calls+=1
+            if self.wait_calls==1:raise OSError('injected wait failure')
+            return self.process.wait(*args,**kwargs)
+        def __getattr__(self,name):return getattr(self.process,name)
+    def launch(*args,**kwargs):
+        child=FailFirstWait(real_popen(*args,**kwargs));children.append(child);return child
+    monkeypatch.setattr(budget.subprocess,'Popen',launch)
+    output,result=budget._exchange([sys.executable,'-I','-B','-c','import sys; sys.stdout.write("ok")'],b'{}',2)
+    assert output==b'ok'
+    assert result['error']=='CLEANUP_ERROR' and result['reaped'] and result['readers_joined']
+    assert result['pipe_closed'] and children[0].wait_calls==2
+    assert result['cleanup_errors']==['OSError']
+
+def test_birth_lookup_failure_after_spawn_reaps_child_and_preserves_request_id(fixture,monkeypatch):
+    f=fixture;f.enable(monkeypatch)
+    real_popen=budget.subprocess.Popen;children=[]
+    def launch(*args,**kwargs):
+        child=real_popen(*args,**kwargs);children.append(child);return child
+    def fail_birth(*args,**kwargs):raise RuntimeError('injected process identity failure')
+    monkeypatch.setattr(budget.subprocess,'Popen',launch)
+    monkeypatch.setattr(budget,'process_birth',fail_birth)
+    with pytest.raises(core.BridgeError) as failure:
+        budget.authorize_model_action('chat',b'{"model":"gemma4:26b"}')
+    assert failure.value.details['subcode']=='S3_BRIDGE_PROCESS_FAILED'
+    assert failure.value.details['request_id']
+    assert failure.value.details['reaped'] and failure.value.details['pipe_closed']
+    assert children and children[0].poll() is not None and f.row()['calls']==0
+
 def profile(f,scope):
     b=f.config
     return {'program_authorization_id':budget.PROGRAM,'scope':scope,'candidate_sha':b['candidate_sha'],

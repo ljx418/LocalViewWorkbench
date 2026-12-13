@@ -26,6 +26,7 @@ class AnalysisService:
         self._worker = asyncio.Lock()
         self._cancels: dict[str, threading.Event] = {}
         self._provider_tasks: dict[str, asyncio.Task] = {}
+        self._run_media_ref_ids: dict[str, str] = {}
         self._active: str | None = None
         self._controller_busy = False
         self._tasks: set[asyncio.Task] = set()
@@ -124,6 +125,8 @@ class AnalysisService:
                 preparation = None
                 temporal_evidence = None
                 expired = False
+                analysis_path = None
+                expected_image_sha256 = None
 
                 async def within_budget(awaitable):
                     remaining = deadline - asyncio.get_running_loop().time()
@@ -134,7 +137,7 @@ class AnalysisService:
                             awaitable.close()
                         raise asyncio.TimeoutError()
                     return await asyncio.wait_for(awaitable, timeout=remaining)
-                media = self.media.refs[request.media_ref_id]
+                media = None
                 try:
                     media, path = self.media.get(request.media_ref_id)
                     if hasattr(self.provider, "acquire"):
@@ -175,13 +178,26 @@ class AnalysisService:
                         self.update(job_id, progress_done=len(frames), progress_total=len(frames) + 1)
                         operation = lambda: self.provider.analyze_video(decoded, **options)
                     else:
-                        operation = lambda: self.provider.analyze(path, **options)
+                        if hasattr(self.media, "copy_for_analysis"):
+                            analysis_path = self.media.root / (".analysis-" + uuid.uuid4().hex + ".png")
+                            copied = self.media.copy_for_analysis(media.id, analysis_path)
+                            expected_image_sha256 = copied["sha256"]
+                            image_path = analysis_path
+                        else:
+                            image_path = path
+                        operation = lambda: self.provider.analyze(image_path, **options)
                     if self._cancels[job_id].is_set():
                         raise AppError("JOB_CANCELLED", "本次分析已取消")
                     self.update(job_id, status="running")
                     provider_task = asyncio.create_task(operation())
                     self._provider_tasks[job_id] = provider_task
                     raw, spec = await within_budget(provider_task)
+                    actual_image_sha256 = getattr(self.provider, "_last_input_sha256", None)
+                    if (media.kind == "image" and expected_image_sha256 is not None
+                            and hasattr(self.provider, "_last_input_sha256")
+                            and actual_image_sha256 != expected_image_sha256):
+                        raise AppError("SOURCE_BINDING_INVALID",
+                            "模型实际读取的图片与已校验副本不一致；结果不可采纳", status_code=422)
                     if media.kind == "video":
                         spec = compose_video_spec(spec, temporal_evidence)
                 except asyncio.CancelledError:
@@ -210,6 +226,11 @@ class AnalysisService:
                         monitor.cancel()
                         await asyncio.gather(monitor, return_exceptions=True)
                     self._provider_tasks.pop(job_id, None)
+                    if analysis_path is not None:
+                        try:
+                            analysis_path.unlink(missing_ok=True)
+                        except OSError:
+                            preparation_clean = False
                     self.update(job_id, resource_state="releasing")
                     released = not (not lease and getattr(self.provider, "_lease", None) is not None)
                     if lease:
@@ -238,6 +259,7 @@ class AnalysisService:
                             template_sha256=VIDEO_APPEARANCE_TEMPLATE_SHA256 if media.kind == "video" else TEMPLATE_SHA256,
                             config_sha256=config_hash, raw_response=raw, parsed_spec=spec if not failure else None,
                             error_code=failure.code if failure else None, frames=frames)
+                        self._run_media_ref_ids[result_ref] = request.media_ref_id
                     self.update(job_id, status="cancelled" if cancelled else "failed" if failure else "succeeded",
                         resource_state="released" if released else "unknown", result_ref=result_ref,
                         error_code=failure.code if failure else None,
@@ -274,3 +296,6 @@ class AnalysisService:
         if run_id not in self.runs:
             raise AppError("ATTEMPT_STALE", "找不到模型结果", status_code=404)
         return self.runs[run_id]
+
+    def media_ref_id_for_run(self, run_id: str) -> str | None:
+        return self._run_media_ref_ids.get(run_id)

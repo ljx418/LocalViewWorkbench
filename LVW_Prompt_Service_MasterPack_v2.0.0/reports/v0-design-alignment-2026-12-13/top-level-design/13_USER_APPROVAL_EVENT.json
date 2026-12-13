@@ -1,0 +1,29 @@
+{
+  "schema": "lvw.product-design-approval-event/1",
+  "event_id": "LVW-V0-LU-DESIGN-APPROVAL-2026-12-13-01",
+  "date": "2026-12-13",
+  "user_decisions": {
+    "v0_local_usable_rebaseline": "approved",
+    "read_comfy_models_directory": "approved",
+    "read_reference_workflows": [
+      "C:/ComfyUI-aki-v2/ComfyUI/user/default/workflows/98-学习中的工作流/BV1HQ1azoEFp-S3+ 10Eros Max V1+ Singularity V2/MiniMax H3 本地提示词增强器.json",
+      "C:/ComfyUI-aki-v2/ComfyUI/user/default/workflows/00_整合包对比/备份/Comfyui反推视频工作流.json"
+    ],
+    "continue_design_package_and_handoff_alignment": "approved"
+  },
+  "scope": "Product direction, top-level design, acceptance rebaseline proposal, read-only workflow/model inspection, and future execution-plan design.",
+  "not_authorized_by_this_event": [
+    "ComfyUI service start/stop/restart/configuration changes",
+    "model loading or GPU inference",
+    "Comfy prompt submission or real media acceptance run",
+    "model downloads or cloud/paid services",
+    "independent review pass or user experience signoff",
+    "activation of execution-control or V0/V1 stage pass"
+  ],
+  "decision_effect": "V0-LU is the approved product target; historical denominators, runs, failures, receipts, and formal execution projection remain unchanged until versioned overlay validation and independent review pass.",
+  "evidence": {
+    "workflow_audit": "12_COMFY_WORKFLOW_AND_WEIGHT_AUDIT.md",
+    "video_workflow_sha256": "374bd6d152fbc03e2a6e32ddd67270c92499b0d09bcca643619bc76ac8b07003",
+    "prompt_enhancer_workflow_sha256": "6f6e20bf263392f406709ff08761c6b13848bc77e245d3d7f08498dda85e0851"
+  }
+}

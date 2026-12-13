@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ApiError, cancelEnginePreview, getEnginePreview, startEnginePreview, uploadMedia } from "./api";
+import { ApiError, cancelEnginePreview, getEnginePreviewBounded, startEnginePreview, uploadMedia } from "./api";
 import {
   COMFY_PROFILE_ID, PROVENANCE_LABELS, VISUAL_FIELDS, buildPreviewJson, buildPreviewText,
-  buildWorkflowReportText, cleanupStateText, computeBusy, classifyCreateOutcome,
+  buildWorkflowReportText, cleanupStateText, computeBusy, classifyCreateOutcome, previewReadRetryDelayMs,
   comfyRunReadiness, decidePublication, executionStateText, fieldProvenance, holdsAdmission,
   isPollingFinished, isSettledRun, isStaleResponse, isTerminalPhase, mayCreateRequest,
   previewErrorText, previewStatusText, shotPromptField, shotPromptText, shotTimeLabel,
@@ -11,7 +11,6 @@ import {
 import type { Draft } from "./domain";
 import type { EnginePreview, EnginePreviewShot, EnginePreviewStatus } from "./types";
 
-const MAX_READ_FAILURES = 5;
 
 /** The fields the user may change inside a shot card. */
 type EditableField = "description" | "positive_prompt" | "video_prompt"
@@ -87,6 +86,7 @@ export function EnginePreview({ file, mediaKind, disabled, status, statusFailed,
   const statusRef = useRef<EnginePreviewStatus | null>(null);
   const trackedRef = useRef<TrackedRun | null>(null);
   const abortRef = useRef<AbortController | null>(null);
+  const previewReadAbortRef = useRef<AbortController | null>(null);
 
   function setCardsBoth(next: EnginePreviewShot[]) {
     cardsRef.current = next;
@@ -125,6 +125,8 @@ export function EnginePreview({ file, mediaKind, disabled, status, statusFailed,
   useEffect(() => {
     epoch.current += 1;
     acceptedId.current = null;
+    previewReadAbortRef.current?.abort();
+    previewReadAbortRef.current = null;
     cancelIntent.current = false;
     cancelRequestedRef.current = false;
     readFailures.current = 0;
@@ -151,31 +153,43 @@ export function EnginePreview({ file, mediaKind, disabled, status, statusFailed,
     const id = acceptedId.current;
     if (!id) return;
     let active = true;
+    const pollEpoch = epoch.current;
     let timer = 0;
+    let controller: AbortController | null = null;
     const tick = async () => {
+      controller = new AbortController();
+      previewReadAbortRef.current = controller;
       try {
-        const next = await getEnginePreview(id);
-        if (!active) return;
+        const next = await getEnginePreviewBounded(id, controller.signal);
+        if (!active || pollEpoch !== epoch.current) return;
         readFailures.current = 0;
         setReadFailed(false);
         applyPreview(next);
         if (!isPollingFinished(trackedOf(next))) timer = window.setTimeout(() => { void tick(); }, 1200);
       } catch {
-        if (!active) return;
+        if (!active || pollEpoch !== epoch.current) return;
         readFailures.current += 1;
-        if (readFailures.current < MAX_READ_FAILURES) {
-          timer = window.setTimeout(() => { void tick(); }, 1200);
-          return;
-        }
         setReadFailed(true);
+        timer = window.setTimeout(() => { void tick(); },
+          previewReadRetryDelayMs(readFailures.current));
+      } finally {
+        if (previewReadAbortRef.current === controller) previewReadAbortRef.current = null;
       }
     };
     timer = window.setTimeout(() => { void tick(); }, 600);
-    return () => { active = false; window.clearTimeout(timer); };
-  }, [resumeTick]);
+    return () => {
+      active = false;
+      window.clearTimeout(timer);
+      controller?.abort();
+      if (previewReadAbortRef.current === controller) previewReadAbortRef.current = null;
+    };
+  }, [resumeTick, file]);
 
   function applyPreview(next: EnginePreview) {
-    if (acceptedId.current && next.id !== acceptedId.current) return;
+    // Clearing or replacing the accepted id invalidates every late response
+    // from the previous request. A null current id is never permission to
+    // publish an old result.
+    if (!acceptedId.current || next.id !== acceptedId.current) return;
     // The physical execution is always tracked.
     setTrackedBoth(trackedOf(next));
     if (isSettledRun(trackedOf(next))) setLocalPhaseBoth("idle");
@@ -206,6 +220,8 @@ export function EnginePreview({ file, mediaKind, disabled, status, statusFailed,
     }
     const current = ++epoch.current;
     acceptedId.current = null;
+    previewReadAbortRef.current?.abort();
+    previewReadAbortRef.current = null;
     cancelIntent.current = false;
     cancelRequestedRef.current = false;
     readFailures.current = 0;
@@ -367,7 +383,7 @@ export function EnginePreview({ file, mediaKind, disabled, status, statusFailed,
   return <section className="engine-preview" aria-labelledby="engine-preview-title">
     <div className="section-head">
       <div><h3 id="engine-preview-title">工作流预览（可选）</h3>
-        <p>使用本机 Comfy 的固定 Qwen3.5-9B 工作流；与 Ollama 路径互斥，不会同时调用。</p></div>
+        <p>使用本机 Comfy 的固定 Qwen3VL-32B MiniMax H3 工作流；与 Ollama 路径互斥，不会同时调用。</p></div>
       <span className="step">预览</span>
     </div>
 
@@ -401,8 +417,8 @@ export function EnginePreview({ file, mediaKind, disabled, status, statusFailed,
     {cancelNote && <p className="engine-note" role="status">{cancelNote}</p>}
 
     {readFailed && <div className="engine-note" role="alert">
-      <p>读取本轮状态连续失败，本页已停止自动读取，但本次执行仍在后台被跟踪。</p>
-      <button type="button" onClick={() => { readFailures.current = 0; setReadFailed(false); setResumeTick((value) => value + 1); }}>继续读取状态</button>
+      <p>读取本轮状态暂时失败（{readFailures.current} 次）；页面会继续自动读取本次执行，不会重复提交推理。</p>
+      <button type="button" onClick={() => { setReadFailed(false); setResumeTick((value) => value + 1); }}>立即重试读取</button>
     </div>}
 
     {error && <div className="error" role="alert"><strong>工作流预览未完成</strong><p>{error}</p></div>}

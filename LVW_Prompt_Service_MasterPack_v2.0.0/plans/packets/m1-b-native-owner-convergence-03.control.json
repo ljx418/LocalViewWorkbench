@@ -1,0 +1,18 @@
+{
+  "schema_version": "lvw.component-contract-supplement/1",
+  "stage_id": "V1-M1",
+  "workpack_id": "WP-M1-B-IMPLEMENTATION-01",
+  "baseline": "2292f0c68c57a54741d8d74431c0bfe83de9227f",
+  "kind": "NATIVE_OWNER_CONVERGENCE_AFTER_TWO_REVIEWS",
+  "decision": "reports/m1-b-convergence-impact-review-01/root-convergence-decision.md",
+  "allowed_paths": ["lvw/backend/app/scene_decoder.py", "lvw/backend/app/shot_jobs.py", "lvw/backend/app/shot_repository.py", "lvw/backend/app/shot_release.py", "lvw/backend/app/comfy_runtime.py", "lvw/tests/test_scene_decoder.py", "lvw/tests/test_shot_jobs.py", "lvw/tests/test_shot_repository.py", "lvw/tests/test_shot_release.py", "lvw/tests/test_shot_routes.py", "lvw/tests/test_comfy_runtime.py"],
+  "protocol": "Source cleanup requires positive native return/pipe receipt plus owned filesystem cleanup. Pending native work blocks further calls and release. Malformed durable history returns unknown through all resource readers. Preparation Task records clear only after durable terminal and actual thread done; late completion never changes DB. Private proof v3 does not grandfather earlier weak proofs.",
+  "managed_offload": "Use installed --disable-smart-memory only on newly LVW-launched Comfy, no external service edits, cache-none, shared interrupt/free or permanent configuration.",
+  "verification": "Freeze candidate, exact nodes, original guard/controller, private scratch and root ACK. Include affected SceneDecoder/SceneJobs and managed-runtime command/custody cases, plus retained shot regression. Require sufficient measured scratch space before command. No reuse of failed independent ENOSPC run as PASS.",
+  "models": 0,
+  "gpu": 0,
+  "services": 0,
+  "network": 0,
+  "browser": 0,
+  "formal_stage_pass": false
+}

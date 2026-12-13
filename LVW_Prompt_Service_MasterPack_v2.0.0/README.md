@@ -1,8 +1,18 @@
 # LVW Prompt Service｜V0–V3 全阶段统一开发基线
 
+> **2026-12-04 个人视频反推 MVP 重基线（ADR-29）**：当前优先交付本机 ComfyUI 图片/短视频真实反推、镜头结果、人工编辑和导出。Q01完整盲测集、S3 Harness与正式V0.2出门不再阻塞个人MVP，但仍是后续正式版本义务；当前R0=1/2、V0-S3=0/6未改变。见[ADR-29](docs/adr/ADR-29-PERSONAL-VIDEO-MVP-PLAN.md)、[MVP路线](plans/personal-video-mvp-roadmap.json)和[调整记录](reports/plan-rebaseline-2026-12-04/decision-record.md)。
+
+> **2026-12-03 范围重基线**：V0–V2按已准备的当前本机交付；便携运行时/发行依赖闭包/跨目录或用户恢复延至V3。固定V0十二项、Q16、50预览引用、19,047MiB及本机离线安全不变；V1/V2本机门禁28/37，V3累计48。详见[ADR-28](docs/adr/ADR-28-PORTABILITY-TO-V3.md)。
+
+> **2026-11-30 路线变更已批准**：按[ADR-25](docs/adr/ADR-25-COMFY-PRIMARY-OLLAMA-V3.md)，V1/V2图、视频默认ComfyUI；Ollama旧路线固化暂停，前端禁选，兼容适配移至V3。下文历史可选引擎/双路要求在此范围被覆盖；不代表实现或验收已通过，不解除现有预算阻塞。
+
+> **2026-12-03 本机依赖路线**：V1按[ADR-27](docs/adr/ADR-27-USER-MANAGED-LOCAL-DEPENDENCIES.md)使用包级依赖清单和用户本机 Agent 安装指引；不随包分发 FFmpeg/Python 原生依赖、不承诺跨机器便携。清单见[docs/41](docs/41_LOCAL_DEPENDENCY_SETUP.md)。
+
 **文档包 v2.0.0 · 执行计划修订 2026-11-20 · V0-Min 与 R1a 单图切片已签署；完整 V1 尚未完成。**
 
 [验收报告、原视频与11段留样](验收报告与盲测视频.html) · [人工验收与体验指南](人工验收指南.html) · [打开 HTML 总览](START_HERE.html) · [交互原型](prototype/index.html) · [完整规范](FULL_SPEC.md) · [Codex 启动](CODEX_START.md) · [需求追踪](plans/requirements.json)。
+
+本地Comfy工作流预览使用 **START_LVW_COMFY.cmd**，在统一页面反推图片或有界短片、编辑并导出；保留手工入口；Ollama前端已禁选，兼容适配移至V3。见[本机体验步骤](reports/workflow-mvp-01/USER_EXPERIENCE.md)与[真实图视频验收报告](reports/workflow-mvp-01/acceptance.html)。个人MVP按ADR-29独立交付；会话预览不代替R1持久化、M1正式多镜头合同、V1验收或人工签署。正式计数及当前坐标读取execution-control。
 
 ## 当前执行坐标与多 Agent 治理
 
@@ -24,12 +34,13 @@
 
 | 阶段 | 用户能做什么 | 实现载体 |
 |---|---|---|
-| **V0 / MVP** | 本地上传图片或短视频，反推、编辑、复制/导出四类 Prompt | 现有 ComfyUI + Prompt Assistant + Ollama；无业务数据库 |
-| **V1 / 独立服务** | 六类创作模式、四类目标编译、人工版本、独立运行 | React + TypeScript + Vite / FastAPI / SQLite / Ollama |
-| **V2 / 素材理解与整理** | 保留镜头/配方/检索/MCP，新增来源描述、命名预览、不覆盖归档与恢复撤销（候选） | 复用现有后端，增加 PySceneDetect、FTS5、官方 MCP SDK |
-| **V3 / 项目群适配** | Navia证据 → LVW提示词 → Narralens建议；受控Comfy生成交接 | 薄适配、版本合同、GPU协调、迁移回滚及真实E2E |
+| **个人视频 MVP** | 当前已准备本机上的图片/短视频反推、镜头结果、编辑、复制/导出 | ComfyUI工作流；一图一短片代表性体验；不等同正式V0.2/V1验收 |
+| **正式 V0** | 原V0产品范围与累计质量验收 | 原12项、Q01/Q16等正式分母保留；不因个人MVP通过而自动PASS |
+| **V1 / 独立服务** | 六类模式、多镜头修订、CLI与项目导入导出 | React/TS/Vite + FastAPI + SQLite + Comfy；当前本机28项门禁 |
+| **V2 / 素材理解与整理** | 当前本机素材理解、命名、批次、MCP与恢复（候选） | 复用后端；当前本机累计37项，不含发行移植 |
+| **V3 / 项目群与可移植交付** | 项目群适配、可移植发行、依赖来源/许可、跨目录恢复 | 薄适配、版本合同、GPU协调、支持配置与E2E |
 
-**完整包含V3本身，不只写“未来再做”。** 当前批准的实施优先级为 `V0-Min(PASS) → R0 → R1a → V0.1 → V0.2 → R1/R2 → V2 → V3`；发布与验收顺序并未改变。Codex依据机器可读计划和冻结 Stage Packet 推进，不一次性混建全部功能。
+**完整包含V3本身，不只写“未来再做”。** 当前批准的实施顺序为 `V0-Min → R0 → R1a → V0.1 → V0.2 → R1 → V1-M1 → R2 → R3 → R4 → R5a → R5b → R5c`。可移植发行在V3；当前在途状态见execution-control。Codex依据机器可读计划和冻结 Stage Packet 推进，不一次性混建全部功能。
 
 ## 不变的原则
 
@@ -59,7 +70,7 @@ PRD、目标体验及门限、全阶段架构与实现方案、分期开发计�
 
 LVW定位为**本地优先的视觉素材理解与整理工作台**：共享有来源的观察，服务提示词反推、描述/标签、可审核的本地命名与同卷归档/撤销。V1目标及签署范围保持；V2以R3/R4扩展，原PTS/配方/FTS/MCP/批量恢复/备份义务保留。
 
-入口：[产品目标](docs/33_V2_PRODUCT_REBASELINE.md) · [详细架构/文件协议](docs/34_V2_LIBRARY_ARCHITECTURE.md) · [执行/验收](docs/35_V2_LIBRARY_EXECUTION_AND_ACCEPTANCE.md) · [ADR-15](docs/adr/ADR-15-V2-LIBRARY-NAMING.md) · [候选激活条件](plans/candidates/v2-library/activation.json)。候选R23–R30/RN01–RN18追加后V2/V3为56/65项，未激活canonical旧38/47；V1保持29。旧30/39只是历史基线。设计不是已实现或原件写授权，指标与预算待pilot及正式冻结。
+入口：[产品目标](docs/33_V2_PRODUCT_REBASELINE.md) · [详细架构/文件协议](docs/34_V2_LIBRARY_ARCHITECTURE.md) · [执行/验收](docs/35_V2_LIBRARY_EXECUTION_AND_ACCEPTANCE.md) · [ADR-15](docs/adr/ADR-15-V2-LIBRARY-NAMING.md) · [候选激活条件](plans/candidates/v2-library/activation.json)。候选R23–R30/RN01–RN18按ADR-28重映射：V2本机候选55项、V3候选66项（含PORT01及A11）；canonical当前本机V1/V2为28/37、V3为48。旧30/39只是历史基线。设计不是已实现或原件写授权，指标与预算待pilot及正式冻结。
 
 完整规范从docs生成：`python3 -B tools/build_full_spec.py`，一致性只读检查加`--check`；本轮候选校验：`python3 -B tools/verify_v2_library_design.py`。
 
@@ -71,7 +82,7 @@ V2-D0文档调整已完成，设计独审及聚焦复审F0/M0/m0，Codex已作[�
 
 ## 当前开发流程与接续
 
-[文档导航](docs/INDEX.md) · [已批准流程spec](docs/37_DELIVERY_EFFICIENCY_SPEC.md) · [最新实施计划](docs/38_EXECUTION_PLAN_REFRESH.md) · [机器路线](plans/v1-execution-roadmap.json) · [下一goal](plans/packets/rc-review07/next-goal.md)。ClaudeCode负责实现，Codex负责设计与门禁，隔离实例独审；当前未关闭纠偏项从execution-control读取，已有真实成功不能代替正式接受。历史过程产物的整理说明见[归档索引](archives/README.md)。
+[文档导航](docs/INDEX.md) · [个人MVP计划](plans/personal-video-mvp-roadmap.json) · [最新实施计划](docs/38_EXECUTION_PLAN_REFRESH.md) · [正式机器路线](plans/v1-execution-roadmap.json) · [唯一坐标](plans/execution-control.json)。当前个人MVP不再扩建Harness；正式阶段未关闭义务和历史过程证据仍保留。历史过程产物的整理说明见[归档索引](archives/README.md)。
 
 ## 视觉理解收束设计（2026-11-22）
 
@@ -80,3 +91,14 @@ V2-D0文档调整已完成，设计独审及聚焦复审F0/M0/m0，Codex已作[�
 2026-11-22范围澄清：连续人物动作/动作顺序纳入V1多镜头目标，不优先于其他开发工作。原RC→R1→M1→R2顺序保持，动作试验在M1相关包内安排；见[docs39修订3](docs/39_VISUAL_UNDERSTANDING_CONVERGENCE.md)。
 
 2026-11-22个人MVP流程：[ADR-19](docs/adr/ADR-19-PERSONAL-MVP-DELIVERY.md)明确先交付保存重开、多镜头页面及编辑导出，后续包默认有界实现者自检，保留正式V1义务。当前暂停不因文档批准解除；8–13有效开发日只是满足T0条件后的粗估。
+
+## 本地引擎选择（2026-11-27）
+
+产品方向已调整为“统一LVW界面＋可插拔本地反推引擎”：一个已适配的Ollama、ComfyUI或本地兼容HTTP服务，加兼容视觉模型即可；无需同时安装这些运行时。无引擎时仍可人工编辑和导出。当前已有Ollama生产路径，统一协议及Comfy/其他adapter尚未交付；能力和实施顺序见[docs40](docs/40_LOCAL_ENGINE_ARCHITECTURE.md)、[ADR-22](docs/adr/ADR-22-LOCAL-ENGINE-ADAPTERS.md)。本轮仅设计，不改当前执行坐标。
+
+ADR-23记录了早期工作流迁入候选。当前个人视频反推交付按[ADR-29](docs/adr/ADR-29-PERSONAL-VIDEO-MVP-PLAN.md)执行：复用已集成Comfy路径，停止扩建验证平台；完成图/视频反推、结果编辑与导出后交用户体验。ADR-23中的Agent小时上限不是当前硬限制；模型运行仍按现有授权执行。
+
+60秒Comfy预览扩容：用户范围已批准，实施/验证以当前坐标为准，见[ADR-24](docs/adr/ADR-24-COMFY-PREVIEW-60S.md)；旧10秒收据不替代新增验收。
+
+
+当前“本机运行”不代表发行级便携或跨用户部署已验收。V0–V2仅要求当前用户准备本机；项目导入导出和SQLite本机备份恢复仍保留，跨目录/用户部署及依赖发行闭包归V3。

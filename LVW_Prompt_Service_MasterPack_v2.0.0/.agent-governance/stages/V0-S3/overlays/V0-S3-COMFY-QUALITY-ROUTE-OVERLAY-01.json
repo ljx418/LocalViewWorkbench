@@ -1,0 +1,80 @@
+{
+  "schema_version": "lvw.stage-scope-overlay/1",
+  "overlay_id": "V0-S3-COMFY-QUALITY-ROUTE-OVERLAY-01",
+  "change_id": "CHANGE-COMFY-PRIMARY-01+ADR-30-SHARED-COMFY",
+  "approval_sources": [
+    "docs/adr/ADR-25-COMFY-PRIMARY-OLLAMA-V3.md",
+    "docs/adr/ADR-29-PERSONAL-VIDEO-MVP-PLAN.md",
+    "docs/adr/ADR-30-SHARED-USER-MANAGED-COMFY.md"
+  ],
+  "status": "APPROVED_ROUTE_APPLIED_TO_S3_PREPARATION_NOT_GATE0_NOT_STAGE_PASS",
+  "stage_id": "V0-S3",
+  "workpack_id": "S3-P4-OFFLINE",
+  "scope_only_overlay": true,
+  "historical_packet": {
+    "path": ".agent-governance/stages/V0-S3/production-quality",
+    "historical_component_contract": "reports/v0-s3/product-gate0/p3b-quality-contract.md",
+    "disposition": "retained as offline component evidence; its Ollama/Gemma4 raw-envelope and four-provider-call execution contract is not the current V0-S3 product route and cannot be used as product Gate0 evidence"
+  },
+  "current_product_route": {
+    "transport_owner": "lvw/backend/app/engine_preview.py",
+    "public_flow": [
+      "POST /api/v1/media",
+      "POST /api/v1/engine-previews",
+      "GET /api/v1/engine-previews/{preview_id}"
+    ],
+    "image_workflow": "lvw/backend/app/workflows/image.json",
+    "video_workflow": "lvw/backend/app/workflows/video.json",
+    "engine": "user-managed loopback ComfyUI",
+    "ollama": "not selectable or used for V0-S3 product execution; compatibility remains deferred to V3",
+    "model_profile": "comfy-qwen35-9b-v1",
+    "model_name": "Qwen3.5-9B-abliterated_int8_convrot.safetensors",
+    "model_digest_status": "rebind exact installed model digest in the fresh S3 candidate/run packet; Q25 run-02 digest is historical evidence only"
+  },
+  "quality_contract_invariants": {
+    "quality_set": "reports/v0-s3/preparation-05/quality-set.frozen.json",
+    "quality_set_sha256": "c2c49ef68249348975723de2492455c2c071c6c9535d0a2900a3e71eede01884",
+    "execution_projection": "reports/v0-s3/product-gate0/quality-execution-inputs.frozen.json",
+    "execution_projection_sha256": "47e9f14efa66bc4df851bf1a738763b48c1728eed84b76c56a7848d1b01f00c3",
+    "fixed_denominator": {
+      "images": 10,
+      "videos": 6,
+      "total": 16
+    },
+    "minimum_usable": {
+      "images": 8,
+      "videos": 5
+    },
+    "per_sample_score_min": 8,
+    "critical_hallucinations_max": 0,
+    "failed_missing_refusal_timeout_or_unexecuted_remain_not_pass": true,
+    "score_raw_output_only": true,
+    "edited_draft_cannot_substitute": true,
+    "sample_replacement_forbidden": true,
+    "history_and_prior_no_go_immutable": true
+  },
+  "runtime_and_budget_semantics": {
+    "one_authorized_action": "one candidate-bound LVW Comfy workflow submission for one frozen sample; debit before the production submission",
+    "failed_or_unknown_submission": "consumes its action and remains not-pass in the fixed denominator; no automatic replay",
+    "internal_comfy_model_invocations": "not observable as separate actions through the LVW public connector; evidence and reports must call the budget unit a workflow submission, not a count of internal model forward passes",
+    "shared_service": "loopback only; bounded read-only busy check; no queue mutation, interrupt, unload, stop, restart, or cleanup of shared ComfyUI",
+    "binding": "fresh candidate, exact workflow/model/sample hashes, current Comfy process/endpoint, finite child budget, and LVW-owned cleanup responsibility required before product execution"
+  },
+  "preserved": {
+    "stage_completed_substeps": 0,
+    "stage_total_substeps": 6,
+    "product_execution_authorized": false,
+    "stage_pass_forbidden": true,
+    "r0_state": "1/2; Q01 Q25 run-02 remains NO-GO",
+    "q01_thresholds_and_history": true,
+    "s3_q16_thresholds_and_denominator": true,
+    "a06_current_shared_comfy_scope": "ADR-30",
+    "resource_policy": "reports/v0-s3/coordinate-reconciliation-2026-12-08/resource-policy-change-01.json"
+  },
+  "next_required_work": [
+    "derive a fresh Comfy-specific S3-Q16 execution/receipt adapter from the current production preview owner; do not reinterpret the Ollama-specific P3B receipts",
+    "bind the exact S3 candidate, installed Qwen model digest, Comfy workflow hashes, frozen samples, active process/endpoint, finite budget and cleanup owner",
+    "obtain one combined Gate0 review before any S3-Q16 product run",
+    "execute the unchanged 16-item denominator only after product_execution_authorized is explicitly true"
+  ]
+}

@@ -1,0 +1,22 @@
+{
+  "id": "lvw.preview.workflow-fidelity/1",
+  "status": "FROZEN_COMPONENT_OVERLAY_NOT_STAGE_PASS",
+  "baseline": "eaa19bd8d05938b31c90a2eae1113faeaa330880",
+  "authority": "user active WF-QUALITY-01 goal; Codex compatible component design",
+  "packet": "plans/packets/wf-quality-01.md",
+  "api_compatibility": "Existing preview envelope/required fields retained; optional video shot and report additions only",
+  "video_shot_optional_text_fields": ["shot_size", "camera_move", "subject_motion", "lighting", "style"],
+  "valid_text": "verbatim nonempty strings; missing/empty/wrong-type null with honest note; immutable raw retained",
+  "provenance": ["model_output_unverified", "model_estimate", "human_edit", "unknown"],
+  "readonly_motion": {"fields": ["camera_label", "pan_px_per_s", "zoom_pct_per_s"], "source": "workflow_reported_global_motion_estimate", "verified": false},
+  "workflow_reports": {"output_nodes": {"video_md": "5", "prompts": "7", "summary": "8"}, "origin": "same identified successful prompt history only", "missing_or_wrong_type": "null unavailable, never synthesize", "rendering": "plaintext escaped, original unedited report labelled"},
+  "export_versions": {"image": "lvw.engine.preview/1", "video": "lvw.engine.preview/2"},
+  "video_export": "previous source/shot required keys + visual fields/provenance + readonly measurements + immutable machine_original raw/parsedshots/reports",
+  "frozen_behavior_cases": ["F01", "F02", "F03", "F04", "F05", "F06", "F07"],
+  "strict_job_changed": false,
+  "old_batch_changed": false,
+  "model_graph_profile_changed": false,
+  "schema_migration": false,
+  "mainline_resumed": false,
+  "new_semantic_accuracy_claim": false
+}

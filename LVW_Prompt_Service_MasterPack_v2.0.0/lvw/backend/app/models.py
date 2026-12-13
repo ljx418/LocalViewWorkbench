@@ -3,7 +3,7 @@ from __future__ import annotations
 from datetime import datetime
 from typing import Any, Literal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 
 Mode = Literal["documentary", "realistic", "scifi", "science", "cinematic", "stylized"]
@@ -41,7 +41,7 @@ class MediaRef(StrictModel):
 
 class AnalyzeRequest(StrictModel):
     media_ref_id: str = Field(min_length=1, max_length=128)
-    shot_id: str | None = Field(default=None, max_length=128)
+    shot_id: str | None = Field(..., strict=True, min_length=1, max_length=128)
     mode: Mode
     config_profile: str = Field(min_length=1, max_length=128)
     content_profile: ContentProfile = "standard"
@@ -70,15 +70,39 @@ class Domains(StrictModel):
 
 
 class Technical(StrictModel):
-    duration_seconds: float | None
+    duration_seconds: float | None = Field(..., gt=0, le=7200, allow_inf_nan=False)
     aspect_ratio: str
-    fps_intent: float | None
+    fps_intent: float | None = Field(..., allow_inf_nan=False)
     camera_motion: str
     subject_action: str
     lighting: str
     composition: str
     style_notes: str
     beats: list[str]
+
+    @field_validator("duration_seconds", mode="before")
+    @classmethod
+    def require_json_number(cls, value):
+        if value is None:
+            return None
+        if isinstance(value, bool) or not isinstance(value, (int, float)):
+            raise ValueError("duration_seconds must be a JSON number or null")
+        try:
+            return float(value)
+        except (OverflowError, ValueError) as error:
+            raise ValueError("duration_seconds must be finite") from error
+
+    @field_validator("fps_intent", mode="before")
+    @classmethod
+    def require_fps_json_number(cls, value):
+        if value is None:
+            return None
+        if isinstance(value, bool) or not isinstance(value, (int, float)):
+            raise ValueError("fps_intent must be a JSON number or null")
+        try:
+            return float(value)
+        except (OverflowError, ValueError) as error:
+            raise ValueError("fps_intent must be finite") from error
 
 
 class PromptSpec(StrictModel):

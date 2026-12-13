@@ -16,6 +16,7 @@ import {
   isStaleResponse, isTerminalPhase, mayCreateRequest,
   previewErrorText, previewStatusText, shotPromptField, shotPromptText, shotTimeLabel,
   shotsToDraft,
+  previewReadRetryDelayMs,
 } from "./enginePreview";
 import type { ComfyRuntimeStatus, EnginePreview, EnginePreviewShot, EnginePreviewStatus, RuntimeStatus } from "./types";
 
@@ -23,14 +24,14 @@ function shot(overrides: Partial<EnginePreviewShot> = {}): EnginePreviewShot {
   return {
     index: 0, description: "人物抬手", video_prompt: "人物缓慢抬手", positive_prompt: "",
     negative_prompt: "", camera: "", uncertainties: [], start_seconds: 0, end_seconds: 2,
-    source: "comfy-workflow/comfy-qwen35-9b-v1/ReaVideoBreakdown", ...overrides,
+    source: "comfy-workflow/comfy-minimax-h3-32b-v1/ReaVideoBreakdown", ...overrides,
   };
 }
 
 function preview(overrides: Partial<EnginePreview> = {}): EnginePreview {
   return {
     id: "prv_1", media_id: "med_1", media_sha256: "a".repeat(64), input_copy_sha256: null,
-    profile_id: COMFY_PROFILE_ID, model: "Qwen3.5-9B-abliterated_int8_convrot.safetensors",
+    profile_id: COMFY_PROFILE_ID, model: "qwen3vl_32b_heretic_minimax_h3_nvfp4.safetensors",
     workflow: "video", workflow_sha256: "c".repeat(64), phase: "succeeded",
     execution_state: "terminal", submission_state: "identified", prompt_id: "pid-1",
     shots: [shot()], raw: null, warnings: [], error: null, cleanup_state: "released",
@@ -39,7 +40,7 @@ function preview(overrides: Partial<EnginePreview> = {}): EnginePreview {
 }
 
 test("the profile is the one fixed value of the preview entry", () => {
-  assert.equal(COMFY_PROFILE_ID, "comfy-qwen35-9b-v1");
+  assert.equal(COMFY_PROFILE_ID, "comfy-minimax-h3-32b-v1");
 });
 
 test("only a terminal phase ends the wait of a run", () => {
@@ -246,7 +247,7 @@ test("the top bar names the state of the Comfy engine on its own", () => {
   assert.match(comfyEngineStatusText({ ...online, service_state: "disabled" }), /已与本机 Comfy 断开/);
   assert.match(comfyEngineStatusText({ ...online, service_state: "offline" }), /未响应/);
   assert.match(comfyEngineStatusText({ ...online, path_state: "missing" }), /没有可用的 input 目录/);
-  assert.match(comfyEngineStatusText({ ...online, model_state: "not_registered" }), /未登记固定 9B 权重/);
+  assert.match(comfyEngineStatusText({ ...online, model_state: "not_registered" }), /未登记固定 H3 32B 权重/);
   assert.match(comfyEngineStatusText({ ...online, queue_busy: true }), /队列忙/);
   assert.match(comfyEngineStatusText({ ...online, queue_busy: null }), /队列状态未知/);
   assert.match(comfyEngineStatusText({ ...online, admission_blocked: true }), /未确认/);
@@ -643,7 +644,7 @@ function videoShot(overrides: Partial<EnginePreviewShot> = {}): EnginePreviewSho
     index: 0, description: "A close-up of hands holding a phone.",
     video_prompt: "Close-up of hands holding a phone outdoors.", positive_prompt: "",
     negative_prompt: "", camera: "", uncertainties: [], start_seconds: 0, end_seconds: 9.125,
-    source: "comfy-workflow/comfy-qwen35-9b-v1/ReaVideoBreakdown",
+    source: "comfy-workflow/comfy-minimax-h3-32b-v1/ReaVideoBreakdown",
     shot_size: "close_up", camera_move: "Fixed frame with very slight handheld drift",
     subject_motion: "The thumb presses the green button.", lighting: "Natural daylight",
     style: "Clean instructional commercial style",
@@ -891,6 +892,16 @@ test("the known facts are the ones that are stated", () => {
   assert.equal(ollamaFactsText(true, false), "本机 Ollama 服务可达，但没有登记该视觉模型");
   assert.equal(ollamaFactsText(false, null), "本机 Ollama 服务不可达");
   assert.match(ollamaFactsText(null, null), /未知/);
+});
+
+test("preview status read retries back off and remain bounded", () => {
+  assert.equal(previewReadRetryDelayMs(1), 1200);
+  assert.equal(previewReadRetryDelayMs(2), 2400);
+  assert.equal(previewReadRetryDelayMs(3), 4800);
+  assert.equal(previewReadRetryDelayMs(4), 9600);
+  assert.equal(previewReadRetryDelayMs(5), 15000);
+  assert.equal(previewReadRetryDelayMs(1000), 15000);
+  assert.equal(previewReadRetryDelayMs(Number.NaN), 1200);
 });
 
 

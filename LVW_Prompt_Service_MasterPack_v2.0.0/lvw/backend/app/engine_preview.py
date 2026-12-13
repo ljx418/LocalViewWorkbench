@@ -1,4 +1,4 @@
-"""Optional Comfy/Qwen workflow preview bridge.
+"""Optional Comfy/Qwen3VL MiniMax H3 workflow preview bridge.
 
 This module is the only place in LVW that knows the external engine. It owns
 
@@ -44,13 +44,25 @@ from .errors import AppError
 from .media import MediaStore
 from .models import StrictModel
 
-PROFILE_ID = "comfy-qwen35-9b-v1"
-MODEL_LOGICAL_NAME = "Qwen3.5-9B-abliterated_int8_convrot"
-MODEL_FILE_NAME = "Qwen3.5-9B-abliterated_int8_convrot.safetensors"
+PROFILE_ID = "comfy-minimax-h3-32b-v1"
+LEGACY_PROFILE_ID = "comfy-qwen35-9b-v1"
+MODEL_LOGICAL_NAME = "qwen3vl_32b_heretic_minimax_h3_nvfp4"
+MODEL_FILE_NAME = "qwen3vl_32b_heretic_minimax_h3_nvfp4.safetensors"
 # The expected digest of the pinned model file. It is the expectation of the
 # fixed profile, never a claim about a file that this package did not read.
 # The actual digest of the installed file is bound by the real run.
-EXPECTED_MODEL_SHA256 = "e7ba909fd9d9e2557eb566e00ffb34226706f3e7425dc3f187246382edc282f6"
+EXPECTED_MODEL_SHA256 = "a166c7bbbe66a22065159e478335fee4a633c4a3e3bb34c8e8ac4cc91bf4996f"
+LEGACY_MODEL_LOGICAL_NAME = "Qwen3.5-9B-abliterated_int8_convrot"
+LEGACY_MODEL_FILE_NAME = "Qwen3.5-9B-abliterated_int8_convrot.safetensors"
+LEGACY_EXPECTED_MODEL_SHA256 = "e7ba909fd9d9e2557eb566e00ffb34226706f3e7425dc3f187246382edc282f6"
+MODEL_PROFILES = {
+    PROFILE_ID: {"model": MODEL_FILE_NAME, "logical_name": MODEL_LOGICAL_NAME,
+                 "expected_sha256": EXPECTED_MODEL_SHA256, "workflow_dir": None},
+    LEGACY_PROFILE_ID: {"model": LEGACY_MODEL_FILE_NAME,
+                        "logical_name": LEGACY_MODEL_LOGICAL_NAME,
+                        "expected_sha256": LEGACY_EXPECTED_MODEL_SHA256,
+                        "workflow_dir": "legacy_qwen35"},
+}
 CLIP_TYPE = "minimax"
 CLIENT_ID = "lvw-engine-preview"
 
@@ -108,6 +120,9 @@ VIDEO_FPS = 8
 VIDEO_MAX_FRAMES = 480
 HTTP_TIMEOUT_SECONDS = 90
 PREVIEW_TIMEOUT_SECONDS = 900
+PREFLIGHT_TIMEOUT_SECONDS = 120
+OBJECT_INFO_CACHE_SECONDS = 3.0
+QUEUE_CACHE_SECONDS = 0.5
 POLL_INTERVAL_SECONDS = 2.0
 # The shot times and the analysis duration are both rounded to four decimals.
 # The tolerance of the range check is exactly the sum of these two roundings
@@ -252,9 +267,17 @@ def trusted_base(base: Path) -> bool:
         return False
 
 
-def workflow_digest(workflow: str) -> str:
-    """The digest of the fixed graph asset of this profile."""
-    return file_sha256(WORKFLOW_DIR / f"{workflow}.json")
+def _workflow_path(workflow: str, profile_id: str = PROFILE_ID) -> Path:
+    config = MODEL_PROFILES.get(profile_id)
+    if config is None:
+        raise ValueError("unknown Comfy workflow profile")
+    directory = config["workflow_dir"]
+    return (WORKFLOW_DIR / directory / f"{workflow}.json") if directory else (WORKFLOW_DIR / f"{workflow}.json")
+
+
+def workflow_digest(workflow: str, profile_id: str = PROFILE_ID) -> str:
+    """The digest of one allowlisted profile's fixed graph asset."""
+    return file_sha256(_workflow_path(workflow, profile_id))
 
 
 PROMPT_ID_PATTERN = re.compile(r"^[A-Za-z0-9._:-]{1,128}$")
@@ -448,9 +471,9 @@ def model_options(info: dict) -> list[str]:
     return []
 
 
-# The input mode of the reader of the Rea node. The fixed video graph asks
-# for the timestamped mode. A plugin of this machine that does not know it
-# refuses the run instead of falling back to the legacy video batch.
+# The input mode of the reader of the Rea node. The H3 graph asks for the
+# MiniMax-native video mode. A plugin that does not know it refuses the run
+# instead of falling back to a different input representation.
 READER_INPUT_MODE_INPUT = "reader_input_mode"
 READER_MODE_SUPPORTED = "supported"
 READER_MODE_UNSUPPORTED = "unsupported"
@@ -490,6 +513,26 @@ def reader_input_mode_state(info: dict, mode: str) -> tuple[str, list[str]]:
     return READER_MODE_SUPPORTED, []
 
 
+def workflow_uses_prompt_inputs(graph: dict) -> bool:
+    """Return whether this workflow sends non-empty prompt overrides.
+
+    Comfy's ReaVideoBreakdown node has native prompt defaults. Its optional
+    prompt fields are a runtime requirement only when this graph includes
+    those inputs; omitting them lets the installed node use its own defaults.
+    """
+    if not isinstance(graph, dict):
+        return False
+    for node in graph.values():
+        if not isinstance(node, dict) or node.get("class_type") != "ReaVideoBreakdown":
+            continue
+        inputs = node.get("inputs")
+        if not isinstance(inputs, dict):
+            return True
+        if any(name in inputs for name in VIDEO_PROMPT_INPUTS):
+            return True
+    return False
+
+
 def prompt_input_state(info: dict) -> tuple[str, list[str]]:
     """The prompt input capability of the installed plugin.
 
@@ -499,11 +542,10 @@ def prompt_input_state(info: dict) -> tuple[str, list[str]]:
     malformed container is never a crash and never a claim in either
     direction.
 
-    The fixed video graph carries the two prompts. A plugin that does not
-    know them would take the graph, ignore the prompts and answer with the
-    built-in ones, so the capability is read from the live object info
-    before anything is submitted. Only the video path needs them; the image
-    path does not use this node.
+    When a workflow sends prompt overrides, a plugin that does not
+    know them could silently ignore them, so the capability is read from live
+    object info before submission. The native-default workflow does not
+    require these optional inputs. The image path does not use this node.
     """
     node = info.get("ReaVideoBreakdown")
     if not isinstance(node, dict):
@@ -717,7 +759,11 @@ def _camera_text(value) -> str:
 
 
 def _uncertainty_list(value) -> list[str]:
-    """The uncertainties of the photo workflow: a list of readable texts."""
+    """Normalize readable uncertainty text returned by the photo workflow."""
+    if isinstance(value, str):
+        if not value.strip():
+            raise AppError("PARSE_PARTIAL", "模型回答的不确定项结构无效", status_code=503)
+        return [value.strip()]
     if not isinstance(value, list):
         raise AppError("PARSE_PARTIAL", "模型回答的不确定项结构无效", status_code=503)
     result = []
@@ -776,7 +822,7 @@ def _observation_text(value) -> str:
     raise AppError("PARSE_PARTIAL", "模型回答的画面描述结构无效", status_code=503)
 
 
-def parse_image_answer(raw: str) -> list[dict]:
+def parse_image_answer(raw: str, profile_id: str = PROFILE_ID) -> list[dict]:
     """Normalize the fixed photo workflow answer into one shot card."""
     reason = garbage_reason(raw)
     if reason:
@@ -801,7 +847,7 @@ def parse_image_answer(raw: str) -> list[dict]:
         "uncertainties": uncertainties,
         "start_seconds": None,
         "end_seconds": None,
-        "source": f"comfy-workflow/{PROFILE_ID}/TextGenerateV2",
+        "source": f"comfy-workflow/{profile_id}/TextGenerateV2",
     }]
 
 
@@ -894,7 +940,8 @@ def collect_workflow_reports(history: dict, prompt_id: str | None) -> dict:
     }
 
 
-def parse_video_answer(raw: str, duration_seconds: float | None = None) -> tuple[list[dict], list[str]]:
+def parse_video_answer(raw: str, duration_seconds: float | None = None,
+                       profile_id: str = PROFILE_ID) -> tuple[list[dict], list[str]]:
     """Whitelist read the fixed video workflow answer.
 
     Only index, start, end, description and video_prompt are read. A fallback
@@ -946,7 +993,7 @@ def parse_video_answer(raw: str, duration_seconds: float | None = None) -> tuple
             "uncertainties": [],
             "start_seconds": start,
             "end_seconds": end,
-            "source": f"comfy-workflow/{PROFILE_ID}/ReaVideoBreakdown",
+            "source": f"comfy-workflow/{profile_id}/ReaVideoBreakdown",
         }
         # The visual language of the original workflow is kept verbatim when it
         # is there, and it stays honestly unknown when it is not. No value is
@@ -997,7 +1044,11 @@ class PreviewRecord:
     model: str
     workflow: str
     token: str
+    campaign_sample_id: str | None = None
+    campaign_endpoint: str | None = None
+    workflow_template: dict | None = None
     workflow_sha256: str = ""
+    model_sha256: str = ""
     phase: str = "queued"
     execution_state: str = "not_started"
     submission_state: str = "not_sent"
@@ -1020,6 +1071,7 @@ class PreviewRecord:
     workflow_reports: dict | None = None
     submitted_graph_sha256: str = ""
     generation_config: dict = field(default_factory=dict)
+    timings_ms: dict = field(default_factory=dict)
 
 
 def preview_dto(record: PreviewRecord) -> dict:
@@ -1030,6 +1082,7 @@ def preview_dto(record: PreviewRecord) -> dict:
         "input_copy_sha256": record.input_copy_sha256,
         "profile_id": record.profile_id,
         "model": record.model,
+        "model_sha256": record.model_sha256,
         "workflow": record.workflow,
         "workflow_sha256": record.workflow_sha256,
         "phase": record.phase,
@@ -1044,6 +1097,7 @@ def preview_dto(record: PreviewRecord) -> dict:
         "output_state": record.output_state,
         "keyframes": record.keyframes,
         "workflow_reports": record.workflow_reports,
+        "timings_ms": record.timings_ms,
         "created_at": record.created_at,
         "updated_at": record.updated_at,
     }
@@ -1053,17 +1107,35 @@ class EnginePreviewService:
     """One serialized preview owner with explicit cleanup and late answers."""
 
     def __init__(self, media: MediaStore, settings: Settings, client=None,
-                 conflict_probe=None, client_factory=ComfyClient):
+                 conflict_probe=None, client_factory=ComfyClient, campaign_debit=None,
+                 campaign_validate=None, expected_model_digests: dict[str, str] | None = None):
         self.media = media
         self.settings = settings
         self.previews: dict[str, PreviewRecord] = {}
+        # Submission idempotency is scoped to this live LVW process. It lets a
+        # caller recover the same accepted request after an HTTP timeout while
+        # the model digest is being checked. It deliberately does not claim
+        # recovery across an LVW restart; an absent key after restart is
+        # ambiguous and callers must fail closed rather than resubmit.
+        self._submission_requests: dict[str, dict] = {}
         self._client = client
         self._client_factory = client_factory
         self.conflict_probe = conflict_probe
+        self.campaign_debit = campaign_debit
+        self.campaign_validate = campaign_validate
+        self.expected_model_digests = expected_model_digests or {
+            profile_id: profile["expected_sha256"]
+            for profile_id, profile in MODEL_PROFILES.items()}
         self._admission: str | None = None
         self._admission_note: str | None = None
         self._tasks: set[asyncio.Task] = set()
-        self._assets: dict[str, dict] = {}
+        self._metadata_locks: dict[tuple[str, str], asyncio.Lock] = {}
+        self._metadata_cache: dict[tuple[str, str], tuple[float, object, AppError | None]] = {}
+        self._assets: dict[tuple[str, str], dict] = {}
+        # Cache only a digest tied to the file identity. Each request stats the
+        # path again; replacing/editing the weight invalidates this cache.
+        self._model_digest_cache: dict[tuple[str, tuple[int, int, int, int]], str] = {}
+        self._last_model_sha_cache_hit: bool | None = None
         # The connection of this session. It is never written to a permanent
         # configuration and it is replaced atomically.
         self._connection = EngineConnection(
@@ -1196,17 +1268,18 @@ class EnginePreviewService:
             return None, None
         return input_root, output_root
 
-    def _client_instance(self) -> ComfyClient:
+    def _client_instance(self, endpoint: str | None = None) -> ComfyClient:
         if self._client is not None:
             return self._client
-        return self._client_factory(self._connection.endpoint,
+        return self._client_factory(endpoint or self._connection.endpoint,
                                     self.settings.comfy_timeout_seconds)
 
-    def _asset(self, workflow: str) -> dict:
-        if workflow not in self._assets:
-            path = WORKFLOW_DIR / f"{workflow}.json"
-            self._assets[workflow] = json.loads(path.read_text(encoding="utf-8"))
-        return copy.deepcopy(self._assets[workflow])
+    def _asset(self, workflow: str, profile_id: str = PROFILE_ID) -> dict:
+        key = (profile_id, workflow)
+        if key not in self._assets:
+            path = _workflow_path(workflow, profile_id)
+            self._assets[key] = json.loads(path.read_text(encoding="utf-8"))
+        return copy.deepcopy(self._assets[key])
 
     def connection(self) -> dict:
         """The applied connection of this session.
@@ -1312,11 +1385,12 @@ class EnginePreviewService:
                                      f"models/clip/{MODEL_FILE_NAME}",
                                      f"models/{MODEL_FILE_NAME}"],
             "model_file_found": None,
-            # Whether the installed plugin accepts the optional prompt inputs
-            # of the fixed video graph. "unknown" means the service was not
-            # reached, not that the capability was checked and is missing.
+        # Whether the installed plugin accepts optional prompt overrides.
+        # The fixed video graph uses the node's native defaults, so the
+        # inputs are not required by that route.
             "prompt_input_state": "unknown",
             "prompt_input_missing": [],
+            "prompt_inputs_required": False,
         }
         if not connection.enabled:
             result["reason"] = "CONNECTION_DISABLED"
@@ -1347,7 +1421,7 @@ class EnginePreviewService:
             result["model_state"] = "unknown"
             return result
         try:
-            info = await client.object_info()
+            info = await self._metadata(client, "object_info", OBJECT_INFO_CACHE_SECONDS)
         except AppError as error:
             result["reason"] = error.code
             result["message"] = error.message
@@ -1366,9 +1440,12 @@ class EnginePreviewService:
             if nodes:
                 result.setdefault("missing_nodes", {}).setdefault(kind, nodes)
         result["nodes_state"] = "complete" if not any(missing.values()) else "incomplete"
+        video_graph = self._asset(VIDEO)
+        prompt_required = workflow_uses_prompt_inputs(video_graph)
         prompt_state, missing_inputs = prompt_input_state(info)
         result["prompt_input_state"] = prompt_state
         result["prompt_input_missing"] = missing_inputs
+        result["prompt_inputs_required"] = prompt_required
         options = model_options(info)
         if not options:
             result["model_state"] = "unknown"
@@ -1377,7 +1454,7 @@ class EnginePreviewService:
         else:
             result["model_state"] = "not_registered"
         try:
-            queue = await client.queue()
+            queue = await self._metadata(client, "queue", QUEUE_CACHE_SECONDS)
             busy, reason = queue_is_busy(queue)
             result["queue_busy"] = busy
             if reason == "QUEUE_UNVERIFIED":
@@ -1387,11 +1464,10 @@ class EnginePreviewService:
         except AppError:
             result["queue_busy"] = None
         result["available_by_kind"] = {kind: not missing.get(kind) for kind in REQUIRED_NODES}
-        # The video path needs the optional prompt inputs of the plugin. A
-        # plugin without them would answer with its own templates, so the
-        # video kind is not advertised as available until the capability is
-        # proven. The image path does not use that node and is untouched.
-        if prompt_state != PROMPT_INPUT_SUPPORTED:
+        # The optional prompt inputs are required only when the selected
+        # workflow includes overrides. Native defaults remain usable
+        # on stock plugins that do not expose those optional fields.
+        if prompt_required and prompt_state != PROMPT_INPUT_SUPPORTED:
             result["available_by_kind"][VIDEO] = False
         # The input mode of the fixed video graph is a capability of the
         # plugin as well. A plugin without it refuses the run, so the video
@@ -1423,10 +1499,10 @@ class EnginePreviewService:
             result["reason"] = "REQUIRED_NODES_MISSING"
             result["message"] = "缺少工作流节点：" + "、".join(
                 node for nodes in result.get("missing_nodes", {}).values() for node in nodes)
-        elif prompt_state == PROMPT_INPUT_UNSUPPORTED_STATE:
+        elif prompt_required and prompt_state == PROMPT_INPUT_UNSUPPORTED_STATE:
             result["reason"] = PROMPT_INPUT_UNSUPPORTED
             result["message"] = PROMPT_INPUT_UNSUPPORTED_MESSAGE
-        elif prompt_state == PROMPT_INPUT_UNKNOWN:
+        elif prompt_required and prompt_state == PROMPT_INPUT_UNKNOWN:
             result["reason"] = PROMPT_INPUT_UNREADABLE
             result["message"] = PROMPT_INPUT_UNREADABLE_MESSAGE
         elif reader_state == READER_MODE_UNSUPPORTED:
@@ -1465,14 +1541,94 @@ class EnginePreviewService:
         self._admission = "reserved"
         self._admission_note = None
 
-    async def submit(self, media_id: str, profile_id: str) -> dict:
-        if profile_id != PROFILE_ID:
+    async def submit(self, media_id: str, profile_id: str, *, campaign_sample_id: str | None = None,
+                     idempotency_key: str | None = None) -> dict:
+        if self.campaign_debit is not None and idempotency_key is None:
+            raise AppError("CAMPAIGN_IDEMPOTENCY_REQUIRED",
+                           "验收预览必须绑定稳定请求身份", status_code=422)
+        if idempotency_key is None:
+            return await self._submit_new(media_id, profile_id,
+                                          campaign_sample_id=campaign_sample_id)
+        if (not isinstance(idempotency_key, str)
+                or not re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9._:-]{0,127}', idempotency_key)):
+            raise AppError("INVALID_REQUEST", "预览幂等键格式无效", status_code=422)
+        fingerprint = hashlib.sha256(json.dumps({
+            "media_id": media_id,
+            "profile_id": profile_id,
+            "campaign_sample_id": campaign_sample_id,
+        }, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
+        existing = self._submission_requests.get(idempotency_key)
+        if existing is not None:
+            if existing["fingerprint"] != fingerprint:
+                raise AppError("IDEMPOTENCY_KEY_REUSED",
+                               "该预览幂等键已绑定另一组输入", status_code=409)
+            task = existing["task"]
+        else:
+            task = asyncio.create_task(self._submit_new(
+                media_id, profile_id, campaign_sample_id=campaign_sample_id))
+            self._submission_requests[idempotency_key] = {
+                "fingerprint": fingerprint, "task": task,
+                "created_at": time.time(),
+            }
+            # Consume an exception if the HTTP caller disconnected while the
+            # shielded owner task was still doing its bounded preflight.
+            task.add_done_callback(lambda done: done.exception()
+                                   if not done.cancelled() else None)
+        return await asyncio.shield(task)
+
+    def get_submission_request(self, idempotency_key: str) -> dict:
+        if (not isinstance(idempotency_key, str)
+                or not re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9._:-]{0,127}', idempotency_key)):
+            raise AppError("INVALID_REQUEST", "预览请求身份格式无效", status_code=422)
+        entry = self._submission_requests.get(idempotency_key)
+        if entry is None:
+            raise AppError("NOT_FOUND", "找不到仍在本次服务会话内的预览请求身份",
+                           status_code=404)
+        task = entry["task"]
+        if not task.done():
+            return {"request_id": idempotency_key, "state": "preparing",
+                    "elapsed_ms": max(0, round((time.time() - entry["created_at"]) * 1000))}
+        try:
+            preview = task.result()
+        except asyncio.CancelledError:
+            return {"request_id": idempotency_key, "state": "failed",
+                    "error": {"code": "REQUEST_INTERRUPTED",
+                              "message": "请求执行被中断；不得重发该样本"}}
+        except AppError as error:
+            return {"request_id": idempotency_key, "state": "failed",
+                    "error": {"code": error.code, "message": error.message,
+                              "retryable": error.retryable}}
+        except Exception:
+            return {"request_id": idempotency_key, "state": "failed",
+                    "error": {"code": "INTERNAL_ERROR",
+                              "message": "预览请求失败；不得使用同一请求重新提交"}}
+        return {"request_id": idempotency_key, "state": "accepted",
+                "preview_id": preview["id"], "preview": preview}
+
+    async def _submit_new(self, media_id: str, profile_id: str, *,
+                          campaign_sample_id: str | None = None) -> dict:
+        if profile_id not in MODEL_PROFILES:
             raise AppError("INVALID_REQUEST", "未知的工作流预览 profile", status_code=422)
+        if self.campaign_debit is not None:
+            if (not isinstance(campaign_sample_id, str)
+                    or not re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9._-]{0,79}', campaign_sample_id)):
+                raise AppError("CAMPAIGN_SAMPLE_REQUIRED", "本次验收请求缺少有效样本编号", status_code=422)
+        elif campaign_sample_id is not None:
+            raise AppError("CAMPAIGN_NOT_ACTIVE", "当前服务未启用验收 campaign", status_code=409)
         # A disconnected connection refuses the creation before any request
         # leaves this process: no metadata call, no preparation, no submission.
         if not self._connection.enabled:
             raise AppError("CONNECTION_DISABLED", "本项目与本机 Comfy 的连接已断开，无法创建工作流预览",
                            status_code=409)
+        validate_loopback_endpoint(self._connection.endpoint)
+        problem = self._input_root_problem()
+        if problem == "COMFY_ROOT_NOT_CONFIGURED":
+            raise AppError("COMFY_ROOT_NOT_CONFIGURED", "未配置本机 Comfy 根目录，工作流预览不可用",
+                           status_code=503)
+        if problem:
+            raise AppError("COMFY_ROOT_UNAVAILABLE",
+                           "配置的 Comfy 根目录不在可信边界内或没有可用的 input 目录",
+                           status_code=503)
         self._reserve()
         try:
             if self.conflict_probe is not None:
@@ -1480,12 +1636,29 @@ class EnginePreviewService:
                 if reason:
                     raise AppError("RESOURCE_BUSY", f"当前不能启动工作流预览：{reason}", status_code=409)
             media, path = self.media.get(media_id)
-            # The preflight happens before the request is accepted, so a busy
-            # queue, a missing node or a missing model is an explicit refusal
-            # and never a silent later failure.
-            await self._preflight(media.kind)
+            workflow = IMAGE if media.kind == "image" else VIDEO
+            campaign_endpoint = self._connection.endpoint
+            # Snapshot the exact graph bytes once for both the digest and the
+            # graph that will be preflighted/submitted. The ordinary preview
+            # path must not hash disk while submitting a stale cached graph.
+            workflow_template, campaign_workflow_hash = self._read_workflow_asset(workflow, profile_id)
+            model_sha_started = time.monotonic()
+            model_sha256 = await asyncio.to_thread(self._verified_model_sha256, profile_id)
+            model_sha_validation_ms = max(0, round(
+                (time.monotonic() - model_sha_started) * 1000))
+            if self.campaign_debit is not None:
+                if self.campaign_validate is None:
+                    raise AppError("CAMPAIGN_VALIDATOR_MISSING",
+                                   "验收预算没有绑定本地预检校验器", status_code=503)
+                campaign_client = self._client_instance(campaign_endpoint)
+                actual_endpoint = getattr(campaign_client, "endpoint", None)
+                if (not isinstance(actual_endpoint, str)
+                        or actual_endpoint.rstrip("/") != campaign_endpoint.rstrip("/")):
+                    raise AppError("CAMPAIGN_ENDPOINT_MISMATCH",
+                                   "实际 Comfy 客户端地址与已授权地址不一致；未访问 Comfy",
+                                   status_code=409)
             # The legacy owner may have taken the machine while the preflight
-            # was awaited. The check is repeated before this run owns it.
+            # was preparing. The check is repeated before this run owns it.
             if self.conflict_probe is not None:
                 reason = self.conflict_probe()
                 if reason:
@@ -1499,8 +1672,23 @@ class EnginePreviewService:
         workflow = IMAGE if media.kind == "image" else VIDEO
         record = PreviewRecord(
             id="prv_" + uuid.uuid4().hex, media_id=media.id, media_sha256=media.sha256,
-            media_kind=media.kind, profile_id=profile_id, model=MODEL_FILE_NAME,
-            workflow=workflow, token=uuid.uuid4().hex, workflow_sha256=workflow_digest(workflow),
+            media_kind=media.kind, profile_id=profile_id,
+            model=MODEL_PROFILES[profile_id]["model"],
+            workflow=workflow, token=uuid.uuid4().hex, campaign_sample_id=campaign_sample_id,
+            campaign_endpoint=campaign_endpoint if self.campaign_debit is not None else None,
+            workflow_template=workflow_template,
+            workflow_sha256=campaign_workflow_hash,
+            model_sha256=model_sha256,
+            timings_ms={"model_sha_validation": model_sha_validation_ms,
+                        "model_sha_cache_hit": self._last_model_sha_cache_hit,
+                        "comfy_model_load": None,
+                        "comfy_queue_wait": None,
+                        "comfy_inference": None,
+                        "preprocessing": None,
+                        "comfy_submit": None,
+                        "comfy_queue_inference_result_polling": None,
+                        "result_parse": None,
+                        "cleanup": None},
             created_at=now, updated_at=now)
         self.previews[record.id] = record
         self._admission = record.id
@@ -1509,7 +1697,66 @@ class EnginePreviewService:
         task.add_done_callback(self._tasks.discard)
         return preview_dto(record)
 
-    async def _preflight(self, kind: str) -> None:
+    def get_submission_by_idempotency_key(self, idempotency_key: str) -> dict:
+        return self.get_submission_request(idempotency_key)
+
+    def _verified_model_sha256(self, profile_id: str) -> str:
+        """Hash the registered local weight and bind its current file identity.
+
+        A cached digest is reused only while device/inode/size/mtime remain
+        unchanged. The first hash is performed by the caller off the event
+        loop and a before/after stat detects replacement during hashing.
+        """
+        profile = MODEL_PROFILES[profile_id]
+        base = self.base()
+        if base is None or not trusted_base(base):
+            raise AppError("MODEL_PATH_UNTRUSTED", "本机模型路径不在已登记 Comfy 根目录内",
+                           status_code=503)
+        model_path = base / "models" / "text_encoders" / profile["model"]
+        if not link_free_chain(model_path, base):
+            raise AppError("MODEL_PATH_UNTRUSTED", "模型路径包含链接或重解析点；已拒绝使用",
+                           status_code=503)
+        try:
+            before = model_path.stat()
+        except OSError as error:
+            raise AppError("MODEL_FILE_MISSING", "已批准的 text_encoders 模型文件不可读取",
+                           status_code=503) from error
+        if not model_path.is_file():
+            raise AppError("MODEL_FILE_MISSING", "已批准的 text_encoders 模型文件不可读取",
+                           status_code=503)
+        identity = (before.st_dev, before.st_ino, before.st_size, before.st_mtime_ns)
+        cache_key = (str(model_path), identity)
+        digest = self._model_digest_cache.get(cache_key)
+        self._last_model_sha_cache_hit = digest is not None
+        if digest is None:
+            digest = file_sha256(model_path)
+            try:
+                after = model_path.stat()
+            except OSError as error:
+                raise AppError("MODEL_CHANGED_DURING_HASH", "模型在身份核验期间发生变化；已拒绝提交",
+                               status_code=409) from error
+            after_identity = (after.st_dev, after.st_ino, after.st_size, after.st_mtime_ns)
+            if after_identity != identity or is_link(model_path):
+                raise AppError("MODEL_CHANGED_DURING_HASH", "模型在身份核验期间发生变化；已拒绝提交",
+                               status_code=409)
+            self._model_digest_cache = {cache_key: digest}
+        expected = self.expected_model_digests.get(profile_id)
+        if not isinstance(expected, str) or not re.fullmatch(r"[0-9a-f]{64}", expected):
+            raise AppError("MODEL_EXPECTATION_UNAVAILABLE", "模型摘要期望值无效；已拒绝提交",
+                           status_code=503)
+        if digest != expected:
+            raise AppError("MODEL_DIGEST_MISMATCH", "本机模型文件 SHA-256 与批准版本不符；未提交工作流",
+                           status_code=409,
+                           details={"expected_sha256": expected,
+                                    "actual_sha256": digest})
+        return digest
+
+    async def _preflight(self, kind: str, *, client=None, workflow_template=None,
+                         profile_id: str = PROFILE_ID) -> dict:
+        profile = MODEL_PROFILES.get(profile_id)
+        if profile is None:
+            raise AppError("INVALID_REQUEST", "未知的工作流预览 profile", status_code=422)
+        model_name = profile["model"]
         if not self._connection.enabled:
             raise AppError("CONNECTION_DISABLED", "本项目与本机 Comfy 的连接已断开",
                            status_code=409)
@@ -1523,27 +1770,31 @@ class EnginePreviewService:
             raise AppError("COMFY_ROOT_UNAVAILABLE",
                            "配置的 Comfy 根目录不在可信边界内或没有可用的 input 目录",
                            status_code=503)
-        client = self._client_instance()
-        info = await client.object_info()
+        client = client or self._client_instance()
+        info = await self._metadata(client, "object_info", OBJECT_INFO_CACHE_SECONDS)
         missing = [node for node in REQUIRED_NODES[kind] if node not in info]
         if missing:
             raise AppError("REQUIRED_NODES_MISSING", "缺少工作流节点：" + "、".join(missing),
                            status_code=503, details={"missing_nodes": missing})
         if kind == VIDEO:
-            # The fixed video graph carries the two prompts. A plugin without
-            # the optional inputs would ignore them and answer with its own
-            # templates, so the run is refused before the graph is sent.
-            state, missing_inputs = prompt_input_state(info)
+            # Optional prompt fields are required only for a graph that
+            # explicitly overrides them. The H3 graph uses native defaults.
+            graph_for_capabilities = (workflow_template if workflow_template is not None
+                                      else self._asset(VIDEO, profile_id))
+            if workflow_uses_prompt_inputs(graph_for_capabilities):
+                state, missing_inputs = prompt_input_state(info)
+            else:
+                state, missing_inputs = PROMPT_INPUT_SUPPORTED, []
             if state == PROMPT_INPUT_UNSUPPORTED_STATE:
                 raise AppError(PROMPT_INPUT_UNSUPPORTED, PROMPT_INPUT_UNSUPPORTED_MESSAGE,
                                status_code=503, details={"missing_inputs": missing_inputs})
-            if state != PROMPT_INPUT_SUPPORTED:
+            if state not in {PROMPT_INPUT_SUPPORTED, "not_required"}:
                 raise AppError(PROMPT_INPUT_UNREADABLE, PROMPT_INPUT_UNREADABLE_MESSAGE,
                                status_code=503, details={"missing_inputs": missing_inputs})
             # The input mode of the fixed graph is a capability of the plugin.
             # A plugin without it refuses the run; it never falls back to the
             # legacy video batch without saying so.
-            mode = self._reader_mode(VIDEO)
+            mode = self._reader_mode(VIDEO, graph=workflow_template, profile_id=profile_id)
             if mode != READER_MODE_LEGACY:
                 reader_state, missing_modes = reader_input_mode_state(info, mode)
                 if reader_state == READER_MODE_UNSUPPORTED:
@@ -1556,15 +1807,54 @@ class EnginePreviewService:
                                    "无法确认本机 Comfy 的输入模式能力：" + mode,
                                    status_code=503, details={"mode": mode})
         options = model_options(info)
-        if MODEL_FILE_NAME not in options:
-            raise AppError("MODEL_NOT_INSTALLED", "本机没有登记固定模型：" + MODEL_FILE_NAME,
+        if model_name not in options:
+            raise AppError("MODEL_NOT_INSTALLED", "本机没有登记固定模型：" + model_name,
                            status_code=503)
-        queue = await client.queue()
+        queue = await self._metadata(client, "queue", QUEUE_CACHE_SECONDS)
         busy, reason = queue_is_busy(queue)
         if busy:
             raise AppError("RESOURCE_BUSY",
                            "Comfy 队列正在忙" if reason == "QUEUE_BUSY" else "无法确认 Comfy 队列状态",
                            status_code=409, details={"reason": reason})
+        return info
+
+    async def _metadata(self, client, operation: str, cache_seconds: float):
+        """Coalesce and bound the slow aggregate metadata reads per endpoint."""
+        endpoint = getattr(client, "endpoint", self._connection.endpoint)
+        key = (str(endpoint).rstrip("/"), operation)
+        now = time.monotonic()
+        cached = self._metadata_cache.get(key) if cache_seconds > 0 else None
+        if cached is not None and cached[0] > now:
+            if cached[2] is not None:
+                raise cached[2]
+            return cached[1]
+        lock = self._metadata_locks.setdefault(key, asyncio.Lock())
+        async with lock:
+            now = time.monotonic()
+            cached = self._metadata_cache.get(key) if cache_seconds > 0 else None
+            if cached is not None and cached[0] > now:
+                if cached[2] is not None:
+                    raise cached[2]
+                return cached[1]
+            request = client.object_info if operation == "object_info" else client.queue
+            try:
+                async with asyncio.timeout(self.settings.comfy_timeout_seconds):
+                    value = await request()
+            except TimeoutError as exc:
+                label = "节点元数据" if operation == "object_info" else "队列"
+                error = AppError("ENGINE_UNAVAILABLE",
+                                 f"本机 Comfy {label}请求超过总时限",
+                                 status_code=503, retryable=True)
+                self._metadata_cache[key] = (time.monotonic() + 1.0, None, error)
+                raise error from exc
+            except AppError as error:
+                self._metadata_cache[key] = (time.monotonic() + 1.0, None, error)
+                raise
+            if cache_seconds > 0:
+                self._metadata_cache[key] = (time.monotonic() + cache_seconds, value, None)
+            else:
+                self._metadata_cache.pop(key, None)
+            return value
 
     def get(self, preview_id: str) -> dict:
         record = self.previews.get(preview_id)
@@ -1626,7 +1916,10 @@ class EnginePreviewService:
             if record.cancel_requested and record.phase == "running":
                 # The work of this run ended with a withdrawn publication.
                 record.phase = "cancelled"
+            cleanup_started = time.monotonic()
             await self._cleanup(record)
+            record.timings_ms["cleanup"] = max(0, round(
+                (time.monotonic() - cleanup_started) * 1000))
             record.updated_at = time.time()
             # The admission is only given back when this exact request reached
             # a terminal state and its scoped files are gone. An unknown
@@ -1647,11 +1940,64 @@ class EnginePreviewService:
         if record.cancel_requested:
             record.phase = "cancelled"
             return
-        client = self._client_instance()
+        if (record.campaign_endpoint is not None
+                and self._connection.endpoint.rstrip("/") != record.campaign_endpoint.rstrip("/")):
+            raise AppError("CAMPAIGN_ENDPOINT_CHANGED",
+                           "预检后 Comfy 连接已变化；本轮未向新地址发送请求", status_code=409)
+        client = self._client_instance(record.campaign_endpoint)
+        if record.campaign_endpoint is not None:
+            actual_endpoint = getattr(client, "endpoint", None)
+            if (not isinstance(actual_endpoint, str)
+                    or actual_endpoint.rstrip("/") != record.campaign_endpoint.rstrip("/")):
+                raise AppError("CAMPAIGN_ENDPOINT_MISMATCH",
+                               "实际 Comfy 客户端地址与授权地址不一致；未发送请求", status_code=409)
+        if self.campaign_debit is not None:
+            if self.campaign_validate is None:
+                raise AppError("CAMPAIGN_VALIDATOR_MISSING",
+                               "验收预算没有绑定本地预检校验器", status_code=503)
+            action = {
+                "sample_id": record.campaign_sample_id,
+                "media_sha256": record.media_sha256,
+                "media_kind": record.media_kind,
+                "profile_id": record.profile_id,
+                "model_name": record.model,
+                "model_sha256": record.model_sha256,
+                "workflow_sha256": record.workflow_sha256,
+                "endpoint": record.campaign_endpoint or self._connection.endpoint,
+            }
+            try:
+                # Receipt validation hashes bound files. Keep that blocking
+                # local work off the ASGI loop so status and cancellation stay
+                # responsive while it runs. The worker remains the owner until
+                # the read-only validation returns; cancellation is checked
+                # before any Comfy request follows it.
+                await asyncio.to_thread(self.campaign_validate, action)
+            except Exception as error:
+                raise AppError("CAMPAIGN_SCOPE_REJECTED",
+                               "验收请求未通过本地候选、样本、服务和运行时绑定校验；没有向 Comfy 提交",
+                               status_code=409) from error
+            if record.cancel_requested:
+                record.phase = "cancelled"
+                return
+        preflight_started = time.monotonic()
+        try:
+            async with asyncio.timeout(PREFLIGHT_TIMEOUT_SECONDS):
+                info = await self._preflight(record.workflow, client=client,
+                                             workflow_template=record.workflow_template,
+                                             profile_id=record.profile_id)
+        except TimeoutError as error:
+            raise AppError("ENGINE_PREFLIGHT_TIMEOUT",
+                           "Comfy 预检超过总时限；没有向 Comfy 提交",
+                           status_code=503, retryable=True) from error
+        finally:
+            record.timings_ms["preflight"] = max(0, round(
+                (time.monotonic() - preflight_started) * 1000))
+        if record.cancel_requested:
+            record.phase = "cancelled"
+            return
         record.phase = "running"
         record.updated_at = time.time()
 
-        info = await client.object_info()
         missing = [node for node in REQUIRED_NODES[record.workflow] if node not in info]
         if missing:
             raise AppError("REQUIRED_NODES_MISSING", "缺少工作流节点：" + "、".join(missing),
@@ -1662,14 +2008,19 @@ class EnginePreviewService:
             # that is gone is refused before the input copy is prepared and
             # before the graph is sent, so nothing is submitted and the
             # cleanup of this run is released with it.
-            state, missing_inputs = prompt_input_state(info)
+            graph_for_capabilities = record.workflow_template
+            if workflow_uses_prompt_inputs(graph_for_capabilities):
+                state, missing_inputs = prompt_input_state(info)
+            else:
+                state, missing_inputs = PROMPT_INPUT_SUPPORTED, []
             if state == PROMPT_INPUT_UNSUPPORTED_STATE:
                 raise AppError(PROMPT_INPUT_UNSUPPORTED, PROMPT_INPUT_UNSUPPORTED_MESSAGE,
                                status_code=503, details={"missing_inputs": missing_inputs})
-            if state != PROMPT_INPUT_SUPPORTED:
+            if state not in {PROMPT_INPUT_SUPPORTED, "not_required"}:
                 raise AppError(PROMPT_INPUT_UNREADABLE, PROMPT_INPUT_UNREADABLE_MESSAGE,
                                status_code=503, details={"missing_inputs": missing_inputs})
-            mode = self._reader_mode(VIDEO)
+            mode = self._reader_mode(VIDEO, graph=record.workflow_template,
+                                     profile_id=record.profile_id)
             if mode != READER_MODE_LEGACY:
                 reader_state, missing_modes = reader_input_mode_state(info, mode)
                 if reader_state == READER_MODE_UNSUPPORTED:
@@ -1682,11 +2033,14 @@ class EnginePreviewService:
                                    "无法确认本机 Comfy 的输入模式能力：" + mode,
                                    status_code=503, details={"mode": mode})
         options = model_options(info)
-        if MODEL_FILE_NAME not in options:
-            raise AppError("MODEL_NOT_INSTALLED", "本机没有登记固定模型：" + MODEL_FILE_NAME,
+        if record.model not in options:
+            raise AppError("MODEL_NOT_INSTALLED", "本机没有登记固定模型：" + record.model,
                            status_code=503)
 
+        preprocess_started = time.monotonic()
         input_name = await self._prepare_input(record, path)
+        record.timings_ms["preprocessing"] = max(0, round(
+            (time.monotonic() - preprocess_started) * 1000))
         if record.cancel_requested:
             record.phase = "cancelled"
             return
@@ -1695,7 +2049,7 @@ class EnginePreviewService:
         # the copy preparation above awaited. Comfy offers no atomic queue
         # lease, so a known occupation is refused and an unreadable queue is
         # never treated as idle.
-        queue = await client.queue()
+        queue = await self._metadata(client, "queue", 0)
         busy, reason = queue_is_busy(queue)
         if busy:
             raise AppError("RESOURCE_BUSY",
@@ -1706,7 +2060,8 @@ class EnginePreviewService:
             record.phase = "cancelled"
             return
 
-        graph = self._build_graph(record, input_name)
+        graph = self._build_graph(record, input_name,
+                                  template=record.workflow_template)
         # Capture the actual submitted graph, not a later template read.
         record.submitted_graph_sha256 = hashlib.sha256(json.dumps(
             graph, ensure_ascii=False, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
@@ -1724,9 +2079,31 @@ class EnginePreviewService:
         record.submission_state = "identity_unconfirmed"
         record.execution_state = "unknown"
         record.updated_at = time.time()
+        if self.campaign_debit is not None:
+            try:
+                self.campaign_debit({
+                    "sample_id": record.campaign_sample_id,
+                    "media_sha256": record.media_sha256,
+                    "media_kind": record.media_kind,
+                    "profile_id": record.profile_id,
+                    "model_name": record.model,
+                    "model_sha256": record.model_sha256,
+                    "workflow_sha256": record.workflow_sha256,
+                    "endpoint": record.campaign_endpoint or getattr(
+                        client, "endpoint", self._connection.endpoint),
+                })
+            except Exception as error:
+                record.submission_state = "not_sent"
+                record.execution_state = "not_started"
+                raise AppError("CAMPAIGN_BUDGET_REJECTED",
+                               "验收预算未允许本次提交；Comfy 未收到工作流",
+                               status_code=409) from error
+        submit_started = time.monotonic()
         try:
             response = await client.submit(graph)
         except AppError as error:
+            record.timings_ms["comfy_submit"] = max(0, round(
+                (time.monotonic() - submit_started) * 1000))
             if error.code == "ENGINE_REJECTED":
                 # A proven rejection never started an execution.
                 record.submission_state = "rejected"
@@ -1735,6 +2112,8 @@ class EnginePreviewService:
                 record.submission_state = "unknown"
                 record.execution_state = "unknown"
             raise
+        record.timings_ms["comfy_submit"] = max(0, round(
+            (time.monotonic() - submit_started) * 1000))
         prompt_id = valid_prompt_id(response.get("prompt_id"))
         node_errors = response.get("node_errors")
         if prompt_id is None:
@@ -1749,13 +2128,17 @@ class EnginePreviewService:
         record.execution_state = "running"
         record.updated_at = time.time()
 
+        history_started = time.monotonic()
         history = await self._await_history(record, client)
+        record.timings_ms["comfy_queue_inference_result_polling"] = max(0, round(
+            (time.monotonic() - history_started) * 1000))
         if history is None:
             record.execution_state = "unknown"
             raise AppError("ENGINE_TIMEOUT", "工作流未在时限内返回终态", status_code=503)
         record.execution_state = "terminal"
         # The outputs of this run are collected for every terminal state, so a
         # failed execution still reports what it wrote.
+        parse_started = time.monotonic()
         self._collect_outputs(record, history)
         if node_errors:
             # A partial graph validation can still queue a valid part. The
@@ -1774,10 +2157,12 @@ class EnginePreviewService:
             return
         record.raw = raw
         if record.workflow == IMAGE:
-            cards = parse_image_answer(raw)
+            cards = parse_image_answer(raw, record.profile_id)
             warnings: list[str] = []
         else:
-            cards, warnings = parse_video_answer(raw, record.analysis_duration)
+            cards, warnings = parse_video_answer(raw, record.analysis_duration, record.profile_id)
+        record.timings_ms["result_parse"] = max(0, round(
+            (time.monotonic() - parse_started) * 1000))
         record.warnings.extend(warnings)
         record.warnings.append("工作流采样是近似分镜与近似时间，未验证完整动作覆盖；不生成正式时间线。")
         await self._cleanup(record)
@@ -2069,21 +2454,33 @@ class EnginePreviewService:
         except OSError:
             return None
 
-    def _reader_mode(self, workflow: str) -> str:
+    def _read_workflow_asset(self, workflow: str, profile_id: str = PROFILE_ID) -> tuple[dict, str]:
+        """Read one fixed graph once so its digest and submitted template share bytes."""
+        path = _workflow_path(workflow, profile_id)
+        raw = path.read_bytes()
+        graph = json.loads(raw.decode("utf-8"))
+        if not isinstance(graph, dict):
+            raise AppError("WORKFLOW_INVALID", "固定工作流结构无效", status_code=503)
+        return graph, hashlib.sha256(raw).hexdigest()
+
+    def _reader_mode(self, workflow: str, *, graph: dict | None = None,
+                     profile_id: str = PROFILE_ID) -> str:
         """The input mode that the fixed graph of this workflow asks for."""
-        graph = self._asset(workflow)
+        graph = graph if graph is not None else self._asset(workflow, profile_id)
         inputs = graph.get("4", {}).get("inputs", {})
         value = inputs.get(READER_INPUT_MODE_INPUT, READER_MODE_LEGACY)
         return value if isinstance(value, str) and value else READER_MODE_LEGACY
 
-    def _build_graph(self, record: PreviewRecord, input_name: str) -> dict:
-        graph = self._asset(record.workflow)
+    def _build_graph(self, record: PreviewRecord, input_name: str,
+                     *, template: dict | None = None) -> dict:
+        graph = (copy.deepcopy(template) if template is not None
+                 else self._asset(record.workflow, record.profile_id))
         if record.workflow == IMAGE:
             graph["1"]["inputs"]["image"] = input_name
         else:
             graph["1"]["inputs"]["file"] = input_name
             graph["9"]["inputs"]["filename_prefix"] = f"{record.token}/keyframes"
-        graph["3"]["inputs"]["clip_name"] = MODEL_FILE_NAME
+        graph["3"]["inputs"]["clip_name"] = record.model
         graph["3"]["inputs"]["type"] = CLIP_TYPE
         return graph
 

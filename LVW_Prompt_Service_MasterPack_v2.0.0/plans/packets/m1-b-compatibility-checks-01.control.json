@@ -1,0 +1,20 @@
+{
+  "kind": "ARCHITECT_APPROVED_REGRESSION_SCOPE_ALIGNMENT",
+  "workpack_id": "WP-M1-B-IMPLEMENTATION-01",
+  "basis": [
+    "ADR-16 coding/formal-exit split",
+    "docs31 and frozen M1-A Scene overlay",
+    "M1-A independently reviewed candidate108c2c9a"
+  ],
+  "product_scope_changed": false,
+  "old_failures_retained": "reports/m1-b2-persistence-cpu-01",
+  "test_count_reduced": false,
+  "quality_threshold_changed": false,
+  "denominators_changed": false,
+  "allowed_test_paths": [
+    "lvw/tests/test_workbench_save.py",
+    "lvw/tests/test_r1_persistence_slice.py"
+  ],
+  "change": "Replace historical absence of approved Scene/shot-batch paths with strict canonical Scene body/editor/extra-field shape checks and continued V2 generic /jobs/batch exclusion; retain all existing canonical Shot/Revision/manual-source rejection and behavior assertions",
+  "scope": "CPU assertion alignment only; no runtime or model budget added"
+}

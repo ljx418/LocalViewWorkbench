@@ -1,0 +1,54 @@
+{
+  "schema_version": "lvw.stage-packet-overlay/1",
+  "overlay_id": "V0-S3-P4-I07-OVERLAY-01",
+  "created_at": "2026-12-03",
+  "base_stage_id": "V0-S3",
+  "base_stage_control_path": ".agent-governance/stages/V0-S3/stage-control.json",
+  "base_stage_control_sha256": "0781bd2ac0e9a54c1919383aaaf7a69b484d99465accf21194aa3ef263e6ab21",
+  "base_manifest_path": ".agent-governance/stages/V0-S3/PAYLOAD_MANIFEST.sha256",
+  "base_manifest_sha256": "d167feb76e99dc3d9abcaa9892db6754e19e765a27c967ca8d012629a6e77a78",
+  "owner_decision": "reports/v0-s3/coordinate-reconciliation-2026-12-02/correction-07/owner-decisions-01.json",
+  "owner_decision_sha256": "a69812944832c3d00af0ec092b2753c3c6fd064847ee8bdc2dc198b28342300f",
+  "additional_allowed_files": [
+    {
+      "path": "tools/v0_s3_stage_runtime.py",
+      "purpose": "explicit stage quality entry that delegates to frozen parent-supervised coordinator"
+    },
+    {
+      "path": "tools/test_v0_s3_integration.py",
+      "purpose": "CPU integration and non-promotion regression tests"
+    }
+  ],
+  "frozen_obligations_unchanged": {
+    "i01_i24": true,
+    "product_denominator": [
+      "V0-A01",
+      "V0-A02",
+      "V0-A03",
+      "V0-A04",
+      "V0-A05",
+      "V0-A06",
+      "V0-A07",
+      "V0-A08",
+      "V0-A09",
+      "V0-A10",
+      "V0-A11",
+      "V0-A12"
+    ],
+    "quality_thresholds": true,
+    "gpu_admission_floor_mib": 19047,
+    "s2_compatibility": true,
+    "product_execution_authorized": false,
+    "stage_pass_forbidden": true
+  },
+  "commands": [
+    "python3 -B -m pytest tools/test_v0_s3_integration.py -q -k installed_stage_runtime",
+    "python3 -B -m pytest tools/test_v0_s3_integration.py -q",
+    "python3 -B -m pytest tools/test_s3_install_handoff.py -q"
+  ],
+  "overlay_status": "IMPLEMENTED_CANDIDATE_AWAITING_CONCENTRATED_INDEPENDENT_REVIEW",
+  "candidate_manifest_path": "reports/v0-s3/coordinate-reconciliation-2026-12-02/correction-07/candidate-manifest.json",
+  "candidate_manifest_sha256": "c64963a566b29a960eb5d5f6a21caa117a7385276b9b8baa14ee97bfd7e8830c",
+  "implementation_status": "IMPLEMENTED_CANDIDATE_02; 8_PARSER_CPU_TESTS_PASS; 26_INTEGRATION_TESTS_PASS; INDEPENDENT_REVIEW_PENDING",
+  "compatibility_evidence": "tools/test_s3_install_handoff.py 55/55 passed; base default install/runtime paths remain unchanged by opt-in method"
+}

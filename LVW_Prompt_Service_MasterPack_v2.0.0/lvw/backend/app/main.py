@@ -39,7 +39,8 @@ def envelope(data, request_id: str) -> dict:
 
 
 def create_app(settings: Settings | None = None, provider=None, runtime=None, comfy=None,
-               comfy_runtime=None, database=None) -> FastAPI:
+               comfy_runtime=None, database=None, comfy_campaign_debit=None,
+               comfy_campaign_validate=None, comfy_model_digest_expectations=None) -> FastAPI:
     identity = build_id()
     settings = settings or Settings.local()
     settings.data_root.mkdir(parents=True, exist_ok=True)
@@ -73,8 +74,23 @@ def create_app(settings: Settings | None = None, provider=None, runtime=None, co
             return error.message or error.code
         return None
 
+    campaign_debit = comfy_campaign_debit
+    campaign_validate = comfy_campaign_validate
+    if campaign_debit is None and settings.comfy_campaign_child_receipt is not None:
+        # Imported only for explicitly receipt-bound local acceptance
+        # processes. Ordinary user launches keep the campaign path disabled.
+        campaign_path = settings.comfy_campaign_child_receipt
+        if (not campaign_path.is_absolute() or campaign_path.is_symlink()
+                or not campaign_path.is_file()):
+            raise ValueError("LVW_COMFY_CAMPAIGN_CHILD_RECEIPT must be an absolute, non-linked receipt file")
+        from tools.local_program_authority import comfy_campaign_action, validate_comfy_campaign
+        campaign_debit = lambda action: comfy_campaign_action(campaign_path, action)
+        campaign_validate = lambda action: validate_comfy_campaign(campaign_path, action)
     previews = EnginePreviewService(media, settings, client=comfy,
-                                     conflict_probe=preview_conflict)
+                                     conflict_probe=preview_conflict,
+                                     campaign_debit=campaign_debit,
+                                     campaign_validate=campaign_validate,
+                                     expected_model_digests=comfy_model_digest_expectations)
     # The narrow owner of the local Comfy service. It may start the service
     # of the registered root and stop the generation it created itself.
     comfy_runtime = comfy_runtime or ComfyRuntime(settings, previews, settings.data_root)
@@ -97,7 +113,8 @@ def create_app(settings: Settings | None = None, provider=None, runtime=None, co
         return run, job
 
 
-    workbench = WorkbenchService(database, repository, shots, run_resolver=resolve_model_run)
+    workbench = WorkbenchService(database, repository, shots, run_resolver=resolve_model_run,
+                                 run_media_resolver=service.media_ref_id_for_run)
     app = FastAPI(title="LVW Prompt Service", version="0.1.0", docs_url=None, redoc_url=None)
     app.add_middleware(RequestBodyLimit, upload_limit=MAX_UPLOAD_REQUEST_BYTES)
     app.state.database = database
@@ -467,8 +484,19 @@ def create_app(settings: Settings | None = None, provider=None, runtime=None, co
                         request.headers.get("X-Request-ID") or uuid.uuid4().hex)
 
     @app.post("/api/v1/engine-previews", status_code=202)
-    async def create_engine_preview(body: EnginePreviewRequest, request: Request):
-        return envelope(await previews.submit(body.media_id, body.profile_id),
+    async def create_engine_preview(body: EnginePreviewRequest, request: Request,
+                                    campaign_sample_id: str | None = Header(default=None,
+                                        alias="X-LVW-Campaign-Sample-ID"),
+                                    idempotency_key: str | None = Header(default=None,
+                                        alias="Idempotency-Key")):
+        return envelope(await previews.submit(body.media_id, body.profile_id,
+                                              campaign_sample_id=campaign_sample_id,
+                                              idempotency_key=idempotency_key),
+                        request.headers.get("X-Request-ID") or uuid.uuid4().hex)
+
+    @app.get("/api/v1/engine-previews/requests/{idempotency_key}")
+    async def get_engine_preview_request(idempotency_key: str, request: Request):
+        return envelope(previews.get_submission_request(idempotency_key),
                         request.headers.get("X-Request-ID") or uuid.uuid4().hex)
 
     @app.get("/api/v1/engine-previews/{id}")

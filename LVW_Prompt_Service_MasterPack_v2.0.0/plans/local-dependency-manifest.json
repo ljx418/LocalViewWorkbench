@@ -1,0 +1,41 @@
+{
+  "schema_version": "lvw.local-dependency-manifest/1",
+  "status": "CANDIDATE_R0_USER_MANAGED_LOCAL_SETUP",
+  "policy": {
+    "install_owner": "user-terminal-agent-on-explicit-local-setup-request",
+    "application_auto_install": false,
+    "model_download": false,
+    "cross_machine_compatibility_claim": false,
+    "transitive_native_library_inventory_required": false,
+    "historical_route_c_preserved": true
+  },
+  "supported_observation_baseline": {
+    "os": "Windows with WSL2 Ubuntu; other baselines not yet qualified",
+    "python": ">=3.12",
+    "video_cli": ["ffmpeg", "ffprobe"]
+  },
+  "packages": [
+    {"name": "fastapi", "source": "lvw/pyproject.toml", "version": ">=0.141,<1", "scope": "runtime"},
+    {"name": "httpx", "source": "lvw/pyproject.toml", "version": ">=0.28,<1", "scope": "runtime"},
+    {"name": "pillow", "source": "lvw/pyproject.toml", "version": ">=12,<13", "scope": "runtime"},
+    {"name": "pydantic", "source": "lvw/pyproject.toml", "version": ">=2.13,<3", "scope": "runtime"},
+    {"name": "jsonschema", "source": "lvw/pyproject.toml", "version": ">=4.23,<5", "scope": "runtime"},
+    {"name": "python-multipart", "source": "lvw/pyproject.toml", "version": ">=0.0.20,<1", "scope": "runtime"},
+    {"name": "uvicorn", "source": "lvw/pyproject.toml", "version": ">=0.34,<1", "scope": "runtime"},
+    {"name": "pytest", "source": "lvw/pyproject.toml[test]", "version": ">=8.4,<9", "scope": "development-only"},
+    {"name": "ffmpeg", "source": "user operating-system package manager", "version": "distribution-managed", "scope": "runtime-cli"},
+    {"name": "ffprobe", "source": "provided by the distribution ffmpeg package on the current Ubuntu/WSL baseline", "version": "distribution-managed", "scope": "runtime-cli"},
+    {"name": "ComfyUI-ReaVideoBreakdown", "source": "user-installed ComfyUI custom node; see its requirements.txt", "version": "user-installed commit recorded by setup Agent", "scope": "comfy-workflow-node"},
+    {"name": "ComfyUI-Custom-Scripts", "source": "user-installed ComfyUI custom node", "version": "user-installed commit recorded by setup Agent", "scope": "comfy-workflow-node"},
+    {"name": "numpy/opencv-python-headless", "source": "ComfyUI-ReaVideoBreakdown/requirements.txt", "version": "2026-12-01 snapshot: numpy 1.26.4; installed OpenCV distribution opencv-python 4.11.0.86 (declared package-name difference; not a compatibility verdict)", "scope": "comfy-node-direct-python-dependencies"},
+    {"name": "torch/av/comfy_kitchen", "source": "ComfyUI runtime and Qwen3.5 encoder imports", "version": "2026-12-01 snapshot: torch 2.9.0+cu130, av 18.0.0, comfy_kitchen 0.2.41; model header claims conversion with comfy_kitchen 0.2.35; inspect, do not auto-change", "scope": "comfy-inference-runtime"},
+    {"name": "nodejs/npm/react/react-dom/typescript/vite/tsx", "source": "lvw/frontend/package.json and package-lock.json", "version": "lockfile/package manifest", "scope": "frontend-build-only"}
+  ],
+  "external_local_runtime": [
+    {"name": "ComfyUI", "source": "user-installed local service", "scope": "V1/V2 inference runtime", "auto_install": false},
+    {"name": "LVW workflow custom nodes", "source": "integrations/comfy and local ComfyUI registry", "scope": "workflow runtime", "auto_install": false},
+    {"name": "Qwen3.5-9B-abliterated_int8_convrot.safetensors", "source": "user-local model file; verify existing identity record", "scope": "inference model", "auto_install": false}
+  ],
+  "setup_skill": "skills/lvw-local-dependency-setup/SKILL.md",
+  "setup_guide": "docs/41_LOCAL_DEPENDENCY_SETUP.md"
+}

@@ -4,7 +4,7 @@
 
 ## 1. 本次决定与边界
 
-保留 React/TypeScript/Vite、FastAPI/Pydantic、SQLite、FFmpeg/ffprobe、Ollama/httpx 模块化单体。连续人物动作理解纳入V1多镜头目标，与人物/场景/外观描述共同交付，不提升为首要交付或全项目先决条件。开发顺序仍为RC纠偏→R1必要持久化/收口→M1→R2。不重建前端、不增加推理服务或新的验收框架。一次视觉理解产生有来源的事实，再由 CPU 编排多个输出。
+保留React/TypeScript/Vite、FastAPI/Pydantic、SQLite、FFmpeg/ffprobe模块化单体。按ADR-25，V1/V2图视频视觉理解使用ComfyUI主路线，页面不提供Ollama选择，兼容适配移至V3。连续人物动作理解纳入V1多镜头目标，与人物/场景/外观描述共同交付，不提升为首要交付或全项目先决条件。开发顺序为当前已批准路线所定义的R0/R1/M1/R2。不重建前端、不增加推理服务或新的验收框架。一次视觉理解产生有来源的事实，再由CPU编排多个输出。
 
 人体艺术、裸体摄影、医学图像使用客观、非露骨的描述与构图/风格提示词；明确可见的姿态、衣着、遮挡、光线、材质和媒介。此设计不包含露骨性行为的色情提示词生成、不以绕过模型拒答作为模型选择标准。不新增 NSFW 分类器或审批门禁；既有人工编辑/保存/导出不依赖模型。不能从外貌认定年龄、身份或同意；未知写 unknowns。
 
@@ -36,7 +36,7 @@
                          └ RevisionOwner + Compiler：人工保护、纯 CPU 编排
 ```
 
-沿用 [docs31](31_V1_DETAILED_ARCHITECTURE_AND_CONTRACTS.md) 的 owner，名称表示职责，不要求新增同名服务/文件。共享边界、Schema、状态机串行修改。前端不直连模型或数据库；Node 只用于构建。ComfyUI 不进入识别依赖链。
+沿用[docs31](31_V1_DETAILED_ARCHITECTURE_AND_CONTRACTS.md)的owner，名称表示职责，不要求新增同名服务/文件。共享边界、Schema、状态机串行修改。前端不直连模型或数据库；Node只用于构建。ComfyUI是V1/V2视觉分析的本地外部引擎主路线；不得依据ADR-22暴露Ollama选择，相关兼容仅V3规划。
 
 ### 单图最小闭环
 
@@ -84,7 +84,7 @@
 | 页面/API/持久化 | React TS Vite / FastAPI Pydantic / SQLite | 复用已有 UI、DTO 与 R1 持久化；不增加桌面壳、Redis、向量库或微服务 |
 | 解码/时间/预处理 | 现有 FFmpeg/ffprobe + Pillow/现有 CPU 模块 | 保持一个受控解码 owner、实际 PTS 与资源上限 |
 | 切镜分数 | PySceneDetect AdaptiveDetector 优先候选；只作 CPU 帧评分适配 | 官方支持直接处理帧、滚动差分；不保证解决闪光/慢转场。依赖版本/许可证/接口在实现包锁定，当前未安装或运行 |
-| 推理协议 | 现有 Ollama `/api/chat`、httpx、JSON schema | 无需另加 Transformers/vLLM 或 Python Ollama SDK；schema 合规不等于事实准确 |
+| 推理协议 | V1/V2固定Comfy工作流适配；旧Ollama `/api/chat`保留为历史实现，其他HTTP适配与Ollama兼容放V3 | 不建设通用引擎平台；固定Comfy图的schema合规不等于事实准确；旧Ollama不在V1产品页可选 |
 | 模型基线 | 已配置 gemma4:26b 的冻结 digest | 保留为对照；本轮未确认安装或能力，无需换栈 |
 | 唯一挑战者 | Qwen3-VL-8B-Instruct 对应的已装 Ollama 兼容产物 | 仅作为视觉理解/资源成本对照候选，未证明比基线更准、更省显存或适合本项目；若未装，当前不下载、不阻塞基线 pilot |
 
@@ -130,7 +130,7 @@ HF 原版模型能力不等于本机量化产物/Ollama 多图能力；执行前
 |---|---|---|
 | VC-A 描述与诊断增量 | 单图/人体艺术事实、清楚区分拒答/截断；人工路径可靠 | 并入R1受影响Workpack；不插入全项目动作先行门槛，不替代必要持久化/退出义务 |
 | VC-B 多镜头及动作 | 时间轴→逐镜头人物/场景/动作证据、提示词、人工修订与导出 | 按既定M1-A/B/C依赖；动作能力试验在相关包内做，完成原M1义务及新增目标覆盖，不前置到RC/R1之前 |
-| VC-C V1 收口 | R1持久化/修订、完整M1、CLI/便携包、真实质量与累计回归 | 原阶段/独审/人工签署保持，不把 VC-A/B 试验叫完整 V1 |
+| VC-C V1 收口 | R1持久化/修订、完整M1、CLI/项目导入导出、本机真实质量与累计回归 | 原阶段/独审/人工签署保持，不把 VC-A/B 试验叫完整 V1；便携发行/跨目录恢复按ADR-28归V3/R5c |
 
 VC-A/B 是原 R1a/R1/M1 内的实现切片候选，不新增产品版本或独立 Stage。可先做离线文档/fixture准备；动作业务实现/真实诊断在对应M1 Workpack及冻结profile内安排，不借探索名义改变既定优先级。真实运行和Stage激活仍需对应前置。将“最小持久化通过即直接启动 M1”作为单独待裁决依赖变更建议，不在此生效；否则依旧执行完整 R1 必要退出/人签要求。
 

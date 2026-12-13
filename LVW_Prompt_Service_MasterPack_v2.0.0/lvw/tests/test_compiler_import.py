@@ -1,11 +1,46 @@
 """Public CPU compile and V0 import over real isolated SQLite, no model calls."""
 import copy
 import hashlib
+import io
 import json
+import sys
 
 from app.cli import main as cli_main
+from app.cli import module_main as cli_module_main
 from app.storage import Database
 from test_workbench_save import (_client, _spec, _body, _save, _state, AuthorizerDatabase)
+
+
+def test_cli_module_entry_preserves_utf8_bytes_on_legacy_codepage(tmp_path, monkeypatch):
+    spec = _spec()
+    spec["text_zh"] = "空镜：雨后街道 🎬"
+    request_path = tmp_path / "中文输入.json"
+    request_path.write_text(json.dumps({"spec": spec, "target": "natural",
+        "rendering": "natural"}, ensure_ascii=False), encoding="utf-8")
+
+    for path, expected_code in ((request_path, 0),
+                                (tmp_path / "不应泄漏的路径.json", 1)):
+        stdout_bytes, stderr_bytes = io.BytesIO(), io.BytesIO()
+        stdout = io.TextIOWrapper(stdout_bytes, encoding="cp1252")
+        stderr = io.TextIOWrapper(stderr_bytes, encoding="cp1252")
+        with monkeypatch.context() as patch:
+            patch.setattr(sys, "stdout", stdout)
+            patch.setattr(sys, "stderr", stderr)
+            patch.setattr(sys, "argv", ["app.cli", "compile", str(path)])
+            assert cli_module_main() == expected_code
+            stdout.flush()
+            stderr.flush()
+            output, error = stdout_bytes.getvalue(), stderr_bytes.getvalue()
+        if expected_code == 0:
+            assert spec["text_zh"] in json.loads(output.decode("utf-8"))["text"]
+            assert spec["text_zh"].encode("utf-8") in output
+            assert error == b""
+        else:
+            diagnostic = json.loads(error.decode("utf-8"))
+            assert diagnostic == {"code": "INVALID_REQUEST",
+                                  "message": "本地输入无法读取或格式无效"}
+            assert str(path).encode("utf-8") not in error
+            assert output == b""
 
 
 def old_json():

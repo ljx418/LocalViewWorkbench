@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LocalViewWorkbench｜产品与开发总控</title>
+<style>
+:root{--bg:#f3f5f8;--paper:#fff;--ink:#172334;--muted:#68778a;--line:#dce3eb;--navy:#182b46;--blue:#315fca;--cyan:#eaf5fa;--green:#e7f5ee;--amber:#fff4dd;--red:#fff0ee;--ok:#16734c;--wait:#9c6600;--bad:#a4362e;--shadow:0 12px 32px #15243a0c}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.6 "Segoe UI","Microsoft YaHei",system-ui,sans-serif}a{color:#2456b4;text-decoration:none}a:hover{text-decoration:underline}.wrap{max-width:1440px;margin:auto;padding:24px}header{background:linear-gradient(120deg,#13253f,#254b82 70%,#3371ad);color:#fff;padding:30px 34px;border-radius:20px;box-shadow:var(--shadow)}.overline{text-transform:uppercase;letter-spacing:.14em;font-size:11px;opacity:.7}h1{font-size:clamp(28px,3vw,42px);line-height:1.13;margin:8px 0 10px}header p{max-width:920px;color:#e5edf9;margin:0}.chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:18px}.chip{padding:5px 10px;border-radius:20px;font-size:12px;background:#ffffff20}.chip.wait{color:#ffe29b}.chip.good{color:#baf0d2}
+nav{position:sticky;top:0;z-index:4;background:#f3f5f8ed;backdrop-filter:blur(9px);padding:10px 0;display:flex;gap:8px;flex-wrap:wrap}nav a{background:#fff;border:1px solid var(--line);border-radius:20px;padding:6px 12px;white-space:nowrap;color:var(--ink);font-size:12px}
+section{margin-top:20px;scroll-margin-top:70px}.head{display:flex;align-items:baseline;gap:10px;margin-bottom:10px}.head h2{font-size:21px;margin:0}.head small,.muted{color:var(--muted)}.grid{display:grid;gap:13px}.four{grid-template-columns:repeat(4,minmax(0,1fr))}.three{grid-template-columns:repeat(3,minmax(0,1fr))}.two{grid-template-columns:repeat(2,minmax(0,1fr))}.card{background:var(--paper);border:1px solid var(--line);border-radius:15px;padding:18px 20px;box-shadow:var(--shadow)}.card h3{font-size:16px;margin:0 0 8px}.card p:last-child,.card ul:last-child{margin-bottom:0}.kpi{font-size:30px;font-weight:750;line-height:1.1}.kpi small{font-size:13px;font-weight:600;color:var(--muted)}.klabel{font-size:12px;color:var(--muted);margin-top:7px}.callout{background:var(--cyan);border-left:4px solid var(--blue);border-radius:0 12px 12px 0;padding:13px 16px}.callout.warn{background:var(--amber);border-color:#d39a25}.callout.bad{background:var(--red);border-color:#d35e53}.callout.good{background:var(--green);border-color:#28966c}
+table{border-collapse:collapse;width:100%;background:white;border:1px solid var(--line);border-radius:12px;overflow:hidden}th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}th{font-size:12px;background:#edf1f5;color:#526175}td{font-size:13px}tr:last-child td{border-bottom:0}.state{font-weight:700;white-space:nowrap}.ok{color:var(--ok)}.wait{color:var(--wait)}.no{color:var(--bad)}.design{color:var(--blue)}
+.roadmap{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}.stage{background:white;border:1px solid var(--line);border-radius:15px;padding:16px;position:relative}.stage h3{margin:0 0 3px}.stage .tag{font-size:11px;color:var(--muted)}.stage ul{padding-left:18px;margin:10px 0 0;font-size:13px}.stage li{margin:5px 0}.bar{height:7px;background:#e9edf2;border-radius:10px;margin-top:12px;overflow:hidden}.bar i{display:block;background:#3a70d5;height:100%}.statusline{font-size:12px;margin-top:6px;color:var(--muted)}
+details{background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px 15px}summary{font-weight:700;cursor:pointer}details p{margin:10px 0 0}.architecture{width:100%;height:640px;border:1px solid var(--line);border-radius:15px;background:#fff}
+.footer{margin-top:22px;background:#fff;border:1px solid var(--line);border-radius:14px;padding:16px;font-size:12px;color:var(--muted)}code{background:#eef1f5;padding:1px 4px;border-radius:4px}
+@media(max-width:950px){.four{grid-template-columns:repeat(2,minmax(0,1fr))}.roadmap{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:620px){.wrap{padding:12px}header{padding:22px}.four,.three,.two,.roadmap{grid-template-columns:1fr}.architecture{height:500px}td,th{padding:8px;font-size:12px}}
+</style>
+</head>
+<body><div class="wrap">
+<header>
+<div class="overline">LocalViewWorkbench · Product & Delivery Control · 2026-12-13</div>
+<h1>图片与视频提示词反推<br>产品目标与开发总览</h1>
+<p>这套总控把用户已确认的产品方向、当前正式进度、V0可用门槛和后续V1–V3路线放在一起。用户已批准V0-LU产品方向、门槛重基线，并授权核对本机参考工作流和权重；设计已纳入两条真实Comfy图。旧失败、固定分母与当前执行坐标继续可追溯。</p>
+<div class="chips"><span class="chip good">方向已确认：单页 + 本机 ComfyUI</span><span class="chip good">V0-LU目标已批准</span><span class="chip">未启动推理/未更改正式坐标</span></div>
+</header>
+<nav><a href="#now">当前坐标</a><a href="#decisions">产品决定</a><a href="#experience">目标体验</a><a href="#architecture">架构图</a><a href="#roadmap">完整路线</a><a href="#acceptance">V0门槛</a><a href="#agents">分工与交接</a><a href="#gaps">差距与风险</a><a href="#sources">设计资产</a></nav>
+
+<section id="now">
+<div class="head"><h2>当前事实坐标</h2><small>来自execution-control只读快照，不是新方案完成数</small></div>
+<div class="grid four">
+<div class="card"><div class="kpi">20 <small>/ 59</small></div><div class="klabel">正式总计划原投影</div></div>
+<div class="card"><div class="kpi">14 <small>/ 21</small></div><div class="klabel">V0交付线原投影</div></div>
+<div class="card"><div class="kpi">0 <small>/ 6</small></div><div class="klabel">V0-S3；Gate0准备态</div></div>
+<div class="card"><div class="kpi">1 <small>/ 2</small></div><div class="klabel">R0；质量运行保留NO-GO</div></div>
+</div>
+<div class="callout warn" style="margin-top:12px"><b>候选基线：</b>1433d65d489b2613481e842dcb183cda33903cd1。工作树含大量dirty/staged/untracked WIP。本设计仅新增资产，不清理或覆盖未知文件。Q21、Q25及Q01-H3结果均按历史原貌保留。</div>
+</section>
+
+<section id="decisions">
+<div class="head"><h2>产品决定已对齐</h2><small>详情在顶层设计包 01_DECISIONS.md</small></div>
+<div class="grid four">
+<div class="card"><h3>A · 一个页面，一条主路线</h3><p>上传图片/视频，经本机ComfyUI反推，展示结果，手工修改并导出。Comfy由用户管理、允许共享，LVW只认自己的请求。</p></div>
+<div class="card"><h3>B · 先交付本机可用</h3><p>批准一次V0门槛重基线。质量数字迭代移入V1；旧Q01/Q16失败不改写、不冒充通过。</p></div>
+<div class="card"><h3>C · 复用已验证的工作流设计</h3><p>反推API图均指向Qwen3.5-9B + minimax：图片TextGenerateV2，视频ReaVideoBreakdown。H3 32B旧route不可用；27B QwenTE增强器不是视频主链。</p></div>
+<div class="card"><h3>D · 成人内容不作类别封锁</h3><p>裸露/性感输入可反推，不保证准确或零拒答；描述限于可见证据，unknown不填编。</p></div>
+</div>
+</section>
+
+<section id="experience">
+<div class="head"><h2>目标用户闭环</h2><small>两个媒体入口，共用结果编辑习惯</small></div>
+<div class="grid two">
+<div class="card"><h3>图片</h3><p>选图 → 真实显示Comfy连接与profile → 上传/分析 → 显示本次输出 → 编辑人工稿 → 复制、TXT、JSON。</p><p class="muted">服务不可用、节点缺失、空结果、拒答和解析失败要有不同状态。无效输出不覆盖人工稿。</p></div>
+<div class="card"><h3>视频</h3><p>选有界视频 → 显示时长/尺寸/采样覆盖 → Comfy分析 → 展示真实返回的镜头/时间信息 → 编辑 → 复制、TXT、JSON。</p><p class="muted">不静默截短；不把稀疏采样说成完整覆盖；V0不冒称精准PTS或V1多镜头合同。</p></div>
+</div>
+</section>
+
+<section id="architecture">
+<div class="head"><h2>目标架构</h2><small>实际代码存在与未验证目标已分开标识</small><a href="architecture-panorama.html">单独打开交互架构图 ↗</a></div>
+<div class="grid three">
+<div class="card"><h3>① 页面与API</h3><p>React页面负责媒体输入、连接状态、建议稿和人工稿；FastAPI校验输入、管理任务并返回本次结果。</p></div>
+<div class="card"><h3>② Comfy推理</h3><p>LVW薄适配器把媒体送入用户管理的loopback ComfyUI，仅用本次prompt_id取回history；不清共享队列、不控制服务进程。</p></div>
+<div class="card"><h3>③ 本地结果</h3><p>模型建议与人工稿分离；用户编辑后复制或导出。模型profile必须同时匹配视觉输入和文本输出能力。</p></div>
+</div>
+<div class="callout" style="margin-top:12px"><b>主要链路：</b>浏览器 → LVW API → Comfy适配器 → 用户共享ComfyUI → 绑定模型profile与history → 模型建议 → 人工编辑/导出。<a href="architecture-panorama.html">打开Archify交互式架构全景 ↗</a></div>
+</section>
+
+<section id="workflow-audit">
+<div class="head"><h2>已授权的本机工作流核验</h2><small>只读检查；未启动模型或提交任务</small></div>
+<div class="grid two">
+<div class="card"><h3>图片与视频反推主链</h3><p><b>图片：</b>CLIPLoader(Qwen3.5-9B, minimax) → TextGenerateV2。</p><p><b>视频：</b>LoadVideo → GetVideoComponents(images + 实际FPS) → ReaVideoBreakdown(CLIP)，输出逐镜头JSON、描述、提示词和关键帧。</p><p class="muted">用户存档GUI图FPS未接线且含旧ShowText；实施复用干净API图。运动量是像素近似，不是物理摄影机轨迹；不理解音频。</p></div>
+<div class="card"><h3>提示词增强参考，不是V0主链</h3><p>QwenTE_ImageInfer + H3视频提示词Skill使用Qwen3.8-VL-27B GGUF与mmproj，通过llama.cpp处理图像/多图提示词。</p><p class="muted">该节点没有视频时序拆分；接入V0会增加推理与改写幻觉风险。仅作后续显式增强研究，不自动串联。</p></div>
+</div>
+<div class="callout warn" style="margin-top:12px"><b>证据边界：</b>两份GUI工作流SHA和节点定义已只读记录。9B模型尚未在当前LVW候选真实运行，用户仍需看最终效果；旧显示节点里的文本不作为成功证据。详情见<a href="top-level-design/12_COMFY_WORKFLOW_AND_WEIGHT_AUDIT.md">工作流与权重审计</a>。</div>
+</section>
+
+<section id="roadmap">
+<div class="head"><h2>完整开发路线</h2><small>原正式阶段完成数不因设计稿变化</small></div>
+<div class="roadmap">
+<div class="stage"><h3>V0 · 本机可用</h3><div class="tag">目标已批准；overlay验证/独审未完成</div><ul><li>S0 1/2，历史NO-GO</li><li>S1/V0-Min 5/5，范围有限</li><li>R0 1/2，质量失败转V1反馈基线</li><li>S2 8/8，有限签署</li><li>S3 0/6；保留安全/实际闭环，质量项转V1</li><li>图+视频真实推理、编辑导出、独审、用户签署</li></ul><div class="bar"><i style="width:67%"></i></div><div class="statusline">旧投影14/21；此条不可视为新目标完成率</div></div>
+<div class="stage"><h3>V1 · 正式能力与质量迭代</h3><div class="tag">用户使用反馈驱动</div><ul><li>R1 0/4：人工稿、SQLite、导入、媒体合同</li><li>M1 0/3：来源绑定多镜头、时间/帧、动作与导出</li><li>R2 0/4：异步任务、CLI、本机交付、累计门禁</li><li>按误报/遗漏/拒答成组优化，不逐条调prompt</li><li>完整机器验收、独审和人工V1签署</li></ul><div class="bar"><i style="width:0%"></i></div><div class="statusline">Ollama仍不可选</div></div>
+<div class="stage"><h3>V2 · 本地素材整理</h3><div class="tag">原R3 / R4，待未来准入</div><ul><li>R3-L1：本地源目录登记/素材引用</li><li>R3-L2：描述、标签、模板与预览</li><li>R4-L3：不覆盖改名/归档、日志、恢复撤销</li><li>R4-L4：批处理、FTS、MCP与回归</li></ul><div class="bar"><i style="width:0%"></i></div><div class="statusline">R3 0/4 · R4 0/4</div></div>
+<div class="stage"><h3>V3 · 互操作与移植</h3><div class="tag">原R5a / R5b / R5c</div><ul><li>R5a：对端握手、Navia证据、Narralens建议</li><li>R5b：Comfy allowlist/outbox/GPU协作</li><li>R5c：集成UI、升级回滚、三系统E2E</li><li>Ollama兼容、可移植依赖、跨目录恢复</li></ul><div class="bar"><i style="width:0%"></i></div><div class="statusline">R5a/b/c 各0/4</div></div>
+</div>
+</section>
+
+<section id="acceptance">
+<div class="head"><h2>V0-LU机器与人工验收分界</h2><small>提案内容详见06_ACCEPTANCE_PLAN.md</small></div>
+<div class="grid two">
+<div class="card"><h3>机器必须证明</h3><ul><li>一图、一视频分别走生产页面与本次Comfy任务</li><li>输入、model/workflow profile、prompt_id/history和显示结果绑定</li><li>非空可显示，人工编辑、复制和TXT/JSON下载成功</li><li>状态准确、超时不重复提交、人工稿不被覆盖</li><li>不清Comfy共享队列；清理仅限本轮拥有的工件</li><li>受影响CPU检查、一次聚焦独审无Fatal/Major</li></ul></div>
+<div class="card"><h3>人类判断内容是否够用</h3><ul><li>视频镜头、空镜、场景、动作及视觉语言是否有帮助</li><li>成人/裸露素材是否被前端无理由挡住，输出是否乱编</li><li>结果区分机器建议与人工稿；低质结果仍可继续手工编辑</li><li>了解采样、启动、时长及模型限制</li></ul><p class="muted">V0不设语义准确率门槛；“可运行”不等于“识别精确”。</p></div>
+</div>
+<div class="callout bad" style="margin-top:12px"><b>历史事实：</b>Q21为7/12图、0/6视频、8个关键幻觉；Q25 run-02为5/12图、0/6视频、12个关键幻觉，均为NO-GO。新门槛只改变未来V0-LU出门条件，不让任何旧运行变成PASS。</div>
+<div class="callout bad" style="margin-top:12px"><b>最新执行坐标补充：</b>Q01的18行固定分母仍为NO-GO（0行通过、15行未尝试）；I02输出解析失败、I01不重放、I07按超限预期拒绝。两次H3运行已关闭。S3仍为Gate0准备态；新9B路线只是获批设计候选，未完成正式映射或真实运行。<a href="top-level-design/14_LATEST_COORDINATE_ADDENDUM.md">查看坐标补充</a></div>
+</section>
+
+<section id="agents">
+<div class="head"><h2>任务分工与Claude交接检查</h2><small>一个工作区一个写入者；429熔断仍生效</small></div>
+<table><thead><tr><th>责任人</th><th>负责</th><th>边界</th><th>当前状态</th></tr></thead><tbody>
+<tr><td>Codex主控</td><td>PRD/架构/overlay、冻结范围、审查、门禁与坐标</td><td>不代替用户签内容质量</td><td class="state design">设计owner</td></tr>
+<tr><td>LVW-ClaudeCode主控</td><td>包确认后实施单一冻结Workpack、定向自测、收据</td><td>不改分母、不独立签自己候选；429即停</td><td class="state wait">只读理解核验已答复；发现预算/映射缺口，已写入overlay，待隔离独审；未派实现</td></tr>
+<tr><td>独审Agent</td><td>隔离只读验证与反证</td><td>不能改候选后自签</td><td class="state wait">当前设计尚未独审</td></tr>
+<tr><td>用户</td><td>审核本架构包、语义体验判断与V0人工签署</td><td>无需兜底重复机器回归</td><td class="state wait">V0-LU方向/门槛已批准；V0人工体验签署仍待真实候选验收后完成</td></tr>
+</tbody></table>
+<div class="callout" style="margin-top:12px"><b>Claude理解检查：</b>六项问答已完成，结论为“PASS_WITH_DOCUMENT_CORRECTIONS_REQUIRED”；预算余额口径、S3六项映射和候选冻结条件已补入设计包。独立审查和正式坐标激活尚未完成，当前不启动实现。</div>
+</section>
+
+<section id="gaps">
+<div class="head"><h2>剩余差距与风险</h2><small>当前最短路径只有一个产品/架构门</small></div>
+<table><thead><tr><th>差距</th><th>影响</th><th>处理</th></tr></thead><tbody>
+<tr><td>批准的V0-LU overlay尚未通过映射验证和独审</td><td>执行坐标仍是旧S3准备态</td><td>写入候选overlay并校验映射，独审通过后再更新投影</td></tr>
+<tr><td>Qwen3.5-9B参考路由尚未在LVW候选真实运行</td><td>API图兼容不等于LVW生产入口已接通</td><td>复用图结构；真实运行前重新绑定节点、模型hash、候选与子收据</td></tr>
+<tr><td>用户提供的H3提示词增强工作流属于另一推理栈</td><td>直接串联会增加一次推理、延迟和二次改写风险</td><td>不纳入V0自动链；以后需要时作为用户显式操作研究</td></tr>
+<tr><td>实际代码大量WIP未封存成同一候选</td><td>不能准确引用任意源码差异作正式收据</td><td>保留dirty tree；实施时限定候选文件集，不做清理/批量暂存</td></tr>
+<tr><td>V0存储/刷新行为边界不清</td><td>用户可能误以为导出或页面状态等于持久保存</td><td>只展示已验证状态，写清不承诺R1合同</td></tr>
+</tbody></table>
+</section>
+
+<section id="sources">
+<div class="head"><h2>可审阅资产与证据</h2><small>此页仅导航，不替代规范</small></div>
+<div class="grid two">
+<div class="card"><h3>新顶层设计包</h3><ul>
+<li><a href="top-level-design/00_PACKAGE_README.md">资产包索引</a></li><li><a href="top-level-design/01_DECISIONS.md">用户决定与候选ADR</a></li>
+<li><a href="top-level-design/02_PRD.md">PRD</a></li><li><a href="top-level-design/03_ARCHITECTURE.md">架构</a></li>
+<li><a href="top-level-design/04_INTERACTION_SPEC.md">交互规格</a></li><li><a href="top-level-design/05_IMPLEMENTATION_ROADMAP.md">V0-V3实施计划</a></li>
+<li><a href="top-level-design/06_ACCEPTANCE_PLAN.md">验收计划</a></li><li><a href="top-level-design/07_AGENT_GOVERNANCE.md">Agent分工/交接反问</a></li>
+<li><a href="top-level-design/08_ARCHITECTURE_AUDIT_AND_MIGRATION.md">架构审计/迁移图</a></li><li><a href="top-level-design/10_V0-LOCAL-USABLE-01.overlay-candidate.json">版本化门槛overlay候选</a></li><li><a href="top-level-design/12_COMFY_WORKFLOW_AND_WEIGHT_AUDIT.md">Comfy工作流/权重审计</a></li><li><a href="top-level-design/13_USER_APPROVAL_EVENT.json">产品批准事件</a></li><li><a href="top-level-design/15_CLAUDE_HANDOFF_REVIEW.md">Claude交接核验</a></li>
+</ul></div>
+<div class="card"><h3>现有产品权威和代码入口</h3><ul>
+<li><a href="../../README.md">README</a> · <a href="../../docs/00_POSITION_AND_ADR.md">定位/ADR</a> · <a href="../../docs/01_PRD.md">当前PRD</a></li>
+<li><a href="../../docs/03_ARCHITECTURE.md">当前架构</a> · <a href="../../docs/04_ROADMAP.md">路线</a> · <a href="../../docs/06_ACCEPTANCE.md">既有验收</a></li>
+<li><a href="../../docs/24_EXECUTION_MASTER_PLAN.md">执行总纲</a> · <a href="../../docs/39_VISUAL_UNDERSTANDING_CONVERGENCE.md">视觉理解现状</a></li>
+<li><a href="../../plans/execution-control.json">唯一执行坐标</a> · <a href="../../reports/v0-s3/q01-h3-capability-guard-02/implementation-receipt.md">H3结构核验收据</a> · <a href="top-level-design/14_LATEST_COORDINATE_ADDENDUM.md">最新坐标补充</a></li>
+<li>代码：lvw/backend/app/main.py · engine_preview.py · lvw/frontend/src/App.tsx</li>
+</ul></div>
+</div>
+</section>
+<div class="footer">生成目的：把已对齐的产品方向转为可审核设计资产。产品目标已由用户批准，工作流路线已核对；正式计划投影仍未更新，未运行模型/服务，未执行代码验收或人类体验签署。HTML日期与快照可能随仓库后续变化而陈旧；以当前源文件和执行收据为准。</div>
+</div></body></html>

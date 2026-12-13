@@ -1,0 +1,165 @@
+"""Offline exact-binding checks for the pinned R0 PE-import runner."""
+import copy
+import importlib.util
+import json
+from pathlib import Path
+import tempfile
+import time
+import unittest
+from unittest.mock import Mock
+import urllib.request
+
+ROOT = Path(__file__).resolve().parents[1]
+RUNNER_PATH = ROOT / 'reports/r0-route-reconciliation-01/ffmpeg-candidate-01/pe-closure-09/inspect_pinned_pe_imports.py'
+PLAN_PATH = RUNNER_PATH.with_name('plan.json')
+SPEC = importlib.util.spec_from_file_location('r0_pe_import_runner', RUNNER_PATH)
+RUNNER = importlib.util.module_from_spec(SPEC)
+SPEC.loader.exec_module(RUNNER)
+
+
+class PeImportRunner09BindingTests(unittest.TestCase):
+    def setUp(self):
+        self.plan = json.loads(PLAN_PATH.read_text(encoding='utf-8'))
+        self.plan_hash = RUNNER.sha_file(PLAN_PATH)
+        self.runner_hash = RUNNER.sha_file(RUNNER_PATH)
+        self.ack = {
+            'schema_version': 'lvw.local-child/1',
+            'status': 'ISSUED_WITHIN_PARENT_AUTHORITY',
+            'run_id': self.plan['run_id'],
+            'candidate_sha': self.plan['candidate_fingerprint'],
+            'plan_sha256': self.plan_hash,
+            'runner_sha256': self.runner_hash,
+            'download_scope': self.plan['download_scope'],
+            'max_seconds': 600,
+            'expires_at_epoch': time.time() + 600,
+            'budget': self.plan['child_budget'],
+            'process_budget': self.plan['process_budget'],
+            'network_budget': self.plan['network_budget'],
+            'program': RUNNER.authority.COMPLETE_APPROVAL,
+            'program_sha256': RUNNER.authority.digest(ROOT / RUNNER.authority.COMPLETE_APPROVAL),
+            'authorization_id': 'AUTH-PROGRAM-V1-COMPLETE-03',
+            'budget_ledger': str(RUNNER.authority.LEDGER.resolve()),
+        }
+
+    def test_frozen_plan_and_child_bindings_match(self):
+        RUNNER.load_and_check(self.plan, self.ack, self.plan_hash, self.runner_hash)
+        RUNNER.check_child_scope(self.ack)
+
+    def test_candidate_fingerprint_is_bound_to_manifest_bytes(self):
+        plan = copy.deepcopy(self.plan)
+        plan['candidate_fingerprint'] = '0' * 64
+        ack = copy.deepcopy(self.ack)
+        ack['candidate_sha'] = plan['candidate_fingerprint']
+        with self.assertRaisesRegex(RuntimeError, 'CANDIDATE_MANIFEST_FINGERPRINT_MISMATCH'):
+            RUNNER.load_and_check(plan, ack, self.plan_hash, self.runner_hash)
+
+    def test_child_budget_mismatch_fails_before_any_run(self):
+        ack = copy.deepcopy(self.ack)
+        ack['process_budget']['objdump_starts'] = 11
+        with self.assertRaisesRegex(RuntimeError, 'CHILD_PROCESS_BUDGET_MISMATCH'):
+            RUNNER.load_and_check(self.plan, ack, self.plan_hash, self.runner_hash)
+
+    def test_plan_runtime_root_is_fixed_to_unique_run_root(self):
+        plan = copy.deepcopy(self.plan)
+        plan['runtime_root'] = '/tmp/some-other-directory'
+        with self.assertRaisesRegex(RuntimeError, 'RUNTIME_ROOT_NOT_THE_UNIQUE_RUN_ROOT'):
+            RUNNER.load_and_check(plan, self.ack, self.plan_hash, self.runner_hash)
+
+    def test_zip_path_checks_include_directory_members_and_drive_paths(self):
+        self.assertTrue(RUNNER.safe_member('root/bin/', is_dir=True))
+        self.assertFalse(RUNNER.safe_member('../outside.exe'))
+        self.assertFalse(RUNNER.safe_member('C:/outside.exe'))
+        self.assertFalse(RUNNER.safe_member('root/../outside.exe'))
+
+
+    def test_network_budget_matches_child_and_plan(self):
+        self.ack['network_budget'] = self.plan['network_budget']
+        RUNNER.load_and_check(self.plan, self.ack, self.plan_hash, self.runner_hash)
+        self.ack['network_budget'] = dict(self.plan['network_budget'], max_redirects=3)
+        with self.assertRaisesRegex(RuntimeError, 'CHILD_NETWORK_BUDGET_MISMATCH'):
+            RUNNER.load_and_check(self.plan, self.ack, self.plan_hash, self.runner_hash)
+
+    def test_network_read_uses_single_bounded_read_and_respects_cleanup_reserve(self):
+        response = Mock()
+        response.read1.return_value = b'partial'
+        self.assertEqual(RUNNER.read_bounded_chunk(response, RUNNER.time.monotonic(), 64), b'partial')
+        response.read1.assert_called_once_with(64)
+        with self.assertRaisesRegex(TimeoutError, 'EXHAUSTED_BEFORE_NETWORK_READ'):
+            RUNNER.read_bounded_chunk(response, RUNNER.time.monotonic() - 568.0, 64)
+        self.assertEqual(response.read1.call_count, 1)
+
+    def test_redirect_count_is_bounded(self):
+        handler = RUNNER.PinnedGitHubRedirect()
+        request = urllib.request.Request('https://github.com/a')
+        handler.redirect_count = 2
+        with self.assertRaisesRegex(RuntimeError, 'GITHUB_REDIRECT_BUDGET_EXCEEDED'):
+            handler.redirect_request(request, None, 302, 'Found', {}, 'https://github.com/b')
+
+
+    def test_redirect_closes_response_without_draining_its_body(self):
+        class RedirectResponse:
+            closed = False
+            def close(self): self.closed = True
+            def read(self, *args, **kwargs): raise AssertionError('redirect body must not be drained')
+        handler = RUNNER.PinnedGitHubRedirect()
+        handler.parent = Mock()
+        handler.parent.open.return_value = 'followed-response'
+        request = urllib.request.Request('https://github.com/archive.zip')
+        request.timeout = 3
+        response = RedirectResponse()
+        result = handler.http_error_302(
+            request, response, 302, 'Found', {'location': 'https://objects.githubusercontent.com/archive'})
+        self.assertEqual(result, 'followed-response')
+        self.assertTrue(response.closed)
+        handler.parent.open.assert_called_once()
+        self.assertEqual(handler.parent.open.call_args.kwargs['timeout'], 3)
+
+    def test_bounded_dns_times_out_without_waiting_for_resolver(self):
+        def stalled_resolver(*_args, **_kwargs):
+            time.sleep(0.2)
+            return []
+        started = time.monotonic()
+        with self.assertRaisesRegex(RUNNER.socket.timeout, 'DNS_RESOLUTION_DEADLINE_EXCEEDED'):
+            RUNNER.bounded_getaddrinfo(stalled_resolver, 0.01, 'example.invalid', 443)
+        self.assertLess(time.monotonic() - started, 0.1)
+
+    def test_dns_result_caps_connect_fallbacks_to_one_per_family(self):
+        items = [
+            (RUNNER.socket.AF_INET6, 1, 6, '', ('::1', 443, 0, 0)),
+            (RUNNER.socket.AF_INET6, 1, 6, '', ('::2', 443, 0, 0)),
+            (RUNNER.socket.AF_INET, 1, 6, '', ('127.0.0.1', 443)),
+            (RUNNER.socket.AF_INET, 1, 6, '', ('127.0.0.2', 443)),
+        ]
+        bounded = RUNNER.bounded_getaddrinfo(lambda *_a, **_k: items, 0.1, 'example.invalid', 443)
+        self.assertEqual(len(bounded), 2)
+        self.assertEqual([item[0] for item in bounded], [RUNNER.socket.AF_INET6, RUNNER.socket.AF_INET])
+
+    def test_http_error_response_is_closed_before_propagation(self):
+        class ErrorResponse:
+            closed = False
+            def close(self): self.closed = True
+        response = ErrorResponse()
+        error = urllib.error.HTTPError('https://github.com/archive.zip', 503, 'Unavailable', {}, response)
+        opener = Mock()
+        opener.open.side_effect = error
+        with self.assertRaises(urllib.error.HTTPError):
+            RUNNER.open_response(opener, urllib.request.Request('https://github.com/archive.zip'), 3)
+        self.assertTrue(response.closed)
+
+    def test_pinned_opener_ignores_ambient_proxy_configuration(self):
+        handler = RUNNER.PinnedGitHubRedirect()
+        opener = RUNNER.build_pinned_opener(handler)
+        proxies = [item for item in opener.handlers if isinstance(item, urllib.request.ProxyHandler)]
+        self.assertEqual(proxies, [])
+
+    def test_terminal_json_is_exclusive_and_does_not_overwrite(self):
+        with tempfile.TemporaryDirectory() as temp:
+            path = Path(temp) / 'terminal.json'
+            RUNNER.write_json(path, {'value': 1})
+            with self.assertRaises(FileExistsError):
+                RUNNER.write_json(path, {'value': 2})
+            self.assertEqual(json.loads(path.read_text()), {'value': 1})
+
+
+if __name__ == '__main__':
+    unittest.main()

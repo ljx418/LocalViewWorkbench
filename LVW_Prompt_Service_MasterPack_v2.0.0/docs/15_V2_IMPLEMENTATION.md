@@ -42,3 +42,8 @@ R3/R4承载新核心目标，不另建桌面应用/资源平台。新增源根�
 详细生产路径/权限/状态机/故障与迁移见[34](34_V2_LIBRARY_ARCHITECTURE.md)，原/新工作包映射、30样本设计和RN01–RN18见[35](35_V2_LIBRARY_EXECUTION_AND_ACCEPTANCE.md)。R3-L1/L2、R4-L3/L4是原阶段内有序包，PTS/配方/QC/JSONL/MCP/备份及累计V1回归不删。候选V2分母56，不用旧30或38项宣称新范围完成。
 
 source_root/source_file/asset_source_binding、description/template/rename_plan revisions、file_operation/event增量DDL与API只存在候选目录。原件注册与写scope通过可信本地入口，浏览器不接任意绝对路径；Windows原生no-replace/文件ID必须真实验证，不能用WSL字符串或os.replace。取消/崩溃/undo均保留日志与部分成功，恢复DB必须再协调外部文件。L5与真实运行权限不在本次设计落盘范围。
+
+
+## 2026-12-03可移植性边界（ADR-28）
+
+R3/R4在用户已准备的当前本机实现素材理解、命名、文件操作、FTS/MCP与数据库/批次恢复。上述本机恢复与文件journal协调保留；便携运行时、依赖/许可发行闭包、跨目录/用户部署恢复和干净宿主验证不在V2，统一进入V3/R5c/R31。V2原业务设计不因此缩减。

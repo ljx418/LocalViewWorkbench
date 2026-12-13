@@ -1,0 +1,61 @@
+{
+  "schema_version": "lvw.component-source-control/1",
+  "stage_id": "V1-M1",
+  "workpack_id": "WP-M1-B-IMPLEMENTATION-01",
+  "state": "CODING_ADMITTED",
+  "baseline": "108c2c9aaef6ccbf08e723a3e900889faa3d448a",
+  "owner": "Codex terminal",
+  "pins": {
+    "plans/packets/m1-b-implementation-01.md": "dc8d9961bf7ebc669c7def6d49260046db5b3b4431ec594cf0a50114fb3bb95e",
+    "contracts/v1-multishot.schema.json": "d968459745e0a1e0242645b8f02d97732b0c5121f00e5086055a089f5db15e59",
+    "contracts/v1-multishot.openapi-overlay.json": "a95f7285e9353307ee2289ab894227ab70f694fbac13ddde32e180b0a144a583",
+    "contracts/v1-multishot-migration.sql": "44f19c8b17b055ad71450e26dd45efe489ede3d0db368614f270921d548a6509",
+    "plans/v1-multishot-contract.json": "61338be990366d995e8b3814b2e49b136475b669378ead4c2f421c4c386070f8",
+    "contracts/candidates/m1-shot-execution/profile.json": "7827482c53b1bb1006896d79a9bf53536534e583c9613f6dd2b3a37c92cbbb05",
+    "reports/m1-a-correction-review-02/root-decision.json": "25cf685d39fd6a91616f4f0db08fa221b5e23b654a0f91f2cbb6b0a589c89f91",
+    "reports/m1-b-preparation-01/local-node-capability.json": "cc7f7503a7233d6cfc6fd5cb84d214983b978c67c81acac293d98419b5d82cc6"
+  },
+  "allowed_paths": [
+    "contracts/candidates/m1-shot-execution/",
+    "templates/analysis_shot_system_zh.txt",
+    "lvw/backend/app/shot_evidence.py",
+    "lvw/backend/app/shot_workflow.py",
+    "lvw/backend/app/shot_repository.py",
+    "lvw/backend/app/shot_jobs.py",
+    "lvw/backend/app/shot_routes.py",
+    "lvw/backend/app/main.py",
+    "lvw/backend/app/shots.py",
+    "lvw/backend/app/workbench.py",
+    "lvw/backend/app/scene_jobs.py",
+    "lvw/frontend/src/SceneTimeline.tsx",
+    "lvw/frontend/src/ShotAnalysis.tsx",
+    "lvw/frontend/src/App.tsx",
+    "lvw/frontend/src/api.ts",
+    "lvw/frontend/src/types.ts",
+    "lvw/frontend/src/appOrdering.test.ts",
+    "lvw/frontend/src/styles.css",
+    "lvw/frontend/dist/",
+    "lvw/tests/test_shot_evidence.py",
+    "lvw/tests/test_shot_workflow.py",
+    "lvw/tests/test_shot_repository.py",
+    "lvw/tests/test_shot_jobs.py",
+    "lvw/tests/test_shot_routes.py",
+    "lvw/tests/test_scene_jobs.py"
+  ],
+  "runtime_authorized": false,
+  "formal_stage_pass": false,
+  "cpu_budget": {
+    "seconds_per_batch": 240,
+    "models": 0,
+    "gpu": 0,
+    "native": 0,
+    "services": 0,
+    "browser": 0,
+    "network": 0
+  },
+  "forbidden": [
+    "canonical DTO/old manifests/denominators/thresholds/history changes",
+    "new platform/Harness/Ollama/V2/V3",
+    "real runtime without new finite child ACK"
+  ]
+}

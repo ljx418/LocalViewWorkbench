@@ -1,8 +1,19 @@
 import type { Draft } from "./domain";
 import type { ComfyRuntimeState, ComfyRuntimeStatus, EngineConnection, EngineKind, EnginePreview, EnginePreviewError, EnginePreviewShot, EnginePreviewStatus, RuntimeStatus } from "./types";
 
-/** The one fixed profile of the optional workflow preview. */
-export const COMFY_PROFILE_ID = "comfy-qwen35-9b-v1";
+/** The default fixed profile of the optional Comfy workflow preview. */
+export const COMFY_PROFILE_ID = "comfy-minimax-h3-32b-v1";
+const PREVIEW_READ_RETRY_BASE_MS = 1200;
+const PREVIEW_READ_RETRY_MAX_MS = 15000;
+
+/** Back off repeatable status reads without abandoning the accepted request.
+ * A status-read retry never repeats the underlying Comfy inference. */
+export function previewReadRetryDelayMs(consecutiveFailures: number): number {
+  const failures = Number.isFinite(consecutiveFailures)
+    ? Math.max(1, Math.floor(consecutiveFailures)) : 1;
+  return Math.min(PREVIEW_READ_RETRY_MAX_MS,
+    PREVIEW_READ_RETRY_BASE_MS * 2 ** Math.min(failures - 1, 4));
+}
 
 export const TERMINAL_PHASES = ["succeeded", "failed", "cancelled"];
 
@@ -235,7 +246,7 @@ export function comfyRunReadiness(status: EnginePreviewStatus | null,
   if (status.service_state === "disabled") return { ready: false, reason: "本项目已与本机 Comfy 断开" };
   if (status.service_state !== "online") return { ready: false, reason: "本机 Comfy 服务未响应" };
   if (status.path_state !== "configured") return { ready: false, reason: "选择的本机 Comfy 目录没有可用的 input 目录" };
-  if (status.model_state !== "registered") return { ready: false, reason: "本机未登记固定 9B 权重" };
+  if (status.model_state !== "registered") return { ready: false, reason: "本机未登记固定 H3 32B 权重" };
   // An outstanding or unknown admission keeps the machine blocked.
   if (status.admission_blocked) return { ready: false, reason: "上一轮执行或清理未确认" };
   // An unread queue is not an idle queue.
@@ -568,7 +579,7 @@ export function environmentView(input: EnvironmentInput): EnvironmentView {
   if (status.service_state === "disabled") return { summary: "环境未连接", detail: "本项目已与本机 Comfy 断开" };
   if (status.service_state !== "online") return { summary: "环境未连接", detail: "本机 Comfy 服务未响应" };
   if (status.path_state !== "configured") return { summary: "环境未连接", detail: "选择的本机 Comfy 目录没有可用的 input 目录" };
-  if (status.model_state !== "registered") return { summary: "模型不可用", detail: "本机未登记固定 9B 权重" };
+  if (status.model_state !== "registered") return { summary: "模型不可用", detail: "本机未登记固定 H3 32B 权重" };
   if (status.admission_blocked) return { summary: "执行状态待确认", detail: status.admission_note ?? "上一轮终态未确认" };
   if (status.queue_busy !== false) {
     return { summary: "服务忙，请稍候", detail: status.queue_busy ? "Comfy 队列忙" : "Comfy 队列状态未知" };

@@ -1,0 +1,65 @@
+{
+  "schema_version": "lvw.component-source-control/1",
+  "stage_id": "V1-M1",
+  "workpack_id": "WP-M1-A-CORRECTION-01",
+  "gate_kind": "CODING_ONLY",
+  "state": "READY_FOR_ONE_CONCENTRATED_IMPLEMENTATION",
+  "baseline": "bc87c229781c0b5cd3c98d321dfc5e3502bb1b1b",
+  "owner": "Codex terminal",
+  "pins": {
+    "docs/adr/ADR-26-SCENE-TOPOLOGY-CAS.md": "f80fcad3f968f9bd99db5e238a9205fd81c91e40159491cbe8971eea5075b0a4",
+    "plans/packets/m1-a-correction-01.design.md": "cfc3118cc462e12665ac608708f36a5e25e942945c97a02ae219d5285fb93ed2",
+    "contracts/candidates/m1-scene-topology/scene-topology.schema.json": "2163031873209dddf8223ad1c6c518625fc1007cadef05bd028409057dbd253d",
+    "contracts/candidates/m1-scene-topology/openapi-overlay.json": "bf1da225bb33a85437f381443549e5f500e231d66acb57d909a6be1d0b008a29",
+    "contracts/candidates/m1-scene-topology/storage.sql": "614208643f24c151523218fe1c043e9922138c3f637bcce6ae9c8407813d73b6",
+    "reports/m1-a-concentrated-review-01/root-decision.json": "a7de29b032c2434de6decd095e0035cb4a4a848c89b78cb6431fa619102b0d9f",
+    "reports/m1-a-concentrated-review-01/review/receipt.json": "4cf1e3ca3fc09c3ba18a9c18680d25450645b3012d599d4376804090fa8fd8f2"
+  },
+  "findings": [
+    "M1-A-M1",
+    "M1-A-M2",
+    "M1-A-M3",
+    "M1-A-M4",
+    "M1-A-M5",
+    "M1-A-m1"
+  ],
+  "allowed_paths": [
+    "contracts/candidates/m1-scene-topology/",
+    "lvw/backend/app/scene_repository.py",
+    "lvw/backend/app/scene_jobs.py",
+    "lvw/backend/app/scene_routes.py",
+    "lvw/backend/app/scene_models.py",
+    "lvw/backend/app/main.py",
+    "lvw/frontend/src/SceneTimeline.tsx",
+    "lvw/frontend/src/App.tsx",
+    "lvw/frontend/src/api.ts",
+    "lvw/frontend/src/types.ts",
+    "lvw/frontend/src/appOrdering.test.ts",
+    "lvw/frontend/src/sceneTimeline.test.ts",
+    "lvw/frontend/src/styles.css",
+    "lvw/tests/test_scene_storage.py",
+    "lvw/tests/test_scene_jobs.py",
+    "lvw/tests/test_scene_routes.py",
+    "lvw/tests/test_scene_topology.py",
+    "lvw/frontend/dist/"
+  ],
+  "forbidden": [
+    "canonical contracts/old manifests/thresholds/denominators/history",
+    "R1 compiler/provider/Ollama functionality",
+    "GPU/model/service/browser execution without separate finite ACK",
+    "existing user files/database/profile or unrelated processes"
+  ],
+  "runtime_authorized": false,
+  "stage_pass": false,
+  "formal_M1_product_admission": false,
+  "cpu_budget": {
+    "wall_seconds": 240,
+    "model_calls": 0,
+    "gpu": 0,
+    "native": 0,
+    "services": 0,
+    "browser": 0,
+    "network": 0
+  },
+  "verification": "one frozen CPU batch, frontend directed behaviour/type/build, then one affected real native CPU UI run after separate finite authorization; concentrated impact independent review, not per-finding dispatch"
+}

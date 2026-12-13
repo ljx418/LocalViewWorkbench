@@ -1,0 +1,42 @@
+{
+  "schema_version": "lvw.component-contract-supplement/1",
+  "stage_id": "V1-M1",
+  "workpack_id": "WP-M1-B-IMPLEMENTATION-01",
+  "baseline": "67e4be2881d6b991ff99710abc2f57034183259c",
+  "kind": "CONSOLIDATED_M4_M5_M6_CODING_ONLY",
+  "architecture_review": "reports/m1-b-convergence-design-review-01/design-review.md",
+  "decision": "Root adopts original physical-release SLA, not the added terminal-COMMIT SLA. Prior control and its FAIL remain unchanged. No numerical product threshold is relaxed.",
+  "allowed_paths": [
+    "lvw/backend/app/shot_jobs.py",
+    "lvw/backend/app/shot_repository.py",
+    "lvw/backend/app/shot_workflow.py",
+    "lvw/backend/app/shot_release.py",
+    "lvw/frontend/src/ShotAnalysis.tsx",
+    "lvw/tests/test_shot_jobs.py",
+    "lvw/tests/test_shot_repository.py",
+    "lvw/tests/test_shot_workflow.py",
+    "lvw/tests/test_shot_release.py",
+    "lvw/frontend/src/appOrdering.test.ts",
+    "lvw/frontend/dist/"
+  ],
+  "M4": {
+    "physical_release_seconds": 30,
+    "measurements": ["cancel_feedback", "physical_release_completion", "terminal_commit_and_visibility"],
+    "publication": "One atomic terminal publication references versioned immutable owner-bound physical facts. A late metadata commit cannot extend physical time or retroactively repair unknown physical facts. Common effective projection governs busy/read/claim/adopt; no corrective post-publication transaction.",
+    "storage": "Existing private details_json only; no DDL or public Job change. Dedicated append-only release proof path; generic detail_update forbidden from editing proof/raw facts.",
+    "compatibility": "Never-sent jobs without attempts remain provable. Executed legacy rows without versioned proof remain unknown for resource admission, while historical documents and manual exports remain readable. No silent grandfathering or automatic legacy release; deployment requires stopped old writers and explicit owned compatibility reconciliation before activation on an existing execution database.",
+    "unknown": "Missing/wrong identity, cleanup, source/attempt/prompt/graph, timing or cancellation fence remains unknown. Late physical release retains SLA failure; no timer/read auto-recovery. Shared model cache unloading is a separate obligation.",
+    "parent": "Aggregate same sealed plan, child release proofs and actual source-decoder cleanup completion. Child-only cancellation cannot impose parent cancellation deadline. No new send after release proof."
+  },
+  "M5": "Retry compares original context profile/template hashes, mode/content/guidance and selected item config/source hashes in seal transaction. Same-key replay stays first. Reopen never POSTs; unknown pending has explicit local-only forget and separate new-analysis click. No predictable JobID protocol in this package.",
+  "M6": "Persist immutable original submission response/history/generation bundle. Pure validation from persisted facts is independent of primary cancellation/timeout reason. Any invalid required stage is raw-only; recheck bundle fingerprint before typed publication. Same raw with different provenance conflicts.",
+  "quality": "M2 remains open. No unchanged-prompt GPU retry or silent model/sampling change. Warm-cache admission thresholds and per-child scope unchanged pending explicit decision.",
+  "models": 0,
+  "gpu": 0,
+  "services": 0,
+  "network": 0,
+  "browser": 0,
+  "runtime_authorized": false,
+  "formal_stage_pass": false,
+  "verification": "Before executing candidate tests, separately seal candidate bytes, exact affected nodes/commands, existing guard/controller, private scratch, finite CPU budget and root ACK. One concentrated independent review after implementation; no self-signature."
+}

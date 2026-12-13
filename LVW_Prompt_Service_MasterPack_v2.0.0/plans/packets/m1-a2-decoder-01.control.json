@@ -1,0 +1,37 @@
+{
+  "schema_version": "lvw.component-source-control/1",
+  "stage_id": "V1-M1",
+  "workpack_id": "WP-M1-A2-DECODER-01",
+  "gate_kind": "CODING_ONLY",
+  "state": "READY_FOR_SOURCE_IMPLEMENTATION",
+  "baseline": "096eb2123c06d3cf2a863a6970095449d22951c3",
+  "owner": "Codex terminal",
+  "pins": {
+    "plans/packets/m1-a2-decoder-01.md": "7363669e7974bdf9f6a0a72c492ee2248215528e80d495433353b96535c9d3c1",
+    "contracts/lvw.schema.json": "4c0e3383bfa8aa69dfabd323ecb0697ee4d4ddfa51c154eb15baf7107750f718",
+    "contracts/v1-multishot.schema.json": "d968459745e0a1e0242645b8f02d97732b0c5121f00e5086055a089f5db15e59",
+    "reports/m1-native-preflight-02/receipt.json": "e01e08096d17b8c7beef45ba595d507d08fdf9bb0a4ee3148989afc9c41ffa5a",
+    "reports/m1-a-source-01/receipt.json": "cf4d11327bb4197c503db4cad40b3968a05912aa0927c8639430fd064cc1c1cb"
+  },
+  "allowed_paths": [
+    "lvw/backend/app/scene_decoder.py",
+    "lvw/backend/app/scene_kernel.py",
+    "lvw/backend/app/scene_models.py",
+    "lvw/tests/test_scene_decoder.py"
+  ],
+  "runtime_authorized": false,
+  "stage_pass": false,
+  "formal_R1_exit_pending": true,
+  "formal_M1_product_admission": false,
+  "cpu_budget": {
+    "wall_seconds": 240,
+    "models": 0,
+    "native_decoders": 0,
+    "gpu": 0,
+    "services": 0,
+    "browser": 0,
+    "network": 0
+  },
+  "architecture_decision": "At most two video decode passes per batch: low-resolution index once, selected normalized PNGs once to owned disk. Does not claim per-shot keyframe seek; preserves published data and all acceptance thresholds.",
+  "next": "A3 migration/durable segmentJob/API/timeline remains unadmitted"
+}

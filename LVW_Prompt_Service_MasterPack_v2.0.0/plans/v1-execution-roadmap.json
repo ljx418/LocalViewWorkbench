@@ -6,7 +6,7 @@
   "workflow_spec": ".agent-governance/workflows/delivery-efficiency.spec.json",
   "current_authority": "plans/execution-control.json",
   "formal_stage_dag_unchanged": true,
-  "implementation_owner": "visible ClaudeCode",
+  "implementation_owner": "Codex terminal",
   "one_active_implementation_stage": true,
   "order": [
     {
@@ -58,7 +58,8 @@
         "no raw/manual overwrite",
         "existing R1 formal obligations retained",
         "complete applicable R1-C/D and required formal/human prerequisites before M1 business activation; persistence subset alone permits next-stage documentation only"
-      ]
+      ],
+      "current_preparation": "plans/packets/r1-compiler-import-preparation-01.md"
     },
     {
       "id": "M1-A",
@@ -110,7 +111,7 @@
         "R2-D",
         "retained V0-S3 obligations"
       ],
-      "goal": "cumulative regression of already-closed R1 obligations plus recovery, quality, CLI/portable package and full V1 exit",
+      "goal": "cumulative local-host regression of R1/M1/R2, recovery, quality, CLI/project import-export and full V1 exit; portable distribution is deferred to V3",
       "depends_on": [
         "M1-BC"
       ],
@@ -120,7 +121,7 @@
       ],
       "exit": [
         "all retained S3/R1/M1/R2 obligations",
-        "formal fixed189/29 where required",
+        "formal local fixed 189/28 where the current component inventory supports that count; A11/PORT01 excluded by CHANGE-PORTABILITY-TO-V3-01",
         "independent Fatal0/Major0 and actual human/release signatures"
       ]
     },
@@ -143,11 +144,22 @@
         "R5b",
         "R5c"
       ],
-      "goal": "thin project integrations and cumulative acceptance",
+      "goal": "thin project integrations, portable dependency/package provenance, cross-directory restore and cumulative acceptance",
       "depends_on": [
         "V2"
       ],
-      "state": "NOT_ACTIVE"
+      "state": "NOT_ACTIVE",
+      "ollama_compatibility": "V3 explicit compatibility package, not V1 prerequisite",
+      "portability": {
+        "requirement": "R31",
+        "cases": [
+          "A11",
+          "PORT01",
+          "A21",
+          "X09"
+        ],
+        "support_scope": "freeze exact support matrix at V3 Gate0; no second physical host required"
+      }
     }
   ],
   "rules": [
@@ -210,6 +222,114 @@
       }
     ],
     "forecast": "conditional rough effective-day estimate from T0; no calendar promise; actual state only in execution-control",
-    "full_v1_date": "UNCOMMITTED_PENDING_REESTIMATE"
+    "full_v1_date": "UNCOMMITTED_PENDING_REESTIMATE",
+    "forecast_superseded_for_this_phase_by": "current_delivery_priority"
+  },
+  "current_delivery_priority": {
+    "id": "PERSONAL-VIDEO-MVP",
+    "authority": "docs/adr/ADR-29-PERSONAL-VIDEO-MVP-PLAN.md",
+    "state": "HISTORICAL_APPROVED_PRIORITY_SUPERSEDED",
+    "historical_approval_preserved": true,
+    "superseded_by": "reports/formal-route-resumption-2026-12-05/coordinate-event.json",
+    "current_delivery_priority": "FORMAL_V0_REMAINDER_THEN_V1",
+    "current_authority": "plans/execution-control.json",
+    "formal_stage_activation": false,
+    "formal_stage_dag_unchanged": true,
+    "plan": "plans/personal-video-mvp-roadmap.json",
+    "not_a_formal_pass": true,
+    "previous_priority_snapshot": "WF-MVP-01",
+    "not_current_route": true,
+    "historical_personal_mvp_sequence": [
+      "MVP-P1 product path closure",
+      "MVP-P2 affected checks and one representative image/video path",
+      "MVP-P3 focused independent review then user experience"
+    ],
+    "next_recommended_sequence": [
+      "R0 close: retain approved Q01 fixed set; complete eligibility/provenance binding and fixed-denominator Q01 quality run when current authorization and 19,047 MiB resource gate permit; independent review",
+      "V0-S3 Gate0 and six frozen substeps; preserve 12 product cases, Q16=16, 50 preview references, thresholds and failure history",
+      "V0 cumulative machine acceptance, independent review, then required human signoff",
+      "V1 R1 persistence and contract mapping",
+      "V1 M1 multi-shot evidence, timeline, edits and exports",
+      "V1 R2 cumulative regression and runtime obligations",
+      "V1 complete machine acceptance, independent review and human acceptance"
+    ]
+  },
+  "planning_review_2026_11_29": {
+    "status": "HISTORICAL_SUPERSEDED_FOR_CURRENT_FORMAL_ROUTE",
+    "report": "reports/development-status-2026-11-29.md",
+    "recommended_option": "A_COMFY_PRIMARY_MVP_KEEP_OLLAMA_BASIC_AND_MANUAL",
+    "alternatives": [
+      "B_DUAL_ENGINE_VIDEO_PRECONDITION",
+      "C_RETURN_TO_FULL_R1_M1_AFTER_HOLD_DECISION"
+    ],
+    "A_estimated_cumulative_agent_hours": [
+      3,
+      6
+    ],
+    "B_additional_estimated_cumulative_agent_hours": [
+      4,
+      8
+    ],
+    "estimate_not_budget_or_calendar_commitment": true,
+    "formal_stage_dag_unchanged": true,
+    "old_mainline_hold_retained": true,
+    "approval": "reports/wf-mvp-a-01/approval.json",
+    "historical_status": "USER_SELECTED_A_PREPARATION_ACTIVE",
+    "superseded_by": "reports/formal-route-resumption-2026-12-05/coordinate-event.json",
+    "current_for_formal_route": false
+  },
+  "engine_route": {
+    "change_id": "CHANGE-COMFY-PRIMARY-01",
+    "authority": "docs/adr/ADR-25-COMFY-PRIMARY-OLLAMA-V3.md",
+    "default": "comfy",
+    "ollama": "FROZEN_FRONTEND_DISABLED_COMPATIBILITY_V3",
+    "status": "DEFAULT_UI_INTEGRATED_CPU_VERIFIED_NOT_V1_PASS",
+    "sequence": [
+      "R0 remaining obligations and Q01 fixed-denominator acceptance",
+      "V0-S3 Gate0, six frozen substeps, concentrated acceptance and independent review",
+      "V0 cumulative gate and human signoff",
+      "V1 R1 persistence and compatible contract mapping",
+      "V1 M1 formal per-shot evidence and edits",
+      "V1 R2 cumulative regression and runtime package",
+      "V1 full acceptance and human signoff"
+    ],
+    "old_fixed_gates_not_rewritten": true,
+    "integrated_candidate": "3ea46db5",
+    "superseded_sequence_history": [
+      "WF-MVP-A-01 concentrated correction after budget disposition",
+      "R1 persistence and compatible contract mapping",
+      "M1 formal per-shot evidence and edits",
+      "R2 cumulative regression and runtime package",
+      "independent review then full V1 human acceptance"
+    ],
+    "sequence_authority": "reports/formal-route-resumption-2026-12-05/coordinate-event.json"
+  },
+  "role_override_authority": "reports/authorization-codex-v1-implementation-01.approval.json",
+  "scope_change": "CHANGE-PORTABILITY-TO-V3-01",
+  "v1_provider_obligation_overlay": "plans/candidates/comfy-primary/v1-provider-obligation-portability-overlay.json",
+  "personal_video_mvp_rebaseline": {
+    "change_id": "CHANGE-PERSONAL-VIDEO-MVP-01",
+    "authority": "docs/adr/ADR-29-PERSONAL-VIDEO-MVP-PLAN.md",
+    "plan": "plans/personal-video-mvp-roadmap.json",
+    "status": "HISTORICAL_APPROVED_PRIORITY_SUPERSEDED_NOT_STAGE_PASS",
+    "sequence": [
+      "MVP-P0",
+      "MVP-P1",
+      "MVP-P2",
+      "MVP-P3"
+    ],
+    "formal_stage_dag_unchanged": true,
+    "formal_obligations_preserved": true,
+    "harness_expansion_for_personal_mvp": false,
+    "mvp_exit_does_not_claim": [
+      "V0.2_ACCEPTED",
+      "V1_ACCEPTED",
+      "V1_RELEASED"
+    ],
+    "historical_current_delivery_priority": "WF-MVP-01",
+    "superseded_by": "reports/formal-route-resumption-2026-12-05/coordinate-event.json",
+    "current_delivery_priority": "FORMAL_V0_REMAINDER_THEN_V1",
+    "current_authority": "plans/execution-control.json",
+    "sequence_role": "HISTORICAL_PLAN_ONLY"
   }
 }

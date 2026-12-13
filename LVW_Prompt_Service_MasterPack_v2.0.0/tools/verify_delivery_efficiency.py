@@ -18,7 +18,17 @@ def validate(spec,plan):
     need(spec.get('status')=='ACTIVE_APPROVED','SPEC_NOT_APPROVED')
     need(spec.get('coordinate_authority')=='plans/execution-control.json','SECOND_AUTHORITY')
     roles=spec.get('roles',{})
-    need(roles.get('architect_and_gate')=='Codex' and roles.get('implementation')=='visible ClaudeCode','ROLE_DRIFT')
+    takeover=spec.get('v1_codex_implementation_override',{})
+    codex_route=(takeover.get('status')=='ACTIVE'
+                 and takeover.get('target_version')=='V1'
+                 and takeover.get('authority')=='reports/authorization-codex-v1-implementation-01.approval.json'
+                 and takeover.get('root_direct_implementation_allowed') is True
+                 and takeover.get('independent_session_required') is True
+                 and takeover.get('runtime_budget_reset') is False)
+    expected_implementer='Codex terminal' if codex_route else 'visible ClaudeCode'
+    need(roles.get('architect_and_gate')=='Codex' and roles.get('implementation')==expected_implementer,'ROLE_DRIFT')
+    if roles.get('implementation')=='Codex terminal':
+        need(plan.get('implementation_owner')=='Codex terminal','PLAN_IMPLEMENTATION_OWNER_DRIFT')
     need(roles.get('independent_review')!=roles.get('implementation') and 'isolated' in roles.get('independent_review',''),'SELF_REVIEW')
     limits=spec.get('limits',{})
     need(limits.get('agents_per_workspace')==1 and limits.get('agents_per_project')==3 and limits.get('one_product_stage') is True,'WIP_DRIFT')
@@ -87,6 +97,19 @@ def main():
     spec=json.loads((ROOT/SPEC).read_text());plan=json.loads((ROOT/PLAN).read_text());errors=validate(spec,plan)
     approval=json.loads((ROOT/spec['approval']).read_text());base=json.loads((ROOT/'reports/development-refresh-2026-11-20/baseline.json').read_text());control=json.loads((ROOT/'plans/execution-control.json').read_text())
     if approval.get('change_id')!=spec['change_id'] or approval.get('decision')!='APPROVED_BY_USER':errors.append('APPROVAL_MISSING')
+    override=spec.get('v1_codex_implementation_override',{})
+    if override.get('status')=='ACTIVE':
+        role_approval_path=ROOT/override.get('authority','MISSING')
+        if not role_approval_path.is_file():errors.append('ROLE_APPROVAL_MISSING')
+        else:
+            role_approval=json.loads(role_approval_path.read_text())
+            if not (role_approval.get('decision')=='APPROVED_BY_USER'
+                    and role_approval.get('status')=='ACTIVE'
+                    and role_approval.get('target_version')=='V1'
+                    and role_approval.get('root_direct_implementation_allowed') is True
+                    and role_approval.get('candidate_independent_reviewer_must_be_different_session') is True
+                    and role_approval.get('runtime_attempts_and_parent_budget_reset') is False):
+                errors.append('ROLE_APPROVAL_INVALID')
     mvp=spec.get('personal_mvp_delivery',{})
     mvp_approval_path=ROOT/mvp.get('approval','MISSING')
     if not mvp_approval_path.is_file():errors.append('MVP_APPROVAL_MISSING')
@@ -112,6 +135,11 @@ def main():
         bad_spec('coordinate_authority','second-control.json')
         bad_spec('formal_pins',{**spec['formal_pins'],'v1_cases':28})
         bad_spec('roles',{**spec['roles'],'independent_review':spec['roles']['implementation']})
+        if spec.get('v1_codex_implementation_override',{}).get('status')=='ACTIVE':
+            for key,value in [('authority','missing-approval.json'),('target_version','V3'),
+                              ('independent_session_required',False),('runtime_budget_reset',True)]:
+                bad_spec('v1_codex_implementation_override',
+                         {**spec['v1_codex_implementation_override'],key:value})
         bad_spec('limits',{**spec['limits'],'agents_per_project':4})
         bad_spec('quota429','retry silently')
         bad_spec('claude_cli_fail_fast',{**spec['claude_cli_fail_fast'],'environment':{'CLAUDE_CODE_MAX_RETRIES':'1'}})

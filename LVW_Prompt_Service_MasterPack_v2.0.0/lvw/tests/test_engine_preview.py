@@ -2,10 +2,12 @@ from __future__ import annotations
 
 import asyncio
 import contextlib
+from dataclasses import replace
 import hashlib
 import json
 import shutil
 import subprocess
+import threading
 import time
 from pathlib import Path
 
@@ -18,9 +20,10 @@ from app.errors import AppError
 from app.main import create_app
 from app import engine_preview
 from app.engine_preview import (
-    EXPECTED_MODEL_SHA256, MODEL_FILE_NAME, PROFILE_ID, EnginePreviewService, PreviewRecord,
-    garbage_reason, parse_image_answer, parse_video_answer, queue_is_busy, resolve_host_path,
-    valid_prompt_id)
+    EXPECTED_MODEL_SHA256, LEGACY_MODEL_FILE_NAME, LEGACY_PROFILE_ID, MODEL_FILE_NAME,
+    PROFILE_ID, ComfyClient, EnginePreviewService,
+    PreviewRecord, garbage_reason, parse_image_answer, parse_video_answer, queue_is_busy,
+    resolve_host_path, valid_prompt_id, validate_loopback_endpoint)
 
 # The raw answer of the real image run with prompt_id
 # 2835f46b-c3bc-4cc6-9ca0-c27340477642. Source: the main tree
@@ -60,7 +63,8 @@ def object_info(model: str = MODEL_FILE_NAME, missing: tuple = ()) -> dict:
         info["ReaVideoBreakdown"] = {"input": {"required": {}, "optional": {
             "system_prompt": ["STRING", {"default": "", "multiline": True}],
             "user_prompt_template": ["STRING", {"default": "", "multiline": True}],
-            "reader_input_mode": [["legacy", "timestamped_images"], {"default": "legacy"}],
+            "reader_input_mode": [["legacy", "timestamped_images", "minimax_native_video"],
+                                  {"default": "legacy"}],
         }}, "output": []}
     return info
 
@@ -178,11 +182,25 @@ def make_root(tmp_path) -> Path:
     return root
 
 
+def model_fixture_digests(root: Path) -> dict[str, str]:
+    """Install tiny per-profile model fixtures for HTTP contract tests."""
+    model_dir = root / "models" / "text_encoders"
+    model_dir.mkdir(parents=True, exist_ok=True)
+    digests = {}
+    for profile_id, profile in engine_preview.MODEL_PROFILES.items():
+        payload = ("fixture:" + profile_id).encode("utf-8")
+        (model_dir / profile["model"]).write_bytes(payload)
+        digests[profile_id] = hashlib.sha256(payload).hexdigest()
+    return digests
+
+
 @contextlib.contextmanager
 def client_for(tmp_path, comfy, provider=None, runtime=None, comfy_root=None):
     settings = Settings.local(data_root=tmp_path / "data", comfy_root=comfy_root)
+    expected_digests = model_fixture_digests(Path(comfy_root)) if comfy_root is not None else None
     app = create_app(settings, provider=provider or FakeProvider(),
-                     runtime=runtime or FakeRuntime(), comfy=comfy)
+                     runtime=runtime or FakeRuntime(), comfy=comfy,
+                     comfy_model_digest_expectations=expected_digests)
     with TestClient(app) as client:
         yield client
 
@@ -237,10 +255,234 @@ def wait_terminal(client, preview_id, timeout=30.0):
     return data
 
 
-def submit_preview(client, media_id, key="preview-1"):
+async def wait_terminal_async(client, preview_id, timeout=5.0):
+    deadline = time.monotonic() + timeout
+    data = None
+    while time.monotonic() < deadline:
+        data = (await client.get(f"/api/v1/engine-previews/{preview_id}")).json()["data"]
+        if data["phase"] in {"succeeded", "failed", "cancelled"}:
+            return data
+        await asyncio.sleep(0.01)
+    return data
+
+
+def test_preview_create_returns_id_before_slow_comfy_metadata_and_fails_closed(tmp_path, png_bytes):
+    async def scenario():
+        class SlowMetadata(FakeComfy):
+            async def object_info(self):
+                self.calls.append("object_info")
+                await asyncio.sleep(10)
+                return self.info
+
+        root = make_root(tmp_path)
+        expected_digests = model_fixture_digests(root)
+        comfy = SlowMetadata(history=image_history())
+        settings = replace(Settings.local(data_root=tmp_path / "data", comfy_root=root),
+                           comfy_timeout_seconds=0.05)
+        app = create_app(settings, provider=FakeProvider(), runtime=FakeRuntime(), comfy=comfy,
+                         comfy_model_digest_expectations=expected_digests)
+        async with async_client(app) as http:
+            uploaded = await http.post("/api/v1/media", headers={"Idempotency-Key": "u"},
+                                       files={"file": ("s.png", png_bytes, "image/png")})
+            media_id = uploaded.json()["data"]["id"]
+            started = time.monotonic()
+            response = await http.post("/api/v1/engine-previews",
+                                       json={"media_id": media_id, "profile_id": PROFILE_ID})
+            assert time.monotonic() - started < 0.5
+            assert response.status_code == 202
+            result = await wait_terminal_async(http, response.json()["data"]["id"])
+            assert result["phase"] == "failed"
+            assert result["error"]["code"] == "ENGINE_UNAVAILABLE"
+            assert "submit" not in comfy.calls
+
+    asyncio.run(scenario())
+
+
+def test_preview_request_identity_survives_client_disconnect_during_model_hash(
+        tmp_path, png_bytes, monkeypatch):
+    async def scenario():
+        root = make_root(tmp_path)
+        expected_digests = model_fixture_digests(root)
+        comfy = FakeComfy(history=image_history())
+        app = create_app(Settings.local(data_root=tmp_path / "data", comfy_root=root),
+                         provider=FakeProvider(), runtime=FakeRuntime(), comfy=comfy,
+                         comfy_model_digest_expectations=expected_digests)
+        hash_started = threading.Event()
+        release_hash = threading.Event()
+        calls = {"count": 0}
+
+        def slow_digest(profile_id):
+            calls["count"] += 1
+            hash_started.set()
+            assert release_hash.wait(5)
+            return expected_digests[profile_id]
+
+        monkeypatch.setattr(app.state.engine_previews,
+                            "_verified_model_sha256", slow_digest)
+        async with async_client(app) as http:
+            uploaded = await http.post("/api/v1/media", headers={"Idempotency-Key": "u"},
+                                       files={"file": ("s.png", png_bytes, "image/png")})
+            media_id = uploaded.json()["data"]["id"]
+            headers = {"Idempotency-Key": "a13-Q01-I01-test"}
+            first = asyncio.create_task(http.post(
+                "/api/v1/engine-previews", headers=headers,
+                json={"media_id": media_id, "profile_id": PROFILE_ID}))
+            hash_seen = await asyncio.to_thread(hash_started.wait, 2)
+            if not hash_seen:
+                response = await first
+                assert response.status_code == 202, response.text
+            assert hash_seen
+            first.cancel()
+            with contextlib.suppress(asyncio.CancelledError):
+                await first
+
+            pending = await http.get(
+                "/api/v1/engine-previews/requests/a13-Q01-I01-test")
+            assert pending.status_code == 200
+            assert pending.json()["data"]["state"] == "preparing"
+            release_hash.set()
+
+            for _ in range(100):
+                recovered = await http.get(
+                    "/api/v1/engine-previews/requests/a13-Q01-I01-test")
+                if recovered.json()["data"]["state"] == "accepted":
+                    break
+                await asyncio.sleep(0.01)
+            accepted = recovered.json()["data"]
+            assert accepted["state"] == "accepted"
+            preview_id = accepted["preview_id"]
+            replay = await http.post(
+                "/api/v1/engine-previews", headers=headers,
+                json={"media_id": media_id, "profile_id": PROFILE_ID})
+            assert replay.status_code == 202
+            assert replay.json()["data"]["id"] == preview_id
+            conflict = await http.post(
+                "/api/v1/engine-previews", headers=headers,
+                json={"media_id": media_id, "profile_id": LEGACY_PROFILE_ID})
+            assert conflict.status_code == 409
+            assert conflict.json()["error"]["code"] == "IDEMPOTENCY_KEY_REUSED"
+            assert calls["count"] == 1
+
+    asyncio.run(scenario())
+
+
+def test_the_request_identity_reports_a_failed_state_after_the_caller_disconnected(
+        tmp_path, png_bytes, monkeypatch):
+    """A refused request stays findable by its own identity.
+
+    The identity record outlives the refusal, so a caller that lost the
+    answer reads the terminal failure instead of submitting the sample a
+    second time.
+    """
+    async def scenario():
+        root = make_root(tmp_path)
+        expected_digests = model_fixture_digests(root)
+        comfy = FakeComfy(history=image_history())
+
+        def refuse(_profile_id):
+            raise AppError("MODEL_DIGEST_MISMATCH",
+                           "本机模型文件 SHA-256 与批准版本不符；未提交工作流",
+                           status_code=409)
+
+        app = create_app(Settings.local(data_root=tmp_path / "data", comfy_root=root),
+                         provider=FakeProvider(), runtime=FakeRuntime(), comfy=comfy,
+                         comfy_model_digest_expectations=expected_digests)
+        monkeypatch.setattr(app.state.engine_previews, "_verified_model_sha256", refuse)
+        async with async_client(app) as http:
+            uploaded = await http.post("/api/v1/media", headers={"Idempotency-Key": "u"},
+                                       files={"file": ("s.png", png_bytes, "image/png")})
+            media_id = uploaded.json()["data"]["id"]
+            response = await http.post(
+                "/api/v1/engine-previews",
+                headers={"Idempotency-Key": "a13-Q01-I03-failed"},
+                json={"media_id": media_id, "profile_id": PROFILE_ID})
+            assert response.status_code == 409
+            state = await http.get(
+                "/api/v1/engine-previews/requests/a13-Q01-I03-failed")
+            assert state.status_code == 200
+            data = state.json()["data"]
+            assert data["request_id"] == "a13-Q01-I03-failed"
+            assert data["state"] == "failed"
+            assert data["error"]["code"] == "MODEL_DIGEST_MISMATCH"
+            assert "submit" not in comfy.calls
+
+    asyncio.run(scenario())
+
+
+def test_a_request_identity_of_another_service_process_is_absent_and_never_replayed(
+        tmp_path, png_bytes):
+    """The request identity lives in one LVW process.
+
+    After a restart the identity of an earlier request is unknown. The
+    service says so with a 404 and holds no preview of the earlier run, so
+    a caller must fail closed instead of submitting the sample again.
+    """
+    root = make_root(tmp_path)
+    expected_digests = model_fixture_digests(root)
+    settings = Settings.local(data_root=tmp_path / "data", comfy_root=root)
+
+    def build(comfy):
+        return create_app(settings, provider=FakeProvider(), runtime=FakeRuntime(),
+                          comfy=comfy,
+                          comfy_model_digest_expectations=expected_digests)
+
+    with TestClient(build(FakeComfy(history=image_history()))) as client:
+        media = upload(client, png_bytes).json()["data"]
+        created = submit_preview(client, media["id"], key="a13-Q01-I04-restart")
+        assert created.status_code == 202
+        preview_id = created.json()["data"]["id"]
+
+    # A restart of the service: a fresh process with the same configuration
+    # and with no memory of the earlier request.
+    restarted = build(FakeComfy(history=image_history()))
+    with TestClient(restarted) as client:
+        state = client.get("/api/v1/engine-previews/requests/a13-Q01-I04-restart")
+        assert state.status_code == 404
+        assert state.json()["error"]["code"] == "NOT_FOUND"
+        # The earlier preview is not carried over and nothing was resubmitted.
+        assert restarted.state.engine_previews.previews == {}
+        missing = client.get(f"/api/v1/engine-previews/{preview_id}")
+        assert missing.status_code == 404
+        assert missing.json()["error"]["code"] == "PREVIEW_NOT_FOUND"
+
+
+def test_the_time_breakdown_keeps_every_phase_and_leaves_the_unprovable_unknown(
+        tmp_path, png_bytes):
+    """The breakdown of one run keeps every phase it knows.
+
+    A phase this interface cannot prove stays unknown; it is never filled
+    with a zero and never dropped from the record.
+    """
+    root = make_root(tmp_path)
+    comfy = FakeComfy(history=image_history())
+    with client_for(tmp_path, comfy, comfy_root=root) as client:
+        media = upload(client, png_bytes).json()["data"]
+        created = submit_preview(client, media["id"]).json()["data"]
+        result = wait_terminal(client, created["id"])
+    assert result["phase"] == "succeeded"
+    timings = result["timings_ms"]
+    for field in ("model_sha_validation", "model_sha_cache_hit", "comfy_model_load",
+                  "comfy_queue_wait", "comfy_inference", "preprocessing",
+                  "preflight", "comfy_submit", "comfy_queue_inference_result_polling",
+                  "result_parse", "cleanup"):
+        assert field in timings, field
+    # The load of the model, the independent queue wait and the inference
+    # itself cannot be proven from this interface.
+    assert timings["comfy_model_load"] is None
+    assert timings["comfy_queue_wait"] is None
+    assert timings["comfy_inference"] is None
+    # The phases this run really measured are numbers.
+    for field in ("model_sha_validation", "preprocessing", "preflight",
+                  "comfy_submit", "comfy_queue_inference_result_polling",
+                  "result_parse", "cleanup"):
+        assert isinstance(timings[field], int), field
+        assert timings[field] >= 0, field
+
+
+def submit_preview(client, media_id, key="preview-1", profile_id=PROFILE_ID):
     return client.post("/api/v1/engine-previews",
                        headers={"Idempotency-Key": key},
-                       json={"media_id": media_id, "profile_id": PROFILE_ID})
+                       json={"media_id": media_id, "profile_id": profile_id})
 
 
 # ---- admission, unknown execution and receipt classification ------------
@@ -284,9 +526,11 @@ def build_app(tmp_path, comfy, provider=None, runtime=None):
     root = tmp_path / "comfy"
     (root / "input").mkdir(parents=True, exist_ok=True)
     (root / "output").mkdir(parents=True, exist_ok=True)
+    expected_digests = model_fixture_digests(root)
     settings = Settings.local(data_root=tmp_path / "data", comfy_root=root)
     return create_app(settings, provider=provider or FakeProvider(),
-                      runtime=runtime or FakeRuntime(), comfy=comfy)
+                      runtime=runtime or FakeRuntime(), comfy=comfy,
+                      comfy_model_digest_expectations=expected_digests)
 
 
 def test_overlapping_preview_submissions_admit_only_one(tmp_path, png_bytes):
@@ -298,15 +542,15 @@ def test_overlapping_preview_submissions_admit_only_one(tmp_path, png_bytes):
                                        files={"file": ("s.png", png_bytes, "image/png")})
             media_id = uploaded.json()["data"]["id"]
             body = {"media_id": media_id, "profile_id": PROFILE_ID}
-            first = asyncio.create_task(http.post("/api/v1/engine-previews", json=body))
+            first = await http.post("/api/v1/engine-previews", json=body)
+            assert first.status_code == 202
             await comfy.entered.wait()
             second = await http.post("/api/v1/engine-previews", json=body)
             assert second.status_code == 409
             assert second.json()["error"]["code"] == "RESOURCE_BUSY"
             comfy.release.set()
-            response = await first
-            assert response.status_code == 202
-            assert response.json()["data"]["phase"] in {"queued", "running"}
+            data = await wait_terminal_async(http, first.json()["data"]["id"])
+            assert data["phase"] == "succeeded"
 
     asyncio.run(scenario())
 
@@ -319,9 +563,8 @@ def test_legacy_analysis_is_refused_while_a_preview_holds_the_admission(tmp_path
             uploaded = await http.post("/api/v1/media", headers={"Idempotency-Key": "u"},
                                        files={"file": ("s.png", png_bytes, "image/png")})
             media_id = uploaded.json()["data"]["id"]
-            preview = asyncio.create_task(http.post("/api/v1/engine-previews",
-                                                     json={"media_id": media_id,
-                                                           "profile_id": PROFILE_ID}))
+            preview = await http.post("/api/v1/engine-previews",
+                                      json={"media_id": media_id, "profile_id": PROFILE_ID})
             await comfy.entered.wait()
             legacy = await http.post("/api/v1/jobs/analyze", headers={"Idempotency-Key": "a"},
                                      json={"media_ref_id": media_id, "shot_id": None,
@@ -329,7 +572,7 @@ def test_legacy_analysis_is_refused_while_a_preview_holds_the_admission(tmp_path
             assert legacy.status_code == 409
             assert legacy.json()["error"]["code"] == "RESOURCE_BUSY"
             comfy.release.set()
-            assert (await preview).status_code == 202
+            assert (await wait_terminal_async(http, preview.json()["data"]["id"]))["phase"] == "succeeded"
 
     asyncio.run(scenario())
 
@@ -349,16 +592,16 @@ def test_legacy_analysis_in_flight_is_refused_when_a_preview_takes_the_admission
                 json={"media_ref_id": media_id, "shot_id": None, "mode": "realistic",
                       "config_profile": "local-default"}))
             await provider.entered.wait()
-            preview = asyncio.create_task(http.post(
+            preview = await http.post(
                 "/api/v1/engine-previews",
-                json={"media_id": media_id, "profile_id": PROFILE_ID}))
+                json={"media_id": media_id, "profile_id": PROFILE_ID})
             await comfy.entered.wait()
             provider.release.set()
             refused = await legacy
             assert refused.status_code == 409
             assert refused.json()["error"]["code"] == "RESOURCE_BUSY"
             comfy.release.set()
-            assert (await preview).status_code == 202
+            assert (await wait_terminal_async(http, preview.json()["data"]["id"]))["phase"] == "succeeded"
 
     asyncio.run(scenario())
 
@@ -490,6 +733,69 @@ def test_status_reports_nodes_model_and_does_not_claim_visual_quality(tmp_path):
         assert "submit" not in comfy.calls
 
 
+def test_preview_binds_the_hashed_workflow_snapshot_not_a_stale_asset_cache(
+        tmp_path, png_bytes, monkeypatch):
+    root = make_root(tmp_path)
+    comfy = FakeComfy(history=image_history())
+    graph_path = tmp_path / "workflow-snapshot.json"
+    graph = json.loads((Path(engine_preview.__file__).resolve().parent / "workflows/image.json")
+                       .read_text(encoding="utf-8"))
+    graph["1"]["inputs"]["snapshot_marker"] = "captured-from-disk"
+    raw = json.dumps(graph, ensure_ascii=False).encode("utf-8")
+    graph_path.write_bytes(raw)
+    original_path = engine_preview._workflow_path
+
+    def workflow_path(kind, profile_id=PROFILE_ID):
+        if kind == "image" and profile_id == PROFILE_ID:
+            return graph_path
+        return original_path(kind, profile_id)
+
+    monkeypatch.setattr(engine_preview, "_workflow_path", workflow_path)
+    with client_for(tmp_path, comfy, comfy_root=root) as client:
+        service = client.app.state.engine_previews
+        service._assets[(PROFILE_ID, "image")] = json.loads(
+            (Path(engine_preview.__file__).resolve().parent / "workflows/image.json")
+            .read_text(encoding="utf-8"))
+        media = upload(client, png_bytes).json()["data"]
+        created = submit_preview(client, media["id"])
+        assert created.status_code == 202, created.text
+        preview_id = created.json()["data"]["id"]
+        assert created.json()["data"]["workflow_sha256"] == hashlib.sha256(raw).hexdigest()
+        assert created.json()["data"]["model_sha256"] == \
+            service.expected_model_digests[PROFILE_ID]
+        result = wait_terminal(client, preview_id)
+        assert result["phase"] == "succeeded", result
+        assert comfy.submissions[0]["1"]["inputs"]["snapshot_marker"] == "captured-from-disk"
+        record = service.previews[preview_id]
+        assert record.workflow_template["1"]["inputs"]["snapshot_marker"] == "captured-from-disk"
+
+
+def test_model_digest_is_rechecked_when_the_model_file_identity_changes(tmp_path):
+    root = make_root(tmp_path)
+    with client_for(tmp_path, FakeComfy(), comfy_root=root) as client:
+        service = client.app.state.engine_previews
+        model_path = root / "models" / "text_encoders" / MODEL_FILE_NAME
+        assert service._verified_model_sha256(PROFILE_ID) == \
+            service.expected_model_digests[PROFILE_ID]
+        model_path.write_bytes(b"replacement model bytes")
+        with pytest.raises(AppError) as error:
+            service._verified_model_sha256(PROFILE_ID)
+        assert error.value.code == "MODEL_DIGEST_MISMATCH"
+
+
+def test_model_digest_mismatch_refuses_before_contacting_comfy(tmp_path, png_bytes):
+    root = make_root(tmp_path)
+    comfy = FakeComfy()
+    with client_for(tmp_path, comfy, comfy_root=root) as client:
+        model_path = root / "models" / "text_encoders" / MODEL_FILE_NAME
+        model_path.write_bytes(b"not the approved model")
+        media = upload(client, png_bytes).json()["data"]
+        response = submit_preview(client, media["id"])
+        assert response.status_code == 409
+        assert response.json()["error"]["code"] == "MODEL_DIGEST_MISMATCH"
+        assert comfy.calls == []
+
+
 def test_status_reports_missing_model_and_missing_nodes(tmp_path):
     root = make_root(tmp_path)
     with client_for(tmp_path, FakeComfy(info=object_info(model="other.safetensors")),
@@ -553,8 +859,10 @@ def test_submit_refuses_while_the_comfy_queue_is_busy(tmp_path, png_bytes):
     with client_for(tmp_path, comfy, comfy_root=root) as client:
         media = upload(client, png_bytes).json()["data"]
         response = submit_preview(client, media["id"])
-        assert response.status_code == 409
-        assert response.json()["error"]["code"] == "RESOURCE_BUSY"
+        assert response.status_code == 202
+        data = wait_terminal(client, response.json()["data"]["id"])
+        assert data["phase"] == "failed"
+        assert data["error"]["code"] == "RESOURCE_BUSY"
         assert "submit" not in comfy.calls
 
 
@@ -930,8 +1238,10 @@ def test_a_malformed_queue_is_never_read_as_idle(tmp_path, png_bytes):
     with client_for(tmp_path, comfy, comfy_root=root) as client:
         media = upload(client, png_bytes).json()["data"]
         response = submit_preview(client, media["id"])
-        assert response.status_code == 409
-        assert response.json()["error"]["code"] == "RESOURCE_BUSY"
+        assert response.status_code == 202
+        data = wait_terminal(client, response.json()["data"]["id"])
+        assert data["phase"] == "failed"
+        assert data["error"]["code"] == "RESOURCE_BUSY"
         assert "submit" not in comfy.calls
 
 
@@ -1129,6 +1439,10 @@ def test_the_image_parser_refuses_a_wrong_field_type(tmp_path):
     # An honest unknown text is a value and stays allowed.
     cards = parse_image_answer(json.dumps({**base, "uncertainties": ["unknown"]}))
     assert cards[0]["uncertainties"] == ["unknown"]
+    cards = parse_image_answer(json.dumps({**base, "uncertainties": "焦段未知"}))
+    assert cards[0]["uncertainties"] == ["焦段未知"]
+    with pytest.raises(AppError):
+        parse_image_answer(json.dumps({**base, "uncertainties": "  "}))
     assert cards[0]["camera"] == "shot: 中景"
 
 
@@ -1287,6 +1601,49 @@ def test_the_real_image_answer_of_the_workflow_is_accepted():
     assert card["negative_prompt"]
     assert card["camera"].startswith("景别: ")
     assert card["uncertainties"]
+
+
+def test_registered_workflows_use_native_comfy_prompt_route():
+    workflow_dir = Path(engine_preview.__file__).resolve().parent / "workflows"
+    image = json.loads((workflow_dir / "image.json").read_text(encoding="utf-8"))
+    video = json.loads((workflow_dir / "video.json").read_text(encoding="utf-8"))
+
+    image_prompt = image["4"]["inputs"]["prompt"]
+    assert image_prompt.startswith("请用中文客观反推这张照片")
+    assert 'positive_prompt（可直接用于生图的一段中文）' in image_prompt
+    assert 'negative_prompt（为重建画面建议的约束，并非原图事实）' in image_prompt
+    video_inputs = video["4"]["inputs"]
+    assert "system_prompt" not in video_inputs
+    assert "user_prompt_template" not in video_inputs
+    assert video_inputs["reader_input_mode"] == "minimax_native_video"
+    assert video_inputs["language"] == "en"
+    assert video_inputs["min_shot_seconds"] == 0.24
+    assert video_inputs["frames_per_shot"] == 3
+    assert video_inputs["max_length"] == 1024
+    assert video_inputs["temperature"] == 0.4
+
+
+def test_legacy_qwen_profile_stays_separate_from_the_h3_native_video_graph(tmp_path):
+    root = make_root(tmp_path)
+    comfy = FakeComfy(info=object_info(model=LEGACY_MODEL_FILE_NAME))
+    comfy.history_value = video_history_for(comfy, root / "output")
+    with client_for(tmp_path, comfy, comfy_root=root) as client:
+        media = upload_video(client, tmp_path)
+        created = submit_preview(client, media["id"], key="legacy-qwen", profile_id=LEGACY_PROFILE_ID)
+        assert created.status_code == 202, created.text
+        result = wait_terminal(client, created.json()["data"]["id"])
+    assert result["phase"] == "succeeded", result
+    assert result["profile_id"] == LEGACY_PROFILE_ID
+    submitted = comfy.submissions[0]
+    assert submitted["3"]["inputs"]["clip_name"] == LEGACY_MODEL_FILE_NAME
+    legacy_inputs = submitted["4"]["inputs"]
+    assert legacy_inputs["reader_input_mode"] == "timestamped_images"
+    assert legacy_inputs["max_length"] == 2048
+    assert legacy_inputs["temperature"] == 0.2
+    assert legacy_inputs["language"] == "zh"
+    assert legacy_inputs["system_prompt"].startswith("你是视觉观察记录员")
+    assert legacy_inputs["user_prompt_template"].startswith("本镜头时长")
+    assert result["workflow_sha256"] == engine_preview.workflow_digest("video", LEGACY_PROFILE_ID)
 
 
 def test_the_observations_list_is_still_accepted():
@@ -1497,9 +1854,9 @@ def test_the_model_paths_name_the_known_location_of_the_fixed_file(tmp_path):
     root = make_root(tmp_path)
     with client_for(tmp_path, FakeComfy(), comfy_root=root) as client:
         data = client.get("/api/v1/engine-previews/status").json()["data"]
-        assert "models/text_encoders/Qwen3.5-9B-abliterated_int8_convrot.safetensors" \
+        assert "models/text_encoders/qwen3vl_32b_heretic_minimax_h3_nvfp4.safetensors" \
             in data["model_relative_paths"]
-        assert "models/clip/Qwen3.5-9B-abliterated_int8_convrot.safetensors" \
+        assert "models/clip/qwen3vl_32b_heretic_minimax_h3_nvfp4.safetensors" \
             in data["model_relative_paths"]
 
 
@@ -2085,3 +2442,300 @@ def test_a_malformed_optional_value_does_not_break_the_answer(tmp_path):
     assert "\\ud800" in data["raw"]
     # Nothing that cannot be published as UTF-8 reaches the answer.
     assert not _unpublishable(again.json())
+
+
+# ---- A06: the shared Comfy contract -------------------------------------
+# The approved scope of CHANGE-A06-SHARED-COMFY-01
+# (reports/plan-change-a06-shared-comfy-2026-12-08/a06-scope-overlay-01.json)
+# holds four obligations: a literal loopback endpoint only, a history and a
+# published result bound to the prompt id of this run, a visible busy or
+# unverifiable queue that is never controlled globally, and a cleanup that only
+# touches what this run owns.
+#
+# The doubles of this module answer every call, so a guarantee that lives only
+# in a double is never observed: a test that injected a double would still
+# pass if the production guarantee behind it were removed. The tests below
+# therefore drive the production connector itself over an in-process transport
+# that records every request it makes.
+
+@contextlib.contextmanager
+def recording_transport(monkeypatch, handler):
+    """Route the production connector to an in-process handler.
+
+    The real ``ComfyClient`` is used and only its transport is replaced, so
+    the method, the URL and the selection of the answer are the ones of the
+    product. No socket is opened and no host is contacted.
+    """
+    original = engine_preview.httpx.AsyncClient
+
+    def factory(**kwargs):
+        kwargs.pop("transport", None)
+        return original(transport=httpx.MockTransport(handler), **kwargs)
+
+    monkeypatch.setattr(engine_preview.httpx, "AsyncClient", factory)
+    yield
+
+
+def connected_settings(tmp_path, root, endpoint="http://127.0.0.1:8188") -> Settings:
+    """The server side configuration of a local Comfy service."""
+    return Settings(data_root=tmp_path / "data", comfy_root=str(root),
+                    comfy_endpoint=endpoint)
+
+
+def test_the_connector_accepts_only_a_literal_loopback_endpoint():
+    """A literal loopback address, or no address at all.
+
+    A name that resolves to the local host is not a literal loopback address
+    and is refused, and so is a remote host, a path, a credential, a query and
+    a fragment. A malformed port is a refusal and not a crash.
+    """
+    for endpoint in ("http://127.0.0.1:8188", "http://127.0.0.1:8188/",
+                     "http://[::1]:8188"):
+        assert validate_loopback_endpoint(endpoint) == endpoint
+    for endpoint in ("http://example.com:8188", "https://example.com:8188",
+                     "http://localhost:8188", "http://10.0.0.5:8188",
+                     "http://2130706433:8188", "http://127.0.0.1:8188/api",
+                     "http://user:pw@127.0.0.1:8188", "http://127.0.0.1:8188?x=1",
+                     "http://127.0.0.1:8188#fragment", "ftp://127.0.0.1:8188",
+                     "http://127.0.0.1", "", "   "):
+        with pytest.raises(AppError) as error:
+            validate_loopback_endpoint(endpoint)
+        assert error.value.code == "ORIGIN_FORBIDDEN", endpoint
+    for endpoint in ("http://127.0.0.1:99999", "http://127.0.0.1:not-a-port"):
+        with pytest.raises(AppError) as error:
+            validate_loopback_endpoint(endpoint)
+        assert error.value.code == "INVALID_REQUEST", endpoint
+
+
+@pytest.mark.parametrize("endpoint,code", [
+    ("http://example.com:8188", "ORIGIN_FORBIDDEN"),
+    ("http://localhost:8188", "ORIGIN_FORBIDDEN"),
+    ("http://127.0.0.1:8188/api", "ORIGIN_FORBIDDEN"),
+    ("http://127.0.0.1:not-a-port", "INVALID_REQUEST"),
+])
+def test_a_configured_endpoint_that_is_not_a_literal_loopback_is_refused_before_any_request(
+        tmp_path, png_bytes, monkeypatch, endpoint, code):
+    """The configured endpoint is the one the product talks to.
+
+    A remote or a malformed endpoint must fail before a single request leaves
+    this process, and the refusal must give the admission back so that the
+    next request is not blocked by a leaked reservation.
+    """
+    built = []
+
+    def forbidden(**kwargs):
+        built.append(kwargs)
+        raise AssertionError("no request may leave a refused endpoint")
+
+    monkeypatch.setattr(engine_preview.httpx, "AsyncClient", forbidden)
+    root = make_root(tmp_path)
+    settings = connected_settings(tmp_path, root, endpoint=endpoint)
+    app = create_app(settings, provider=FakeProvider(), runtime=FakeRuntime())
+    with TestClient(app) as client:
+        status = client.get("/api/v1/engine-previews/status").json()["data"]
+        assert status["reason"] == code
+        assert status["available"] is False
+        media = upload(client, png_bytes).json()["data"]
+        response = submit_preview(client, media["id"])
+        assert response.status_code == 422
+        assert response.json()["error"]["code"] == code
+        # The refusal gave the admission back.
+        assert client.app.state.engine_previews.busy() is False
+    # The endpoint was refused before a transport was ever built.
+    assert built == []
+
+
+def test_the_production_client_reads_only_the_entry_of_the_requested_prompt_id(monkeypatch):
+    """The history of a run is the entry of its own prompt id.
+
+    A shared service answers with the entries of more than one run. The
+    connector asks for one identifier and must select the entry of exactly
+    that identifier; an identifier it did not ask for is never returned and
+    never published.
+    """
+    requested = []
+
+    def handler(request):
+        requested.append((request.method, request.url.path))
+        return httpx.Response(200, json={
+            "prompt-a": {"status": {"status_str": "success"}},
+            "prompt-b": {"status": {"status_str": "error"}},
+        })
+
+    with recording_transport(monkeypatch, handler):
+        client = ComfyClient("http://127.0.0.1:8188")
+        entry = asyncio.run(client.history("prompt-a"))
+        missing = asyncio.run(client.history("prompt-c"))
+    assert entry["status"]["status_str"] == "success"
+    assert missing is None
+    assert requested == [("GET", "/history/prompt-a"), ("GET", "/history/prompt-c")]
+
+
+def test_the_production_connector_does_not_follow_a_redirect_to_another_host(monkeypatch):
+    """A configured local service cannot be swapped for another host.
+
+    The transport reads no environment proxy and follows no redirect, so a
+    local answer cannot move the traffic to a remote host.
+    """
+    requested = []
+
+    def handler(request):
+        requested.append(str(request.url))
+        return httpx.Response(307, headers={"location": "http://example.com:8188/object_info"})
+
+    with recording_transport(monkeypatch, handler):
+        client = ComfyClient("http://127.0.0.1:8188")
+        with pytest.raises(AppError):
+            asyncio.run(client.object_info())
+    # The redirect was not followed and the other host was never requested.
+    assert requested == ["http://127.0.0.1:8188/object_info"]
+
+
+class PromptBoundComfy(FakeComfy):
+    """A double that serves a history entry by its own prompt id.
+
+    It models the selection of the production client, so a run can only
+    receive the answer of the identifier it asked for. The identifiers it was
+    asked for are recorded, so a test can see which one was used.
+    """
+
+    def __init__(self, entries, submit_prompt_id="prompt-test-1", **kwargs):
+        super().__init__(**kwargs)
+        self.entries = entries
+        self.submit_prompt_id = submit_prompt_id
+        self.history_prompt_ids = []
+
+    async def submit(self, graph):
+        self.calls.append("submit")
+        self.submissions.append(graph)
+        return {"prompt_id": self.submit_prompt_id}
+
+    async def history(self, prompt_id, timeout_seconds=None):
+        self.calls.append("history")
+        self.history_calls += 1
+        self.history_prompt_ids.append(prompt_id)
+        return self.entries.get(prompt_id)
+
+
+FOREIGN_ANSWER = json.dumps({
+    "observations": ["画面中央是另一处场景里的另一只立方体"],
+    "camera": {"shot": "中景", "angle": "平视"},
+    "positive_prompt": "另一只方块",
+    "negative_prompt": "blur, watermark",
+    "uncertainties": [],
+}, ensure_ascii=False)
+
+
+def test_the_history_of_a_run_is_read_for_its_own_prompt_id(tmp_path, png_bytes):
+    """The identifier of the submission is the identifier of the history.
+
+    The published answer is the one of that identifier and of no other one.
+    """
+    root = make_root(tmp_path)
+    comfy = PromptBoundComfy(entries={"prompt-test-1": image_history()})
+    with client_for(tmp_path, comfy, comfy_root=root) as client:
+        media = upload(client, png_bytes).json()["data"]
+        created = submit_preview(client, media["id"]).json()["data"]
+        data = wait_terminal(client, created["id"])
+    assert data["phase"] == "succeeded", data
+    assert data["prompt_id"] == "prompt-test-1"
+    # The history was read for exactly the identifier of this submission.
+    assert comfy.history_prompt_ids
+    assert set(comfy.history_prompt_ids) == {"prompt-test-1"}
+    # The published answer is the one that was served for that identifier.
+    assert "钴蓝色" in data["shots"][0]["description"]
+    assert "另一处场景" not in data["shots"][0]["description"]
+
+
+def test_the_answer_of_another_run_is_never_published(tmp_path, png_bytes, monkeypatch):
+    """A history entry of somebody else is not the result of this run.
+
+    The entry of another identifier is never requested and never published,
+    and the run of this LVW stays unknown instead of borrowing a result.
+    """
+    monkeypatch.setattr(engine_preview, "PREVIEW_TIMEOUT_SECONDS", 0.5)
+    monkeypatch.setattr(engine_preview, "POLL_INTERVAL_SECONDS", 0.01)
+    root = make_root(tmp_path)
+    comfy = PromptBoundComfy(entries={"other-run-id": image_history(FOREIGN_ANSWER)})
+    with client_for(tmp_path, comfy, comfy_root=root) as client:
+        media = upload(client, png_bytes).json()["data"]
+        created = submit_preview(client, media["id"]).json()["data"]
+        data = wait_terminal(client, created["id"])
+    assert data["phase"] == "failed"
+    assert data["error"]["code"] == "ENGINE_TIMEOUT"
+    assert data["shots"] == []
+    assert data["raw"] is None
+    # The identifier of the other run was never requested.
+    assert "other-run-id" not in comfy.history_prompt_ids
+    assert set(comfy.history_prompt_ids) == {"prompt-test-1"}
+
+
+def test_a_busy_or_an_unverifiable_queue_is_surfaced_by_the_public_status(tmp_path):
+    """A busy or an unverifiable queue is visible, and nothing is submitted.
+
+    A malformed queue is never read as an idle queue, so the state of the
+    shared service is reported as unknown instead of as free.
+    """
+    root = make_root(tmp_path)
+    busy = FakeComfy(history=image_history(),
+                     queue={"queue_running": [{"prompt_id": "external"}], "queue_pending": []})
+    with client_for(tmp_path, busy, comfy_root=root) as client:
+        data = client.get("/api/v1/engine-previews/status").json()["data"]
+        assert data["queue_busy"] is True
+        assert data["reason"] == "QUEUE_BUSY"
+        assert "队列" in data["message"]
+        assert "submit" not in busy.calls
+    malformed = FakeComfy(history=image_history(), queue={})
+    with client_for(tmp_path, malformed, comfy_root=root) as client:
+        data = client.get("/api/v1/engine-previews/status").json()["data"]
+        assert data["queue_busy"] is True
+        assert data["reason"] == "QUEUE_UNVERIFIED"
+        assert data["available"] is False
+        assert "队列" in data["message"]
+        assert "submit" not in malformed.calls
+
+
+def test_the_production_connector_uses_no_global_control_of_the_shared_service(
+        tmp_path, png_bytes, monkeypatch):
+    """The shared service is read and used, never controlled.
+
+    LVW reads the metadata and the queue of the shared service, submits one
+    graph and reads the history of that graph. It never clears the queue and
+    never interrupts, frees, unloads or stops anything, and every request
+    stays on the configured loopback address.
+    """
+    requests = []
+
+    def handler(request):
+        requests.append((request.method, request.url.path, str(request.url)))
+        path = request.url.path
+        if path == "/object_info":
+            return httpx.Response(200, json=object_info())
+        if path == "/queue":
+            return httpx.Response(200, json={"queue_running": [], "queue_pending": []})
+        if path == "/prompt":
+            return httpx.Response(200, json={"prompt_id": "prompt-test-1"})
+        if path == "/history/prompt-test-1":
+            return httpx.Response(200, json={"prompt-test-1": image_history()})
+        return httpx.Response(404, json={})
+
+    root = make_root(tmp_path)
+    with recording_transport(monkeypatch, handler):
+        settings = connected_settings(tmp_path, root)
+        app = create_app(settings, provider=FakeProvider(), runtime=FakeRuntime(),
+                         comfy_model_digest_expectations=model_fixture_digests(root))
+        with TestClient(app) as client:
+            media = upload(client, png_bytes).json()["data"]
+            created = submit_preview(client, media["id"]).json()["data"]
+            data = wait_terminal(client, created["id"])
+    assert data["phase"] == "succeeded", data
+    assert data["prompt_id"] == "prompt-test-1"
+    assert data["shots"] and "钴蓝色" in data["shots"][0]["description"]
+    # The whole exchange is the four endpoints of the connector and nothing else.
+    assert {(method, path) for method, path, _ in requests} == {
+        ("GET", "/object_info"), ("GET", "/queue"), ("POST", "/prompt"),
+        ("GET", "/history/prompt-test-1")}
+    # Every request stayed on the configured loopback service.
+    assert all(url.startswith("http://127.0.0.1:8188/") for _, _, url in requests)
+    # The graph was submitted once and its history was read for its own id.
+    assert sum(1 for method, path, _ in requests if path == "/prompt") == 1

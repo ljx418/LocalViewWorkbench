@@ -13,17 +13,15 @@ approved dependency predicate ``S3-V1-ONLY-S2-HANDOFF-01`` is:
 * bound to the exact frozen machine / independent / human evidence hashes,
 * paired with the frozen capability mapping that keeps every retained S3
   quality, install and rollback duty,
-* still projecting the historical S2 stage as 7/8 with native human signoff
-  PENDING -- in the *declared* predicate snapshot **and** in the *actual* live
-  authority ``plans/execution-control.json`` (the ``development_outline``
-  entry ``V0-S2`` and the retained ``historical_s2_coordinate`` snapshot).
+* preserving the historical S2 7/8 PENDING snapshot in the approved predicate
+  and ``historical_s2_coordinate``, while checking the separate current 8/8
+  scope-limited signoff/Git-sync event in ``plans/execution-control.json``.
 
 Deliberately NOT validated (and deliberately not frozen): the mutable *live*
 execution coordinates of ``plans/execution-control.json`` (``coordinate`` /
 ``current_blocking_gate`` / ``updated_at``).  Those may advance.  The document
-is read and interpreted, never hash-frozen: the old-S2 *actual* projection is
-asserted semantically against the live authority, not against a copied
-snapshot or a checksum.
+is read and interpreted, never hash-frozen: current and historical S2 events
+are checked separately, not conflated or inferred from a stale copy.
 
 This tool never grants model execution, never grants product Gate0 and never
 declares a Stage PASS.
@@ -40,6 +38,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import subprocess
 import sys
 from pathlib import Path
 
@@ -56,6 +55,25 @@ PAYLOAD_MANIFEST_REL = PACKET_REL + "/PAYLOAD_MANIFEST.sha256"
 PAYLOAD_MANIFEST_SHA256 = "d167feb76e99dc3d9abcaa9892db6754e19e765a27c967ca8d012629a6e77a78"
 SOURCE_FENCE_COUNT = 16
 PAYLOAD_FENCE_COUNT = 10
+SOURCE_ALIGNMENT_REL = "reports/v0-s3/preparation-03/implementation/handoff-source-alignment-2026-12-11-01.json"
+SOURCE_ALIGNMENT_SHA256 = "fd4b90a56e562d89883fbffbb6376d2e380202bf2241040337181ceb4d2298b5"
+PREVIOUS_SOURCE_ALIGNMENT_REL = "reports/v0-s3/handoff-source-alignment-2026-12-06.json"
+PREVIOUS_SOURCE_ALIGNMENT_SHA256 = "af687108b5c791eaa005c4dc382f4ad49140b475c1946a952181b434967c8286"
+LEGACY_SOURCE_ALIGNMENT_REL = "reports/v0-s3/handoff-source-alignment-2026-12-02.json"
+LEGACY_SOURCE_ALIGNMENT_SHA256 = "f1b23eff20a2c671468e93819d9109ea11610e00f6b18168673195a52c25dd52"
+RESOURCE_POLICY_OVERRIDE_REL = "reports/v0-s3/coordinate-reconciliation-2026-12-08/resource-policy-change-01.json"
+RESOURCE_POLICY_OVERRIDE_SHA256 = "997d140aa5496dc1d37bd901738dbe41a437eb70baeefef86e32bfbe65fe7ed6"
+S2_CURRENT_EVENT_REL = "reports/v0-s2/current-human-signoff-event-2026-12-02.json"
+S2_CURRENT_EVENT_SHA256 = "11deee63066ad022d931351166864d840e90d39181a0209f22f400e95bc1183b"
+COMFY_ROUTE_CHANGE_ID = "CHANGE-COMFY-PRIMARY-01"
+COMFY_ROUTE_ADR_PIN = {
+    "path": "docs/adr/ADR-25-COMFY-PRIMARY-OLLAMA-V3.md",
+    "sha256": "c3ec2bb12d99096b325252949da1e1337ab12aeccaba19d5932a810a2cb7c141",
+}
+COMFY_ROUTE_APPROVAL_PIN = {
+    "path": "reports/wf-mvp-a-01/comfy-primary-approval.json",
+    "sha256": "1b00810a46fa038656c6bca65ab14f033f9184e77bcb9370a53171a0fede80f8",
+}
 
 PREDICATE_ID = "S3-V1-ONLY-S2-HANDOFF-01"
 CHANGE_ID = "CHANGE-V1-S2-HANDOFF-01"
@@ -128,6 +146,12 @@ PRODUCTION_PINS = {
     "child": CHILD_PIN,
     "spec_manifest": {"path": SPEC_MANIFEST_REL, "sha256": SPEC_MANIFEST_SHA256},
     "payload_manifest": {"path": PAYLOAD_MANIFEST_REL, "sha256": PAYLOAD_MANIFEST_SHA256},
+    "source_alignment": {"path": SOURCE_ALIGNMENT_REL, "sha256": SOURCE_ALIGNMENT_SHA256},
+    "resource_policy_override": {"path": RESOURCE_POLICY_OVERRIDE_REL,
+                                  "sha256": RESOURCE_POLICY_OVERRIDE_SHA256},
+    "s2_current_event": {"path": S2_CURRENT_EVENT_REL, "sha256": S2_CURRENT_EVENT_SHA256},
+    "comfy_route_decision": COMFY_ROUTE_ADR_PIN,
+    "comfy_route_approval": COMFY_ROUTE_APPROVAL_PIN,
 }
 
 # Predicate fields that must not silently change meaning.
@@ -144,17 +168,14 @@ HISTORICAL_S2_PROJECTION = {
 }
 
 # --------------------------------------------------------------------------
-# The ACTUAL old-S2 projection, read live out of ``plans/execution-control.json``.
-#
-# The owner rule (AGENTS.md rule 24 / ADR-14) preserves the actual historical
-# V0-S2 state, not only the declared predicate snapshot.  These constants are
-# the *expected* values; the *observed* values are reported next to them and
-# are never silently asserted as 7/8.
+# Current S2 progress is distinct from the immutable 2026-11-11 handoff
+# snapshot. The approved predicate and historical coordinate retain 7/8.
 # --------------------------------------------------------------------------
-EXPECTED_S2_COMPLETED_SUBSTEPS = 7
+EXPECTED_S2_COMPLETED_SUBSTEPS = 8
 EXPECTED_S2_TOTAL_SUBSTEPS = 8
-EXPECTED_S2_HUMAN_SIGNOFF = "PENDING"
+EXPECTED_S2_HUMAN_SIGNOFF = "APPROVED_SCOPE_LIMITED"
 EXPECTED_S2_HUMAN_SUBSTEP_NAME = "S2 人工签署与Git同步"
+EXPECTED_S2_HUMAN_SUBSTEP_EVIDENCE = S2_CURRENT_EVENT_REL
 
 # The retained historical coordinate is a snapshot, not a second live
 # coordinate: it must stay exactly as recorded.
@@ -172,6 +193,18 @@ def sha256_file(path: Path) -> str:
         for chunk in iter(lambda: handle.read(1024 * 1024), b""):
             digest.update(chunk)
     return digest.hexdigest()
+
+
+def git_blob_sha256(root: Path, commit: str, relative: str):
+    """Return the committed blob digest, or None if Git cannot prove it."""
+    result = subprocess.run(
+        ["git", "-C", str(root), "cat-file", "blob", commit + ":" + relative],
+        capture_output=True,
+        check=False,
+    )
+    if result.returncode != 0:
+        return None
+    return hashlib.sha256(result.stdout).hexdigest()
 
 
 class Report:
@@ -222,6 +255,49 @@ def load_json(root: Path, relative: str, report: Report, identifier: str):
     return data
 
 
+def read_pinned_bytes(root: Path, relative: str, expected_sha256: str, report: Report,
+                      hash_identifier: str):
+    """Read one file once and return bytes only when their digest is pinned."""
+    path = root / relative
+    if not path.is_file():
+        report.add(hash_identifier, False, "missing file: " + relative)
+        return None
+    try:
+        raw = path.read_bytes()
+    except OSError as exc:
+        report.add(hash_identifier, False, "%s: %s" % (relative, exc))
+        return None
+    actual = hashlib.sha256(raw).hexdigest()
+    if not report.add(hash_identifier, actual == expected_sha256,
+                      "%s expected=%s actual=%s" % (relative, expected_sha256, actual)):
+        return None
+    return raw
+
+
+def parse_pinned_json(raw: bytes, relative: str, report: Report, identifier: str):
+    """Parse verified bytes without reopening the referenced path."""
+    try:
+        data = json.loads(raw.decode("utf-8"))
+    except (UnicodeDecodeError, ValueError) as exc:
+        report.add(identifier, False, "malformed pinned JSON: %s" % exc)
+        return None
+    if not isinstance(data, dict):
+        report.add(identifier, False, "pinned JSON top level is not an object")
+        return None
+    report.add(identifier, True, relative)
+    return data
+
+
+def load_pinned_json(root: Path, relative: str, expected_sha256: str, report: Report,
+                     hash_identifier: str, readable_identifier: str):
+    """Read, hash and parse one pinned JSON file from the same byte buffer."""
+    raw = read_pinned_bytes(root, relative, expected_sha256, report, hash_identifier)
+    if raw is None:
+        report.add(readable_identifier, False, "pinned file not available with expected digest")
+        return None
+    return parse_pinned_json(raw, relative, report, readable_identifier)
+
+
 def check_file_hash(root: Path, relative: str, expected: str, report: Report, identifier: str) -> bool:
     path = root / relative
     if not path.is_file():
@@ -236,17 +312,15 @@ def check_file_hash(root: Path, relative: str, expected: str, report: Report, id
 
 
 def check_source_fence(root: Path, pins: dict, report: Report) -> None:
-    """The 16 source files and the 10 packet payload files must be frozen."""
+    """Verify immutable packet bytes and the additive current source binding."""
     spec_rel = pins["spec_manifest"]["path"]
     payload_rel = pins["payload_manifest"]["path"]
-    check_file_hash(root, spec_rel, pins["spec_manifest"]["sha256"], report, "fence.spec_manifest.sha256")
-    check_file_hash(
-        root, payload_rel, pins["payload_manifest"]["sha256"], report, "fence.payload_manifest.sha256"
-    )
-
-    spec = load_json(root, spec_rel, report, "fence.spec_manifest")
+    spec = load_pinned_json(root, spec_rel, pins["spec_manifest"]["sha256"], report,
+                            "fence.spec_manifest.sha256", "fence.spec_manifest.readable")
     if spec is None:
         return
+    payload_bytes = read_pinned_bytes(root, payload_rel, pins["payload_manifest"]["sha256"],
+                                      report, "fence.payload_manifest.sha256")
     files = spec.get("files")
     if not isinstance(files, dict):
         report.add("fence.spec_manifest.container", False, "spec-manifest has no files object")
@@ -259,11 +333,228 @@ def check_source_fence(root: Path, pins: dict, report: Report) -> None:
     report.add(
         "fence.source_file_count",
         len(files) == SOURCE_FENCE_COUNT,
-        "expected %d source fence files, found %d" % (SOURCE_FENCE_COUNT, len(files)),
+        "expected %d historical source pins, found %d" % (SOURCE_FENCE_COUNT, len(files)),
+    )
+    alignment_pin = pins.get("source_alignment", {})
+    alignment_rel = alignment_pin.get("path", SOURCE_ALIGNMENT_REL)
+    alignment_sha = alignment_pin.get("sha256", SOURCE_ALIGNMENT_SHA256)
+    alignment = load_pinned_json(root, alignment_rel, alignment_sha, report,
+                                 "fence.source_alignment.sha256", "fence.source_alignment.readable")
+    aligned_files = alignment.get("current_source_sha256") if alignment else None
+    previous_files = alignment.get("previous_source_sha256") if alignment else None
+    previous_alignment = load_pinned_json(
+        root, PREVIOUS_SOURCE_ALIGNMENT_REL, PREVIOUS_SOURCE_ALIGNMENT_SHA256,
+        report, "fence.previous_source_alignment.sha256",
+        "fence.previous_source_alignment.readable")
+    previous_alignment_current = (previous_alignment.get("current_source_sha256")
+                                  if previous_alignment else None)
+    legacy_alignment = load_pinned_json(
+        root, LEGACY_SOURCE_ALIGNMENT_REL, LEGACY_SOURCE_ALIGNMENT_SHA256,
+        report, "fence.legacy_source_alignment.sha256",
+        "fence.legacy_source_alignment.readable")
+    expected_legacy_reference = {
+        "path": LEGACY_SOURCE_ALIGNMENT_REL,
+        "sha256": LEGACY_SOURCE_ALIGNMENT_SHA256,
+    }
+    report.add(
+        "fence.legacy_source_alignment.identity",
+        isinstance(legacy_alignment, dict)
+        and legacy_alignment.get("schema_version") == "lvw.s3-handoff-source-alignment/1"
+        and legacy_alignment.get("revision_id") == "S3-HANDOFF-SOURCE-ALIGNMENT-2026-12-02"
+        and legacy_alignment.get("previous_packet_manifest") == {
+            "path": spec_rel,
+            "sha256": pins["spec_manifest"]["sha256"],
+        }
+        and legacy_alignment.get("source_count") == SOURCE_FENCE_COUNT
+        and isinstance(previous_alignment, dict)
+        and previous_alignment.get("previous_alignment") == expected_legacy_reference,
+        "the 2026-12-06 overlay must point to the directly hash-verified immutable 2026-12-02 alignment",
+    )
+    report.add(
+        "fence.source_alignment.identity",
+        bool(alignment)
+        and alignment.get("schema_version") == "lvw.s3-handoff-source-alignment/3"
+        and alignment.get("revision_id") == "S3-HANDOFF-SOURCE-ALIGNMENT-2026-12-11-01"
+        and alignment.get("kind") == "VERSIONED_SOURCE_FENCE_ALIGNMENT_ONLY"
+        and alignment.get("previous_packet_manifest") == {
+            "path": spec_rel,
+            "sha256": pins["spec_manifest"]["sha256"],
+        }
+        and alignment.get("previous_alignment") == {
+            "path": PREVIOUS_SOURCE_ALIGNMENT_REL,
+            "sha256": PREVIOUS_SOURCE_ALIGNMENT_SHA256,
+        }
+        and alignment.get("source_count") == SOURCE_FENCE_COUNT,
+        "versioned overlay chains the prior overlay, retains the immutable packet manifest, and keeps the same source count",
+    )
+    report.add(
+        "fence.source_alignment.previous_pins",
+        isinstance(previous_files, dict)
+        and isinstance(previous_alignment_current, dict)
+        and previous_files == previous_alignment_current,
+        "previous source pins exactly match the prior approved alignment; immutable packet hashes remain separately verified",
+    )
+    report.add(
+        "fence.source_alignment.current_pins",
+        isinstance(aligned_files, dict)
+        and set(aligned_files) == set(files)
+        and all(isinstance(value, str) and len(value) == 64 for value in aligned_files.values()),
+        "current source pins cover exactly the same %d paths" % SOURCE_FENCE_COUNT,
+    )
+    invariants = alignment.get("preserved_invariants", {}) if alignment else {}
+    report.add(
+        "fence.source_alignment.no_product_gate_change",
+        invariants.get("s3_fixed_denominator") == ["V0-A%02d" % i for i in range(1, 13)]
+        and invariants.get("s3_quality_thresholds_changed") is False
+        and invariants.get("scope_changed_by_this_alignment") is False
+        and invariants.get("resource_policy_changed_by_this_alignment") is False
+        and invariants.get("product_gate0") is False
+        and invariants.get("product_execution_authorized") is False
+        and invariants.get("stage_pass_claim") is False,
+        "alignment must preserve the 12-case denominator, make no new scope change beyond the separately approved ADR-28 overlay, and not activate S3",
+    )
+    resource_pin = pins.get("resource_policy_override", {})
+    alignment_resource_pin = alignment.get("approved_resource_policy_override", {}) if alignment else {}
+    expected_resource_pin = {"path": RESOURCE_POLICY_OVERRIDE_REL,
+                             "sha256": RESOURCE_POLICY_OVERRIDE_SHA256}
+    expected_alignment_resource_pin = {
+        **expected_resource_pin,
+        "event_id": "V0-RESOURCE-ADMISSION-USER-OVERRIDE-2026-12-08-01",
+    }
+    resource_event = load_pinned_json(
+        root, RESOURCE_POLICY_OVERRIDE_REL, RESOURCE_POLICY_OVERRIDE_SHA256,
+        report, "resource_policy_override.sha256",
+        "resource_policy_override.readable")
+    resource_semantics = (
+        isinstance(resource_event, dict)
+        and resource_event.get("event_id") == "V0-RESOURCE-ADMISSION-USER-OVERRIDE-2026-12-08-01"
+        and resource_event.get("status") == "USER_APPROVED_CURRENT_V0_POLICY"
+        and resource_event.get("effective_policy", {}).get("pre_run_available_vram_floor_mib") is None
+        and resource_event.get("effective_policy", {}).get("retry_in_same_candidate") is False
+        and resource_event.get("effective_policy", {}).get("no_automatic_model_swap_batch_reduction_or_sample_substitution") is True
+        and resource_event.get("scope", {}).get("stage_range") == [
+            "remaining V0 validation", "V0-S3 / S3-P4-OFFLINE", "R0-Q01"]
+        and resource_event.get("preserved", {}).get("Q01_denominator") == {
+            "images": 12, "videos": 6}
+        and resource_event.get("preserved", {}).get("Q01_thresholds") == {
+            "usable_images_min": 10, "usable_videos_min": 5,
+            "critical_hallucinations_max": 0}
+        and "Q01 execution before product Gate0 PASS" in resource_event.get(
+            "does_not_authorize", []))
+    report.add(
+        "resource_policy_override.approved_event",
+        resource_pin == expected_resource_pin
+        and alignment_resource_pin == expected_alignment_resource_pin
+        and resource_semantics,
+        "the approved V0 resource event removes only the numeric pre-run VRAM floor; it retains OOM fail-stop, retry prohibition, Q01 denominator/thresholds, and Gate0 authorization boundary",
+    )
+    approved_scope = alignment.get("approved_prior_scope_overlay", {}) if alignment else {}
+    expected_scope = {
+        "change_id": "CHANGE-PORTABILITY-TO-V3-01",
+        "path": ".agent-governance/stages/V0-S3/overlays/V0-S3-PORTABILITY-DEFERRAL-OVERLAY-01.json",
+        "sha256": "a14d4ba3e0e73e6bd61144fe0a730ef16aadfbc0e0574620db1dfeb0cd76bfd9",
+        "decision_record": "reports/plan-change-portability-v3-2026-12-03/decision-record.json",
+        "decision_sha256": "4890ff2dc62b28f44b83136d0b6e230387b82c65ff4f68b209236c02ca020547",
+    }
+    scope_binding_ok = all(approved_scope.get(key) == value for key, value in expected_scope.items())
+    report.add(
+        "fence.source_alignment.approved_scope_binding",
+        scope_binding_ok,
+        "validates the exact previously approved ADR-28 portability deferral overlay; no new scope is inferred",
+    )
+    overlay_bytes = read_pinned_bytes(root, expected_scope["path"], expected_scope["sha256"],
+                                      report, "scope_overlay.sha256")
+    decision = load_pinned_json(root, expected_scope["decision_record"], expected_scope["decision_sha256"],
+                                report, "scope_overlay.decision.sha256", "scope_overlay.decision.readable")
+    overlay = None
+    if overlay_bytes is not None:
+        try:
+            overlay = json.loads(overlay_bytes.decode("utf-8"))
+        except (UnicodeDecodeError, ValueError):
+            overlay = None
+    denominator = ["V0-A%02d" % i for i in range(1, 13)]
+    preserved = overlay.get("preserved", {}) if isinstance(overlay, dict) else {}
+    overlay_ok = (
+        isinstance(overlay, dict)
+        and overlay.get("change_id") == "CHANGE-PORTABILITY-TO-V3-01"
+        and overlay.get("status") == "APPROVED_PLAN_REBASELINE_NOT_GATE0_NOT_STAGE_PASS"
+        and preserved.get("stage_substep_count") == 6
+        and preserved.get("completed_substeps") == 0
+        and preserved.get("product_cases") == denominator
+        and preserved.get("quality_set_count") == 16
+        and preserved.get("preview_reference_count") == 50
+        and preserved.get("minimum_gpu_free_mib") == 19047
+        and preserved.get("process_scoped_offline_security") is True
+        and preserved.get("loopback_allowed") is True
+    )
+    report.add("scope_overlay.frozen_obligations", overlay_ok,
+               "historical portability overlay remains byte-identical with V0=12, S3=6, Q16=16, previews=50, its original 19,047 MiB entry, and local security; current V0 admission is separately governed by the approved 2026-12-08 resource event")
+    report.add("scope_overlay.approval_semantics",
+               isinstance(decision, dict)
+               and decision.get("change_id") == "CHANGE-PORTABILITY-TO-V3-01"
+               and decision.get("decision") == "APPROVED_PLAN_REBASELINE_NOT_STAGE_PASS",
+               "scope decision record must prove prior user approval")
+
+    formal_route = alignment.get("formal_route_resumption", {}) if alignment else {}
+    expected_route = {
+        "path": "reports/formal-route-resumption-2026-12-05/coordinate-event.json",
+        "sha256": "feb20a6fbdd5a929e2f4c84a821b3ad3228c2a43d2988feaecf1e6e004b5a6e8",
+    }
+    route_event = load_pinned_json(root, expected_route["path"], expected_route["sha256"], report,
+                                   "formal_route.event.sha256", "formal_route.event.readable")
+    report.add("fence.source_alignment.formal_route_binding",
+               formal_route == expected_route
+               and isinstance(route_event, dict)
+               and route_event.get("schema") == "lvw.formal-route-resumption-event/1"
+               and route_event.get("event_id") == "FORMAL-V0-V1-GOAL-RESUMED-2026-12-05-01"
+               and route_event.get("decision") == "RESUME_FROZEN_FORMAL_V0_V1_ROUTE; UPDATE_CURRENT_PROJECTION_ONLY; KEEP_R0_AND_S3_GATES_OPEN",
+               "formal route resumption event is hash-bound and names the current V0→V1 target")
+    route_evidence = alignment.get("route_decision_evidence", {}) if alignment else {}
+    route_adr = route_evidence.get("adr", {})
+    route_approval = route_evidence.get("approval", {})
+    route_binding_ok = (
+        route_evidence.get("change_id") == COMFY_ROUTE_CHANGE_ID
+        and route_adr == COMFY_ROUTE_ADR_PIN
+        and route_approval == COMFY_ROUTE_APPROVAL_PIN
+    )
+    report.add(
+        "fence.source_alignment.route_evidence_binding",
+        route_binding_ok,
+        "versioned source rationale binds ADR-25 and the user-approved CHANGE-COMFY-PRIMARY-01 record",
+    )
+    adr_bytes = read_pinned_bytes(root, COMFY_ROUTE_ADR_PIN["path"], COMFY_ROUTE_ADR_PIN["sha256"],
+                                  report, "route_evidence.adr.sha256")
+    approval = load_pinned_json(root, COMFY_ROUTE_APPROVAL_PIN["path"], COMFY_ROUTE_APPROVAL_PIN["sha256"],
+                                report, "route_evidence.approval.sha256", "route_evidence.approval.readable")
+    try:
+        adr_text = adr_bytes.decode("utf-8") if adr_bytes is not None else None
+    except UnicodeDecodeError:
+        adr_text = None
+    adr_ok = adr_bytes is not None
+    approval_ok = approval is not None
+    report.add(
+        "route_evidence.approval_semantics",
+        approval_ok and isinstance(approval, dict)
+        and approval.get("change_id") == COMFY_ROUTE_CHANGE_ID
+        and approval.get("status") == "USER_APPROVED_PRODUCT_ROUTE"
+        and approval.get("authority") == COMFY_ROUTE_ADR_PIN["path"],
+        "route approval record identifies the approved change and ADR authority",
+    )
+    route_approval_change = approval.get("change_id") if isinstance(approval, dict) else None
+    report.add(
+        "route_evidence.adr_semantics",
+        adr_ok and isinstance(adr_text, str)
+        and "CHANGE-COMFY-PRIMARY-01" in adr_text
+        and "用户已批准产品路线变更" in adr_text
+        and "V3：单列Ollama兼容增量" in adr_text
+        and route_approval_change == COMFY_ROUTE_CHANGE_ID,
+        "ADR-25 explicitly records the approved V1 ComfyUI route and V3 Ollama compatibility scope",
     )
     mismatched = []
+    if not isinstance(aligned_files, dict):
+        aligned_files = {}
     for relative in sorted(files):
-        expected = files[relative]
+        expected = aligned_files.get(relative)
         path = root / relative
         if not path.is_file():
             mismatched.append(relative + " (missing)")
@@ -274,15 +565,20 @@ def check_source_fence(root: Path, pins: dict, report: Report) -> None:
     report.add(
         "fence.source_files",
         not mismatched,
-        "all %d source fence hashes match" % len(files) if not mismatched else "; ".join(mismatched),
+        "all %d current source hashes match the versioned overlay; old manifest remains separately hash-verified"
+        % len(files) if not mismatched else "; ".join(mismatched),
     )
 
-    payload_path = root / payload_rel
-    if not payload_path.is_file():
+    if payload_bytes is None:
         report.add("fence.payload_files", False, "missing payload manifest")
         return
     entries = []
-    for line in payload_path.read_text(encoding="utf-8").splitlines():
+    try:
+        payload_text = payload_bytes.decode("utf-8")
+    except UnicodeDecodeError as exc:
+        report.add("fence.payload_files", False, "payload manifest is not UTF-8: %s" % exc)
+        return
+    for line in payload_text.splitlines():
         if not line.strip():
             continue
         try:
@@ -760,161 +1056,162 @@ def _observed_s2_projection(execution: dict) -> dict:
 
 
 def check_actual_s2_projection(execution: dict, report: Report) -> dict:
-    """Assert the ACTUAL old-S2 projection carried by the live execution authority.
-
-    ``plans/execution-control.json`` is the mutable execution coordinate and is
-    therefore never hash-frozen.  It is read and *interpreted*: the live
-    ``development_outline`` entry ``V0-S2`` must keep exactly eight substeps of
-    which seven are ``DONE`` and exactly one -- the native human step -- stays
-    ``PENDING`` with null evidence, the counters must stay integer 7 of 8 and
-    the native human signoff must stay ``PENDING``.  The retained
-    ``historical_s2_coordinate`` snapshot must stay exactly as recorded.
-
-    The live ``coordinate`` / ``current_blocking_gate`` / ``updated_at`` fields
-    are deliberately NOT touched here: they are free to advance.
-    """
+    """Check the current S2 projection and preserve its historical handoff snapshot."""
     execution = execution if isinstance(execution, dict) else {}
     first_check = len(report.checks)
     observed = _observed_s2_projection(execution)
-
     outline = execution.get("development_outline")
-    report.add(
-        "actual.outline.container",
-        isinstance(outline, list),
-        "development_outline is %s (a list of stage objects is required)"
-        % type(outline).__name__,
-    )
-    entries = []
-    if isinstance(outline, list):
-        entries = [
-            item
-            for item in outline
-            if isinstance(item, dict) and item.get("stage_id") == "V0-S2"
-        ]
-    report.add(
-        "actual.outline.v0_s2_occurrence",
-        len(entries) == 1,
-        "development_outline entries with stage_id 'V0-S2': %d (exactly one required)"
-        % len(entries),
-    )
+    report.add("actual.outline.container", isinstance(outline, list), "development_outline is %s" % type(outline).__name__)
+    entries = [item for item in outline or [] if isinstance(item, dict) and item.get("stage_id") == "V0-S2"]
+    report.add("actual.outline.v0_s2_occurrence", len(entries) == 1, "V0-S2 entries=%d (expected exactly one)" % len(entries))
     entry = entries[0] if len(entries) == 1 else {}
-
     completed = entry.get("completed_substeps")
-    report.add(
-        "actual.outline.completed_substeps",
-        isinstance(completed, int)
-        and not isinstance(completed, bool)
-        and completed == EXPECTED_S2_COMPLETED_SUBSTEPS,
-        "observed completed_substeps=%r (expected integer %d)"
-        % (completed, EXPECTED_S2_COMPLETED_SUBSTEPS),
-    )
     total = entry.get("total_substeps")
-    report.add(
-        "actual.outline.total_substeps",
-        isinstance(total, int)
-        and not isinstance(total, bool)
-        and total == EXPECTED_S2_TOTAL_SUBSTEPS,
-        "observed total_substeps=%r (expected integer %d)"
-        % (total, EXPECTED_S2_TOTAL_SUBSTEPS),
-    )
-    signoff = entry.get("human_signoff")
-    report.add(
-        "actual.outline.human_signoff",
-        signoff == EXPECTED_S2_HUMAN_SIGNOFF,
-        "observed human_signoff=%r (expected %r)" % (signoff, EXPECTED_S2_HUMAN_SIGNOFF),
-    )
-
+    report.add("actual.outline.completed_substeps", type(completed) is int and completed == 8,
+               "current completed_substeps=%r (expected integer 8)" % (completed,))
+    report.add("actual.outline.total_substeps", type(total) is int and total == 8,
+               "current total_substeps=%r (expected integer 8)" % (total,))
+    report.add("actual.outline.human_signoff", entry.get("human_signoff") == "APPROVED_SCOPE_LIMITED",
+               "current human_signoff=%r (expected APPROVED_SCOPE_LIMITED)" % entry.get("human_signoff"))
     substeps = entry.get("substeps")
-    report.add(
-        "actual.outline.substeps_container",
-        isinstance(substeps, list),
-        "substeps is %s (a list of substep objects is required)" % type(substeps).__name__,
-    )
+    report.add("actual.outline.substeps_container", isinstance(substeps, list), "substeps is %s" % type(substeps).__name__)
     substeps = substeps if isinstance(substeps, list) else []
-    report.add(
-        "actual.outline.substep_count",
-        len(substeps) == EXPECTED_S2_TOTAL_SUBSTEPS,
-        "substep count=%d (expected exactly %d)" % (len(substeps), EXPECTED_S2_TOTAL_SUBSTEPS),
-    )
+    report.add("actual.outline.substep_count", len(substeps) == 8, "current substep count=%d (expected 8)" % len(substeps))
     statuses = [item.get("status") for item in substeps if isinstance(item, dict)]
-    report.add(
-        "actual.outline.substep_status_vocabulary",
-        len(statuses) == len(substeps)
-        and all(status in ("DONE", "PENDING") for status in statuses),
-        "substep statuses=%r (only DONE and PENDING are allowed)" % (statuses,),
-    )
+    report.add("actual.outline.substep_status_vocabulary", len(statuses) == len(substeps) and all(x == "DONE" for x in statuses),
+               "all current S2 substeps must be DONE; statuses=%r" % statuses)
     done = [item for item in substeps if isinstance(item, dict) and item.get("status") == "DONE"]
-    pending = [item for item in substeps if isinstance(item, dict) and item.get("status") == "PENDING"]
-    report.add(
-        "actual.outline.done_count",
-        len(done) == EXPECTED_S2_COMPLETED_SUBSTEPS,
-        "DONE substeps=%d (expected exactly %d)" % (len(done), EXPECTED_S2_COMPLETED_SUBSTEPS),
-    )
-    report.add(
-        "actual.outline.pending_count",
-        len(pending) == 1,
-        "PENDING substeps=%d (expected exactly 1)" % len(pending),
-    )
-    report.add(
-        "actual.outline.done_substep_evidence",
-        len(done) == EXPECTED_S2_COMPLETED_SUBSTEPS
-        and all(isinstance(item.get("evidence"), str) and item.get("evidence") for item in done),
-        "every DONE substep must carry a non-empty evidence path",
-    )
-    human = [
-        item
-        for item in substeps
-        if isinstance(item, dict) and item.get("name") == EXPECTED_S2_HUMAN_SUBSTEP_NAME
-    ]
-    report.add(
-        "actual.outline.human_substep_present",
-        len(human) == 1,
-        "substeps named %r: %d (exactly one required)"
-        % (EXPECTED_S2_HUMAN_SUBSTEP_NAME, len(human)),
-    )
+    report.add("actual.outline.done_count", len(done) == 8, "DONE substeps=%d (expected 8)" % len(done))
+    report.add("actual.outline.pending_count", not any(isinstance(item, dict) and item.get("status") == "PENDING" for item in substeps),
+               "no current S2 substep remains PENDING")
+    report.add("actual.outline.done_substep_evidence", len(done) == 8 and all(isinstance(item.get("evidence"), str) and item.get("evidence") for item in done),
+               "every completed current S2 substep carries evidence")
+    human = [item for item in substeps if isinstance(item, dict) and item.get("name") == EXPECTED_S2_HUMAN_SUBSTEP_NAME]
+    report.add("actual.outline.human_substep_present", len(human) == 1, "current human substep count=%d" % len(human))
     human_step = human[0] if len(human) == 1 else {}
-    report.add(
-        "actual.outline.human_substep_pending",
-        human_step.get("status") == "PENDING",
-        "the native human substep status=%r (expected PENDING)"
-        % (human_step.get("status"),),
-    )
-    report.add(
-        "actual.outline.human_substep_evidence_null",
-        "evidence" in human_step and human_step.get("evidence") is None,
-        "the native human substep evidence=%r (expected null)"
-        % (human_step.get("evidence"),),
-    )
+    report.add("actual.outline.human_substep_done", human_step.get("status") == "DONE",
+               "current human substep status=%r (expected DONE)" % human_step.get("status"))
+    report.add("actual.outline.human_substep_evidence", human_step.get("evidence") == S2_CURRENT_EVENT_REL,
+               "current human substep evidence=%r" % human_step.get("evidence"))
 
+    old_state = execution.get("v1_only_s2_handoff", {}).get("historical_s2_required_state", {})
+    report.add("actual.historical_s2_projection", old_state == HISTORICAL_S2_PROJECTION,
+               "approved handoff snapshot remains 7/8 WAIT_HUMAN; observed=%r" % old_state)
     coordinate = execution.get("historical_s2_coordinate")
-    report.add(
-        "actual.historical_s2_coordinate.container",
-        isinstance(coordinate, dict),
-        "historical_s2_coordinate is %s" % type(coordinate).__name__,
-    )
+    report.add("actual.historical_s2_coordinate.container", isinstance(coordinate, dict), "historical_s2_coordinate is %s" % type(coordinate).__name__)
     coordinate = coordinate if isinstance(coordinate, dict) else {}
-    for field in sorted(EXPECTED_HISTORICAL_S2_COORDINATE):
-        expected = EXPECTED_HISTORICAL_S2_COORDINATE[field]
-        report.add(
-            "actual.historical_s2_coordinate.%s" % field,
-            coordinate.get(field) == expected,
-            "%s=%r (the retained historical snapshot must stay %r)"
-            % (field, coordinate.get(field), expected),
-        )
-    report.add(
-        "actual.historical_s2_coordinate.exact_keys",
-        set(coordinate) == set(EXPECTED_HISTORICAL_S2_COORDINATE),
-        "historical_s2_coordinate keys=%r (expected exactly %r)"
-        % (sorted(coordinate), sorted(EXPECTED_HISTORICAL_S2_COORDINATE)),
-    )
+    for field, expected in EXPECTED_HISTORICAL_S2_COORDINATE.items():
+        report.add("actual.historical_s2_coordinate." + field, coordinate.get(field) == expected,
+                   "%s=%r (retained historical value %r)" % (field, coordinate.get(field), expected))
+    report.add("actual.historical_s2_coordinate.exact_keys", set(coordinate) == set(EXPECTED_HISTORICAL_S2_COORDINATE),
+               "historical coordinate keys=%r" % sorted(coordinate))
 
     failed = [item for item in report.checks[first_check:] if not item["passed"]]
-    return {
-        "projection": observed,
-        "coordinate": coordinate if isinstance(execution.get("historical_s2_coordinate"), dict) else None,
-        "ok": not failed,
-    }
+    return {"projection": observed, "coordinate": coordinate, "ok": not failed}
 
+
+def check_current_s2_signoff_event(root: Path, execution: dict, report: Report) -> dict:
+    """Verify the appended scoped signoff/Git-sync event and its evidence."""
+    event = load_pinned_json(root, S2_CURRENT_EVENT_REL, S2_CURRENT_EVENT_SHA256, report,
+                             "current_event.file_sha256", "current_event.readable")
+    if event is None:
+        # Do not follow a path or consume claims from bytes that failed their
+        # immutable event pin. The same byte buffer was parsed only after it
+        # matched the pin, preventing a hash/read replacement window.
+        report.add("current_event.untrusted_event_not_followed", False,
+                   "missing, unreadable, malformed or hash-mismatched event; all event-controlled references were ignored")
+        return {"event": None, "ok": False}
+    expected_event_keys = {
+        "schema_version", "event_id", "recorded_at", "kind", "stage_id", "workpack_id",
+        "decision", "product_candidate_sha", "current_projection", "signoff_record",
+        "approved_scope", "accepted_limitation", "does_not_approve", "historical_snapshot_preserved",
+        "git_sync", "execution_effect",
+    }
+    report.add("current_event.exact_keys", set(event) == expected_event_keys,
+               "current event has only the pinned scope and no unreviewed claims")
+    report.add("current_event.identity", event.get("schema_version") == "lvw.s2-current-signoff-event/1"
+               and event.get("event_id") == "V0-S2-CURRENT-HUMAN-SIGNOFF-GIT-SYNC-2026-12-02"
+               and event.get("kind") == "SCOPED_HUMAN_ACCEPTANCE_AND_GIT_SYNC"
+               and event.get("stage_id") == "V0-S2" and event.get("workpack_id") == "WP-S2-06"
+               and event.get("decision") == "APPROVED", "current signoff event identity")
+    report.add("current_event.projection", event.get("current_projection") == {
+        "completed_substeps": 8, "total_substeps": 8, "human_signoff": "APPROVED",
+        "status": "CURRENT_SCOPE_LIMITED_S2_SIGNOFF_AND_GIT_SYNC_COMPLETE"}, "current 8/8 scoped event projection")
+    report.add("current_event.candidate", event.get("product_candidate_sha") == S2_MACHINE_CANDIDATE,
+               "product candidate=%r" % event.get("product_candidate_sha"))
+    ref = event.get("signoff_record", {})
+    expected_signoff_ref = {
+        "path": "reports/v0-s2/full-v0-auto-08/human-signoff-2026-12-02.json",
+        "sha256": "87f79abba69438f0582b2ce8ee7c3beab5509738d6eec2de44996f6ebb989787",
+    }
+    signoff_ref_ok = ref == expected_signoff_ref
+    report.add("current_event.signoff_reference_exact",
+               signoff_ref_ok,
+               "only the fixed human signoff path and digest may be read")
+    signoff = load_pinned_json(
+        root, expected_signoff_ref["path"], expected_signoff_ref["sha256"], report,
+        "current_event.signoff_record_hash", "current_event.signoff_record_readable",
+    ) if signoff_ref_ok else None
+    signoff_ok = signoff_ref_ok and signoff is not None
+    report.add("current_event.signoff_record", signoff_ok
+               and ref.get("path") == "reports/v0-s2/full-v0-auto-08/human-signoff-2026-12-02.json"
+               and isinstance(signoff, dict) and signoff.get("record_id") == "V0-S2-HUMAN-SIGNOFF-2026-12-02"
+               and signoff.get("decision") == "APPROVED" and signoff.get("candidate_sha") == S2_MACHINE_CANDIDATE
+               and signoff.get("stage_id") == "V0-S2"
+               and "model recognition quality as complete or mature" in signoff.get("does_not_approve", []),
+               "signoff file hash/candidate/decision/scope limitation")
+    report.add("current_event.scope", event.get("approved_scope") == [
+        "front-end page interaction experience", "short-video workflow interaction and manual editing experience"]
+        and event.get("accepted_limitation", "").startswith("Recognition quality")
+        and event.get("does_not_approve") == ["V0-S3 or V0.2", "complete V1", "production release", "model recognition quality as complete or mature"],
+        "limited human scope; S3/V0.2/full V1/release remain unapproved")
+    sync = event.get("git_sync", {})
+    expected_sync = {"status": "SYNCED", "branch": "main", "signoff_commit": "1433d65d489b2613481e842dcb183cda33903cd1",
+                     "head": "1433d65d489b2613481e842dcb183cda33903cd1", "origin_main": "1433d65d489b2613481e842dcb183cda33903cd1",
+                     "signoff_record_tracked_in_commit": True, "product_candidate_is_ancestor_of_head": True}
+    report.add("current_event.git_sync", sync == expected_sync, "Git synchronization event matches the observed main/origin commit")
+    if root.resolve() == ROOT.resolve():
+        commit = expected_sync["signoff_commit"]
+        sync_rel = "reports/v0-s2/full-v0-auto-08/human-signoff-2026-12-02.json"
+        top = subprocess.run(["git", "-C", str(root), "rev-parse", "--show-toplevel"],
+                             capture_output=True, text=True, check=False)
+        git_relative_record = None
+        if top.returncode == 0:
+            try:
+                git_relative_record = str((root.resolve() / sync_rel).relative_to(Path(top.stdout.strip()).resolve()))
+            except ValueError:
+                git_relative_record = None
+        checks = [
+            subprocess.run(["git", "-C", str(root), "merge-base", "--is-ancestor", S2_MACHINE_CANDIDATE, commit],
+                           capture_output=True, check=False).returncode == 0,
+            subprocess.run(["git", "-C", str(root), "merge-base", "--is-ancestor", commit, "HEAD"],
+                           capture_output=True, check=False).returncode == 0,
+            subprocess.run(["git", "-C", str(root), "merge-base", "--is-ancestor", commit, "refs/remotes/origin/main"],
+                           capture_output=True, check=False).returncode == 0,
+            subprocess.run(["git", "-C", str(root), "cat-file", "-e", commit + ":" + str(git_relative_record)],
+                           capture_output=True, check=False).returncode == 0,
+        ]
+        blob_sha = git_blob_sha256(root, commit, str(git_relative_record)) if git_relative_record else None
+        blob_matches = blob_sha == expected_signoff_ref["sha256"]
+        checks.append(blob_matches)
+        report.add("current_event.git_sync_live_history", all(checks),
+                   "signoff commit contains the exact pinned signed-record bytes and is reachable from current HEAD and origin/main")
+    else:
+        report.add("current_event.git_sync_live_history", True,
+                   "not applicable to synthetic fixture; event identity remains hash-bound")
+    ref = execution.get("s2_current_signoff_event", {}) if isinstance(execution, dict) else {}
+    expected_binding = {
+        "event": S2_CURRENT_EVENT_REL,
+        "event_sha256": S2_CURRENT_EVENT_SHA256,
+        "historical_snapshot_unchanged": True,
+        "historical_snapshot": "7/8 WAIT_HUMAN as captured by CHANGE-V1-S2-HANDOFF-01 on 2026-11-11",
+        "current_projection": "8/8 scoped human signoff and Git sync complete",
+        "recognition_quality_claim": "NOT_ACCEPTED_AS_COMPLETE",
+    }
+    report.add("current_event.execution_binding", ref == expected_binding,
+               "execution-control binds the new event separately from the historical snapshot")
+    current_event_checks = [c for c in report.checks if c["id"].startswith("current_event.")]
+    return {"event": event, "ok": all(c["passed"] for c in current_event_checks)}
 
 def evaluate(root: Path = None, pins: dict = None) -> dict:
     """Evaluate the handoff predicate under ``root``.
@@ -950,8 +1247,11 @@ def evaluate(root: Path = None, pins: dict = None) -> dict:
     check_unified_media(root, pins, report)
     check_capability_map(root, pins, report)
 
-    # The ACTUAL old-S2 projection, read live out of the execution authority.
+    # The current S2 event is distinct from the immutable 2026-11-11 snapshot.
     actual = check_actual_s2_projection(execution if execution is not None else {}, report)
+    current_s2_event = check_current_s2_signoff_event(
+        root, execution if execution is not None else {}, report
+    )
     observed_projection = actual["projection"]
 
     failed = report.failed
@@ -979,11 +1279,11 @@ def evaluate(root: Path = None, pins: dict = None) -> dict:
             "dependency_stage": DEPENDENCY_STAGE,
             "purpose": PURPOSE,
         },
-        "historical_s2_projection": dict(observed_projection),
+        "historical_s2_projection": dict(HISTORICAL_S2_PROJECTION),
+        "current_s2_projection": dict(observed_projection),
         "historical_s2_declared_expected_state": dict(HISTORICAL_S2_PROJECTION),
-        "historical_s2_projection_source": (
-            "plans/execution-control.json#/development_outline (stage_id=V0-S2)"
-        ),
+        "current_s2_signoff_event": current_s2_event.get("event"),
+        "historical_s2_projection_source": "plans/execution-control.json#/v1_only_s2_handoff/historical_s2_required_state",
         "historical_s2_coordinate_observed": actual["coordinate"],
         "product_gate0": False,
         "stage_pass_claim": False,
@@ -995,20 +1295,20 @@ def evaluate(root: Path = None, pins: dict = None) -> dict:
         "notes": [
             "HANDOFF_READINESS_ONLY: this validator proves the approved V1-only dependency predicate only.",
             "It never authorises model execution, product Gate0, a Stage PASS or any other dependency edge.",
-            "The live old-S2 projection is READ from plans/execution-control.json and asserted semantically; "
-            "that document is never hash-frozen and no copied snapshot or checksum stands in for it.",
+            "The current S2 projection and signoff event are read from plans/execution-control.json and the appended event record.",
+            "The historical 7/8 WAIT_HUMAN handoff snapshot remains immutable and is reported separately from the current 8/8 scoped signoff.",
             "The mutable live coordinate (coordinate / current_blocking_gate / updated_at) stays free to advance.",
             "The retained historical_s2_coordinate snapshot must stay V0-S2 / WP-S2-06 / "
             "GATE5_HUMAN_EXPERIENCE_SIGNOFF / WAIT_HUMAN.",
         ]
         + (
             [
-                "Observed historical V0-S2 projection in plans/execution-control.json: "
-                "7/8 substeps with native human signoff PENDING."
+                "Observed current V0-S2 projection: 8/8 with scope-limited human signoff; "
+                "the historical handoff snapshot remains 7/8 and PENDING."
             ]
             if actual["ok"]
             else [
-                "Observed historical V0-S2 projection in plans/execution-control.json does NOT match "
+                "Observed current V0-S2 projection in plans/execution-control.json does NOT match "
                 "the declared expectation; see the failed actual.* checks (no 7/8 is asserted here)."
             ]
         ),

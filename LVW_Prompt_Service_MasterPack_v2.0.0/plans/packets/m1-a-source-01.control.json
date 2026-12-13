@@ -1,0 +1,72 @@
+{
+  "schema_version": "lvw.component-source-control/1",
+  "project_id": "lvw-prompt-service",
+  "stage_id": "V1-M1",
+  "workpack_id": "WP-M1-A1-SOURCE-01",
+  "gate_kind": "CODING_ONLY",
+  "state": "READY_FOR_SOURCE_IMPLEMENTATION",
+  "baseline": "9a498b729768a98c9fcff5e53738601f2ea546a8",
+  "owner": "Codex terminal",
+  "authority": [
+    "User full V1 active goal",
+    "AGENTS38 Codex implementation approval",
+    "ADR16 Workpack development map"
+  ],
+  "dependency_decision": "R1-A/B interfaces/persistence, necessary R1-C compile/manual/import interfaces and D concentrated component review verified. This admits internal M1-A1 coding only; full R1/human/S3/R0 prerequisites retained for formal product gates. No interface consumer depends on the pending CLI-only encoding delta.",
+  "pins": {
+    "plans/packets/m1-a-source-01.md": "c3c28f7b0fd0229fd0f01d74bc2902b8b31dcab189e50a0f48391873d7d9b0b2",
+    "plans/v1-workpack-development-map.json": "4fd77040c8d254ca9aace8e4e45b57370ba06d893004dd1c95dca3348c7d0d75",
+    "plans/v1-multishot-contract.json": "61338be990366d995e8b3814b2e49b136475b669378ead4c2f421c4c386070f8",
+    "contracts/v1-multishot.schema.json": "d968459745e0a1e0242645b8f02d97732b0c5121f00e5086055a089f5db15e59",
+    "contracts/v1-multishot.openapi-overlay.json": "a95f7285e9353307ee2289ab894227ab70f694fbac13ddde32e180b0a144a583",
+    "contracts/lvw.schema.json": "4c0e3383bfa8aa69dfabd323ecb0697ee4d4ddfa51c154eb15baf7107750f718",
+    "docs/adr/ADR-16-DELIVERY-FLOW.md": "a515f7aa6c1d8d5e5e92150df022226712bc89d38acc2690edfacf2144dab962",
+    "reports/r1-persistence/concentrated-checkpoint-01/root-decision.json": "d74be27b573932a653ed9065df13681ea3e789cba2395ce6bebb47ad4e9dcd03",
+    "reports/r1-persistence/concentrated-checkpoint-01/review/review.md": "66a43290d7802e64e81a6ca8ce91091d6b1c7860e3c2dd72a3618b7c8ef272d3"
+  },
+  "allowed_paths": [
+    "lvw/backend/app/scene_models.py",
+    "lvw/backend/app/scene_identity.py",
+    "lvw/backend/app/scene_kernel.py",
+    "lvw/tests/test_scene_kernel.py"
+  ],
+  "forbidden_mutations": [
+    "Current public API/DDL/core Job or ModelRun shape",
+    "Existing runtime/provider/plugin/CLI/App owners",
+    "Frozen contracts/quality thresholds/189/29/history",
+    "User database or original media"
+  ],
+  "source_worktree": "/home/administrator/orca/workspaces/LocalViewWorkbench/lvw-wf-mvp-01",
+  "formal_R1_exit": false,
+  "formal_M1_admission": false,
+  "stage_pass": false,
+  "runtime_authorized": false,
+  "cpu_after_candidate_specific_ack": {
+    "command": "python3 -B -m pytest -p no:cacheprovider -c /dev/null lvw/tests/test_scene_kernel.py -q",
+    "wall_seconds": 240,
+    "existing_guard": "reports/resource-cleanup/next-profile/cpu-admission-01.py",
+    "existing_controller": "reports/workflow-rebaseline-2026-11-15/opt-b-14-trusted-stop-cancel/bounded_exec.py",
+    "models": 0,
+    "gpu": 0,
+    "native_decoders": 0,
+    "services": 0,
+    "browser": 0,
+    "network": 0
+  },
+  "hard_stops": [
+    "Unapproved public contract change",
+    "Attempted native/media/model execution under source-only admission",
+    "First approval rejection/429",
+    "Unknown cleanup or budget overrun"
+  ],
+  "next_workpacks": [
+    "A2 actual tool preflight/one-pass PTS index and bounded extraction: NOT_ADMITTED",
+    "A3 actual migration/durable segmentJob/API/timeline: NOT_ADMITTED"
+  ],
+  "formal_exit_requires": [
+    "Full R1 including applicable actual signatures",
+    "MS01-MS08 and retained 189/29 at respective checkpoints",
+    "Separated independent review and actual human acceptance"
+  ],
+  "recorded_at": "2026-11-30T13:27:01.603341+00:00"
+}

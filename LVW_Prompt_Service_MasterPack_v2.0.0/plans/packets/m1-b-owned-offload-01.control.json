@@ -1,0 +1,25 @@
+{
+  "schema_version": "lvw.component-contract-supplement/1",
+  "stage_id": "V1-M1",
+  "workpack_id": "WP-M1-B-IMPLEMENTATION-01",
+  "state": "IMPLEMENTED_MANAGED_COMMAND_FIXTURE_PASS_NATIVE_PENDING",
+  "implementation_precondition": "Finish current concentrated M4-A/B/C review; do not modify its frozen candidate or add another concurrent writer.",
+  "evidence": "reports/m1-b-convergence-design-review-01/resource-route-02.json",
+  "decision": "Prefer installed native per-graph automatic offload on a fresh LVW-owned Comfy generation over a new warm-cache lease or reducing admission thresholds. This is a managed launch policy, not permission to reconfigure an external service.",
+  "allowed_paths": [
+    "lvw/backend/app/comfy_runtime.py",
+    "lvw/tests/test_comfy_runtime.py"
+  ],
+  "implementation": "Add --disable-smart-memory to the fixed managed argv. Keep node cache policy otherwise unchanged; do not add cache-none, global interrupt/free, force restart or permanent config edits. Existing running/external services are not asserted to have this flag.",
+  "cpu_oracle": "Actual managed command contains the fixed flag; existing start/stop/reset custody and external-service refusal behaviors remain intact. Seal candidate/node list/guard/root ACK before tests.",
+  "real_oracle_pending": "A separately bound finite child must prove two or more scenes actually execute with the same fixed9B and per-child actual free>=19047MiB, GPU<23552MiB, RAM>=2048MiB and OOM0. Native argv/source hash, actual device/host telemetry, graph/history and cleanup required. CLI flag or CPU success alone is insufficient.",
+  "limits": "Per-child cold admission, parent450*n+90, cancellation and all formal denominators unchanged. Offload may increase transfer time and RAM; measure rather than promise. Native/GPU/cache release remains independently observable.",
+  "models": 0,
+  "gpu": 0,
+  "services": 0,
+  "network": 0,
+  "browser": 0,
+  "formal_stage_pass": false,
+  "source_candidate": "3894a849d0228104723927f1bf320c32e23ee1db",
+  "cpu_evidence": "reports/m1-b-native-owner-cpu-02/controller/stdout.log"
+}

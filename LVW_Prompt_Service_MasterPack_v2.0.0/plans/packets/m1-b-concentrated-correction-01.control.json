@@ -1,0 +1,32 @@
+{
+  "schema_version": "lvw.component-contract-supplement/1",
+  "stage_id": "V1-M1",
+  "workpack_id": "WP-M1-B-IMPLEMENTATION-01",
+  "kind": "CONCENTRATED_SOURCE_CORRECTION_NO_RUNTIME",
+  "baseline": "689fab770c0d6dc614f05955704e6a60fbb03c3d",
+  "pins": {
+    "reports/m1-b-concentrated-review-01/review/review.md": "4171b115bfba5a2765ba2669c5f251de32ec3061f72a5381b7e5cb7becd10c0b",
+    "plans/packets/m1-b-implementation-01.control.json": "f5508c7930bcc51df988b1e6404f9b6c135a823074f641be56f1730868d3dc49"
+  },
+  "allowed_paths": [
+    "lvw/backend/app/engine_preview.py",
+    "lvw/backend/app/shot_jobs.py",
+    "lvw/frontend/src/ShotAnalysis.tsx",
+    "lvw/tests/test_shot_jobs.py",
+    "lvw/frontend/src/appOrdering.test.ts",
+    "lvw/frontend/dist/"
+  ],
+  "protocol": {
+    "disabled_connection": "same enabled guard for preview and M1, reject before I/O; compare identity after awaited preflight and before send",
+    "cancel_cleanup": "fence cancellation first; observe only acknowledged prompt on captured client, matching graph, bounded min(30s,remaining parent and child lease); retain late raw without adoption; unknown remains blocked; never interrupt/free/resubmit",
+    "ui": "terminal state cannot regress to cancelling during pending result fetch"
+  },
+  "public_contract_change": false,
+  "models": 0,
+  "gpu": 0,
+  "services": 0,
+  "browser": 0,
+  "network": 0,
+  "cpu_seconds_per_batch": 240,
+  "formal_stage_pass": false
+}

@@ -1,0 +1,18 @@
+{
+  "schema_version": "lvw.component-contract-supplement/1",
+  "stage_id": "V1-M1",
+  "workpack_id": "WP-M1-B-IMPLEMENTATION-01",
+  "baseline": "3894a849d0228104723927f1bf320c32e23ee1db",
+  "kind": "ONE_PROMPT_ONTOLOGY_CALIBRATION_NO_ENGINE_REFACTOR",
+  "evidence": ["reports/m1-b-two-scene-pilot-01/run01/A/scene-0-model-raw.txt", "reports/m1-b-two-scene-pilot-01/run01/A/scene-0-draft-raw.txt", "reports/m1-b-two-scene-pilot-01/run01/evidence-navigation.receipt.json"],
+  "allowed_paths": ["templates/analysis_shot_observe_verify_zh.txt"],
+  "hypothesis": "The unverified draft labels sparse-frame physical interaction as observation and anchors the final response. Change observation granularity and cross-domain consistency instructions, rather than repeating the same negative warning or changing models/samplers.",
+  "change": "Record per-frame 2D appearance/position/scene first. Keep visible changes; distinguish inferred continuous action from observed states, qualify uncertain mechanisms and omit unnecessary fine anatomical labels. Summary/tags cannot turn hypotheses into facts. Retain composition/light/color/object/empty-scene coverage and general action overview.",
+  "unchanged": ["fixed9B weights", "ordered actual frame binding", "sampling/max_length/MTP", "two-stage node graph", "public DTO/schema", "numerical thresholds", "legacy template", "raw/manual history"],
+  "identity": "New template SHA and config/graph hashes must be frozen for new attempts; do not relabel old ModelRuns or retry old configuration silently.",
+  "verification": "Confirm only allowed template bytes differ, one stage separator and unchanged schema skeleton/limits. Prior CPU80 covers unchanged engine/control code only. A separately sealed finite child supplies new semantic evidence; no claim based on text checks. One effective quality trial, no automatic retry; failure triggers consolidated capability/options decision instead of another prompt micro-package.",
+  "models": 0,
+  "gpu": 0,
+  "services": 0,
+  "formal_stage_pass": false
+}

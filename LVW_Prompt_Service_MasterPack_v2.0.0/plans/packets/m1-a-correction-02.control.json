@@ -1,0 +1,41 @@
+{
+  "schema_version": "lvw.component-source-control/1",
+  "stage_id": "V1-M1",
+  "workpack_id": "WP-M1-A-CORRECTION-02",
+  "gate_kind": "CODING_ONLY",
+  "baseline": "2b541d86483f6c425fbeb85cec2686f4dccc5178",
+  "owner": "Codex terminal",
+  "scope": "Same M1-A concentrated correction, remaining M5/M6; no counters reset",
+  "pins": {
+    "plans/packets/m1-a-correction-02.design.md": "2fbd422225f8735f1ffd6c4f4afaa50340e75d95f902e4ca89895b142de66929",
+    "reports/m1-a-correction-review-01/root-decision.json": "2329962e282b8246edecf5c0acad37e68da5a06ec550b004f6a8c0cc64ff60a0",
+    "contracts/candidates/m1-scene-recovery/scene-recovery.schema.json": "340286a885b95cfaf4fffbe829cdee895880f0f26443e78c88b56083109f66be",
+    "contracts/candidates/m1-scene-recovery/openapi-overlay.json": "0c6f8c5248ef791b55f2150b12dc872e8006a059df259dbc98da2891b99c744a"
+  },
+  "allowed_paths": [
+    "contracts/candidates/m1-scene-recovery/",
+    "lvw/backend/app/scene_repository.py",
+    "lvw/backend/app/scene_jobs.py",
+    "lvw/backend/app/scene_routes.py",
+    "lvw/backend/app/scene_models.py",
+    "lvw/frontend/src/SceneTimeline.tsx",
+    "lvw/frontend/src/api.ts",
+    "lvw/frontend/src/types.ts",
+    "lvw/frontend/src/appOrdering.test.ts",
+    "lvw/tests/test_scene_jobs.py",
+    "lvw/tests/test_scene_routes.py",
+    "lvw/tests/test_scene_topology.py",
+    "lvw/frontend/dist/"
+  ],
+  "runtime_authorized": false,
+  "stage_pass": false,
+  "cpu_budget": {
+    "wall_seconds": 240,
+    "models": 0,
+    "gpu": 0,
+    "native": 0,
+    "services": 0,
+    "browser": 0,
+    "network": 0
+  }
+}

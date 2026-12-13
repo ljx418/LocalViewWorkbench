@@ -59,3 +59,8 @@ R3：同一正式React入口体验登记/缺失/重绑、描述来源与unknown/
 实现提示词与独审提示词见候选目录 prompts.md；冻结packet必含候选/合同/样本/工具/hash、允许文件、固定分母、预算、原件scope、清理、退出和移交。任何429立即停止WAIT_BUDGET，不换账号/模型/Harness/Codex接手；本次V2文档任务不恢复当前V1 correction04。没有native能力/外部文件授权/留样/预算/独审，保持对应门槛未通过。
 
 设计0.2将独审两项Major和四项Minor一次纠偏：RN02/RN16增加描述/模板ETag正例与stale无写入；RN04保留所有冲突预览行且执行保留拒绝重复；RN10明确旧Job投影/精确重试；RN12/13加入分页accounting的真实调用/未知耗时展示。用例ID、18项分母与尚未批准的指标不变。
+
+
+## 2026-12-03可移植性范围覆盖
+
+本文件前述56/65为旧候选快照；`tools/verify_v2_library_design.py`仍只核对该旧基线。按ADR-28，R3/R4本机素材库、命名、归档/撤销、批量、MCP和数据库恢复保持；A11跨目录/用户恢复与依赖发行可移植要求不在V2。新版未激活候选见`plans/candidates/v2-library/release_gates.portability-deferral.overlay.json`（55/66）；业务仍未激活。

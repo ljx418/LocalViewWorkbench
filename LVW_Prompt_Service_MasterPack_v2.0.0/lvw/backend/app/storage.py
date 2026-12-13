@@ -597,6 +597,8 @@ class Database:
             raise translate(error) from error
         try:
             yield connection
+        except sqlite3.Error as error:
+            raise translate(error) from error
         finally:
             connection.close()
 

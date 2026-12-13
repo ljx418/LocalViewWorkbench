@@ -1,5 +1,7 @@
 # 模型路由与预算政策
 
+> 当前路由：Codex负责架构/门禁；2026-12-08治理修订1.0.1规定新Workpack优先派给Claude Code，既有Codex V1 assignment保留owner并受既有授权约束。独审仍须隔离。
+
 ## 2026-11-12 用户规则：ClaudeCode 429 立即停止（最高优先级）
 
 用户已确认ClaudeCode额度恢复，后续实现恢复由Orca可见ClaudeCode窗口承担。此前因额度不足启用的Codex临时实现覆盖结束。
@@ -55,3 +57,20 @@ Codex仍可保存证据、整理交接、维护坐标和汇报；这些动作不
 ## ADR-17效率增量
 
 当前下一实现按可见ClaudeCode派发，Codex不再常规批量实现；只收敛重复工具职责，不先重建调度平台。一次集中纠偏，义务/负例先行；变更影响决定复验，固定分母和429规则不变。规范见workflows/delivery-efficiency.spec.json。
+
+## 历史授权：Codex可实现至V1结束（2026-11-30；当前路由优先级已更新）
+
+用户在本次429之后明确批准Codex终端接手当前及后续V1开发。该批准满足上文明确接手条件，覆盖旧的仅本次有限任务及默认Claude实现路由；无需等待Claude额度恢复或逐包再批Codex。当前Claude不重试，原429/失败/WIP保留；Codex自身遇到429/审批拒绝仍停止，不推断其他供应商切换许可。常规实现/自检/验证由Codex承担，隔离审查由另一会话承担；不强制为实现新建Agent窗口。批准：../reports/authorization-codex-v1-implementation-01.approval.json，V1结束或用户撤销时失效。Agent工时仅指标，模型次数/生产秒数/尝试/清理门限不变。
+
+## 当前派发覆盖：Claude 优先、Codex 授权保留（2026-12-08，治理修订 1.0.1）
+
+对尚未开工的新 Workpack，Claude Code 为优先实现载体；既有且已获授权的 Codex V1 Workpack 不因路由偏好而转手。可用性/429只影响受影响路由：首次 Claude 429/审批拒绝立即停止 Claude 路线，不重试或换供应商；如该 Workpack 明确落在既有 Codex 至 V1 授权内、Claude 写入会话已确认退出，Codex 可作为唯一 owner 按原预算和原计数继续。该治理修订不扩大该授权边界。
+
+预计多文件、生产路径/生命周期、预算/证据/安全、或需要实质性行为验证的冻结 Workpack 均默认派发，不再由主控先投入多轮手工研究。严格限制仍为最多 3 个活跃 Agent（包含主控）、3 个子工作树、每工作区 1 个 Agent；同 Stage 允许 2 个完全隔离实现 Workpack 并行。具体派发和 Orca 事件接续以 `parallel-execution.md` 与流程 spec 的 `adaptive_dispatch_and_parallelism_2026_12_08_v2` 为准。
+
+## 当前覆盖：ClaudeCode优先与Codex额度保护（2026-12-13，修订1.0.4）
+
+- 新冻结 Workpack 的具体实现、限定仓库调查和受影响的定向 CPU 验证优先派给可用的 ClaudeCode CLI；Codex主控不重复执行同一实现或验证命令。
+- Codex额度紧张时，常规实现不自动回落到Codex；按 Orca 事件/收据等待 Claude 继续。Claude 路由停止时保存 `WAIT_BUDGET` 交接，不清零计数或预算。
+- Claude首次429/审批拒绝时立即停止该任务，保存原始错误、候选、命令/退出码、失败计数、已改文件和未验证限制；不自动重试、不切供应商、不以既有Codex V1范围授权自动接管。仅用户针对该任务明确要求Codex接手后，才按原范围和原计数恢复。
+- Codex保留架构/合同/验收门槛、风险裁决、收据复核及Stage裁决；独立审查由未参与实现的隔离会话完成。此修订不扩大并发、权限、运行次数或验收范围。

@@ -10,7 +10,8 @@
       ],
       "release_label": "V0_MIN_ACCEPTED",
       "earlier_host_evidence": "V0-S0 baseline and identity-bound V0-S1 machine facts",
-      "all_must_pass": true
+      "all_must_pass": true,
+      "fixed_case_count": 5
     },
     "V0.1": {
       "required_cases": [
@@ -26,7 +27,8 @@
       ],
       "release_label": "V0_1_ACCEPTED",
       "earlier_host_evidence": "V0-Min cumulative regression plus minimal bounded video path",
-      "all_must_pass": true
+      "all_must_pass": true,
+      "fixed_case_count": 9
     },
     "V0.2": {
       "required_cases": [
@@ -44,8 +46,9 @@
         "V0-A12"
       ],
       "release_label": "V0_2_ACCEPTED",
-      "earlier_host_evidence": "V0.1 cumulative regression plus packaging, migration and rollback",
-      "all_must_pass": true
+      "earlier_host_evidence": "V0.1 cumulative regression plus ADR-30 LVW loopback/shared-Comfy non-interference safety, fixed quality and twelve-case cumulative acceptance; portable install/restore is deferred to V3",
+      "all_must_pass": true,
+      "fixed_case_count": 12
     },
     "V0": {
       "required_cases": [
@@ -63,9 +66,10 @@
         "V0-A12"
       ],
       "release_label": "V0_ACCEPTED",
-      "earlier_host_evidence": null,
+      "earlier_host_evidence": "V0.1 cumulative regression plus ADR-30 LVW loopback/shared-Comfy non-interference safety, fixed quality and twelve-case cumulative acceptance; portable install/restore is deferred to V3",
       "all_must_pass": true,
-      "legacy_alias_for": "V0.2"
+      "legacy_alias_for": "V0.2",
+      "fixed_case_count": 12
     },
     "V1": {
       "required_cases": [
@@ -79,7 +83,6 @@
         "A08",
         "A09",
         "A10",
-        "A11",
         "A12",
         "F01",
         "F02",
@@ -99,10 +102,11 @@
         "MS07",
         "MS08"
       ],
-      "release_label": "V1_ACCEPTED",
+      "release_label": "V1_LOCAL_ACCEPTED",
       "earlier_host_evidence": "V0合同映射到V1回归；V1独立运行不要求Comfy宿主重新启动",
       "all_must_pass": true,
-      "scope_amendment": "CHANGE-V1-MULTISHOT-01; legacy required cases retained in original order; MS01–08 additive"
+      "scope_amendment": "CHANGE-PORTABILITY-TO-V3-01; portability A11/PORT01 deferred to V3; all local function, data export/import, and security obligations retained",
+      "fixed_case_count": 28
     },
     "V2": {
       "required_cases": [
@@ -116,7 +120,6 @@
         "A08",
         "A09",
         "A10",
-        "A11",
         "A12",
         "F01",
         "F02",
@@ -145,10 +148,11 @@
         "MS07",
         "MS08"
       ],
-      "release_label": "V2_ACCEPTED",
+      "release_label": "V2_LOCAL_ACCEPTED",
       "earlier_host_evidence": "V0合同映射到V1回归；V1独立运行不要求Comfy宿主重新启动",
       "all_must_pass": true,
-      "scope_amendment": "CHANGE-V1-MULTISHOT-01; legacy required cases retained in original order; MS01–08 additive"
+      "scope_amendment": "CHANGE-PORTABILITY-TO-V3-01; portability A11/PORT01 deferred to V3; all local function, data export/import, and security obligations retained",
+      "fixed_case_count": 37
     },
     "V3": {
       "required_cases": [
@@ -198,12 +202,14 @@
         "MS05",
         "MS06",
         "MS07",
-        "MS08"
+        "MS08",
+        "PORT01"
       ],
       "release_label": "V3_ACCEPTED",
       "earlier_host_evidence": "V0合同映射到V1回归；V1独立运行不要求Comfy宿主重新启动",
       "all_must_pass": true,
-      "scope_amendment": "CHANGE-V1-MULTISHOT-01; legacy required cases retained in original order; MS01–08 additive"
+      "scope_amendment": "CHANGE-PORTABILITY-TO-V3-01; adds A11 and PORT01 portability gate; original V3 obligations retained",
+      "fixed_case_count": 48
     }
   },
   "states": [

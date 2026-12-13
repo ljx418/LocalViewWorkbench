@@ -19,7 +19,10 @@ from __future__ import annotations
 import builtins
 import hashlib
 import json
+import ntpath
 import os
+import posixpath
+import re
 import shutil
 import subprocess
 import sys
@@ -33,41 +36,122 @@ sys.path.insert(0, str(ROOT / "tools"))
 import s3_asset_inventory as inventory  # noqa: E402
 import verify_s3_handoff as guard  # noqa: E402
 
-REAL_MEDIA_MARKER = "/mnt/c/workSpace/videoWorkLine"
+# Keep the audit-path classifier inside this frozen test file. It is lexical
+# only: recording an attempted path must never stat/resolve/open that path.
+APPROVED_MEDIA_ROOTS = (
+    "/mnt/c/workSpace/videoWorkLine/testSource",
+    r"C:\workSpace\videoWorkLine\testSource",
+)
+
+
+def normalize_audit_path(value, cwd: str | None = None) -> str:
+    """Return a lexical absolute path, case-folded for Windows path rules."""
+    text = os.fsdecode(os.fspath(value))
+    win_text = text.replace("\\", "/")
+    drive = re.match(r"^([a-zA-Z]):(?:/|$)(.*)$", win_text)
+    if drive:
+        win_normalized = ntpath.normpath(win_text).replace("\\", "/")
+        drive_letter, tail = win_normalized[:2], win_normalized[2:].lstrip("/")
+        text = "/mnt/%s/%s" % (drive_letter[0].lower(), tail)
+    else:
+        text = win_text
+    if not text.startswith("/"):
+        base = (cwd if cwd is not None else os.getcwd()).replace("\\", "/")
+        text = posixpath.join(normalize_audit_path(base), text)
+    return posixpath.normpath("/" + text.lstrip("/")).casefold()
+
+
+def is_under_media_root(value, roots=APPROVED_MEDIA_ROOTS, cwd: str | None = None) -> bool:
+    """Match an exact root or descendant after lexical Windows-aware folding."""
+    candidate = normalize_audit_path(value, cwd=cwd).rstrip("/")
+    for root in roots:
+        normalized_root = normalize_audit_path(root, cwd=cwd).rstrip("/")
+        if candidate == normalized_root or candidate.startswith(normalized_root + "/"):
+            return True
+    return False
+
 PACKET_REL = ".agent-governance/stages/V0-S3"
 CHILD_REL = "reports/v0-s3/preparation-03/asset-inventory-child.json"
 
 _ACCESS: list = []
 
 
+def _record_audit_path(event, target, cwd):
+    """Freeze relative access paths against the working directory at event time."""
+    return event, normalize_audit_path(target, cwd=cwd)
+
+
 def _audit(event, args):
-    if event in ("open", "os.scandir", "os.listdir") and args:
+    if event in ("open", "os.scandir", "os.listdir", "os.stat", "os.lstat") and args:
         target = args[0]
         if isinstance(target, bytes):
             target = target.decode("utf-8", "ignore")
         if isinstance(target, str):
-            _ACCESS.append((event, target))
+            _ACCESS.append(_record_audit_path(event, target, os.getcwd()))
+
+
+def test_real_media_guard_resolves_absolute_relative_and_parent_paths(tmp_path, monkeypatch):
+    media = tmp_path / "testSource"
+    media.mkdir()
+    nested = media / "clip.mp4"
+    assert not is_under_media_root(str(nested))  # unrelated fixture root
+    assert is_under_media_root("/mnt/c/workSpace/videoWorkLine/testSource/clip.mp4")
+    assert is_under_media_root(r"C:\workSpace\videoWorkLine\testSource\clip.mp4")
+    assert is_under_media_root(r"C:\WORKSPACE\VIDEOWORKLINE\TESTSOURCE\clip.mp4")
+    assert is_under_media_root("mnt/c/workSpace/videoWorkLine/testSource/../testSource/clip.mp4", cwd="/")
+    assert is_under_media_root("//mnt/c/workSpace/videoWorkLine/testSource/clip.mp4")
+    assert is_under_media_root(r"C:\..\workSpace\videoWorkLine\testSource\clip.mp4")
+    assert not is_under_media_root(r"C:\..\workSpace\videoWorkLine\testSource-old\clip.mp4")
+    assert not is_under_media_root("/mnt/c/workSpace/videoWorkLine/localviewworkbench/file.py")
+
+
+def test_parent_audit_captures_relative_path_against_event_time_cwd(monkeypatch):
+    observed = _record_audit_path("open", "../testSource/clip.mp4",
+                                  "/mnt/c/workSpace/videoWorkLine/session")
+    assert observed[1] == "/mnt/c/workspace/videoworkline/testsource/clip.mp4"
+    assert is_under_media_root(observed[1])
+
+
+def test_access_since_matches_windows_case_insensitively(tmp_path):
+    fixture = tmp_path / "MixedCaseSource"
+    fixture.mkdir()
+    target = fixture / "clip.mp4"
+    _ACCESS.append(("os.stat", normalize_audit_path(target)))
+    assert access_since(len(_ACCESS) - 1, str(fixture).swapcase())
 
 
 sys.addaudithook(_audit)
 
 
 @pytest.fixture(autouse=True)
-def no_real_media_access():
+def no_real_media_access(monkeypatch):
     """The suite must never read the approved local media root."""
     before = len(_ACCESS)
+    original_stat, original_lstat = os.stat, os.lstat
+
+    def observe(original, event):
+        def wrapped(path, *args, **kwargs):
+            if isinstance(path, (str, bytes, os.PathLike)):
+                _ACCESS.append(_record_audit_path(event, path, os.getcwd()))
+            return original(path, *args, **kwargs)
+        return wrapped
+
+    monkeypatch.setattr(os, "stat", observe(original_stat, "os.stat"))
+    monkeypatch.setattr(os, "lstat", observe(original_lstat, "os.lstat"))
     yield
-    leaked = [item for item in _ACCESS[before:] if item[1].startswith(REAL_MEDIA_MARKER)]
+    leaked = [item for item in _ACCESS[before:] if is_under_media_root(item[1])]
     assert not leaked, "the test suite must not touch the approved media root: %r" % (leaked,)
 
 
 def access_under(prefix: str) -> list:
-    return [item for item in _ACCESS if item[1].startswith(prefix)]
+    normalized = normalize_audit_path(prefix)
+    return [item for item in _ACCESS if item[1] == normalized or item[1].startswith(normalized.rstrip("/") + "/")]
 
 
 def access_since(index: int, prefix: str) -> list:
     """Media accesses recorded after ``index`` (the fixture setup is excluded)."""
-    return [item for item in _ACCESS[index:] if item[1].startswith(prefix)]
+    normalized = normalize_audit_path(prefix)
+    return [item for item in _ACCESS[index:] if item[1] == normalized or item[1].startswith(normalized.rstrip("/") + "/")]
 
 
 # --------------------------------------------------------------------------
@@ -124,10 +208,16 @@ def make_binding(path: Path, child_path: Path, pins: dict, candidate: str = "a" 
 
 
 def fixture_pins(child_path: Path) -> dict:
-    return {
-        "child": {"path": CHILD_REL, "sha256": guard.sha256_file(child_path)},
-        "proofs": dict(guard.PROOF_PINS),
-    }
+    # Keep synthetic runs on the current verifier schema while substituting
+    # only the fixture child identity.  Older tests passed only proofs and
+    # child, silently dropping newly pinned scope/resource/route events.
+    pins = dict(guard.PRODUCTION_PINS)
+    pins["child"] = {"path": CHILD_REL, "sha256": guard.sha256_file(child_path)}
+    return pins
+
+
+def test_inventory_default_authority_pins_match_handoff_verifier():
+    assert inventory.PRODUCTION_PINS == guard.PRODUCTION_PINS
 
 
 def small_limits(**overrides) -> dict:
@@ -682,7 +772,13 @@ def test_a_symlink_escaping_the_approved_root_is_rejected(tmp_path):
     assert receipt["counts"]["skipped_by_reason"] == {"symlink_escape_rejected": 1}
     outside_sha = hashlib.sha256(b"outside-secret-bytes").hexdigest()
     assert all(item["sha256"] != outside_sha for item in receipt["items"])
-    assert not access_since(_before, str(outside))
+    outside_access = access_since(_before, str(outside))
+    link_access = access_since(_before, str(media / "escape.jpg"))
+    # realpath may inspect target metadata to classify the escape, but the
+    # inventory must never open, scan, or read bytes through either spelling.
+    assert outside_access
+    assert all(event == "os.lstat" for event, _path in outside_access)
+    assert not [item for item in link_access if item[0] in ("open", "os.scandir", "os.listdir")]
 
 
 def test_a_file_changed_during_the_inventory_is_excluded(tmp_path, monkeypatch):
@@ -781,22 +877,103 @@ def test_the_cli_refuses_a_broken_binding_without_reading_media(tmp_path):
     binding_path.write_text(json.dumps(binding), encoding="utf-8")
 
     # the receipt has to live under the tool's own report root, so the CLI test
-    # uses a self-created sub directory there and removes exactly that file.
-    receipt_rel = ROOT / inventory.REPORT_ROOT_REL / "selftest-cli" / "receipt.json"
+    # runs in a disposable package copy and removes only its own temporary file.
+    package_copy = tmp_path / "cli-package"
+    copy_paths = [
+        inventory.INVENTORY_REL,
+        inventory.HANDOFF_REL,
+        inventory.CHILD_REL,
+        inventory.HOLDOUT_REL,
+    ] + [item["path"] for item in guard.PROOF_PINS.values()]
+    for relative in set(copy_paths):
+        source = ROOT / relative
+        target = package_copy / relative
+        target.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(source, target)
+    receipt_rel = package_copy / inventory.REPORT_ROOT_REL / "selftest-cli" / "receipt.json"
     assert not receipt_rel.exists()
+    child_audit_log = tmp_path / "child-audit.json"
+    child_audit_wrapper = r'''
+import json, ntpath, os, posixpath, re, runpy, sys
+from pathlib import Path
+roots = json.loads(os.environ["LVW_TEST_MEDIA_ROOTS"])
+hits = []
+def normalize_audit_path(value, cwd=None):
+    text = os.fsdecode(os.fspath(value))
+    win_text = text.replace("\\\\", "/")
+    drive = re.match(r"^([a-zA-Z]):(?:/|$)(.*)$", win_text)
+    if drive:
+        normalized = ntpath.normpath(win_text).replace("\\\\", "/")
+        drive_letter, tail = normalized[:2], normalized[2:].lstrip("/")
+        text = "/mnt/%s/%s" % (drive_letter[0].lower(), tail)
+    else:
+        text = win_text
+    if not text.startswith("/"):
+        base = (cwd if cwd is not None else os.getcwd()).replace("\\\\", "/")
+        text = posixpath.join(normalize_audit_path(base), text)
+    return posixpath.normpath("/" + text.lstrip("/")).casefold()
+def is_under_media_root(value, roots, cwd=None):
+    candidate = normalize_audit_path(value, cwd=cwd).rstrip("/")
+    for root in roots:
+        normalized = normalize_audit_path(root, cwd=cwd).rstrip("/")
+        if candidate == normalized or candidate.startswith(normalized + "/"):
+            return True
+    return False
+def audit(event, args):
+    if event in ("open", "os.scandir", "os.listdir", "os.stat", "os.lstat") and args:
+        target = args[0]
+        if isinstance(target, bytes):
+            target = target.decode("utf-8", "ignore")
+        if isinstance(target, str):
+            path = normalize_audit_path(target, cwd=os.getcwd())
+            if is_under_media_root(path, roots=roots):
+                hits.append({"event": event, "path": path})
+sys.addaudithook(audit)
+original_stat, original_lstat = os.stat, os.lstat
+def watched(original, event):
+    def call(path, *args, **kwargs):
+        if isinstance(path, (str, bytes, os.PathLike)):
+            target = normalize_audit_path(path, cwd=os.getcwd())
+            if is_under_media_root(target, roots=roots):
+                hits.append({"event": event, "path": target})
+        return original(path, *args, **kwargs)
+    return call
+os.stat = watched(original_stat, "os.stat")
+os.lstat = watched(original_lstat, "os.lstat")
+roots.append(os.environ["LVW_TEST_FIXTURE_ROOT"])
+os.stat(os.environ["LVW_TEST_FIXTURE_FILE"])
+if not hits:
+    raise SystemExit(3)
+hits.clear()
+arguments = sys.argv[1:]
+sys.argv = arguments
+try:
+    runpy.run_path(arguments[0], run_name="__main__")
+finally:
+    Path(os.environ["LVW_TEST_AUDIT_LOG"]).write_text(json.dumps(hits), encoding="utf-8")
+'''
+    env = os.environ.copy()
+    env["LVW_TEST_AUDIT_LOG"] = str(child_audit_log)
+    env["LVW_TEST_MEDIA_ROOTS"] = json.dumps(list(APPROVED_MEDIA_ROOTS))
+    env["LVW_TEST_PACKAGE_ROOT"] = str(package_copy)
+    env["LVW_TEST_FIXTURE_ROOT"] = str(media)
+    env["LVW_TEST_FIXTURE_FILE"] = str(media / "a.jpg")
     before = len(_ACCESS)
     try:
         process = subprocess.run(
             [
                 sys.executable,
                 "-B",
+                "-c",
+                child_audit_wrapper,
                 "tools/s3_asset_inventory.py",
                 "--binding",
                 str(binding_path),
                 "--receipt",
                 str(receipt_rel),
             ],
-            cwd=ROOT,
+            cwd=package_copy,
+            env=env,
             capture_output=True,
             text=True,
             timeout=300,
@@ -808,6 +985,7 @@ def test_the_cli_refuses_a_broken_binding_without_reading_media(tmp_path):
         assert payload["refusal"]["reason"] == "binding_mismatch"
         assert payload["media_access"]["media_bytes_read"] == 0
         assert payload["items"] == []
+        assert json.loads(child_audit_log.read_text(encoding="utf-8")) == []
     finally:
         if receipt_rel.exists():
             receipt_rel.unlink()

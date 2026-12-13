@@ -11,6 +11,7 @@ from .errors import AppError
 from .input_validation import finite_json
 from .models import Domains, PromptSpec, Technical
 from .workbench_models import EditorFields
+from .body_limit import MAX_V0_IMPORT_FILE_BYTES
 
 
 def _pairs(pairs):
@@ -25,7 +26,7 @@ def _pairs(pairs):
 def parse_v0(raw: str):
     try:
         encoded = raw.encode("utf-8")
-        if len(encoded) > 1024 * 1024:
+        if len(encoded) > MAX_V0_IMPORT_FILE_BYTES:
             raise ValueError("input limit")
         value = json.loads(raw, object_pairs_hook=_pairs,
                            parse_constant=lambda _: (_ for _ in ()).throw(ValueError("nonfinite")))

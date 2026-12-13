@@ -190,11 +190,11 @@ def process_birth(pid, process=None):
 
 
 def _exchange(command, request, timeout):
-    """Drain bounded pipes concurrently, reap only our child, retain real exit + error."""
-    process=subprocess.Popen(command,stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=subprocess.PIPE,bufsize=0)
-    try: birth=process_birth(process.pid, process)
-    except OSError: birth=None
+    """Drain bounded pipes concurrently and make every post-spawn path reap our child."""
     outputs=[bytearray(),bytearray()];errors=[];overflow=threading.Event()
+    threads=[];started=[];cleanup_errors=[]
+    birth=None;error=None;exit_code=None
+    deadline=time.monotonic()+timeout
     def read(index, pipe):
         try:
             while True:
@@ -206,31 +206,74 @@ def _exchange(command, request, timeout):
     def write():
         try: process.stdin.write(request);process.stdin.close()
         except Exception as error: errors.append(type(error).__name__)
-    threads=[threading.Thread(target=read,args=(0,process.stdout)),threading.Thread(target=read,args=(1,process.stderr)),threading.Thread(target=write)]
-    for thread in threads: thread.start()
-    error=None;deadline=time.monotonic()+timeout
+    process=subprocess.Popen(command,stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=subprocess.PIPE,bufsize=0)
     try:
-        while process.poll() is None or any(t.is_alive() for t in threads):
+        # The protection boundary begins immediately after Popen returns; every
+        # later identity lookup, allocation and Thread.start may fail.
+        try: birth=process_birth(process.pid, process)
+        except Exception as failure:
+            errors.append(type(failure).__name__);error='SUPERVISOR_ERROR'
+        if error is None:
+            threads=[threading.Thread(target=read,args=(0,process.stdout)),threading.Thread(target=read,args=(1,process.stderr)),threading.Thread(target=write)]
+        for thread in threads:
+            thread.start()
+            started.append(thread)
+        while error is None and (process.poll() is None or any(t.is_alive() for t in threads)):
             if overflow.is_set(): error='OUTPUT_LIMIT';break
             if time.monotonic()>=deadline: error='TIMEOUT';break
             time.sleep(.005)
+    except Exception as failure:
+        error=error or 'SUPERVISOR_ERROR'
+        errors.append(type(failure).__name__)
     finally:
-        if process.poll() is None: process.kill()
-        exit_code=process.wait(timeout=5)
-        for thread in threads: thread.join(timeout=1)
-        # Frozen shim spawns no descendants; inherited pipes must not outlive it.
-        alive=any(t.is_alive() for t in threads)
-        if not alive:
-            for pipe in (process.stdin,process.stdout,process.stderr): pipe.close()
+        # A startup failure can happen after Popen but before all drainers start.
+        # Close stdin and terminate only this owned child before joining started threads.
+        try: process.stdin.close()
+        except Exception as failure: cleanup_errors.append(type(failure).__name__)
+        try:
+            if process.poll() is None: process.kill()
+        except Exception as failure: cleanup_errors.append(type(failure).__name__)
+        for attempt in range(2):
+            try:
+                exit_code=process.wait(timeout=5)
+                break
+            except Exception as failure:
+                cleanup_errors.append(type(failure).__name__)
+                try: process.kill()
+                except Exception as kill_failure: cleanup_errors.append(type(kill_failure).__name__)
+        for thread in started:
+            try: thread.join(timeout=1)
+            except Exception as failure: cleanup_errors.append(type(failure).__name__)
+        # Closing owned read ends is the bounded fallback for a stuck drainer.
+        if any(t.is_alive() for t in started):
+            for pipe in (process.stdout,process.stderr):
+                try: pipe.close()
+                except Exception as failure: cleanup_errors.append(type(failure).__name__)
+            for thread in started:
+                try: thread.join(timeout=1)
+                except Exception as failure: cleanup_errors.append(type(failure).__name__)
+        for pipe in (process.stdin,process.stdout,process.stderr):
+            try: pipe.close()
+            except Exception as failure: cleanup_errors.append(type(failure).__name__)
+    alive=any(t.is_alive() for t in started)
+    try: reaped=process.poll() is not None
+    except Exception as failure:
+        cleanup_errors.append(type(failure).__name__);reaped=False
+    if exit_code is None:
+        try: exit_code=process.returncode
+        except Exception: pass
     if overflow.is_set(): error=error or 'OUTPUT_LIMIT'
     if errors: error=error or 'PIPE_ERROR'
     if alive: error=error or 'PIPE_NOT_CLOSED'
-    result={'pid':process.pid,'birth':birth,'os_name':os.name,'pipe_closed':all(p.closed for p in (process.stdin,process.stdout,process.stderr)), 'thread_alive':[t.is_alive() for t in threads], 'exit_code':exit_code,'error':error,'reaped':process.poll() is not None,'readers_joined':not alive,
+    if cleanup_errors: error=error or 'CLEANUP_ERROR'
+    result={'pid':process.pid,'birth':birth,'os_name':os.name,
+            'pipe_closed':all(p.closed for p in (process.stdin,process.stdout,process.stderr)), 'thread_alive':[t.is_alive() for t in threads], 'exit_code':exit_code,'error':error,'reaped':reaped,'readers_joined':not alive,'cleanup_errors':cleanup_errors,
             'stdout_sha256':hashlib.sha256(outputs[0]).hexdigest(),'stderr_sha256':hashlib.sha256(outputs[1]).hexdigest()}
     return bytes(outputs[0]),result
 
 
 def authorize_model_action(action_kind,payload,*,binding=None):
+    request_id=None
     try:
         required=(binding is not None or bool(os.environ.get('LVW_S3_BUDGET_REQUIRED'))
                   or bool(os.environ.get('LVW_S3_BUDGET_BINDING')) or _active_s3_profile())
@@ -239,21 +282,25 @@ def authorize_model_action(action_kind,payload,*,binding=None):
         b,seal=load_binding(binding)
         model=decode(payload).get('model')
         if model!=b['model']: raise ValueError('model mismatch')
-        request={'schema':'lvw.s3-debit/1','request_id':str(uuid.uuid4()),'action_kind':action_kind,
+        request_id=str(uuid.uuid4())
+        request={'schema':'lvw.s3-debit/1','request_id':request_id,'action_kind':action_kind,
                  'payload_sha256':hashlib.sha256(payload).hexdigest(),'model':model,
                  'binding_path':b['binding_path'],'binding_sha256':seal}
         raw=json.dumps(request,separators=(',',':')).encode()
         timeout=min(10.,b['expires_at']-time.time())
         if timeout<=0: raise ValueError('expired before bridge')
         output,process=_exchange(_command(b),raw,timeout)
+        process['request_id']=request_id
         if process['exit_code']!=0 or process['error'] is not None or not process['reaped'] or not process['readers_joined']:
-            raise refused('S3_BRIDGE_PROCESS_FAILED',**process,request_id=request['request_id'])
+            raise refused('S3_BRIDGE_PROCESS_FAILED',**dict(process,request_id=request['request_id']))
         try: response=decode(output)
         except (ValueError,UnicodeError) as error:
-            raise refused('S3_BRIDGE_RECEIPT_INVALID',**process,request_id=request['request_id']) from error
+            raise refused('S3_BRIDGE_RECEIPT_INVALID',**dict(process,request_id=request['request_id'])) from error
         expected=dict(request,status='DEBITED',run_id=b['run_id'],child_sha256=b['child_sha256'],authority_sha256=b['tools']['authority']['sha256'])
-        if response!=expected: raise refused('S3_BRIDGE_RECEIPT_INVALID',**process,request_id=request['request_id'])
-        if time.time()>=b['expires_at']: raise refused('S3_BRIDGE_RECEIPT_EXPIRED',**process,request_id=request['request_id'])
+        if response!=expected: raise refused('S3_BRIDGE_RECEIPT_INVALID',**dict(process,request_id=request['request_id']))
+        if time.time()>=b['expires_at']: raise refused('S3_BRIDGE_RECEIPT_EXPIRED',**dict(process,request_id=request['request_id']))
         return dict(response,process=process)
-    except (OSError,ValueError,TypeError,KeyError,ImportError,subprocess.SubprocessError) as error:
-        raise refused('S3_BUDGET_BINDING_OR_BRIDGE_INVALID',error_type=type(error).__name__) from error
+    except Exception as error:
+        from .core import BridgeError
+        if isinstance(error,BridgeError): raise
+        raise refused('S3_BUDGET_BINDING_OR_BRIDGE_INVALID',error_type=type(error).__name__,request_id=request_id) from error

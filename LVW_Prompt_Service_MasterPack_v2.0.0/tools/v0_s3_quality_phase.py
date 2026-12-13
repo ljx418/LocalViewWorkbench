@@ -903,11 +903,16 @@ class QualityPhase:
 
     def __init__(self, driver, run_root, *, run_id, candidate_sha, authorization_sha256,
                  projection, projection_sha256, source_identity, authorize, binding,
-                 parent_budget, clock=None, sleep=None):
+                 parent_budget, clock=None, sleep=None, progress_sink=None):
         self.driver = driver
         self.root = Path(run_root).resolve(strict=True)
         self.clock = clock or time.monotonic
         self.sleep = sleep or time.sleep
+        if progress_sink is not None and not callable(progress_sink):
+            raise QualityContractError("PROGRESS_SINK_INVALID")
+        # Optional, default-off observation hook. It only reports bounded
+        # lifecycle facts to a supervisor; it cannot affect acceptance.
+        self.progress_sink = progress_sink
         self.run_id = run_id
         self.candidate_sha = candidate_sha
         self.authorization_sha256 = authorization_sha256
@@ -1204,6 +1209,13 @@ class QualityPhase:
             raise QualityContractError("CLOCK_NOT_MONOTONIC")
         self._last_clock = value
         return value
+
+    def _progress(self, event, payload):
+        sink = self.progress_sink
+        if sink is not None:
+            # The sink is only used by the fixed worker and receives closed,
+            # scalar payloads. It does not authorize or perform product work.
+            sink(event, dict(payload))
 
     def _authorize(self, action, subject):
         """Run one controlled authorization callback under a bounded elapsed.
@@ -1900,6 +1912,9 @@ class QualityPhase:
         A late but successful history is still a deadline failure: the sample
         window is checked again after the response arrived.
         """
+        self._progress("HISTORY_WAIT_STARTED", {
+            "asset_id": row["asset_id"], "ordinal": row["ordinal"],
+            "prompt_id": prompt_id})
         deadline = min(self._now() + SAMPLE_HISTORY_TIMEOUT_SECONDS, self._phase_deadline)
         while True:
             if self._polls >= MAX_HISTORY_POLLS:
@@ -2521,6 +2536,8 @@ class QualityPhase:
 
         results = []
         for index, row in enumerate(rows):
+            self._progress("ROW_STARTED", {
+                "asset_id": row["asset_id"], "ordinal": row["ordinal"]})
             try:
                 expired = self._now() - self._started > PHASE_TIMEOUT_SECONDS
             except QualityContractError as error:
@@ -2569,12 +2586,27 @@ class QualityPhase:
                 }
                 self._cleanup_unproven = True
             results.append(outcome)
+            status = outcome.get("execution_status")
+            self._progress("ROW_FINISHED", {
+                "asset_id": row["asset_id"], "ordinal": row["ordinal"],
+                "status": status if status in {"PASS", "FAIL", "BLOCKED", "UNKNOWN"}
+                         else "UNKNOWN"})
+            self._progress("PROGRESS", {
+                "completed_rows": len(results),
+                "current_ordinal": (rows[index + 1]["ordinal"]
+                                    if index + 1 < len(rows) else None)})
             if outcome["halt"]:
                 self._halted = True
                 self._halt_reason = outcome["error_code"]
                 for pending in rows[index + 1:]:
                     pending["execution_status"] = "BLOCKED"
                     pending["error_code"] = "HALTED_AFTER_" + (outcome["error_code"] or "UNKNOWN")
+                    self._progress("ROW_STARTED", {
+                        "asset_id": pending["asset_id"],
+                        "ordinal": pending["ordinal"]})
+                    self._progress("ROW_FINISHED", {
+                        "asset_id": pending["asset_id"],
+                        "ordinal": pending["ordinal"], "status": "BLOCKED"})
                 break
 
         merged = []

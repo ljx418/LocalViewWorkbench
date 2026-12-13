@@ -1,0 +1,136 @@
+{
+  "design_id": "LOCAL-ENGINES-01",
+  "design_version": "0.2.0",
+  "date": "2026-11-27",
+  "direction": "USER_REQUESTED_AND_ADOPTED",
+  "interface_state": "DESIGN_CANDIDATE_NOT_FROZEN",
+  "implementation_state": "NOT_STARTED_BY_THIS_CHANGE",
+  "reference": "docs/40_LOCAL_ENGINE_ARCHITECTURE.md",
+  "adr": "docs/adr/ADR-22-LOCAL-ENGINE-ADAPTERS.md",
+  "minimum_auto_analysis": [
+    "one_configured_supported_engine",
+    "compatible_complete_vision_language_model",
+    "task_specific_verified_capability"
+  ],
+  "no_engine_manual_mode": true,
+  "all_engines_required": false,
+  "adapters": [
+    {
+      "id": "ollama",
+      "state": "EXISTING_PROVIDER_ADAPTER_EXTRACTION_PENDING",
+      "required": false
+    },
+    {
+      "id": "comfyui",
+      "state": "DESIGN_ONLY",
+      "required": false
+    },
+    {
+      "id": "local_openai_compatible",
+      "state": "FUTURE_ON_DEMAND_DESIGN",
+      "required": false
+    }
+  ],
+  "protocol_operations": [
+    "inspect",
+    "analyze_shot",
+    "cancel"
+  ],
+  "capability_states": [
+    "unknown",
+    "declared",
+    "verified",
+    "unsupported"
+  ],
+  "capabilities": [
+    "image",
+    "ordered_frames",
+    "temporal_reasoning",
+    "native_video",
+    "structured_output",
+    "request_cancel",
+    "physical_termination",
+    "scoped_release"
+  ],
+  "capability_identity": [
+    "adapter_version",
+    "runtime_version",
+    "model_identity",
+    "analysis_profile",
+    "qualification_evidence"
+  ],
+  "shared_owners": [
+    "bounded_media_decode_and_pts",
+    "cpu_scene_detection_and_sampling",
+    "single_gpu_analysis_coordinator",
+    "output_validation",
+    "raw_and_revision_separation",
+    "cpu_compile_and_export"
+  ],
+  "candidate_profile_fields": [
+    "profile_id",
+    "adapter_id",
+    "loopback_endpoint",
+    "model_id",
+    "workflow_ref_and_hash_if_applicable",
+    "limits_profile",
+    "shared_or_managed_lifecycle"
+  ],
+  "delivery_slices": [
+    {
+      "id": "E0",
+      "scope": "documents_only",
+      "state": "DESIGN_PREPARATION"
+    },
+    {
+      "id": "E1",
+      "scope": "shared_cpu_path_and_existing_ollama_adapter",
+      "state": "NOT_STARTED"
+    },
+    {
+      "id": "E2",
+      "scope": "optional_comfy_adapter_same_ui",
+      "state": "NOT_STARTED"
+    },
+    {
+      "id": "E3",
+      "scope": "one_demand_driven_local_http_adapter",
+      "state": "NOT_STARTED"
+    }
+  ],
+  "acceptance_obligations": [
+    "ollama_only_no_comfy_dependency",
+    "comfy_only_no_ollama_dependency",
+    "manual_edit_export_without_engine",
+    "same_media_real_engine_input_and_result_binding",
+    "temporal_capability_not_inherited_from_image_api",
+    "unsupported_task_explicit_no_silent_fallback",
+    "raw_garbage_not_success",
+    "engine_switch_and_late_response_preserve_human_draft",
+    "history_preserves_original_engine_model_identity",
+    "shared_service_not_globally_stopped",
+    "cancel_and_release_report_actual_terminal"
+  ],
+  "constraints": {
+    "automatic_model_or_plugin_download": false,
+    "automatic_cloud_or_engine_fallback": false,
+    "arbitrary_shell_or_dynamic_plugin_execution": false,
+    "canonical_contracts_modified": false,
+    "execution_control_modified": false,
+    "stage_activated": false,
+    "quota_restoration_inferred": false,
+    "new_runtime_or_gpu_authorization": false,
+    "formal_acceptance_denominator_frozen": false,
+    "stage_pass": false,
+    "human_signoff": false
+  },
+  "short_term_priority": {
+    "adr": "docs/adr/ADR-23-ONE-DAY-WORKFLOW-MVP.md",
+    "packet": "plans/candidates/local-engines/workflow-mvp-01.md",
+    "model": "Qwen3.5-9B-abliterated_int8_convrot",
+    "first_backend": "optional_comfyui_existing_workflow_bridge",
+    "e1_not_prerequisite_to_e2": true,
+    "active_agent_hours_cap": 8,
+    "state": "DESIGN_ONLY"
+  }
+}

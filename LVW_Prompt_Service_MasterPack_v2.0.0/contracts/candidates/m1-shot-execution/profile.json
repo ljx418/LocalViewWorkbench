@@ -1,0 +1,36 @@
+{
+  "schema_version": "lvw.shot-comfy-profile/1",
+  "id": "comfy-shot-frames-v1",
+  "model": "Qwen3.5-9B-abliterated_int8_convrot.safetensors",
+  "clip_type": "minimax",
+  "node": "TextGenerateV2",
+  "image_count": {
+    "min": 1,
+    "max": 4
+  },
+  "image_long_edge_max": 768,
+  "parameters": {
+    "max_length": 2048,
+    "sampling_mode": "off",
+    "thinking": false,
+    "use_default_template": true,
+    "mtp": "off"
+  },
+  "config_hash_mapping": {
+    "think": false,
+    "num_ctx": null,
+    "num_predict": 2048,
+    "temperature": null
+  },
+  "raw_max_utf8_bytes": 65536,
+  "response_schema": "contracts/v1-multishot.schema.json#/$defs/MachineShotResponse",
+  "frame_selection_profile_id": "local-shot-v1",
+  "child_seconds": 420,
+  "release_seconds": 30,
+  "parent_seconds": "450*n+90",
+  "gpu_free_min_mib": 19047,
+  "gpu_used_max_exclusive_mib": 23552,
+  "ram_available_min_mib": 2048,
+  "oom_allowed": 0,
+  "scope": "CODING_ONLY_NOT_REAL_RUN_AUTHORIZATION"
+}

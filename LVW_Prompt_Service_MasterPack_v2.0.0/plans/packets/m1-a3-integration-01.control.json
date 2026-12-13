@@ -1,0 +1,43 @@
+{
+  "schema_version": "lvw.component-source-control/1",
+  "stage_id": "V1-M1",
+  "workpack_id": "WP-M1-A3-INTEGRATION-01",
+  "gate_kind": "CODING_ONLY",
+  "state": "READY_FOR_SOURCE_IMPLEMENTATION",
+  "baseline": "c81bcca097a9f6b6dc9fe8e410e70c11ccc50027",
+  "owner": "Codex terminal",
+  "pins": {
+    "plans/packets/m1-a3-integration-01.md": "84e3676b3506ce6d511796b31065669ff6c814961136c8c7f928216371ce3efc",
+    "contracts/storage.sql": "a2204821fe77225dacb515e761bccfdcb42e42d3296ec8ba26354b60f17029f8",
+    "contracts/v1-multishot-migration.sql": "44f19c8b17b055ad71450e26dd45efe489ede3d0db368614f270921d548a6509",
+    "contracts/v1-multishot.openapi-overlay.json": "a95f7285e9353307ee2289ab894227ab70f694fbac13ddde32e180b0a144a583",
+    "reports/m1-a2-native-01/receipt.json": "6678d4a0df7d09b865bd913a3a56f971c71b8625fd4a0f802c7ed096214d6079"
+  },
+  "runtime_authorized": false,
+  "stage_pass": false,
+  "formal_R1_exit_pending": true,
+  "formal_M1_product_admission": false,
+  "allowed_paths": [
+    "lvw/backend/app/scene_migration.py",
+    "lvw/backend/app/scene_repository.py",
+    "lvw/backend/app/scene_jobs.py",
+    "lvw/backend/app/scene_routes.py",
+    "lvw/backend/app/storage.py",
+    "lvw/backend/app/main.py",
+    "lvw/backend/app/service.py",
+    "lvw/backend/app/models.py",
+    "lvw/tests/test_scene_storage.py",
+    "lvw/tests/test_scene_jobs.py",
+    "lvw/tests/test_scene_routes.py",
+    "lvw/frontend/src/"
+  ],
+  "cpu_budget": {
+    "wall_seconds": 240,
+    "models": 0,
+    "native_decoders": 0,
+    "gpu": 0,
+    "services": 0,
+    "browser": 0,
+    "network": 0
+  }
+}

@@ -1,0 +1,127 @@
+{
+  "schema_version": "lvw.personal-video-mvp-roadmap/1",
+  "change_id": "CHANGE-PERSONAL-VIDEO-MVP-01",
+  "authority": "docs/adr/ADR-29-PERSONAL-VIDEO-MVP-PLAN.md",
+  "current_coordinate_authority": "plans/execution-control.json",
+  "status": "APPROVED_PLAN_NOT_PRODUCT_PASS",
+  "planning_horizon": {
+    "current_detail_level": "MVP_P1_THROUGH_P3_ONLY",
+    "future_formal_route": [
+      "V0_REMAINDER_AND_R0",
+      "R1",
+      "V1_M1",
+      "R2",
+      "V2_R3_R4",
+      "V3_R5A_R5B_R5C"
+    ],
+    "future_detail_policy": "Do not create future Stage packets, implementation subpackages, harnesses, or candidate contracts before the personal MVP handoff. At each later Stage entry, prepare only the minimum scope and acceptance plan from the then-current code and user feedback.",
+    "future_route_is_not_active_work": true,
+    "formal_counts_and_obligations_unchanged": true
+  },
+  "goal": "本机通过ComfyUI完成图片/短视频提示词反推、镜头结果查看、人工编辑和复制/导出，尽快交付个人体验",
+  "not_a_release_claim": true,
+  "principle": "复用现有生产代码和检查；没有直接产品价值的Harness不作为MVP前置",
+  "workpacks": [
+    {
+      "id": "MVP-P0",
+      "title": "计划重基线",
+      "status": "DONE_DOCUMENTS_ONLY",
+      "deliverables": [
+        "docs/adr/ADR-29-PERSONAL-VIDEO-MVP-PLAN.md",
+        "reports/plan-rebaseline-2026-12-04/decision-record.md"
+      ],
+      "exit": "产品目标和正式版本义务边界明确；不代表代码或产品通过"
+    },
+    {
+      "id": "MVP-P1",
+      "title": "统一页面的Comfy图/视频反推闭环",
+      "status": "PRODUCT_PATH_EVIDENCED_AUTOMATION_NOT_PASS",
+      "scope": [
+        "复用现有启动器、React页面、FastAPI和固定Comfy工作流",
+        "服务/模型就绪状态准确；可通过既有入口选取或控制环境",
+        "图片/短视频上传、真实任务提交、镜头结果、人工编辑和导出",
+        "仅修复直接阻断上述路径的缺口"
+      ],
+      "forbidden_expansion": [
+        "新增通用Harness/执行器/watchdog/ACK平台",
+        "扩展Ollama兼容路线",
+        "为未来发布目标提前建设无关验证基础设施"
+      ],
+      "exit": "实现者报告一个候选和未关闭产品义务；不得宣布阶段PASS",
+      "current_evidence": "reports/workflow-mvp-01/current-candidate-1433d65d/evidence-index.json",
+      "latest_correction_receipt": "reports/workflow-mvp-01/current-candidate-1433d65d/correction-01/receipt.json",
+      "latest_focused_review": "reports/workflow-mvp-01/current-candidate-1433d65d/correction-01/focused-independent-review.md"
+    },
+    {
+      "id": "MVP-P2",
+      "title": "受影响检查与代表性真实路径验收",
+      "status": "REAL_IMAGE_VIDEO_EVIDENCE_PRESENT_FULL_AUTOMATION_NOT_PASS",
+      "scope": [
+        "既有定向测试、类型检查、构建；不增加测试数量目标",
+        "一条图片和一条短视频真实路径；确认本次输入、Comfy任务/工作流与结果对应",
+        "检查镜头结果可理解、人工编辑保护、复制/导出、失败不伪成功及临时产物清理",
+        "有真实有效的当前候选旧证据时按影响复用，不拼接不同候选或掩盖失败"
+      ],
+      "constraints": [
+        "仅使用现行授权覆盖的本机/非私有样本；必要时按现有控制签发有限子收据",
+        "沿用当前媒体限制、loopback/no-cloud、安全与19,047 MiB资源门槛",
+        "不要求Q01完整18样本、Q16质量集或50预览集作为个人MVP出门条件"
+      ],
+      "exit": "真实图/视频闭环都有可追溯结果；关键失败/草稿保护/清理无未关闭阻断",
+      "evidence": "reports/workflow-mvp-01/current-candidate-1433d65d/evidence-index.json"
+    },
+    {
+      "id": "MVP-P3",
+      "title": "一次聚焦独立审查并交用户体验",
+      "status": "FOCUSED_REVIEW_COMPLETE_NOT_HANDED_OFF",
+      "scope": [
+        "独立复查候选、真实路径证据及关键风险，不新建审查平台",
+        "形成简明体验说明和候选限制",
+        "用户体验签署仅覆盖个人MVP范围"
+      ],
+      "exit": "机器检查及聚焦独审无阻断，交用户进行人工体验；用户签署前不称已人工接受",
+      "evidence": "reports/workflow-mvp-01/current-candidate-1433d65d/evidence-index.json"
+    }
+  ],
+  "after_mvp": {
+    "formal_route": [
+      "正式V0/R0未完成义务",
+      "R1",
+      "V1-M1",
+      "R2",
+      "V2(R3/R4)",
+      "V3(R5a/R5b/R5c)"
+    ],
+    "formal_route_detail_status": "COARSE_ORDER_ONLY; prepare stage detail just in time after MVP handoff",
+    "formal_obligations_preserved": [
+      "V0-A01..A12",
+      "Q01 12 images + 6 videos",
+      "S3 Q16 and 50 preview references",
+      "formal V1/V2/V3 acceptance denominators and release gates"
+    ],
+    "activation": "MVP completion does not automatically activate the next formal Stage; use current execution control and its prerequisites"
+  },
+  "current_formal_counts": {
+    "r0": "1/2",
+    "v0_s3": "0/6",
+    "outline_completed": "20/59",
+    "counts_changed": false
+  },
+  "budget_and_quality": {
+    "agent_hours": "estimate_only",
+    "model_gpu_runtime": "existing finite authorization and resource controls remain in force",
+    "new_numeric_thresholds": false,
+    "new_model_or_cloud": false
+  },
+  "current_evidence_projection": {
+    "event": "reports/r0-route-reconciliation-01/provider-smoke-evidence-reuse-2026-12-05/coordinate-event.json",
+    "event_sha256": "1d8a451c70212dae8fe118c3f873b899ce45ecb93677ae3df5ef4beabcd91519",
+    "scope": "P1 evidence projection only; formal route resumed independently; no P1 or formal Stage PASS",
+    "MVP-P1": "PRODUCT_PATH_EVIDENCED; CPU_TEST_ORACLE_CORRECTED; FOCUSED_PATCH_REVIEW_ACCEPTED; LIVE_AUTOMATION_NOT_REVERIFIED",
+    "MVP-P2": "IMAGE_AND_VIDEO_REAL_RUNS_RETAINED; BOTH_FULL_PLAYWRIGHT_RUNS_EXIT_1",
+    "MVP-P3": "FOCUSED_READONLY_REVIEW_COMPLETE; USER_SIGNOFF_NOT_REQUESTED_OR_CLAIMED",
+    "formal_counts_unchanged": true,
+    "R0_provider_smoke": "REUSED_AND_INDEPENDENTLY_RECONCILED_NARROW_SCOPE",
+    "R0": "OPEN_1_OF_2_Q01_UNFROZEN"
+  }
+}

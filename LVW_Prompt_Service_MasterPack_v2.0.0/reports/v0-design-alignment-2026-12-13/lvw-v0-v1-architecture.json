@@ -1,0 +1,239 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "LVW V0/V1 本机反推工作台",
+    "subtitle": "目标与V0-LU门槛已获批准；Qwen3.5-9B参考profile可复用，正式坐标与真实运行待门禁",
+    "locale": "zh-CN",
+    "quality_profile": "showcase",
+    "visual_preset": "editorial",
+    "views": [
+      {
+        "id": "user-flow",
+        "label": "用户闭环",
+        "focus": [
+          "creator",
+          "web-ui",
+          "lvw-api",
+          "local-store"
+        ],
+        "note": "导入媒体，获得结果，人工修订并导出；持久化只按最终 V0 范围声明。"
+      },
+      {
+        "id": "comfy-path",
+        "label": "Comfy 执行",
+        "focus": [
+          "lvw-api",
+          "comfy-adapter",
+          "comfy-service",
+          "model-profile"
+        ],
+        "note": "视频使用Qwen3.5-9B + minimax；GetVideoComponents传真实FPS给ReaVideoBreakdown，LVW只跟踪自己的prompt_id。"
+      },
+      {
+        "id": "open-boundaries",
+        "label": "待冻结边界",
+        "focus": [
+          "local-store",
+          "model-profile",
+          "comfy-service"
+        ],
+        "note": "旧H3失败及质量NO-GO保留；新V0-LU门槛经用户批准，计划投影、候选冻结和真实运行尚未验证。"
+      }
+    ]
+  },
+  "layout": {
+    "mode": "grid",
+    "origin": [
+      42,
+      62
+    ],
+    "cols": 5,
+    "gapX": 60,
+    "gapY": 96,
+    "cellW": 210,
+    "cellH": 150
+  },
+  "components": [
+    {
+      "id": "creator",
+      "type": "external",
+      "label": "本机创作者",
+      "sublabel": "图片 / 有界视频",
+      "tag": "目标体验",
+      "row": 0,
+      "col": 0,
+      "size": [
+        196,
+        82
+      ]
+    },
+    {
+      "id": "web-ui",
+      "type": "frontend",
+      "label": "LVW 页面",
+      "sublabel": "上传 · 进度 · 镜头 · 编辑 · 导出",
+      "tag": "已有代码；全 V0 未验收",
+      "row": 0,
+      "col": 1,
+      "size": [
+        196,
+        82
+      ]
+    },
+    {
+      "id": "lvw-api",
+      "type": "backend",
+      "label": "FastAPI 应用服务",
+      "sublabel": "媒体准备 · 任务 · 修订 · 状态",
+      "tag": "已有代码；V0 权威待对齐",
+      "row": 0,
+      "col": 2,
+      "size": [
+        196,
+        82
+      ]
+    },
+    {
+      "id": "comfy-adapter",
+      "type": "backend",
+      "label": "Comfy 适配器",
+      "sublabel": "固定图 · prompt_id · history",
+      "tag": "已有代码；按 profile 验证",
+      "row": 0,
+      "col": 3,
+      "size": [
+        196,
+        82
+      ]
+    },
+    {
+      "id": "comfy-service",
+      "type": "external",
+      "label": "用户管理的 ComfyUI",
+      "sublabel": "loopback · 可共享 · 不被 LVW 接管",
+      "tag": "已批准边界",
+      "row": 0,
+      "col": 4,
+      "size": [
+        196,
+        82
+      ]
+    },
+    {
+      "id": "local-store",
+      "type": "database",
+      "label": "SQLite / 本地工件",
+      "sublabel": "当前已有工作台历史能力",
+      "tag": "V0 保存/重开要求待冻结",
+      "row": 1,
+      "col": 2,
+      "size": [
+        196,
+        82
+      ]
+    },
+    {
+      "id": "model-profile",
+      "type": "external",
+      "label": "Qwen3.5-9B VLM profile",
+      "sublabel": "minimax · image / video",
+      "tag": "参考图与LVW legacy图一致；真实运行待验证",
+      "row": 1,
+      "col": 4,
+      "size": [
+        196,
+        82
+      ]
+    }
+  ],
+  "boundaries": [
+    {
+      "kind": "region",
+      "label": "本机部署；Comfy 为用户所有且可能共享",
+      "wraps": [
+        "web-ui",
+        "lvw-api",
+        "comfy-adapter",
+        "comfy-service",
+        "local-store",
+        "model-profile"
+      ]
+    }
+  ],
+  "connections": [
+    {
+      "id": "creator-to-ui",
+      "from": "creator",
+      "to": "web-ui",
+      "label": "选择 / 上传",
+      "variant": "emphasis"
+    },
+    {
+      "id": "ui-to-api",
+      "from": "web-ui",
+      "to": "lvw-api",
+      "label": "同源 API"
+    },
+    {
+      "id": "api-to-adapter",
+      "from": "lvw-api",
+      "to": "comfy-adapter",
+      "label": "任务 + profile"
+    },
+    {
+      "id": "adapter-to-comfy",
+      "from": "comfy-adapter",
+      "to": "comfy-service",
+      "label": "loopback",
+      "variant": "emphasis"
+    },
+    {
+      "id": "api-to-store",
+      "from": "lvw-api",
+      "to": "local-store",
+      "label": "本地历史",
+      "fromSide": "bottom",
+      "toSide": "top",
+      "labelDy": 34
+    },
+    {
+      "id": "comfy-to-model",
+      "from": "comfy-service",
+      "to": "model-profile",
+      "label": "profile",
+      "fromSide": "bottom",
+      "toSide": "top",
+      "labelDy": 34
+    }
+  ],
+  "cards": [
+    {
+      "dot": "emerald",
+      "title": "已实现的入口",
+      "items": [
+        "React/Vite 页面、FastAPI 与 Comfy 预览适配器已存在",
+        "编辑、复制和 TXT/JSON 导出有真实代码路径",
+        "代码存在不等于完整 V0 或模型质量通过"
+      ]
+    },
+    {
+      "dot": "cyan",
+      "title": "用户已确认方向",
+      "items": [
+        "V0 优先完成本机可用体验；V1 按真实使用反馈迭代质量",
+        "统一使用 Comfy 执行路线；Ollama 兼容后续处理",
+        "成人/裸露素材不加自动内容拦截，不承诺识别准确率"
+      ]
+    },
+    {
+      "dot": "amber",
+      "title": "实施前剩余门槛",
+      "items": [
+        "将现有Qwen3.5-9B legacy profile设为V0-LU默认候选并核验源文件集",
+        "更新版本化overlay与需求/验收映射，独审后再同步唯一执行坐标",
+        "核对服务端节点/权重并做一次图、一次视频的授权端到端体验"
+      ]
+    }
+  ]
+}
