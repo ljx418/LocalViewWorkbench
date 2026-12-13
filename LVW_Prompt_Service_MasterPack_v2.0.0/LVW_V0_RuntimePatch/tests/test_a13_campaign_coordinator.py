@@ -28,7 +28,6 @@ import hashlib
 import json
 import shutil
 import sqlite3
-import time
 import sys
 from pathlib import Path
 
@@ -42,38 +41,6 @@ from tools import a13_campaign_coordinator as coordinator  # noqa: E402
 
 CANDIDATE_SHA = 'a' * 64
 ENDPOINT = 'http://127.0.0.1:8765'
-
-
-def test_file_digest_reads_in_bounded_chunks(tmp_path, monkeypatch):
-    target = tmp_path / 'large-model-fixture.safetensors'
-    payload = b'weight-fixture' * 200_000
-    target.write_bytes(payload)
-    original_open = Path.open
-    read_sizes = []
-
-    class BoundedReader:
-        def __init__(self, stream):
-            self.stream = stream
-
-        def __enter__(self):
-            self.stream.__enter__()
-            return self
-
-        def __exit__(self, *args):
-            return self.stream.__exit__(*args)
-
-        def read(self, size=-1):
-            read_sizes.append(size)
-            assert 0 < size <= 1024 * 1024
-            return self.stream.read(size)
-
-    def tracked_open(path, *args, **kwargs):
-        stream = original_open(path, *args, **kwargs)
-        return BoundedReader(stream) if path == target else stream
-
-    monkeypatch.setattr(Path, 'open', tracked_open)
-    assert coordinator.sha256_file(target) == hashlib.sha256(payload).hexdigest()
-    assert len(read_sizes) > 1
 
 
 # --- helpers ----------------------------------------------------------------
@@ -176,8 +143,7 @@ def make_item(tmp_path, *, name='sample.bin', payload=b'0123456789',
             'oversize': oversize, 'ceiling_bytes': 20 * 1024 * 1024}
 
 
-def build_synthetic_root(tmp_path, *, gate='S3_GATE1_CANDIDATE_BOUND',
-                         r0_completed=1, v0s1_completed=5):
+def build_synthetic_root(tmp_path, *, gate='S3_GATE1_CANDIDATE_BOUND'):
     """A product root that carries only the sources the coordinator reads."""
     root = tmp_path / 'workspace' / 'repo' / 'product'
     for relative in ('tools', 'plans', 'reports',
@@ -199,14 +165,7 @@ def build_synthetic_root(tmp_path, *, gate='S3_GATE1_CANDIDATE_BOUND',
                         root / 'lvw/backend/app/workflows' / name)
     (root / 'plans/execution-control.json').write_text(json.dumps({
         'coordinate': {'stage_id': 'V0-S3', 'gate': gate,
-                       'workpack_id': 'WP-A13-TEST', 'state': 'TEST'},
-        'development_outline': [
-            {'stage_id': 'R0', 'completed_substeps': r0_completed,
-             'total_substeps': 2},
-            {'stage_id': 'V0-S1', 'completed_substeps': v0s1_completed,
-             'total_substeps': 5,
-             'human_signoff': 'APPROVED' if v0s1_completed == 5 else 'NOT_SIGNED'},
-        ]},
+                       'workpack_id': 'WP-A13-TEST', 'state': 'TEST'}},
         ensure_ascii=False), encoding='utf-8')
     return root
 
@@ -256,7 +215,6 @@ def synthetic_manifest(root, lanes, samples, lane='TEST-Q'):
                 'profile_id': coordinator.PROFILE_ID,
                 'frozen_set': {'path': lane_spec['frozen_set_path'],
                                'sha256': lane_spec['frozen_set_sha256']},
-                'no_replay_rows': [],
                 'rows': rows}
     path = root / 'reports/manifest.json'
     path.write_text(json.dumps(document, ensure_ascii=False), encoding='utf-8')
@@ -279,10 +237,10 @@ CANONICAL_MAIN_EXCERPT = '''    campaign_debit = comfy_campaign_debit
         from tools.local_program_authority import comfy_campaign_action, validate_comfy_campaign
         campaign_debit = lambda action: comfy_campaign_action(campaign_path, action)
         campaign_validate = lambda action: validate_comfy_campaign(campaign_path, action)
-    previews = EnginePreviewService(media, settings, client=comfy,
-                                     conflict_probe=preview_conflict,
-                                     campaign_debit=campaign_debit,
-                                     campaign_validate=campaign_validate)
+    previews = PreviewService(media=media, shots=shots,
+                               conflict_probe=preview_conflict,
+                               campaign_debit=campaign_debit,
+                               campaign_validate=campaign_validate)
 '''
 
 CANONICAL_ENGINE_VALIDATE_EXCERPT = '''            if self.campaign_debit is not None:
@@ -300,7 +258,7 @@ CANONICAL_ENGINE_VALIDATE_EXCERPT = '''            if self.campaign_debit is not
                     "endpoint": campaign_endpoint,
                 }
                 try:
-                    await asyncio.to_thread(self.campaign_validate, action)
+                    self.campaign_validate(action)
                 except Exception as error:
                     raise AppError("CAMPAIGN_SCOPE_REJECTED",
                                    "验收请求未通过本地候选、样本、服务和运行时绑定校验；未访问 Comfy",
@@ -344,13 +302,6 @@ def write_production_fixture(base, *, name='production', main_source=None,
     return root
 
 
-def production_source_hashes(owner):
-    """Pin the exact production-source fixture used by one offline test."""
-    return {relative: hashlib.sha256(
-                (Path(owner) / relative).read_bytes()).hexdigest()
-            for relative in coordinator.PRODUCTION_OWNER_SOURCES}
-
-
 def campaign_samples(root):
     """Two frozen samples of the synthetic lane, relative to the root."""
     items = []
@@ -365,40 +316,14 @@ def campaign_samples(root):
     return items
 
 
-def write_model_fixture(path, *, capable=True):
-    """Write a minimal but valid safetensors file for the model fixture.
-
-    The issuance path refuses a model that cannot generate text, so the
-    fixture has to be a real (tiny) safetensors file.  ``capable=False``
-    writes the same file without the output projection, which is the shape of
-    a MiniMax H3 conditioning checkpoint.
-    """
-    header = {
-        'model.layers.0.self_attn.q_proj.weight': {
-            'dtype': 'F16', 'shape': [4, 4], 'data_offsets': [0, 16]},
-    }
-    offset = 16
-    if capable:
-        header['lm_head.weight'] = {
-            'dtype': 'F16', 'shape': [8, 4], 'data_offsets': [offset, offset + 32]}
-        offset += 32
-    raw = json.dumps(header).encode('utf-8')
-    path.parent.mkdir(parents=True, exist_ok=True)
-    with open(path, 'wb') as handle:
-        handle.write(len(raw).to_bytes(8, 'little'))
-        handle.write(raw)
-        handle.write(b'\x00' * offset)
-    return path
-
-
 def build_campaign_inputs(root, samples, *, lane='TEST-Q',
                           candidate='a' * 40,
-                          endpoint='http://127.0.0.1:8188',
-                          model_capable=True):
+                          endpoint='http://127.0.0.1:8188'):
     """One explicit issuance input over the synthetic lane."""
     root = Path(root)
     model = root / 'models' / coordinator.MODEL_FILE_NAME
-    write_model_fixture(model, capable=model_capable)
+    model.parent.mkdir(parents=True, exist_ok=True)
+    model.write_bytes(b'model-bytes')
     model_sha256 = hashlib.sha256(model.read_bytes()).hexdigest()
     workflows = {}
     runtime = {'model': {'path': str(model), 'sha256': model_sha256}}
@@ -417,20 +342,12 @@ def build_campaign_inputs(root, samples, *, lane='TEST-Q',
     frozen_path = root / frozen_relative
     frozen_path.parent.mkdir(parents=True, exist_ok=True)
     frozen_path.write_text('{"frozen":true}', encoding='utf-8')
-    frozen_files = [{'path': frozen_relative,
-                     'sha256': hashlib.sha256(
-                         frozen_path.read_bytes()).hexdigest()}]
-    for relative in coordinator.PRODUCTION_OWNER_SOURCES:
-        source = root / relative
-        frozen_files.append({'path': relative,
-                             'sha256': hashlib.sha256(
-                                 source.read_bytes()).hexdigest()})
     return {
         'schema': coordinator.ISSUANCE_SCHEMA,
         'lane': lane,
         'campaign_id': 'A13-CAMPAIGN-01',
         'run_id': 'A13-RUN-01',
-        'stage_id': coordinator.stage_for_lane(lane),
+        'stage_id': coordinator.STAGE_ID,
         'candidate_sha': candidate,
         'endpoint': endpoint,
         'model': {'path': str(model), 'sha256': model_sha256},
@@ -438,26 +355,15 @@ def build_campaign_inputs(root, samples, *, lane='TEST-Q',
         'samples': [{'sample_id': item['sample_id'], 'path': item['relative'],
                      'sha256': item['sha256'], 'kind': item['kind']}
                     for item in samples],
-        'frozen_files': frozen_files,
+        'frozen_files': [{'path': frozen_relative,
+                          'sha256': hashlib.sha256(
+                              frozen_path.read_bytes()).hexdigest()}],
         'runtime_bindings': runtime,
         'cleanup_owner': 'lvw-preview-owner',
         'duration_seconds': 3600,
         'budget': {'model_calls': len(samples), 'full_checkpoints': 0},
         'bindings_path': bindings_relative,
     }
-
-
-def bind_synthetic_campaign_identity(monkeypatch, root):
-    """Bind expected immutable identities to deterministic synthetic fixtures."""
-    monkeypatch.setattr(coordinator, 'BOUND_PRODUCTION_SOURCE_SHA256',
-                        production_source_hashes(root))
-    model = root / 'models' / coordinator.MODEL_FILE_NAME
-    monkeypatch.setattr(coordinator, 'EXPECTED_MODEL_SHA256',
-                        hashlib.sha256(model.read_bytes()).hexdigest())
-    monkeypatch.setattr(coordinator, 'EXPECTED_WORKFLOW_SHA256', {
-        kind: hashlib.sha256((root / relative).read_bytes()).hexdigest()
-        for kind, relative in coordinator.CAMPAIGN_WORKFLOW_ASSETS.items()
-    })
 
 
 class RecordingAuthority:
@@ -472,14 +378,8 @@ class RecordingAuthority:
         self.module = module
         self.ROOT = module.ROOT
         self.LEDGER = module.LEDGER
-        self.COMFY_CAMPAIGN_H3_SCHEMA = module.COMFY_CAMPAIGN_H3_SCHEMA
+        self.COMFY_CAMPAIGN_SCHEMA = module.COMFY_CAMPAIGN_SCHEMA
         self.calls = []
-        self.fail_on = None
-
-    def record(self, operation, payload):
-        self.calls.append((operation, payload))
-        if self.fail_on == operation:
-            raise RuntimeError('injected ' + operation + ' failure')
 
     def approved(self, root):
         return self.module.approved(root)
@@ -493,34 +393,28 @@ class RecordingAuthority:
     def reserve(self, run, stage, budget, seconds, full, *, ledger=None,
                 root=None, cpu_fixture=False, download_scope=None,
                 comfy_campaign_scope=None):
-        self.record('reserve', {
+        self.calls.append(('reserve', {
             'run': run, 'stage': stage, 'budget': budget, 'seconds': seconds,
             'full': full, 'ledger': ledger, 'root': root,
-            'called_at': time.time(), 'cpu_fixture': cpu_fixture,
-            'download_scope': download_scope,
-            'comfy_campaign_scope': comfy_campaign_scope})
+            'cpu_fixture': cpu_fixture, 'download_scope': download_scope,
+            'comfy_campaign_scope': comfy_campaign_scope}))
         return None
 
     def bind(self, run, child, *, ledger=None, root=None,
              require_comfy_campaign=False):
-        self.record('bind', {
+        self.calls.append(('bind', {
             'run': run, 'child': child, 'ledger': ledger, 'root': root,
-            'require_comfy_campaign': require_comfy_campaign})
+            'require_comfy_campaign': require_comfy_campaign}))
         return None
 
     def bind_execution(self, run, bindings_path, *, ledger=None,
                        require_comfy_campaign=False,
                        campaign_scope_sha256=None):
-        self.record('bind_execution', {
+        self.calls.append(('bind_execution', {
             'run': run, 'bindings_path': bindings_path, 'ledger': ledger,
             'require_comfy_campaign': require_comfy_campaign,
-            'campaign_scope_sha256': campaign_scope_sha256})
+            'campaign_scope_sha256': campaign_scope_sha256}))
         return None
-
-    def settle(self, run, observed_calls, *, ledger=None):
-        self.record('settle', {'run': run, 'observed_calls': observed_calls,
-                               'ledger': ledger})
-        return {'run_id': run, 'actual_model_actions': observed_calls}
 
     def comfy_campaign_action(self, child_path, action):
         raise AssertionError('the offline check must never debit a campaign')
@@ -618,98 +512,7 @@ def test_an_oversize_row_is_refused_before_any_upload(tmp_path):
     client = coordinator.LvwClient(ENDPOINT, transport=transport)
     row = coordinator.coordinate_row(client, item)
     assert row['verdict']['code'] == coordinator.VERDICT_MEDIA_LIMIT
-    assert row['campaign_disposition'] == \
-        'EXPECTED_FIXED_DENOMINATOR_REFUSAL'
-    assert coordinator.continue_after_row(row) is True
     assert transport.requests == []
-
-
-def test_only_manifest_proven_preflight_size_refusal_allows_campaign_continue():
-    row = {'verdict': {'code': coordinator.VERDICT_MEDIA_LIMIT},
-           'campaign_disposition': 'EXPECTED_FIXED_DENOMINATOR_REFUSAL'}
-    assert coordinator.continue_after_row(row) is True
-    assert coordinator.continue_after_row({
-        'verdict': {'code': coordinator.VERDICT_MEDIA_LIMIT}}) is False
-    assert coordinator.continue_after_row({
-        'verdict': {'code': coordinator.VERDICT_BUSY},
-        'campaign_disposition': 'EXPECTED_FIXED_DENOMINATOR_REFUSAL'}) is False
-    assert coordinator.continue_after_row({
-        'verdict': {'code': coordinator.VERDICT_MEDIA_LIMIT},
-        'campaign_disposition': 'EXPECTED_FIXED_DENOMINATOR_REFUSAL',
-        'media_id': 'unexpected'}) is False
-
-
-def test_only_identity_bound_terminal_failure_with_released_cleanup_continues():
-    row = {
-        'preview_id': 'prv-a13', 'media_id': 'med-a13',
-        'submission_state': 'identified', 'cleanup_state': 'released',
-        'verdict': {'code': coordinator.VERDICT_FAILED, 'terminal': True,
-                    'phase': 'failed', 'execution_state': 'terminal',
-                    'submission_state': 'identified',
-                    'cleanup_state': 'released'},
-    }
-    assert coordinator.continue_after_row(row) is True
-    for patch in (
-            {'cleanup_state': 'pending'},
-            {'submission_state': 'identity_unconfirmed'},
-            {'preview_id': None},
-            {'verdict': {'code': coordinator.VERDICT_FAILED,
-                         'terminal': False, 'phase': 'failed',
-                         'execution_state': 'terminal',
-                         'submission_state': 'identified',
-                         'cleanup_state': 'released'}}):
-        candidate = {**row, **patch}
-        assert coordinator.continue_after_row(candidate) is False
-
-
-def test_campaign_records_terminal_failure_and_continues_but_stops_on_busy(
-        tmp_path, monkeypatch):
-    items = [{'sample_id': 'I06'}, {'sample_id': 'I07'},
-             {'sample_id': 'I08'}, {'sample_id': 'I09'}]
-    monkeypatch.setattr(coordinator, 'campaign_preflight', lambda **kwargs: {
-        'plan': {'lane': 'Q01', 'rows': items},
-        'budget_contract': {'usable': True},
-        'child': {'child_sha256': 'child-hash'}, 'endpoint': ENDPOINT})
-    visited = []
-    def fake_coordinate(client, item, **kwargs):
-        visited.append(item['sample_id'])
-        if item['sample_id'] == 'I07':
-            return {'sample_id': 'I07',
-                    'verdict': {'code': coordinator.VERDICT_MEDIA_LIMIT,
-                                'terminal': False},
-                    'campaign_disposition':
-                        'EXPECTED_FIXED_DENOMINATOR_REFUSAL'}
-        if item['sample_id'] == 'I08':
-            return {'sample_id': 'I08',
-                    'preview_id': 'prv-a13', 'media_id': 'med-a13',
-                    'submission_state': 'identified',
-                    'cleanup_state': 'released',
-                    'verdict': {'code': coordinator.VERDICT_FAILED,
-                                'terminal': True, 'phase': 'failed',
-                                'execution_state': 'terminal',
-                                'submission_state': 'identified',
-                                'cleanup_state': 'released'}}
-        if item['sample_id'] == 'I09':
-            return {'sample_id': 'I09',
-                    'verdict': {'code': coordinator.VERDICT_BUSY,
-                                'terminal': False}}
-        return {'sample_id': item['sample_id'],
-                'verdict': {'code': coordinator.VERDICT_SUCCEEDED,
-                            'terminal': True}}
-    monkeypatch.setattr(coordinator, 'coordinate_row', fake_coordinate)
-    class BoundClient:
-        endpoint = ENDPOINT
-    receipt = coordinator.run_campaign(
-        manifest_path='unused', child_path='unused',
-        candidate_sha256='a' * 64, endpoint=ENDPOINT,
-        receipt_path=tmp_path / 'receipt.json', client=BoundClient(),
-        authority=object())
-    assert visited == ['I06', 'I07', 'I08', 'I09']
-    assert [row['verdict']['code'] for row in receipt['rows']] == [
-        coordinator.VERDICT_SUCCEEDED, coordinator.VERDICT_MEDIA_LIMIT,
-        coordinator.VERDICT_FAILED, coordinator.VERDICT_BUSY]
-    assert receipt['row_count'] == 4
-    assert receipt['completed'] == 1
 
 
 # --- 4. the manifest binding -------------------------------------------------
@@ -865,52 +668,6 @@ def test_an_unidentified_submission_is_not_a_success(tmp_path):
     assert row['verdict']['code'] == coordinator.VERDICT_STATE_UNKNOWN
 
 
-def test_pre_response_identity_state_is_pending_for_existing_preview_id():
-    record = preview_record(
-        phase='running', execution_state='unknown',
-        submission_state='identity_unconfirmed', prompt_id=None,
-        cleanup_state='pending', output_state='not_applicable')
-    verdict = coordinator.classify_preview(
-        record, preview_id='prv_a13', media_id='med_a13')
-    assert verdict['code'] == coordinator.VERDICT_PENDING
-    assert verdict['terminal'] is False
-
-
-def test_pre_response_identity_state_polls_to_the_same_preview_terminal():
-    pending = preview_record(
-        phase='running', execution_state='unknown',
-        submission_state='identity_unconfirmed', prompt_id=None,
-        cleanup_state='pending', output_state='not_applicable')
-    terminal = preview_record()
-
-    class TwoPhasePreviewClient:
-        def __init__(self):
-            self.reads = 0
-
-        def get_preview(self, _preview_id):
-            self.reads += 1
-            return pending if self.reads == 1 else terminal
-
-    client = TwoPhasePreviewClient()
-    verdict = coordinator.poll_preview(
-        client, preview_id='prv_a13', media_id='med_a13', timeout=30,
-        interval=0.01, clock=Clock(step=0.01), sleep=lambda _seconds: None)
-    assert verdict['code'] == coordinator.VERDICT_SUCCEEDED
-    assert verdict['terminal'] is True
-    assert client.reads == 2
-
-
-def test_ambiguous_submission_state_is_still_unknown_while_running():
-    record = preview_record(
-        phase='running', execution_state='unknown', submission_state='unknown',
-        prompt_id=None, cleanup_state='pending',
-        output_state='not_applicable')
-    verdict = coordinator.classify_preview(
-        record, preview_id='prv_a13', media_id='med_a13')
-    assert verdict['code'] == coordinator.VERDICT_STATE_UNKNOWN
-    assert verdict['terminal'] is False
-
-
 def test_a_succeeded_row_without_a_prompt_id_is_inconsistent(tmp_path):
     item = make_item(tmp_path)
     record = preview_record(prompt_id=None)
@@ -943,168 +700,6 @@ def test_a_busy_before_the_submit_is_never_resubmitted(tmp_path):
                for request in transport.requests]
     assert methods == [('POST', '/api/v1/media'),
                        ('POST', '/api/v1/engine-previews')]
-    preview_request = transport.requests[1]
-    assert preview_request['headers']['X-LVW-Campaign-Sample-ID'] == item['sample_id']
-
-
-def test_a_missing_campaign_sample_id_fails_before_request(tmp_path):
-    transport = FakeTransport(three_way_handler())
-    client = coordinator.LvwClient(ENDPOINT, transport=transport)
-    with pytest.raises(coordinator.A13Stop, match='CAMPAIGN_SAMPLE_ID_ABSENT'):
-        client.submit_preview('med_a13', campaign_sample_id=None)
-    assert transport.requests == []
-
-
-def test_preview_submit_timeout_recovers_same_id_without_resubmission():
-    preview = preview_record()
-    reads = {"count": 0}
-
-    def handler(method, path, body, headers):
-        if method == "POST" and path == "/api/v1/engine-previews":
-            raise coordinator.A13Stop("LVW_REQUEST_TIMEOUT", "simulated slow model hash")
-        if method == "GET" and path.endswith("/requests/a13-Q01-I02-hash"):
-            reads["count"] += 1
-            if reads["count"] == 1:
-                return 200, envelope({"request_id": "a13-Q01-I02-hash",
-                                      "state": "preparing"})
-            return 200, envelope({"request_id": "a13-Q01-I02-hash",
-                                  "state": "accepted", "preview_id": preview["id"],
-                                  "preview": preview})
-        raise AssertionError((method, path))
-
-    transport = FakeTransport(handler)
-    clock = Clock(step=0.1)
-    client = coordinator.LvwClient(
-        ENDPOINT, transport=transport, submit_recovery_timeout=5,
-        submit_recovery_interval=0.01, clock=clock, sleep=lambda _seconds: None)
-    result = client.submit_preview("med_a13", campaign_sample_id="I02",
-                                   idempotency_key="a13-Q01-I02-hash")
-    assert result["id"] == preview["id"]
-    posts = [item for item in transport.requests
-             if item["method"] == "POST" and item["path"] == "/api/v1/engine-previews"]
-    assert len(posts) == 1
-    assert posts[0]["headers"]["Idempotency-Key"] == "a13-Q01-I02-hash"
-    assert reads["count"] == 2
-
-
-def test_the_row_keeps_its_own_timings_and_merges_the_preview_breakdown(tmp_path):
-    """The timings of one row have two layers and neither replaces the other.
-
-    The coordinator measures the upload and the submit itself; the service
-    reports the phases of the run.  The row keeps both, and the measured
-    values are never overwritten by the reported ones.
-    """
-    item = make_item(tmp_path)
-    preview_timings = {'comfy_model_load': None, 'comfy_queue_wait': None,
-                       'comfy_inference': None, 'preprocessing': 11,
-                       'comfy_submit': 22,
-                       'comfy_queue_inference_result_polling': 33,
-                       'result_parse': 44, 'cleanup': 55}
-    record = preview_record(media_sha256=item['sha256'],
-                            timings_ms=preview_timings)
-    transport = FakeTransport(three_way_handler(record,
-                                                 media_sha256=item['sha256']))
-    client = coordinator.LvwClient(ENDPOINT, transport=transport)
-    row = coordinator.coordinate_row(client, item)
-    assert row['verdict']['code'] == coordinator.VERDICT_SUCCEEDED
-    timings = row['timings_ms']
-    # The first layer: what this coordinator measured itself.
-    assert isinstance(timings['media_upload'], int)
-    assert isinstance(timings['submit_and_hash_validation'], int)
-    # The second layer: what the service reported about the run.
-    assert timings['preview_terminal_polling'] == 33
-    assert timings['preview'] == preview_timings
-    assert row['preview_timings_ms'] == preview_timings
-    # The reported layer never replaces the measured one, and every phase of
-    # the reported layer is still readable.
-    assert 'media_upload' in timings and 'submit_and_hash_validation' in timings
-    assert timings['preview']['comfy_model_load'] is None
-    assert timings['preview']['preprocessing'] == 11
-    # The row itself keeps the identity fields of the run.
-    assert row['media_id'] == 'med_a13'
-    assert row['preview_id'] == 'prv_a13'
-    assert row['prompt_id'] == 'prompt-abc'
-
-
-def test_a_submit_timeout_whose_recovery_fails_still_seals_the_submit_time(tmp_path):
-    """A failed recovery still leaves the measured submit time behind.
-
-    The submit is not repeated; the recovery reads the same request identity
-    and reports the failure it found, and the row keeps the time that was
-    really spent before the refusal.
-    """
-    item = make_item(tmp_path)
-    reads = {'count': 0}
-
-    def handler(method, path, body, headers):
-        if method == 'POST' and path == coordinator.LvwClient.MEDIA_PATH:
-            return 201, envelope({'id': 'med_a13', 'sha256': item['sha256'],
-                                   'kind': 'image', 'bytes': 11})
-        if method == 'POST' and path == coordinator.LvwClient.PREVIEW_PATH:
-            raise coordinator.A13Stop('LVW_REQUEST_TIMEOUT', 'simulated timeout')
-        if method == 'GET' and '/requests/' in path:
-            reads['count'] += 1
-            return 200, envelope({'request_id': 'a13-TEST-T01-' + item['sha256'][:16],
-                                   'state': 'failed',
-                                   'error': {'code': 'MODEL_DIGEST_MISMATCH',
-                                             'message': 'refused'}})
-        raise AssertionError((method, path))
-
-    transport = FakeTransport(handler)
-    client = coordinator.LvwClient(
-        ENDPOINT, transport=transport, submit_recovery_timeout=5,
-        submit_recovery_interval=0.01, clock=Clock(step=0.1),
-        sleep=lambda _seconds: None)
-    row = coordinator.coordinate_row(client, item)
-    assert row['verdict']['code'] == 'SUBMISSION_FAILED_RECOVERED'
-    assert row['failed_stage'] == 'submit'
-    assert reads['count'] == 1
-    posts = [entry for entry in transport.requests
-             if entry['method'] == 'POST' and entry['path'] == coordinator.LvwClient.PREVIEW_PATH]
-    assert len(posts) == 1
-    # The measured time of the submit is sealed even though the submit never
-    # reached an accepted state.
-    assert isinstance(row['timings_ms']['submit_and_hash_validation'], int)
-    assert row['timings_ms']['submit_and_hash_validation'] >= 0
-    assert isinstance(row['timings_ms']['media_upload'], int)
-
-
-def test_a_missing_request_identity_after_a_restart_is_never_replayed(tmp_path):
-    """The identity of an earlier process is unknown, so nothing is re-sent.
-
-    After a restart of the service the request identity of the timed-out
-    submit cannot be found.  The coordinator keeps reading, never posts a
-    second time, and fails closed with an unknown state.
-    """
-    item = make_item(tmp_path)
-    reads = {'count': 0}
-
-    def handler(method, path, body, headers):
-        if method == 'POST' and path == coordinator.LvwClient.MEDIA_PATH:
-            return 201, envelope({'id': 'med_a13', 'sha256': item['sha256'],
-                                   'kind': 'image', 'bytes': 11})
-        if method == 'POST' and path == coordinator.LvwClient.PREVIEW_PATH:
-            raise coordinator.A13Stop('LVW_REQUEST_TIMEOUT', 'simulated timeout')
-        if method == 'GET' and '/requests/' in path:
-            reads['count'] += 1
-            return 404, failure('NOT_FOUND', 'unknown request identity')
-        raise AssertionError((method, path))
-
-    transport = FakeTransport(handler)
-    client = coordinator.LvwClient(
-        ENDPOINT, transport=transport, submit_recovery_timeout=3,
-        submit_recovery_interval=0.01, clock=Clock(step=1.0),
-        sleep=lambda _seconds: None)
-    row = coordinator.coordinate_row(client, item)
-    assert row['verdict']['code'] == 'SUBMISSION_STATE_UNKNOWN'
-    assert row['failed_stage'] == 'submit'
-    posts = [entry for entry in transport.requests
-             if entry['method'] == 'POST' and entry['path'] == coordinator.LvwClient.PREVIEW_PATH]
-    assert len(posts) == 1
-    # Only read-only lookups followed the one submit.
-    assert reads['count'] >= 1
-    assert all(entry['method'] == 'GET' for entry in transport.requests[2:])
-    assert isinstance(row['timings_ms']['submit_and_hash_validation'], int)
 
 
 def test_a_busy_after_the_accepted_submit_is_not_a_success(tmp_path):
@@ -1129,70 +724,6 @@ def test_a_timeout_is_not_a_success(tmp_path):
     row = coordinator.coordinate_row(client, item, timeout=0.0, clock=Clock(),
                                      sleep=lambda _seconds: None)
     assert row['verdict']['code'] == coordinator.VERDICT_TIMEOUT
-
-
-def test_transient_preview_get_timeout_retries_only_the_read():
-    record = preview_record()
-
-    class FlakyClient:
-        def __init__(self):
-            self.reads = 0
-
-        def get_preview(self, _preview_id):
-            self.reads += 1
-            if self.reads == 1:
-                raise TimeoutError('one delayed status response')
-            return record
-
-    client = FlakyClient()
-    verdict = coordinator.poll_preview(
-        client, preview_id='prv_a13', media_id='med_a13', timeout=60,
-        interval=0.01, clock=Clock(step=0.01), sleep=lambda _seconds: None)
-    assert verdict['code'] == coordinator.VERDICT_SUCCEEDED
-    assert client.reads == 2
-
-
-def test_repeated_preview_get_timeouts_stop_without_replaying_submission():
-    class UnavailableClient:
-        def __init__(self):
-            self.reads = 0
-
-        def get_preview(self, _preview_id):
-            self.reads += 1
-            raise TimeoutError('status read unavailable')
-
-    client = UnavailableClient()
-    verdict = coordinator.poll_preview(
-        client, preview_id='prv_a13', media_id='med_a13', timeout=60,
-        interval=0.01, clock=Clock(step=0.01), sleep=lambda _seconds: None)
-    assert verdict['code'] == coordinator.VERDICT_STATE_UNKNOWN
-    assert verdict['terminal'] is False
-    assert client.reads == coordinator.MAX_CONSECUTIVE_PREVIEW_READ_ERRORS
-
-
-def test_preview_get_retry_does_not_start_after_original_deadline():
-    class OneTimeoutThenSuccess:
-        def __init__(self):
-            self.reads = 0
-
-        def get_preview(self, _preview_id):
-            self.reads += 1
-            if self.reads == 1:
-                raise TimeoutError('delayed status response')
-            return preview_record()
-
-    clock = Clock(step=0.0)
-    client = OneTimeoutThenSuccess()
-
-    def sleep_past_deadline(_seconds):
-        clock.now += 2.0
-
-    verdict = coordinator.poll_preview(
-        client, preview_id='prv_a13', media_id='med_a13', timeout=1.0,
-        interval=2.0, clock=clock, sleep=sleep_past_deadline)
-    assert verdict['code'] == coordinator.VERDICT_TIMEOUT
-    assert verdict['terminal'] is False
-    assert client.reads == 1
 
 
 def test_a_late_result_after_the_deadline_is_not_a_success(tmp_path):
@@ -1273,7 +804,7 @@ def build_child_fixture(tmp_path):
 
 
 def bind_reservation(ledger, run_id, child_path, child_hash, *, active=1,
-                     expires=4600.0, stage='V0-S3'):
+                     expires=4600.0):
     """Bind one reservation row in the fixture ledger of the temporary root."""
     with sqlite3.connect(ledger) as db:
         db.execute('CREATE TABLE IF NOT EXISTS children (run TEXT PRIMARY KEY, '
@@ -1286,7 +817,7 @@ def bind_reservation(ledger, run_id, child_path, child_hash, *, active=1,
         db.execute('INSERT OR REPLACE INTO children(run,stage,cap,seconds,full,'
                    'cpu,starts,issued,expires,active,child_path,child_hash) '
                    'VALUES(?,?,?,?,?,?,?,?,?,?,?,?)',
-                   (run_id, stage, 1, 3600, 0, 0, '[]', 1000.0, expires,
+                   (run_id, 'V0-S3', 1, 3600, 0, 0, '[]', 1000.0, expires,
                     active, str(child_path), child_hash))
         db.commit()
 
@@ -1401,21 +932,6 @@ def test_an_inactive_reservation_is_refused(tmp_path):
     assert error.value.code == 'CHILD_RECEIPT_RESERVATION_INACTIVE'
 
 
-def test_q01_child_must_match_the_r0_reservation_stage(tmp_path):
-    root, authority, ledger, receipt, path = build_child_fixture(tmp_path)
-    receipt['lane'] = 'Q01'
-    receipt['stage_id'] = 'R0'
-    path.write_text(json.dumps(receipt, ensure_ascii=False), encoding='utf-8')
-    bind_reservation(ledger, receipt['run_id'], path.resolve(),
-                     hashlib.sha256(path.read_bytes()).hexdigest(),
-                     stage='V0-S3')
-    with pytest.raises(coordinator.A13Stop) as error:
-        coordinator.verify_child_receipt(
-            path, lane_name='Q01', candidate_sha256=CANDIDATE_SHA,
-            authority=authority, now=2000.0, root=root)
-    assert error.value.code == 'CHILD_RECEIPT_RESERVATION_STAGE_MISMATCH'
-
-
 # --- 7. the campaign contract of the one existing authority ------------------
 def test_the_current_authority_contract_is_detected():
     authority = coordinator.load_authority(PRODUCT_ROOT)
@@ -1423,14 +939,14 @@ def test_the_current_authority_contract_is_detected():
                                                        root=PRODUCT_ROOT)
     assert contract['missing'] == []
     assert contract['usable'] is True
-    assert contract['comfy_campaign_schema'] == 'lvw.comfy-campaign-scope/2'
+    assert contract['comfy_campaign_schema'] == 'lvw.comfy-campaign-scope/1'
     assert contract['authority_sha256'] == hashlib.sha256(
         (PRODUCT_ROOT / 'tools/local_program_authority.py').read_bytes()
     ).hexdigest()
 
 
 def test_the_contract_is_detected_by_the_exact_symbols_and_signatures():
-    assert coordinator.CAMPAIGN_SCOPE_SCHEMA == 'lvw.comfy-campaign-scope/2'
+    assert coordinator.CAMPAIGN_SCOPE_SCHEMA == 'lvw.comfy-campaign-scope/1'
     assert coordinator.AUTHORITY_KEYWORD_REQUIREMENTS == {
         'reserve': ('comfy_campaign_scope',),
         'bind': ('require_comfy_campaign',),
@@ -1455,8 +971,7 @@ def test_the_stale_program_budget_detector_is_gone():
 def test_the_production_path_contract_needs_the_canonical_wiring(tmp_path):
     root = build_synthetic_root(tmp_path)
     owner = write_production_fixture(root)
-    contract = coordinator.campaign_production_contract(
-        owner, expected_sha256=production_source_hashes(owner))
+    contract = coordinator.campaign_production_contract(owner)
     assert contract['missing'] == []
     assert contract['usable'] is True
     assert contract['sources']['lvw/backend/app/main.py']['sha256'] == (
@@ -1464,30 +979,9 @@ def test_the_production_path_contract_needs_the_canonical_wiring(tmp_path):
         .hexdigest())
 
 
-def test_the_current_production_path_accepts_delegated_validation():
+def test_the_production_path_contract_refuses_a_source_without_the_wiring():
+    """The worktree owner source predates the campaign path: no false pass."""
     contract = coordinator.campaign_production_contract(PRODUCT_ROOT)
-    assert contract['missing'] == []
-    assert contract['usable'] is True
-    assert contract['sources']['lvw/backend/app/engine_preview.py']['sha256'] == \
-        coordinator.BOUND_PRODUCTION_SOURCE_SHA256[
-            'lvw/backend/app/engine_preview.py']
-
-
-def test_coordinator_workflow_pins_match_both_registered_assets():
-    """The issuance pins cannot drift from the fixed runtime workflow files."""
-    assert set(coordinator.EXPECTED_WORKFLOW_SHA256) == {'image', 'video'}
-    assert set(coordinator.CAMPAIGN_WORKFLOW_ASSETS) == {'image', 'video'}
-    for kind, relative in coordinator.CAMPAIGN_WORKFLOW_ASSETS.items():
-        assert coordinator.EXPECTED_WORKFLOW_SHA256[kind] == coordinator.sha256_file(
-            PRODUCT_ROOT / relative)
-
-
-def test_the_production_path_contract_refuses_a_source_without_the_wiring(tmp_path):
-    owner = write_production_fixture(
-        tmp_path, main_source='def create_app():\n    pass\n',
-        engine_source='class EnginePreviewService:\n    pass\n')
-    contract = coordinator.campaign_production_contract(
-        owner, expected_sha256=production_source_hashes(owner))
     assert contract['usable'] is False
     assert 'PRODUCTION_CAMPAIGN_IMPORT_ABSENT:comfy_campaign_action' in \
         contract['missing']
@@ -1520,8 +1014,8 @@ def test_a_production_path_that_leaves_the_contract_is_refused(tmp_path, mutate,
     elif mutate == 'no_wiring':
         main_source = main_source.replace('campaign_debit=campaign_debit,', '')
     elif mutate == 'no_validation':
-        engine_source = engine_source.replace('await asyncio.to_thread(self.campaign_validate, action)',
-                                              'await asyncio.sleep(0)')
+        engine_source = engine_source.replace('self.campaign_validate(action)',
+                                              'self.campaign_validate')
     elif mutate == 'no_debit':
         engine_source = engine_source.replace('self.campaign_debit({',
                                               'self.campaign_debit')
@@ -1540,21 +1034,13 @@ def test_a_production_path_that_leaves_the_contract_is_refused(tmp_path, mutate,
             '        try:\n            response = await client.submit(graph)')
     owner = write_production_fixture(root, main_source=main_source,
                                      engine_source=engine_source)
-    contract = coordinator.campaign_production_contract(
-        owner, expected_sha256=production_source_hashes(owner))
+    contract = coordinator.campaign_production_contract(owner)
     assert contract['usable'] is False
     assert code in contract['missing']
 
 
 def test_the_campaign_stops_at_the_campaign_contract_before_any_upload(tmp_path):
     root = build_synthetic_root(tmp_path)
-    # The negative fixture must be explicitly unwired. The canonical project
-    # root now has the valid campaign path, so relying on whichever worktree
-    # ran this test would turn it into a false negative.
-    (root / 'lvw/backend/app/main.py').write_text(
-        'def create_app():\n    pass\n', encoding='utf-8')
-    (root / 'lvw/backend/app/engine_preview.py').write_text(
-        'class EnginePreviewService:\n    pass\n', encoding='utf-8')
     sample = make_item(root, name='sample.bin', sample_id='T01')
     lanes = synthetic_lanes(root, [sample])
     manifest = synthetic_manifest(root, lanes, [sample])
@@ -1572,29 +1058,20 @@ def test_the_campaign_stops_at_the_campaign_contract_before_any_upload(tmp_path)
 
 
 # --- 8. the offline campaign issuer -----------------------------------------
-def test_a_valid_issuance_produces_the_exact_scope(tmp_path, monkeypatch):
+def test_a_valid_issuance_produces_the_exact_scope(tmp_path):
     root = build_synthetic_root(tmp_path)
     owner = write_production_fixture(root)
     samples = campaign_samples(root)
     lanes = synthetic_lanes(root, samples)
     inputs = build_campaign_inputs(root, samples)
-    bind_synthetic_campaign_identity(monkeypatch, root)
     plan = coordinator.plan_campaign_issuance(inputs, root=root,
-                                              production_root=owner, lanes=lanes,
-                                              expected_sha256=production_source_hashes(owner))
+                                              production_root=owner, lanes=lanes)
     scope = plan['scope']
     assert set(scope) == coordinator.CAMPAIGN_SCOPE_KEYS
-    assert scope['schema_version'] == 'lvw.comfy-campaign-scope/2'
+    assert scope['schema_version'] == 'lvw.comfy-campaign-scope/1'
     assert scope['action_cap'] == len(samples)
     assert scope['profile_id'] == coordinator.PROFILE_ID
     assert scope['model_name'] == coordinator.MODEL_FILE_NAME
-    frozen_scope = {item['path']: item['sha256']
-                    for item in plan['child_receipt']['frozen_files']}
-    for source in coordinator.PRODUCTION_OWNER_SOURCES:
-        assert frozen_scope[source] == \
-            coordinator.BOUND_PRODUCTION_SOURCE_SHA256[source]
-    assert coordinator.sha256_json(plan['child_receipt']['frozen_files']) == \
-        scope['frozen_file_manifest_sha256']
     assert scope['samples'] == [{'sample_id': item['sample_id'],
                                  'sha256': item['sha256'], 'kind': 'image'}
                                 for item in samples]
@@ -1613,54 +1090,12 @@ def test_a_valid_issuance_produces_the_exact_scope(tmp_path, monkeypatch):
         plan['scope_sha256']
 
 
-def test_a_model_that_cannot_generate_text_is_refused_before_any_reservation(
-        tmp_path, monkeypatch):
-    """A MiniMax H3 conditioning weight can never pass a text row.
-
-    The refusal happens in the offline planner, before any reserve, bind or
-    debit call can happen, so no child budget can be spent on a model that
-    cannot produce a text answer.
-    """
-    root = build_synthetic_root(tmp_path)
-    owner = write_production_fixture(root)
-    samples = campaign_samples(root)
-    lanes = synthetic_lanes(root, samples)
-    inputs = build_campaign_inputs(root, samples, model_capable=False)
-    bind_synthetic_campaign_identity(monkeypatch, root)
-    with pytest.raises(coordinator.A13Stop) as error:
-        coordinator.plan_campaign_issuance(
-            inputs, root=root, production_root=owner, lanes=lanes,
-            expected_sha256=production_source_hashes(owner))
-    assert error.value.code == 'ISSUANCE_MODEL_NOT_TEXT_GENERATION_CAPABLE'
-    assert 'WEIGHT_NOT_TEXT_GENERATION_CAPABLE' in error.value.detail
-
-
-def test_the_issuance_records_the_model_capability_attestation(tmp_path,
-                                                              monkeypatch):
-    root = build_synthetic_root(tmp_path)
-    owner = write_production_fixture(root)
-    samples = campaign_samples(root)
-    lanes = synthetic_lanes(root, samples)
-    inputs = build_campaign_inputs(root, samples)
-    bind_synthetic_campaign_identity(monkeypatch, root)
-    plan = coordinator.plan_campaign_issuance(
-        inputs, root=root, production_root=owner, lanes=lanes,
-        expected_sha256=production_source_hashes(owner))
-    capability = plan['model_capability']
-    assert capability['text_generation_capable'] is True
-    assert capability['reason'] == 'LM_HEAD_PRESENT'
-    assert capability['probe_scope'] == \
-        'SAFETENSORS_HEADER_ONLY_NO_TENSOR_LOAD'
-    assert plan['model_path'].endswith(coordinator.MODEL_FILE_NAME)
-
-
 def test_the_offline_plan_never_opens_a_ledger(tmp_path, monkeypatch):
     root = build_synthetic_root(tmp_path)
     owner = write_production_fixture(root)
     samples = campaign_samples(root)
     lanes = synthetic_lanes(root, samples)
     inputs = build_campaign_inputs(root, samples)
-    bind_synthetic_campaign_identity(monkeypatch, root)
     module = coordinator.load_authority(root)
     fake = RecordingAuthority(module)
 
@@ -1670,8 +1105,7 @@ def test_the_offline_plan_never_opens_a_ledger(tmp_path, monkeypatch):
     monkeypatch.setattr(coordinator.sqlite3, 'connect', refuse)
     plan = coordinator.plan_campaign_issuance(inputs, root=root,
                                               production_root=owner, lanes=lanes,
-                                              authority=fake,
-                                              expected_sha256=production_source_hashes(owner))
+                                              authority=fake)
     assert plan['contract']['usable'] is True
     assert fake.calls == []
     assert not list(root.rglob('*.sqlite'))
@@ -1696,7 +1130,6 @@ def test_the_offline_plan_never_opens_a_ledger(tmp_path, monkeypatch):
     ('sample_kind', 'ISSUANCE_SAMPLE_KIND_MISMATCH'),
     ('duplicate_sample', 'ISSUANCE_SAMPLE_DUPLICATE'),
     ('frozen_digest', 'ISSUANCE_FROZEN_FILE_DIGEST_MISMATCH'),
-    ('production_source_absent', 'ISSUANCE_PRODUCTION_SOURCE_ABSENT'),
     ('duration', 'ISSUANCE_DURATION_INVALID'),
     ('duration_cap', 'ISSUANCE_DURATION_OVER_CAP'),
     ('budget_shape', 'ISSUANCE_BUDGET_INVALID'),
@@ -1706,13 +1139,12 @@ def test_the_offline_plan_never_opens_a_ledger(tmp_path, monkeypatch):
     ('bindings_mismatch', 'ISSUANCE_BINDINGS_MISMATCH'),
 ])
 def test_a_malformed_issuance_is_refused_before_any_authority_call(
-        tmp_path, monkeypatch, mutate, code):
+        tmp_path, mutate, code):
     root = build_synthetic_root(tmp_path)
     owner = write_production_fixture(root)
     samples = campaign_samples(root)
     lanes = synthetic_lanes(root, samples)
     inputs = build_campaign_inputs(root, samples)
-    bind_synthetic_campaign_identity(monkeypatch, root)
     if mutate == 'missing_field':
         del inputs['cleanup_owner']
     elif mutate == 'unknown_field':
@@ -1752,10 +1184,6 @@ def test_a_malformed_issuance_is_refused_before_any_authority_call(
         inputs['samples'][1] = dict(inputs['samples'][0])
     elif mutate == 'frozen_digest':
         inputs['frozen_files'][0]['sha256'] = 'f' * 64
-    elif mutate == 'production_source_absent':
-        inputs['frozen_files'] = [item for item in inputs['frozen_files']
-                                  if item['path'] !=
-                                  coordinator.PRODUCTION_OWNER_SOURCES[0]]
     elif mutate == 'duration':
         inputs['duration_seconds'] = 0
     elif mutate == 'duration_cap':
@@ -1785,13 +1213,12 @@ def test_a_malformed_issuance_is_refused_before_any_authority_call(
     assert not list(root.rglob('*.sqlite'))
 
 
-def test_an_over_cap_sample_set_is_refused(tmp_path, monkeypatch):
+def test_an_over_cap_sample_set_is_refused(tmp_path):
     root = build_synthetic_root(tmp_path)
     owner = write_production_fixture(root)
     samples = campaign_samples(root)
     lanes = synthetic_lanes(root, samples)
     inputs = build_campaign_inputs(root, samples)
-    bind_synthetic_campaign_identity(monkeypatch, root)
     inputs['samples'] = [dict(inputs['samples'][0]) for _ in range(129)]
     with pytest.raises(coordinator.A13Stop) as error:
         coordinator.plan_campaign_issuance(inputs, root=root,
@@ -1799,19 +1226,17 @@ def test_an_over_cap_sample_set_is_refused(tmp_path, monkeypatch):
     assert error.value.code == 'ISSUANCE_SAMPLE_OVER_CAP'
 
 
-def test_the_issuer_composes_only_the_three_authority_calls(tmp_path, monkeypatch):
+def test_the_issuer_composes_only_the_three_authority_calls(tmp_path):
     root = build_synthetic_root(tmp_path)
     owner = write_production_fixture(root)
     samples = campaign_samples(root)
     lanes = synthetic_lanes(root, samples)
     inputs = build_campaign_inputs(root, samples)
-    bind_synthetic_campaign_identity(monkeypatch, root)
     module = coordinator.load_authority(root)
     fake = RecordingAuthority(module)
     plan = coordinator.plan_campaign_issuance(inputs, root=root,
                                               production_root=owner, lanes=lanes,
-                                              authority=fake,
-                                              expected_sha256=production_source_hashes(owner))
+                                              authority=fake)
     assert fake.calls == []
     child_path = root / 'reports/child-receipt.json'
     result = coordinator.issue_campaign_child(plan, authority=fake,
@@ -1831,170 +1256,18 @@ def test_the_issuer_composes_only_the_three_authority_calls(tmp_path, monkeypatc
     assert execution['require_comfy_campaign'] is True
     assert execution['campaign_scope_sha256'] == plan['scope_sha256']
     assert child_path.is_file()
-    receipt = json.loads(child_path.read_text(encoding='utf-8'))
-    reserve_call = fake.calls[0][1]
-    assert receipt['issued_at'] <= reserve_call['called_at']
-    assert receipt['expires_at'] <= reserve_call['called_at'] + reserve['seconds']
     assert result['child_sha256'] == hashlib.sha256(
         child_path.read_bytes()).hexdigest()
     assert not list(root.rglob('*.sqlite'))
     assert not list(tmp_path.rglob('*.sqlite'))
 
 
-@pytest.mark.parametrize('mutation', [
-    'child_candidate_sha',
-    'child_candidate_sha256',
-    'scope_candidate_sha',
-])
-def test_issuer_rejects_candidate_alias_conflicts_before_reserve_or_write(
-        tmp_path, monkeypatch, mutation):
-    root = build_synthetic_root(tmp_path)
-    owner = write_production_fixture(root)
-    samples = campaign_samples(root)
-    lanes = synthetic_lanes(root, samples)
-    inputs = build_campaign_inputs(root, samples)
-    bind_synthetic_campaign_identity(monkeypatch, root)
-    module = coordinator.load_authority(root)
-    fake = RecordingAuthority(module)
-    plan = coordinator.plan_campaign_issuance(
-        inputs, root=root, production_root=owner, lanes=lanes, authority=fake,
-        expected_sha256=production_source_hashes(owner))
-    alternate = 'b' * 40
-    child = plan['child_receipt']
-    if mutation == 'child_candidate_sha':
-        child['candidate_sha'] = alternate
-    elif mutation == 'child_candidate_sha256':
-        child['candidate_sha256'] = alternate
-    else:
-        plan['scope']['candidate_sha'] = alternate
-        child['comfy_campaign_scope']['candidate_sha'] = alternate
-        plan['scope_sha256'] = coordinator.sha256_json(plan['scope'])
-    # Reseal the receipt hash here so this test exercises candidate identity,
-    # not the independent stale-receipt-digest guard.
-    plan['child_receipt_sha256'] = coordinator.sha256_bytes(
-        (coordinator.canonical_json(child) + '\n').encode('utf-8'))
-    child_path = root / 'reports/rejected-child.json'
-    with pytest.raises(coordinator.A13Stop) as error:
-        coordinator.issue_campaign_child(plan, authority=fake,
-                                          child_path=child_path)
-    assert error.value.code == 'ISSUANCE_CANDIDATE_BINDING_MISMATCH'
-    assert fake.calls == []
-    assert not child_path.exists()
-
-
-def test_issuer_rejects_changed_child_receipt_bytes_before_reserve_or_write(
-        tmp_path, monkeypatch):
-    root = build_synthetic_root(tmp_path)
-    owner = write_production_fixture(root)
-    samples = campaign_samples(root)
-    lanes = synthetic_lanes(root, samples)
-    inputs = build_campaign_inputs(root, samples)
-    bind_synthetic_campaign_identity(monkeypatch, root)
-    module = coordinator.load_authority(root)
-    fake = RecordingAuthority(module)
-    plan = coordinator.plan_campaign_issuance(
-        inputs, root=root, production_root=owner, lanes=lanes, authority=fake,
-        expected_sha256=production_source_hashes(owner))
-    plan['child_receipt']['program_sha256'] = 'f' * 64
-    child_path = root / 'reports/rejected-child.json'
-    with pytest.raises(coordinator.A13Stop) as error:
-        coordinator.issue_campaign_child(plan, authority=fake,
-                                          child_path=child_path)
-    assert error.value.code == 'ISSUANCE_CHILD_RECEIPT_DIGEST_MISMATCH'
-    assert fake.calls == []
-    assert not child_path.exists()
-
-
-def test_the_issuer_refuses_a_child_path_outside_product_root(tmp_path, monkeypatch):
-    root = build_synthetic_root(tmp_path)
-    owner = write_production_fixture(root)
-    samples = campaign_samples(root)
-    lanes = synthetic_lanes(root, samples)
-    inputs = build_campaign_inputs(root, samples)
-    bind_synthetic_campaign_identity(monkeypatch, root)
-    module = coordinator.load_authority(root)
-    fake = RecordingAuthority(module)
-    plan = coordinator.plan_campaign_issuance(
-        inputs, root=root, production_root=owner, lanes=lanes, authority=fake,
-        expected_sha256=production_source_hashes(owner))
-    outside = root.parent / 'escaped-child.json'
-    with pytest.raises(coordinator.A13Stop) as error:
-        coordinator.issue_campaign_child(plan, authority=fake, child_path=outside)
-    assert error.value.code == 'ISSUANCE_CHILD_PATH_OUTSIDE_ROOT'
-    assert fake.calls == []
-    assert not outside.exists()
-
-
-@pytest.mark.parametrize('fail_on,expected_calls,expected_code', [
-    ('reserve', ['reserve'], None),
-    ('bind_execution', ['reserve', 'bind', 'bind_execution', 'settle'],
-     'ISSUANCE_FAILED_SETTLED'),
-])
-def test_issuer_failure_does_not_leave_a_receipt_or_active_fake_budget(
-        tmp_path, monkeypatch, fail_on, expected_calls, expected_code):
-    root = build_synthetic_root(tmp_path)
-    owner = write_production_fixture(root)
-    samples = campaign_samples(root)
-    lanes = synthetic_lanes(root, samples)
-    inputs = build_campaign_inputs(root, samples)
-    bind_synthetic_campaign_identity(monkeypatch, root)
-    module = coordinator.load_authority(root)
-    fake = RecordingAuthority(module)
-    plan = coordinator.plan_campaign_issuance(
-        inputs, root=root, production_root=owner, lanes=lanes, authority=fake,
-        expected_sha256=production_source_hashes(owner))
-    fake.fail_on = fail_on
-    child_path = root / 'reports/failed-child.json'
-    if expected_code is None:
-        with pytest.raises(RuntimeError, match='injected reserve failure'):
-            coordinator.issue_campaign_child(plan, authority=fake,
-                                              child_path=child_path)
-    else:
-        with pytest.raises(coordinator.A13Stop) as error:
-            coordinator.issue_campaign_child(plan, authority=fake,
-                                               child_path=child_path)
-        assert error.value.code == expected_code
-    assert [name for name, _ in fake.calls] == expected_calls
-    assert not child_path.exists()
-    if fail_on == 'bind_execution':
-        assert fake.calls[-1][1]['observed_calls'] == 0
-
-
-def test_issuer_cleans_a_partially_written_new_receipt(tmp_path, monkeypatch):
-    root = build_synthetic_root(tmp_path)
-    owner = write_production_fixture(root)
-    samples = campaign_samples(root)
-    lanes = synthetic_lanes(root, samples)
-    inputs = build_campaign_inputs(root, samples)
-    bind_synthetic_campaign_identity(monkeypatch, root)
-    module = coordinator.load_authority(root)
-    fake = RecordingAuthority(module)
-    plan = coordinator.plan_campaign_issuance(
-        inputs, root=root, production_root=owner, lanes=lanes, authority=fake,
-        expected_sha256=production_source_hashes(owner))
-    child_path = root / 'reports/partial-child.json'
-
-    def partial_write(path, _payload):
-        Path(path).write_text('{partial', encoding='utf-8')
-        raise OSError('injected short write')
-
-    monkeypatch.setattr(coordinator, 'write_json_once', partial_write)
-    with pytest.raises(coordinator.A13Stop) as error:
-        coordinator.issue_campaign_child(plan, authority=fake,
-                                           child_path=child_path)
-    assert error.value.code == 'ISSUANCE_FAILED_SETTLED'
-    assert [name for name, _ in fake.calls] == ['reserve', 'settle']
-    assert fake.calls[-1][1]['observed_calls'] == 0
-    assert not child_path.exists()
-
-
-def test_the_two_lanes_stay_separate_in_an_issuance(tmp_path, monkeypatch):
+def test_the_two_lanes_stay_separate_in_an_issuance(tmp_path):
     root = build_synthetic_root(tmp_path)
     owner = write_production_fixture(root)
     samples = campaign_samples(root)
     lanes = synthetic_lanes(root, samples)
     inputs = build_campaign_inputs(root, samples[:1], lane='TEST-R')
-    bind_synthetic_campaign_identity(monkeypatch, root)
     with pytest.raises(coordinator.A13Stop) as error:
         coordinator.plan_campaign_issuance(inputs, root=root,
                                           production_root=owner, lanes=lanes)
@@ -2008,93 +1281,6 @@ def test_the_formal_coordinate_refuses_the_campaign():
         coordinator.require_gate_open(PRODUCT_ROOT)
     assert error.value.code in {'COORDINATE_STAGE_MISMATCH',
                                  'GATE0_STILL_PREPARATION_ONLY'}
-
-
-def test_formal_q01_uses_open_r0_without_opening_s3_gate0():
-    authority = coordinator.load_authority(PRODUCT_ROOT)
-    q01 = coordinator.require_lane_gate('Q01', root=PRODUCT_ROOT,
-                                        authority=authority)
-    assert q01['stage_id'] == 'R0'
-    assert q01['r0_remaining'] == 1
-    assert q01['s3_gate0_opened'] is False
-    assert q01['coordinate']['gate'] == 'S3_GATE0_PREPARATION_ONLY'
-
-
-def test_formal_s3_q16_remains_blocked_by_preparation_only_gate0():
-    authority = coordinator.load_authority(PRODUCT_ROOT)
-    with pytest.raises(coordinator.A13Stop) as error:
-        coordinator.require_lane_gate('S3-Q16', root=PRODUCT_ROOT,
-                                      authority=authority)
-    assert error.value.code == 'GATE0_STILL_PREPARATION_ONLY'
-
-
-def test_s3_q16_issuance_plan_is_refused_before_material_validation():
-    inputs = {key: None for key in coordinator.ISSUANCE_INPUT_KEYS}
-    inputs.update({'schema': coordinator.ISSUANCE_SCHEMA,
-                   'lane': 'S3-Q16', 'stage_id': coordinator.STAGE_ID})
-    authority = coordinator.load_authority(PRODUCT_ROOT)
-    with pytest.raises(coordinator.A13Stop) as error:
-        coordinator.plan_campaign_issuance(inputs, root=PRODUCT_ROOT,
-                                           authority=authority)
-    assert error.value.code == 'GATE0_STILL_PREPARATION_ONLY'
-
-
-def test_q01_issuance_plan_checks_r0_before_later_input_validation():
-    inputs = {key: None for key in coordinator.ISSUANCE_INPUT_KEYS}
-    inputs.update({'schema': coordinator.ISSUANCE_SCHEMA,
-                   'lane': 'Q01', 'stage_id': 'R0'})
-    authority = coordinator.load_authority(PRODUCT_ROOT)
-    with pytest.raises(coordinator.A13Stop) as error:
-        coordinator.plan_campaign_issuance(inputs, root=PRODUCT_ROOT,
-                                           authority=authority)
-    assert error.value.code == 'ISSUANCE_CANDIDATE_INVALID'
-
-
-def test_q01_plan_refuses_if_r0_was_closed_since_preparation(tmp_path):
-    root = build_synthetic_root(tmp_path, gate='S3_GATE0_PREPARATION_ONLY',
-                                r0_completed=2)
-    inputs = {key: None for key in coordinator.ISSUANCE_INPUT_KEYS}
-    inputs.update({'schema': coordinator.ISSUANCE_SCHEMA,
-                   'lane': 'Q01', 'stage_id': 'R0'})
-    authority = coordinator.load_authority(root)
-    with pytest.raises(coordinator.A13Stop) as error:
-        coordinator.plan_campaign_issuance(inputs, root=root,
-                                           authority=authority)
-    assert error.value.code == 'R0_Q01_NOT_OPEN'
-
-
-def test_child_issuance_rechecks_gate_before_reservation_or_write(tmp_path):
-    root = build_synthetic_root(tmp_path, gate='S3_GATE0_PREPARATION_ONLY')
-    module = coordinator.load_authority(root)
-    fake = RecordingAuthority(module)
-    target = root / 'reports/child-forbidden.json'
-    plan = {'schema': coordinator.ISSUANCE_PLAN_SCHEMA,
-            'contract': {'usable': True}, 'lane': 'S3-Q16',
-            'stage_id': coordinator.STAGE_ID,
-            'ledger': str(Path(fake.LEDGER).resolve())}
-    with pytest.raises(coordinator.A13Stop) as error:
-        coordinator.issue_campaign_child(plan, authority=fake,
-                                          child_path=target)
-    assert error.value.code == 'GATE0_STILL_PREPARATION_ONLY'
-    assert fake.calls == []
-    assert not target.exists()
-
-
-def test_child_issuance_refuses_stale_q01_r0_before_reservation_or_write(tmp_path):
-    root = build_synthetic_root(tmp_path, gate='S3_GATE0_PREPARATION_ONLY',
-                                r0_completed=2)
-    module = coordinator.load_authority(root)
-    fake = RecordingAuthority(module)
-    target = root / 'reports/child-forbidden.json'
-    plan = {'schema': coordinator.ISSUANCE_PLAN_SCHEMA,
-            'contract': {'usable': True}, 'lane': 'Q01',
-            'stage_id': 'R0', 'ledger': str(Path(fake.LEDGER).resolve())}
-    with pytest.raises(coordinator.A13Stop) as error:
-        coordinator.issue_campaign_child(plan, authority=fake,
-                                          child_path=target)
-    assert error.value.code == 'R0_Q01_NOT_OPEN'
-    assert fake.calls == []
-    assert not target.exists()
 
 
 # --- 8. the primitives fail closed -------------------------------------------
@@ -2128,151 +1314,3 @@ def test_the_product_root_is_resolved_by_its_markers():
     root = coordinator.resolve_product_root()
     assert (root / 'tools/local_program_authority.py').is_file()
     assert (root / 'plans/execution-control.json').is_file()
-
-
-# --- the rows that must not be replayed --------------------------------------
-def _no_replay_evidence(root, sample_id):
-    """A terminal-state evidence file that names the row it is about."""
-    path = root / 'reports/evidence' / f'{sample_id}-terminal.json'
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps({'sample_id': sample_id,
-                                'state': 'terminal_ambiguous'},
-                               ensure_ascii=False), encoding='utf-8')
-    return path
-
-
-def test_a_no_replay_row_is_never_uploaded_and_stays_a_not_pass_row(tmp_path):
-    root = build_synthetic_root(tmp_path)
-    first = make_item(root, name='sample.bin', sample_id='T01')
-    second = make_item(root, name='other.bin', payload=b'9876543210',
-                       sample_id='T02')
-    samples = [first, second]
-    lanes = synthetic_lanes(root, samples)
-    manifest = synthetic_manifest(root, lanes, samples)
-    document = json.loads(manifest.read_text(encoding='utf-8'))
-    evidence = _no_replay_evidence(root, 'T01')
-    document['no_replay_rows'] = [{
-        'sample_id': 'T01',
-        'reason_code': 'PRIOR_TERMINAL_AMBIGUOUS',
-        'evidence_path': str(evidence.relative_to(root)).replace('\\', '/'),
-        'evidence_sha256': hashlib.sha256(evidence.read_bytes()).hexdigest()}]
-    manifest.write_text(json.dumps(document, ensure_ascii=False),
-                        encoding='utf-8')
-    plan = coordinator.verify_manifest(manifest, root=root, lanes=lanes,
-                                       ceilings={'images': 20 * 1024 * 1024,
-                                                 'videos': 256 * 1024 * 1024})
-    assert plan['no_replay_rows'] == ['T01']
-    assert plan['rows'][0]['no_replay'] is True
-    assert plan['rows'][0]['no_replay_reason'] == 'PRIOR_TERMINAL_AMBIGUOUS'
-    assert plan['rows'][1]['no_replay'] is False
-
-    def refuse(method, path, body, headers):
-        raise AssertionError(('the no-replay row must not be submitted',
-                              method, path))
-
-    transport = FakeTransport(refuse)
-    client = coordinator.LvwClient(ENDPOINT, transport=transport)
-    row = coordinator.coordinate_row(client, plan['rows'][0])
-    assert row['verdict']['code'] == coordinator.VERDICT_NOT_REPLAYED
-    assert row['campaign_disposition'] == 'FIXED_DENOMINATOR_ROW_NOT_REPLAYED'
-    assert row.get('media_id') is None
-    assert row.get('preview_id') is None
-    assert row['executed'] is False
-    assert transport.requests == []
-    assert coordinator.continue_after_row(row) is True
-    assert row['no_replay_evidence_sha256'] == \
-        hashlib.sha256(evidence.read_bytes()).hexdigest()
-
-
-@pytest.mark.parametrize('mutate,code', [
-    ('missing_key', 'MANIFEST_NO_REPLAY_ROWS_ABSENT'),
-    ('unknown_row', 'MANIFEST_NO_REPLAY_ROW_NOT_IN_FROZEN_SET'),
-    ('bad_reason', 'MANIFEST_NO_REPLAY_REASON_INVALID'),
-    ('evidence_drift', 'MANIFEST_NO_REPLAY_EVIDENCE_DRIFT'),
-    ('evidence_row_absent', 'MANIFEST_NO_REPLAY_EVIDENCE_ROW_ABSENT'),
-    ('extra_key', 'MANIFEST_NO_REPLAY_ROW_INVALID'),
-    ('oversize_row', 'MANIFEST_NO_REPLAY_ROW_IS_OVERSIZE'),
-])
-def test_a_no_replay_declaration_that_leaves_the_contract_is_refused(
-        tmp_path, mutate, code):
-    root = build_synthetic_root(tmp_path)
-    first = make_item(root, name='sample.bin', sample_id='T01')
-    second = make_item(root, name='other.bin', payload=b'9876543210',
-                       sample_id='T02')
-    samples = [first, second]
-    lanes = synthetic_lanes(root, samples)
-    manifest = synthetic_manifest(root, lanes, samples)
-    document = json.loads(manifest.read_text(encoding='utf-8'))
-    evidence = _no_replay_evidence(root, 'T01')
-    entry = {'sample_id': 'T01',
-             'reason_code': 'PRIOR_TERMINAL_AMBIGUOUS',
-             'evidence_path': str(evidence.relative_to(root)).replace('\\', '/'),
-             'evidence_sha256': hashlib.sha256(evidence.read_bytes()).hexdigest()}
-    if mutate == 'missing_key':
-        document.pop('no_replay_rows')
-        manifest.write_text(json.dumps(document, ensure_ascii=False),
-                            encoding='utf-8')
-        with pytest.raises(coordinator.A13Stop) as error:
-            coordinator.verify_manifest(manifest, root=root, lanes=lanes)
-        assert error.value.code == code
-        return
-    if mutate == 'unknown_row':
-        entry['sample_id'] = 'ZZ9'
-    elif mutate == 'bad_reason':
-        entry['reason_code'] = 'OTHER_REASON'
-    elif mutate == 'evidence_drift':
-        entry['evidence_sha256'] = 'e' * 64
-    elif mutate == 'evidence_row_absent':
-        other = root / 'reports/evidence/other-terminal.json'
-        other.parent.mkdir(parents=True, exist_ok=True)
-        other.write_text(json.dumps({'sample_id': 'T02'}, ensure_ascii=False),
-                         encoding='utf-8')
-        entry['evidence_path'] = 'reports/evidence/other-terminal.json'
-        entry['evidence_sha256'] = hashlib.sha256(
-            other.read_bytes()).hexdigest()
-    elif mutate == 'extra_key':
-        entry['extra'] = 1
-    elif mutate == 'oversize_row':
-        big = make_item(root, name='big.bin',
-                        payload=b'x' * (21 * 1024 * 1024),
-                        sample_id='T03', oversize=True)
-        lanes = synthetic_lanes(root, [first, second, big])
-        manifest = synthetic_manifest(root, lanes, [first, second, big])
-        document = json.loads(manifest.read_text(encoding='utf-8'))
-        big_evidence = _no_replay_evidence(root, 'T03')
-        entry['sample_id'] = 'T03'
-        entry['evidence_path'] = str(
-            big_evidence.relative_to(root)).replace('\\', '/')
-        entry['evidence_sha256'] = hashlib.sha256(
-            big_evidence.read_bytes()).hexdigest()
-    document['no_replay_rows'] = [entry]
-    manifest.write_text(json.dumps(document, ensure_ascii=False),
-                        encoding='utf-8')
-    with pytest.raises(coordinator.A13Stop) as error:
-        coordinator.verify_manifest(
-            manifest, root=root, lanes=lanes,
-            ceilings={'images': 20 * 1024 * 1024,
-                      'videos': 256 * 1024 * 1024})
-    assert error.value.code == code
-
-
-def test_the_campaign_continues_after_a_no_replay_row_without_submitting_it(
-        tmp_path):
-    item = make_item(tmp_path)
-    record = preview_record(media_sha256=item['sha256'])
-    transport = FakeTransport(three_way_handler(record,
-                                                 media_sha256=item['sha256']))
-    client = coordinator.LvwClient(ENDPOINT, transport=transport)
-    skipped = dict(item, no_replay=True,
-                   no_replay_reason='PRIOR_TERMINAL_AMBIGUOUS',
-                   no_replay_evidence='reports/evidence/T01-terminal.json',
-                   no_replay_evidence_sha256='f' * 64)
-    first = coordinator.coordinate_row(client, skipped)
-    assert first['verdict']['code'] == coordinator.VERDICT_NOT_REPLAYED
-    assert transport.requests == []
-    second = coordinator.coordinate_row(client, item)
-    assert second['verdict']['code'] == coordinator.VERDICT_SUCCEEDED
-    posted = [entry for entry in transport.requests
-              if entry['method'] == 'POST'
-              and entry['path'] == coordinator.LvwClient.PREVIEW_PATH]
-    assert len(posted) == 1

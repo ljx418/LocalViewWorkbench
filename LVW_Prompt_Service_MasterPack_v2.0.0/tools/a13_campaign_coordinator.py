@@ -75,27 +75,19 @@ from pathlib import Path
 # --- fixed product identity -------------------------------------------------
 # The production owner of the preview chain keeps these; the coordinator only
 # compares them and never defines a new model, workflow or profile.
-PROFILE_ID = 'comfy-minimax-h3-32b-v1'
-MODEL_FILE_NAME = 'qwen3vl_32b_heretic_minimax_h3_nvfp4.safetensors'
-EXPECTED_MODEL_SHA256 = 'a166c7bbbe66a22065159e478335fee4a633c4a3e3bb34c8e8ac4cc91bf4996f'
-EXPECTED_WORKFLOW_SHA256 = {
-    'image': '9e0c435194d0a049a19912b0a81ccc5a140fc6e2e597693fce31f2a1493fb5d6',
-    'video': 'a1b97c1f59e6ab48e267273d8dcb3f371479b2a5716bafe65d7c5d26019a44e0',
-}
+PROFILE_ID = 'comfy-qwen35-9b-v1'
+MODEL_FILE_NAME = 'Qwen3.5-9B-abliterated_int8_convrot.safetensors'
+EXPECTED_MODEL_SHA256 = ('e7ba909fd9d9e2557eb566e00ffb34226706f3e7425dc3f187246382'
+                         'edc282f6')
 
 STAGE_ID = 'V0-S3'
-# Q01 is the unfinished R0 predecessor campaign.  S3-Q16 remains gated by
-# the V0-S3 product Gate0.  This mapping binds the existing fixed lanes to
-# their already-approved stage scopes; it does not add a sample or alter a
-# denominator.
-LANE_STAGE_IDS = {'Q01': 'R0', 'S3-Q16': STAGE_ID}
-MANIFEST_SCHEMA = 'lvw.a13-campaign-manifest/3'
-RECEIPT_SCHEMA = 'lvw.a13-campaign-receipt/2'
+MANIFEST_SCHEMA = 'lvw.a13-campaign-manifest/1'
+RECEIPT_SCHEMA = 'lvw.a13-campaign-receipt/1'
 # Provisional shape of the campaign child receipt.  No issuer for it exists in
 # this candidate: the existing authority cannot issue one without changing its
 # own contract.  The shape exists so that a receipt of another scope, another
 # lane, another candidate, another ledger or an expired one can be refused.
-CHILD_SCHEMA = 'lvw.a13-campaign-child-receipt/2'
+CHILD_SCHEMA = 'lvw.a13-campaign-child-receipt/1'
 CHILD_SCOPE = 'A13_COMFY_CAMPAIGN_V0_S3'
 PRODUCT_ROOT_MARKERS = ('tools/local_program_authority.py',
                         'plans/execution-control.json')
@@ -104,7 +96,6 @@ _SHA256_RE = re.compile(r'[0-9a-f]{64}')
 _RUN_ID_RE = re.compile(r'[A-Za-z0-9][A-Za-z0-9._-]{0,79}')
 _LOOPBACK_HOSTS = ('127.0.0.1', '::1')
 _CHILD_MAX_SECONDS = 21600
-MAX_CONSECUTIVE_PREVIEW_READ_ERRORS = 3
 
 # --- the two separately authorized quality lanes ----------------------------
 # Q01 and S3-Q16 stay separate campaigns with separate denominators, separate
@@ -150,10 +141,10 @@ LANES = {
 # ``tools/local_program_authority.py`` already owns.  This candidate creates no
 # second authority and no second ledger; it only detects the existing contract
 # exactly and composes it.
-CAMPAIGN_SCOPE_SCHEMA = 'lvw.comfy-campaign-scope/2'
-CAMPAIGN_CONTRACT_SCHEMA = 'lvw.a13-comfy-campaign-contract/2'
-ISSUANCE_SCHEMA = 'lvw.a13-comfy-campaign-issuance/2'
-ISSUANCE_PLAN_SCHEMA = 'lvw.a13-comfy-campaign-issuance-plan/2'
+CAMPAIGN_SCOPE_SCHEMA = 'lvw.comfy-campaign-scope/1'
+CAMPAIGN_CONTRACT_SCHEMA = 'lvw.a13-comfy-campaign-contract/1'
+ISSUANCE_SCHEMA = 'lvw.a13-comfy-campaign-issuance/1'
+ISSUANCE_PLAN_SCHEMA = 'lvw.a13-comfy-campaign-issuance-plan/1'
 # The exact key set the authority's own ``_comfy_campaign_scope`` requires.
 CAMPAIGN_SCOPE_KEYS = frozenset({
     'schema_version', 'campaign_id', 'stage_id', 'candidate_sha',
@@ -186,9 +177,9 @@ ISSUANCE_INPUT_KEYS = frozenset({
 # correction-04 candidate.  A drift is reported, never silently accepted.
 BOUND_PRODUCTION_SOURCE_SHA256 = {
     'lvw/backend/app/main.py':
-        '9ef7d09059e7aea1eecb86237ebc6124167f5b22f3a55d6fec9567b9c621a40f',
+        'd9c0388838a544146350708f66556223f1f48201072352d1e6a83d78a400ea36',
     'lvw/backend/app/engine_preview.py':
-        '616156bbf639524aeed4cbc71a5c08d45e5a951b6e56d1a026ec2a0d1c5761f3'}
+        '037f6dabc207f74510071e0f4af0b91973afef69ae0106fac6996abba428dd08'}
 
 # The verdict codes of one campaign row.  Only SUCCEEDED may ever be counted
 # as a completed row; every other code keeps the row out of the numerator as a
@@ -207,24 +198,15 @@ VERDICT_STATE_UNKNOWN = 'STATE_UNKNOWN'
 VERDICT_STATE_INCONSISTENT = 'STATE_INCONSISTENT'
 VERDICT_MEDIA_LIMIT = 'MEDIA_LIMIT_EXCEEDED'
 VERDICT_MEDIA_HASH_MISMATCH = 'MEDIA_HASH_MISMATCH'
-# A row that a *previous* child left terminally ambiguous.  The manifest must
-# name it explicitly, with the reason and the evidence of that terminal state.
-# It is never uploaded, never submitted and never produces a model action; it
-# stays a fixed-denominator row that is not a pass.
-VERDICT_NOT_REPLAYED = 'NOT_REPLAYED'
-NO_REPLAY_REASON_CODES = frozenset({'PRIOR_TERMINAL_AMBIGUOUS'})
-NO_REPLAY_ROW_KEYS = frozenset({'sample_id', 'reason_code', 'evidence_path',
-                                'evidence_sha256'})
 TERMINAL_VERDICTS = (VERDICT_SUCCEEDED, VERDICT_FAILED, VERDICT_CANCELLED)
 
 # The fields that make up the identity of one preview row.
 RECORD_IDENTITY_FIELDS = ('id', 'media_id', 'media_sha256', 'input_copy_sha256',
-                           'profile_id', 'model', 'model_sha256', 'workflow', 'workflow_sha256',
+                           'profile_id', 'model', 'workflow', 'workflow_sha256',
                            'prompt_id')
 RECORD_STATE_FIELDS = ('phase', 'execution_state', 'submission_state',
                        'output_state', 'cleanup_state')
 RECORD_RESULT_FIELDS = ('raw', 'shots', 'keyframes', 'error', 'warnings')
-RECORD_RESULT_FIELDS += ('timings_ms',)
 
 # The service error codes that mean "busy" and must never be resubmitted.
 BUSY_SERVICE_CODES = ('RESOURCE_BUSY',)
@@ -265,14 +247,7 @@ def sha256_file(path) -> str:
     path = Path(path)
     if not path.is_file():
         raise A13Stop('FILE_ABSENT', str(path))
-    # Comfy model weights are multi-gigabyte files.  Keep fingerprinting
-    # bounded-memory so runtime binding cannot OOM by reading a weight into
-    # one Python bytes object.
-    digest = hashlib.sha256()
-    with path.open('rb') as source:
-        while chunk := source.read(1024 * 1024):
-            digest.update(chunk)
-    return digest.hexdigest()
+    return sha256_bytes(path.read_bytes())
 
 
 def sha256_json(value) -> str:
@@ -447,11 +422,6 @@ def lane_spec(lane_name, lanes=None) -> dict:
     return lane
 
 
-def stage_for_lane(lane_name: str) -> str:
-    """The pre-existing formal stage owner of a fixed campaign lane."""
-    return LANE_STAGE_IDS.get(lane_name, STAGE_ID)
-
-
 def assert_lanes_separate(lanes=None) -> dict:
     """The two denominators stay separate and are never merged."""
     table = LANES if lanes is None else lanes
@@ -566,47 +536,6 @@ def verify_manifest(manifest_path, *, root=None, lanes=None, ceilings=None) -> d
         raise A13Stop('MANIFEST_FROZEN_SET_DIGEST_MISMATCH', frozen['sha256'])
     frozen_rows = frozen_set_rows(lane_name, read_frozen_set(lane_name, base,
                                                              lanes), lanes)
-    # -- the rows that must not be replayed ---------------------------------
-    # A previous child may have left a row terminally ambiguous: the service
-    # accepted the preview but the campaign never learned its identity.  The
-    # manifest names such a row explicitly, with the reason and the evidence
-    # of that terminal state.  The row keeps its place in the fixed
-    # denominator and stays not a pass; it is never uploaded and never
-    # submitted again.
-    no_replay_entries = document.get('no_replay_rows')
-    if not isinstance(no_replay_entries, list):
-        raise A13Stop('MANIFEST_NO_REPLAY_ROWS_ABSENT', repr(no_replay_entries))
-    no_replay = {}
-    for entry in no_replay_entries:
-        if not isinstance(entry, dict) or set(entry) != set(NO_REPLAY_ROW_KEYS):
-            raise A13Stop('MANIFEST_NO_REPLAY_ROW_INVALID', repr(entry))
-        sample_id = entry.get('sample_id')
-        if not isinstance(sample_id, str) or sample_id not in frozen_rows:
-            raise A13Stop('MANIFEST_NO_REPLAY_ROW_NOT_IN_FROZEN_SET',
-                          repr(sample_id))
-        if sample_id in no_replay:
-            raise A13Stop('MANIFEST_NO_REPLAY_ROW_DUPLICATE', sample_id)
-        if entry.get('reason_code') not in NO_REPLAY_REASON_CODES:
-            raise A13Stop('MANIFEST_NO_REPLAY_REASON_INVALID',
-                          repr(entry.get('reason_code')))
-        digest = validate_sha256(entry.get('evidence_sha256'),
-                                 f'no_replay_evidence:{sample_id}')
-        relative, target = _relative_target(
-            base, entry.get('evidence_path'), 'MANIFEST_NO_REPLAY_EVIDENCE')
-        actual = sha256_file(target)
-        if actual != digest:
-            raise A13Stop('MANIFEST_NO_REPLAY_EVIDENCE_DRIFT',
-                          f'{sample_id}: actual={actual} declared={digest}')
-        try:
-            evidence_text = target.read_text(encoding='utf-8')
-        except (UnicodeError, OSError):
-            raise A13Stop('MANIFEST_NO_REPLAY_EVIDENCE_UNREADABLE', sample_id)
-        if sample_id not in evidence_text:
-            raise A13Stop('MANIFEST_NO_REPLAY_EVIDENCE_ROW_ABSENT', sample_id)
-        no_replay[sample_id] = {
-            'reason_code': entry['reason_code'],
-            'evidence_path': str(relative).replace('\\', '/'),
-            'evidence_sha256': digest}
     rows = document.get('rows')
     if not isinstance(rows, list) or not rows:
         raise A13Stop('MANIFEST_ROWS_ABSENT')
@@ -656,19 +585,6 @@ def verify_manifest(manifest_path, *, root=None, lanes=None, ceilings=None) -> d
                          'ceiling_bytes': ceiling_for_kind(kind, ceilings)})
     if seen != set(lane['sample_ids']):
         raise A13Stop('MANIFEST_ROW_SET_MISMATCH', lane['name'])
-    for item in verified:
-        exclusion = no_replay.get(item['sample_id'])
-        if exclusion is None:
-            item['no_replay'] = False
-            continue
-        if item['oversize']:
-            # A row the media owner refuses anyway needs no replay protection.
-            raise A13Stop('MANIFEST_NO_REPLAY_ROW_IS_OVERSIZE',
-                          item['sample_id'])
-        item['no_replay'] = True
-        item['no_replay_reason'] = exclusion['reason_code']
-        item['no_replay_evidence'] = exclusion['evidence_path']
-        item['no_replay_evidence_sha256'] = exclusion['evidence_sha256']
     order = {sample_id: index for index, sample_id in
              enumerate(lane['sample_ids'])}
     verified.sort(key=lambda item: order[item['sample_id']])
@@ -684,8 +600,6 @@ def verify_manifest(manifest_path, *, root=None, lanes=None, ceilings=None) -> d
             'media_ceilings': ceilings,
             'oversize_rows': [item['sample_id'] for item in verified
                               if item['oversize']],
-            'no_replay_rows': [item['sample_id'] for item in verified
-                               if item['no_replay']],
             'lanes': separation}
 
 
@@ -708,13 +622,7 @@ class UrllibTransport:
         except urllib.error.HTTPError as error:
             return error.code, dict(error.headers or {}), error.read()
         except urllib.error.URLError as error:
-            if isinstance(error.reason, TimeoutError):
-                raise A13Stop('LVW_REQUEST_TIMEOUT',
-                              '本机请求超时；使用原请求身份查询，不重新提交') from error
             raise A13Stop('LVW_UNREACHABLE', str(error.reason)) from error
-        except TimeoutError as error:
-            raise A13Stop('LVW_REQUEST_TIMEOUT',
-                          '本机请求超时；使用原请求身份查询，不重新提交') from error
 
 
 class LvwClient:
@@ -728,16 +636,10 @@ class LvwClient:
     PREVIEW_PATH = '/api/v1/engine-previews'
     STATUS_PATH = '/api/v1/engine-previews/status'
 
-    def __init__(self, endpoint, *, transport=None, timeout=30.0,
-                 submit_recovery_timeout=1800.0, submit_recovery_interval=2.0,
-                 clock=time.monotonic, sleep=time.sleep):
+    def __init__(self, endpoint, *, transport=None, timeout=30.0):
         self.endpoint = require_loopback_endpoint(endpoint)
         self._transport = transport
         self._timeout = timeout
-        self._submit_recovery_timeout = submit_recovery_timeout
-        self._submit_recovery_interval = submit_recovery_interval
-        self._clock = clock
-        self._sleep = sleep
         self.calls = []
 
     def _http(self, method, path, *, body=None, headers=None, allowed=()):
@@ -782,93 +684,17 @@ class LvwClient:
             raise _service_refusal(document, status)
         return _require_data(document, self.MEDIA_PATH)
 
-    def submit_preview(self, media_id, *, campaign_sample_id, idempotency_key=None,
-                       profile_id=PROFILE_ID) -> dict:
-        """Submit once and recover the same request identity after a timeout."""
-        if not isinstance(campaign_sample_id, str) or not campaign_sample_id:
-            raise A13Stop('CAMPAIGN_SAMPLE_ID_ABSENT', repr(campaign_sample_id))
-        if idempotency_key is None:
-            idempotency_key = campaign_sample_id
-        if not isinstance(idempotency_key, str) or not idempotency_key:
-            raise A13Stop('IDEMPOTENCY_KEY_ABSENT', repr(idempotency_key))
+    def submit_preview(self, media_id, *, profile_id=PROFILE_ID) -> dict:
+        """``POST /api/v1/engine-previews`` with only the media id and profile."""
         body = canonical_json({'media_id': media_id,
                                'profile_id': profile_id}).encode('utf-8')
-        try:
-            status, document = self._http(
-                'POST', self.PREVIEW_PATH, body=body,
-                headers={'Content-Type': 'application/json',
-                         'X-LVW-Campaign-Sample-ID': campaign_sample_id,
-                         'Idempotency-Key': idempotency_key},
-                allowed=(self.PREVIEW_PATH,))
-        except A13Stop as error:
-            if error.code != 'LVW_REQUEST_TIMEOUT':
-                raise
-            return self._recover_preview_submission(idempotency_key)
+        status, document = self._http(
+            'POST', self.PREVIEW_PATH, body=body,
+            headers={'Content-Type': 'application/json'},
+            allowed=(self.PREVIEW_PATH,))
         if status != 202:
             raise _service_refusal(document, status)
         return _require_data(document, self.PREVIEW_PATH)
-
-    def _recover_preview_submission(self, idempotency_key):
-        deadline = self._clock() + self._submit_recovery_timeout
-        consecutive_read_errors = 0
-        while self._clock() < deadline:
-            try:
-                status, document = self._http(
-                    'GET', self.PREVIEW_PATH + '/requests/' +
-                    urllib.parse.quote(idempotency_key, safe=''),
-                    allowed=(self.PREVIEW_PATH,))
-            except A13Stop as error:
-                if error.code in {'LVW_REQUEST_TIMEOUT', 'LVW_UNREACHABLE'}:
-                    consecutive_read_errors += 1
-                    if consecutive_read_errors >= MAX_CONSECUTIVE_PREVIEW_READ_ERRORS:
-                        raise A13Stop('SUBMISSION_STATE_UNKNOWN',
-                                      f'同一请求状态连续读取失败 {consecutive_read_errors} 次') from error
-                    self._sleep(self._submit_recovery_interval)
-                    continue
-                raise A13Stop('SUBMISSION_STATE_UNKNOWN',
-                              f'原请求状态无法读取：{error.code}') from error
-            if status == 404:
-                # A request can be in transit when the original socket times
-                # out. Continue read-only lookup; never POST it a second time.
-                self._sleep(self._submit_recovery_interval)
-                continue
-            if status != 200:
-                raise A13Stop('SUBMISSION_STATE_UNKNOWN',
-                              f'原请求状态查询返回 HTTP {status}')
-            state = _require_data(document,
-                                  self.PREVIEW_PATH + '/requests/' +
-                                  urllib.parse.quote(idempotency_key, safe=''))
-            consecutive_read_errors = 0
-            if state.get('request_id') != idempotency_key:
-                raise A13Stop('SUBMISSION_IDENTITY_MISMATCH',
-                              '状态查询返回了不同请求身份')
-            if state.get('state') == 'preparing':
-                self._sleep(self._submit_recovery_interval)
-                continue
-            if state.get('state') == 'accepted':
-                preview = state.get('preview')
-                if (not isinstance(preview, dict)
-                        or preview.get('id') != state.get('preview_id')):
-                    raise A13Stop('SUBMISSION_IDENTITY_MISMATCH',
-                                  '接受状态中的预览身份不一致')
-                return preview
-            if state.get('state') == 'failed':
-                error = state.get('error') or {}
-                raise A13Stop('SUBMISSION_FAILED_RECOVERED',
-                              str(error.get('code') or 'unknown'))
-            raise A13Stop('SUBMISSION_STATE_UNKNOWN',
-                          f'未知请求状态：{state.get("state")!r}')
-        raise A13Stop('SUBMISSION_STATE_UNKNOWN',
-                      '同一请求身份在恢复期限内未到达可判定状态；不得重发')
-
-    def get_submission_request(self, idempotency_key):
-        path = self.PREVIEW_PATH + '/requests/' + urllib.parse.quote(
-            idempotency_key, safe='')
-        status, document = self._http('GET', path, allowed=(self.PREVIEW_PATH,))
-        if status != 200:
-            raise A13Stop('SUBMISSION_STATE_UNKNOWN',
-                          f'请求身份查询返回 HTTP {status}')
-        return _require_data(document, path)
 
     def get_preview(self, preview_id) -> dict:
         """``GET /api/v1/engine-previews/{id}`` for one id of this campaign."""
@@ -963,26 +789,8 @@ def classify_preview(record, *, preview_id, media_id) -> dict:
         return dict(common, code=VERDICT_BUSY, terminal=False)
     if service_code in LIMIT_SERVICE_CODES:
         return dict(common, code=VERDICT_MEDIA_LIMIT, terminal=False)
-    # engine_preview records this exact tuple immediately before making its
-    # single Comfy POST.  Until the POST response returns, the preview is
-    # running but its prompt identity is necessarily unconfirmed.  This is a
-    # transient state for the existing preview id, not evidence that the
-    # submission is lost; poll the idempotent GET until it becomes terminal or
-    # the original row deadline expires.  A transport-ambiguous submission is
-    # later recorded as submission_state="unknown" and remains fail-closed.
-    pre_response_pending = (
-        phase == 'running'
-        and execution_state == 'unknown'
-        and submission_state == 'identity_unconfirmed'
-        and prompt_id is None
-        and cleanup_state == 'pending'
-        and output_state == 'not_applicable'
-    )
-    if execution_state == 'unknown' and not pre_response_pending:
-        return dict(common, code=VERDICT_STATE_UNKNOWN, terminal=False)
-    if submission_state == 'unknown' or (
-            submission_state == 'identity_unconfirmed'
-            and not pre_response_pending):
+    if execution_state == 'unknown' or submission_state in {'unknown',
+                                                            'identity_unconfirmed'}:
         return dict(common, code=VERDICT_STATE_UNKNOWN, terminal=False)
     if phase == 'succeeded':
         if (execution_state == 'terminal' and submission_state == 'identified'
@@ -1009,53 +817,14 @@ def poll_preview(client, *, preview_id, media_id, timeout, interval=2.0,
     even when its late result arrives.
     """
     deadline = clock() + timeout
-    consecutive_read_errors = 0
-    last_read_error = None
     while True:
         try:
             record = client.get_preview(preview_id)
-        except TimeoutError as error:
-            # This is an idempotent GET after the single preview submission.
-            # A socket read timeout must never escape and discard the row or
-            # cause the coordinator to submit the media again. Retry only this
-            # read, with a small fixed bound; the original row deadline remains
-            # authoritative.
-            consecutive_read_errors += 1
-            last_read_error = f'{type(error).__name__}: {error}'
-            if consecutive_read_errors >= MAX_CONSECUTIVE_PREVIEW_READ_ERRORS:
-                return {'code': VERDICT_STATE_UNKNOWN, 'terminal': False,
-                        'detail': f'preview GET failed {consecutive_read_errors} '
-                                  f'consecutive times; last={last_read_error}'}
-            if clock() >= deadline:
-                return {'code': VERDICT_TIMEOUT, 'terminal': False,
-                        'detail': f'preview GET timed out; last={last_read_error}'}
-            sleep(interval)
-            if clock() >= deadline:
-                return {'code': VERDICT_TIMEOUT, 'terminal': False,
-                        'detail': f'preview GET timed out; last={last_read_error}'}
-            continue
         except A13Stop as error:
             if error.code == VERDICT_RESULT_ABSENT:
                 return {'code': VERDICT_RESULT_ABSENT, 'terminal': True,
                         'detail': error.detail}
-            if error.code in {'LVW_UNREACHABLE', 'LVW_REQUEST_TIMEOUT'}:
-                consecutive_read_errors += 1
-                last_read_error = f'{error.code}: {error.detail}'
-                if consecutive_read_errors >= MAX_CONSECUTIVE_PREVIEW_READ_ERRORS:
-                    return {'code': VERDICT_STATE_UNKNOWN, 'terminal': False,
-                            'detail': f'preview GET failed {consecutive_read_errors} '
-                                      f'consecutive times; last={last_read_error}'}
-                if clock() >= deadline:
-                    return {'code': VERDICT_TIMEOUT, 'terminal': False,
-                            'detail': f'preview GET unreachable; last={last_read_error}'}
-                sleep(interval)
-                if clock() >= deadline:
-                    return {'code': VERDICT_TIMEOUT, 'terminal': False,
-                            'detail': f'preview GET unreachable; last={last_read_error}'}
-                continue
             raise
-        consecutive_read_errors = 0
-        last_read_error = None
         verdict = classify_preview(record, preview_id=preview_id,
                                    media_id=media_id)
         if verdict['code'] in TERMINAL_VERDICTS:
@@ -1092,43 +861,16 @@ def coordinate_row(client, item, *, timeout=900.0, interval=2.0,
     row = {'sample_id': sample_id, 'source_sha256': item['sha256'],
            'source_bytes': item.get('bytes'), 'kind': item.get('kind'),
            'idempotency_key': key}
-    if item.get('no_replay'):
-        # A previous child left this row terminally ambiguous.  The manifest
-        # names it, the reason and the evidence of that terminal state.  It is
-        # not uploaded, not submitted and produces no model action; it keeps
-        # its place in the fixed denominator and stays not a pass.
-        row['verdict'] = {'code': VERDICT_NOT_REPLAYED, 'terminal': False,
-                          'detail': f"reason={item.get('no_replay_reason')} "
-                                    f"evidence={item.get('no_replay_evidence')}"}
-        row['campaign_disposition'] = 'FIXED_DENOMINATOR_ROW_NOT_REPLAYED'
-        row['no_replay_reason'] = item.get('no_replay_reason')
-        row['no_replay_evidence'] = item.get('no_replay_evidence')
-        row['no_replay_evidence_sha256'] = item.get('no_replay_evidence_sha256')
-        row['executed'] = False
-        return row
     if item.get('oversize'):
         # The production media owner would refuse this upload.  The row is
         # refused here, before any byte is sent, and it is never resubmitted.
         row['verdict'] = {'code': VERDICT_MEDIA_LIMIT, 'terminal': False,
                           'detail': f"bytes={item.get('bytes')} "
                                     f"ceiling={item.get('ceiling_bytes')}"}
-        # This exact failure is knowable from the frozen manifest before any
-        # request is made. Preserve it as a failed denominator row but allow
-        # independent later fixed samples to run. Service-side limits and all
-        # ambiguous/runtime failures remain campaign-stopping.
-        row['campaign_disposition'] = 'EXPECTED_FIXED_DENOMINATOR_REFUSAL'
         return row
-    stage = 'upload'
     try:
-        upload_started = time.monotonic()
-        try:
-            media = client.upload_media(item['path'], idempotency_key=key,
-                                        filename=f"{sample_id}{Path(item['path']).suffix}")
-        finally:
-            # The elapsed time of the upload is sealed even when the upload
-            # itself failed; a failed row keeps what is actually known.
-            row.setdefault('timings_ms', {})['media_upload'] = max(
-                0, round((time.monotonic() - upload_started) * 1000))
+        media = client.upload_media(item['path'], idempotency_key=key,
+                                    filename=f"{sample_id}{Path(item['path']).suffix}")
         row['media_id'] = media.get('id')
         row['media_sha256'] = media.get('sha256')
         row['media_kind'] = media.get('kind')
@@ -1141,18 +883,7 @@ def coordinate_row(client, item, *, timeout=900.0, interval=2.0,
             raise A13Stop(VERDICT_MEDIA_HASH_MISMATCH,
                           f"reported={row['media_sha256']} "
                           f"expected={item['sha256']}")
-        stage = 'submit'
-        submit_started = time.monotonic()
-        try:
-            preview = client.submit_preview(row['media_id'],
-                                            campaign_sample_id=sample_id,
-                                            idempotency_key=key)
-        finally:
-            # The elapsed time of the submit (including the read-only
-            # recovery of the same request identity after a timeout) is
-            # sealed even when the submit did not reach an accepted state.
-            row.setdefault('timings_ms', {})['submit_and_hash_validation'] = max(
-                0, round((time.monotonic() - submit_started) * 1000))
+        preview = client.submit_preview(row['media_id'])
         row['preview_id'] = preview.get('id')
         if not row['preview_id']:
             raise A13Stop('PREVIEW_ID_ABSENT', sample_id)
@@ -1160,7 +891,6 @@ def coordinate_row(client, item, *, timeout=900.0, interval=2.0,
         row['workflow'] = preview.get('workflow')
         row['workflow_sha256'] = preview.get('workflow_sha256')
         row['model'] = preview.get('model')
-        stage = 'poll'
         verdict = poll_preview(client, preview_id=row['preview_id'],
                                media_id=row['media_id'], timeout=timeout,
                                interval=interval, clock=clock, sleep=sleep)
@@ -1174,27 +904,15 @@ def coordinate_row(client, item, *, timeout=900.0, interval=2.0,
                                   f"{verdict.get('media_sha256')} "
                                   f"media_sha256={row['media_sha256']}")
         row['verdict'] = verdict
-        preview_timings = verdict.get('timings_ms')
-        preview_timings = (dict(preview_timings)
-                           if isinstance(preview_timings, dict) else {})
-        # The timings of the preview itself are a *second* layer of this row.
-        # They are merged into the row and never replace the timings this
-        # coordinator measured itself.
-        row_timings = row.setdefault('timings_ms', {})
-        row_timings['preview_terminal_polling'] = preview_timings.get(
-            'comfy_queue_inference_result_polling')
-        row_timings['preview'] = preview_timings
-        row['preview_timings_ms'] = preview_timings
         for field in (RECORD_IDENTITY_FIELDS + RECORD_STATE_FIELDS
                       + RECORD_RESULT_FIELDS + ('prompt_id',)):
-            if field in verdict and field not in ('media_sha256', 'timings_ms'):
+            if field in verdict and field != 'media_sha256':
                 row[field] = verdict[field]
         row['preview_media_sha256'] = verdict.get('media_sha256')
     except A13Stop as error:
         row['verdict'] = {'code': error.code, 'terminal': False,
                           'detail': error.detail,
                           'service_error_code': getattr(error, 'service_code', None)}
-        row['failed_stage'] = stage
     return row
 
 
@@ -1225,50 +943,6 @@ def load_authority(root=None):
     if Path(module.ROOT).resolve() != base:
         raise A13Stop('AUTHORITY_ROOT_MISMATCH', str(module.ROOT))
     return module
-
-
-def load_weight_capability(root=None):
-    """Load the read-only weight capability probe that ships with this file.
-
-    The probe is a pure reader: it parses a safetensors header and decides
-    whether the weight can produce text under the installed ComfyUI build.
-    It never loads a tensor, never touches a service and never writes.  It is
-    resolved next to this source file so that a caller cannot point the
-    campaign at another probe.
-    """
-    path = Path(__file__).resolve().parent / 'comfy_weight_capability.py'
-    if not path.is_file():
-        raise A13Stop('WEIGHT_CAPABILITY_TOOL_ABSENT', str(path))
-    spec = importlib.util.spec_from_file_location('lvw_comfy_weight_capability',
-                                                  path)
-    if spec is None or spec.loader is None:
-        raise A13Stop('WEIGHT_CAPABILITY_TOOL_UNLOADABLE', str(path))
-    module = importlib.util.module_from_spec(spec)
-    sys.modules[spec.name] = module
-    spec.loader.exec_module(module)
-    for operation in ('probe_text_generation_capability',
-                      'assert_text_generation_capable'):
-        if not callable(getattr(module, operation, None)):
-            raise A13Stop('WEIGHT_CAPABILITY_OPERATION_MISSING', operation)
-    return module
-
-
-def assert_model_text_generation_capable(model_path):
-    """Refuse a model that cannot generate the text this campaign measures.
-
-    ComfyUI routes a MiniMax H3 weight to ``Qwen3VL_32BConfig``, a
-    conditioning config whose ``lm_head`` is False; the decoder then falls
-    back to the embedding matrix and produces meaningless logits.  A campaign
-    bound to such a weight can only produce rows that can never pass, so the
-    refusal happens before any budget is reserved.
-    """
-    module = load_weight_capability()
-    try:
-        report = module.assert_text_generation_capable(model_path)
-    except module.WeightCapabilityError as error:
-        raise A13Stop('ISSUANCE_MODEL_NOT_TEXT_GENERATION_CAPABLE',
-                      str(error))
-    return report
 
 
 def authority_ledger_path(authority) -> Path:
@@ -1323,9 +997,9 @@ def campaign_authority_contract(authority, *, root=None) -> dict:
     base = Path(root).resolve() if root is not None else resolve_product_root()
     path = base / 'tools/local_program_authority.py'
     missing = []
-    schema = getattr(authority, 'COMFY_CAMPAIGN_H3_SCHEMA', None)
+    schema = getattr(authority, 'COMFY_CAMPAIGN_SCHEMA', None)
     if schema != CAMPAIGN_SCOPE_SCHEMA:
-        missing.append('AUTHORITY_COMFY_CAMPAIGN_H3_SCHEMA(actual='
+        missing.append('AUTHORITY_COMFY_CAMPAIGN_SCHEMA(actual='
                        f'{schema!r},expected={CAMPAIGN_SCOPE_SCHEMA!r})')
     for name, keywords in sorted(AUTHORITY_KEYWORD_REQUIREMENTS.items()):
         function = getattr(authority, name, None)
@@ -1385,12 +1059,6 @@ def campaign_production_contract(production_root, *, expected_sha256=None) -> di
     is a missing piece, never an assumption.
     """
     base = Path(production_root)
-    # A real campaign is admitted only against the production owner bytes
-    # frozen with this candidate. Tests and explicit fixture callers may pass
-    # their own expected hashes; production callers cannot accidentally omit
-    # the identity pin and receive a wiring-only false green.
-    if expected_sha256 is None:
-        expected_sha256 = BOUND_PRODUCTION_SOURCE_SHA256
     missing = []
     sources = {}
     texts = {}
@@ -1415,25 +1083,10 @@ def campaign_production_contract(production_root, *, expected_sha256=None) -> di
         if name not in imported:
             missing.append(f'PRODUCTION_CAMPAIGN_IMPORT_ABSENT:{name}')
     for name in ('campaign_debit', 'campaign_validate'):
-        # The public owner first aliases the callbacks supplied to create_app,
-        # then passes those exact aliases into EnginePreviewService. Requiring
-        # a self-assignment (``campaign_validate = campaign_validate``) was a
-        # false negative for this real wiring and did not prove the service
-        # received the callback.
-        callback_source = f'comfy_{name}'
-        assigned = re.search(rf'\b{name}\s*=\s*{callback_source}\b',
-                             main_source)
-        passed = re.search(rf'\b{name}\s*=\s*{name}\b', main_source)
-        if not assigned or not passed:
+        if not re.search(rf'\b{name}\s*=\s*{name}\b', main_source):
             missing.append(f'PRODUCTION_CAMPAIGN_WIRING_ABSENT:{name}')
-    # The production owner may call validation directly or hand the callback
-    # to asyncio.to_thread so hashing a receipt does not block the ASGI loop.
-    # Both forms execute the same bound validator before any remote submit.
-    validate_pattern = (r'(?:self\.campaign_validate\s*\(\s*action\s*\)'
-                        r'|asyncio\.to_thread\(\s*'
-                        r'self\.campaign_validate\s*,\s*action\s*\))')
     validate_calls = [match.start() for match in
-                      re.finditer(validate_pattern, engine_source)]
+                      re.finditer(r'self\.campaign_validate\s*\(', engine_source)]
     debit_calls = [match.start() for match in
                    re.finditer(r'self\.campaign_debit\s*\(', engine_source)]
     send_calls = [match.start() for match in
@@ -1517,18 +1170,6 @@ def _authority_policy(authority, base):
     return policy
 
 
-def require_authorized_stage(authority, base, stage_id):
-    """Verify that the active parent approval explicitly includes the stage."""
-    try:
-        approved = authority.approved(base)
-    except (OSError, ValueError, KeyError, TypeError) as error:
-        raise A13Stop('AUTHORITY_POLICY_UNREADABLE', str(error)) from error
-    stages = approved.get('stages')
-    if not isinstance(stages, list) or stage_id not in stages:
-        raise A13Stop('STAGE_NOT_AUTHORIZED', str(stage_id))
-    return {'stage_id': stage_id, 'authorized': True}
-
-
 def _binding_entry(value, label):
     """One ``{'path': ..., 'sha256': ...}`` binding entry."""
     if not isinstance(value, dict) or set(value) != {'path', 'sha256'}:
@@ -1594,11 +1235,8 @@ def plan_campaign_issuance(inputs, *, root=None, production_root=None,
     separation = assert_lanes_separate(lanes)
     # -- the campaign identity ----------------------------------------------
     stage_id = inputs['stage_id']
-    expected_stage = stage_for_lane(lane_name)
-    if stage_id != expected_stage:
+    if stage_id != STAGE_ID:
         raise A13Stop('ISSUANCE_STAGE_MISMATCH', str(stage_id))
-    require_lane_gate(lane_name, root=base, authority=authority)
-    require_authorized_stage(authority, base, stage_id)
     candidate_sha = inputs['candidate_sha']
     if not isinstance(candidate_sha, str) \
             or not re.fullmatch(r'[0-9a-f]{40}', candidate_sha):
@@ -1613,16 +1251,7 @@ def plan_campaign_issuance(inputs, *, root=None, production_root=None,
     model_path, model_sha256 = _binding_entry(inputs['model'], 'ISSUANCE_MODEL')
     if Path(model_path).name != MODEL_FILE_NAME:
         raise A13Stop('ISSUANCE_MODEL_NAME_MISMATCH', Path(model_path).name)
-    if model_sha256 != EXPECTED_MODEL_SHA256:
-        raise A13Stop('ISSUANCE_MODEL_DIGEST_MISMATCH', model_sha256)
     _verify_file_digest(model_path, model_sha256, 'ISSUANCE_MODEL')
-    # -- the model must be able to generate the text this campaign measures --
-    # A MiniMax H3 weight is a conditioning checkpoint: ComfyUI loads it with
-    # ``lm_head: bool = False`` and the decoder falls back to the embedding
-    # matrix, so it can only emit degenerate tokens.  The probe reads the
-    # safetensors header only and refuses the weight before any budget is
-    # reserved.
-    capability = assert_model_text_generation_capable(model_path)
     workflows = inputs['workflows']
     if not isinstance(workflows, dict) or set(workflows) != {'image', 'video'}:
         raise A13Stop('ISSUANCE_WORKFLOWS_INVALID',
@@ -1635,9 +1264,6 @@ def plan_campaign_issuance(inputs, *, root=None, production_root=None,
         asset = CAMPAIGN_WORKFLOW_ASSETS[kind]
         if path.replace('\\', '/') != asset:
             raise A13Stop('ISSUANCE_WORKFLOW_ASSET_MISMATCH', f'{kind}:{path}')
-        if digest != EXPECTED_WORKFLOW_SHA256[kind]:
-            raise A13Stop(f'ISSUANCE_WORKFLOW_{kind.upper()}_DIGEST_MISMATCH',
-                          digest)
         _verify_file_digest(base / asset, digest,
                             f'ISSUANCE_WORKFLOW_{kind.upper()}')
         workflow_digests[kind] = digest
@@ -1718,14 +1344,6 @@ def plan_campaign_issuance(inputs, *, root=None, production_root=None,
         _verify_file_digest(target, digest, 'ISSUANCE_FROZEN_FILE')
         verified_frozen.append({'path': str(relative).replace('\\', '/'),
                                 'sha256': digest})
-    frozen_by_path = {item['path']: item['sha256'] for item in verified_frozen}
-    for relative in PRODUCTION_OWNER_SOURCES:
-        expected = BOUND_PRODUCTION_SOURCE_SHA256[relative]
-        if relative not in frozen_by_path:
-            raise A13Stop('ISSUANCE_PRODUCTION_SOURCE_ABSENT', relative)
-        if frozen_by_path[relative] != expected:
-            raise A13Stop('ISSUANCE_PRODUCTION_SOURCE_DIGEST_MISMATCH',
-                          relative)
     # -- the wall allowance and the budget ----------------------------------
     policy = _authority_policy(authority, base)
     duration = inputs['duration_seconds']
@@ -1835,8 +1453,6 @@ def plan_campaign_issuance(inputs, *, root=None, production_root=None,
             'program': grant_path,
             'program_sha256': grant_sha256,
             'bindings_path': str((base / bindings_relative).resolve()),
-            'model_path': str(Path(model_path).resolve()),
-            'model_capability': capability,
             'budget': budget,
             'duration_seconds': duration,
             'contract': contract,
@@ -1874,146 +1490,20 @@ def issue_campaign_child(plan, *, authority, child_path) -> dict:
     if plan.get('contract', {}).get('usable') is not True:
         raise A13Stop('CAMPAIGN_CONTRACT_ABSENT',
                       ','.join(plan.get('contract', {}).get('missing', [])))
-    product_root = Path(authority.ROOT).resolve()
-    lane_name = plan.get('lane')
-    expected_stage = stage_for_lane(lane_name)
-    if plan.get('stage_id') != expected_stage:
-        raise A13Stop('ISSUANCE_STAGE_MISMATCH', str(plan.get('stage_id')))
-    # Recheck the live predecessor/Gate0 condition immediately before the
-    # first reservation.  A plan can be prepared offline and become stale.
-    require_lane_gate(lane_name, root=product_root, authority=authority)
-    require_authorized_stage(authority, product_root, expected_stage)
-    # -- the bound model must still be able to generate text ----------------
-    # The plan may have been composed earlier; the weight is re-probed here so
-    # that a model that cannot generate text can never reach a reserve.
-    model_path = plan.get('model_path')
-    if not isinstance(model_path, str) or not model_path.strip():
-        raise A13Stop('ISSUANCE_MODEL_PATH_ABSENT')
-    assert_model_text_generation_capable(model_path)
-
     ledger = Path(authority.LEDGER).resolve()
-    if str(ledger) != plan.get('ledger'):
+    if str(ledger) != plan['ledger']:
         raise A13Stop('ISSUANCE_LEDGER_NOT_CANONICAL', str(ledger))
-    scope = plan.get('scope')
-    child_document = plan.get('child_receipt')
-    if not isinstance(scope, dict) or not isinstance(child_document, dict):
-        raise A13Stop('ISSUANCE_PLAN_SCOPE_ABSENT')
-    expected_child_digest = sha256_bytes(
-        (canonical_json(child_document) + '\n').encode('utf-8'))
-    if plan.get('child_receipt_sha256') != expected_child_digest:
-        raise A13Stop('ISSUANCE_CHILD_RECEIPT_DIGEST_MISMATCH')
-    candidate_sha = plan.get('candidate_sha')
-    child_scope = child_document.get('comfy_campaign_scope')
-    if (not isinstance(candidate_sha, str)
-            or not re.fullmatch(r'[0-9a-f]{40}', candidate_sha)
-            or child_document.get('candidate_sha') != candidate_sha
-            or child_document.get('candidate_sha256') != candidate_sha
-            or scope.get('candidate_sha') != candidate_sha
-            or not isinstance(child_scope, dict)
-            or child_scope.get('candidate_sha') != candidate_sha):
-        raise A13Stop('ISSUANCE_CANDIDATE_BINDING_MISMATCH')
-    if (scope.get('stage_id') != expected_stage
-            or child_document.get('stage_id') != expected_stage
-            or child_document.get('lane') != lane_name
-            or child_document.get('campaign_id') != plan.get('campaign_id')
-            or child_document.get('run_id') != plan.get('run_id')
-            or child_document.get('comfy_campaign_scope') != scope
-            or plan.get('scope_sha256') != sha256_json(scope)
-            or plan.get('endpoint') != scope.get('endpoint')):
-        raise A13Stop('ISSUANCE_PLAN_BINDING_MISMATCH')
-    budget = plan.get('budget')
-    if (not isinstance(budget, dict)
-            or set(budget) != {'model_calls', 'full_checkpoints'}
-            or type(budget.get('model_calls')) is not int
-            or type(budget.get('full_checkpoints')) is not int
-            or budget.get('model_calls') != scope.get('action_cap')
-            or budget.get('full_checkpoints') != 0
-            or plan.get('run_id') != child_document.get('run_id')):
-        raise A13Stop('ISSUANCE_PLAN_BUDGET_MISMATCH')
-    if child_document.get('campaign_samples') != scope.get('samples'):
-        raise A13Stop('ISSUANCE_PLAN_SAMPLE_BINDING_MISMATCH')
-    if sha256_json(child_document.get('frozen_files')) \
-            != scope.get('frozen_file_manifest_sha256'):
-        raise A13Stop('ISSUANCE_PLAN_FROZEN_MANIFEST_MISMATCH')
-    if sha256_json(child_document.get('campaign_samples')) \
-            != scope.get('sample_manifest_sha256'):
-        raise A13Stop('ISSUANCE_PLAN_SAMPLE_MANIFEST_MISMATCH')
-    # Re-hash the bound files after the offline plan and immediately before
-    # reserving the child.  Refuse missing, traversing, or changed paths.
-    for label, entries in (('frozen', child_document.get('frozen_files')),
-                           ('sample', child_document.get('samples'))):
-        if not isinstance(entries, list) or not entries:
-            raise A13Stop('ISSUANCE_PLAN_FILES_ABSENT', label)
-        for entry in entries:
-            if not isinstance(entry, dict):
-                raise A13Stop('ISSUANCE_PLAN_FILE_INVALID', label)
-            _relative_target(product_root, entry.get('path'),
-                             'ISSUANCE_PLAN_' + label.upper())
-            _verify_file_digest(product_root / entry['path'],
-                                entry.get('sha256'),
-                                'ISSUANCE_PLAN_' + label.upper())
-    duration = plan.get('duration_seconds')
-    issued_at = child_document.get('issued_at')
-    expires_at = child_document.get('expires_at')
-    if (type(duration) is not int or not isinstance(issued_at, (int, float))
-            or not isinstance(expires_at, (int, float))
-            or abs((expires_at - issued_at) - duration) > 0.001):
-        raise A13Stop('ISSUANCE_PLAN_LIFETIME_MISMATCH')
-    target = Path(child_path)
-    if not target.is_absolute():
-        target = product_root / target
-    target = target.resolve()
-    try:
-        target.relative_to(product_root)
-    except ValueError:
-        raise A13Stop('ISSUANCE_CHILD_PATH_OUTSIDE_ROOT', str(target)) from None
-
-    # Start the child lifetime immediately before reserve.  Since reserve's
-    # ledger timestamp is written after this instant, the receipt can expire
-    # slightly earlier than the ledger but can never outlive its reservation.
-    receipt = dict(plan['child_receipt'])
-    issued_at = time.time()
-    receipt['issued_at'] = issued_at
-    receipt['expires_at'] = issued_at + plan['duration_seconds']
-    reserved = False
-    written = None
-    artifact_preexisted = target.exists() or target.is_symlink()
-    try:
-        authority.reserve(run=plan['run_id'], stage=plan['stage_id'],
-                          budget=plan['budget'], seconds=plan['duration_seconds'],
-                          full=False, comfy_campaign_scope=plan['scope'],
-                          ledger=ledger, root=product_root)
-        reserved = True
-        written = write_json_once(target, receipt)
-        authority.bind(plan['run_id'], written['path'],
-                       require_comfy_campaign=True, ledger=ledger,
-                       root=product_root)
-        authority.bind_execution(plan['run_id'], plan['bindings_path'],
-                                 require_comfy_campaign=True,
-                                 campaign_scope_sha256=plan['scope_sha256'],
-                                 ledger=ledger)
-    except Exception as error:
-        if reserved:
-            try:
-                authority.settle(plan['run_id'], 0, ledger=ledger)
-            except Exception as settle_error:
-                raise A13Stop('ISSUANCE_RECOVERY_REQUIRED',
-                              f'run={plan["run_id"]}; original={error}; '
-                              f'settle={settle_error}; receipt=' +
-                              (written['path'] if written else str(target))) from error
-            if written is not None or not artifact_preexisted \
-                    and (target.exists() or target.is_symlink()):
-                try:
-                    target.unlink()
-                except OSError as cleanup_error:
-                    raise A13Stop('ISSUANCE_RECOVERY_REQUIRED',
-                                  f'run={plan["run_id"]}; settled=0; '
-                                  f'receipt_cleanup={cleanup_error}; '
-                                  f'receipt={target}') from error
-            raise A13Stop('ISSUANCE_FAILED_SETTLED',
-                          f'run={plan["run_id"]}; observed_actions=0; '
-                          f'cause={error}') from error
-        raise
+    written = write_json_once(child_path, plan['child_receipt'])
+    authority.reserve(run=plan['run_id'], stage=plan['stage_id'],
+                      budget=plan['budget'], seconds=plan['duration_seconds'],
+                      full=False, comfy_campaign_scope=plan['scope'],
+                      ledger=ledger, root=Path(authority.ROOT))
+    authority.bind(plan['run_id'], written['path'], require_comfy_campaign=True,
+                   ledger=ledger, root=Path(authority.ROOT))
+    authority.bind_execution(plan['run_id'], plan['bindings_path'],
+                             require_comfy_campaign=True,
+                             campaign_scope_sha256=plan['scope_sha256'],
+                             ledger=ledger)
     return {'child_path': written['path'], 'child_sha256': written['sha256'],
             'scope_sha256': plan['scope_sha256'], 'ledger': str(ledger),
             'run_id': plan['run_id'], 'operations': ['reserve', 'bind',
@@ -2037,17 +1527,13 @@ def verify_child_document(child, *, lane_name, candidate_sha256, root, now,
         raise A13Stop('CHILD_RECEIPT_SCOPE_MISMATCH', str(child.get('scope')))
     if child.get('lane') != lane_name:
         raise A13Stop('CHILD_RECEIPT_LANE_MISMATCH', str(child.get('lane')))
-    expected_stage = stage_for_lane(lane_name)
-    if child.get('stage_id') != expected_stage:
+    if child.get('stage_id') != STAGE_ID:
         raise A13Stop('CHILD_RECEIPT_STAGE_MISMATCH', str(child.get('stage_id')))
     run_id = validate_run_id(child.get('run_id'))
     if child.get('candidate_sha256') != candidate_sha256:
         raise A13Stop('CHILD_RECEIPT_CANDIDATE_MISMATCH',
                       str(child.get('candidate_sha256')))
     scope = child.get('comfy_campaign_scope')
-    if isinstance(scope, dict) and scope.get('stage_id') != expected_stage:
-        raise A13Stop('CHILD_RECEIPT_SCOPE_STAGE_MISMATCH',
-                      str(scope.get('stage_id')))
     if isinstance(scope, dict) and scope.get('candidate_sha') != candidate_sha256:
         # A campaign child carries the frozen candidate in its reserved scope
         # as well; the two identities may never drift apart.
@@ -2150,10 +1636,6 @@ def verify_child_receipt(child_path, *, lane_name, candidate_sha256,
         raise A13Stop('CHILD_RECEIPT_BINDING_DRIFT', document['run_id'])
     if row.get('active') != 1:
         raise A13Stop('CHILD_RECEIPT_RESERVATION_INACTIVE', str(row.get('active')))
-    expected_stage = stage_for_lane(lane_name)
-    if row.get('stage') != expected_stage:
-        raise A13Stop('CHILD_RECEIPT_RESERVATION_STAGE_MISMATCH',
-                      str(row.get('stage')))
     if float(row.get('expires') or 0) <= now:
         raise A13Stop('CHILD_RECEIPT_EXPIRED', str(row.get('expires')))
     document['child_path'] = str(Path(child_path).resolve())
@@ -2192,45 +1674,6 @@ def require_gate_open(root=None) -> dict:
     return coordinate
 
 
-def require_lane_gate(lane_name, *, root=None, authority=None) -> dict:
-    """Keep the R0 Q01 campaign distinct from S3 Gate0 execution."""
-    base = Path(root).resolve() if root is not None else resolve_product_root()
-    authority = authority if authority is not None else load_authority(base)
-    stage_id = stage_for_lane(lane_name)
-    require_authorized_stage(authority, base, stage_id)
-    if lane_name != 'Q01':
-        coordinate = require_gate_open(base)
-        return {'lane': lane_name, 'stage_id': stage_id,
-                'coordinate': coordinate}
-
-    control = read_json(base / 'plans/execution-control.json')
-    coordinate = coordinate_gate(base)
-    if coordinate.get('stage_id') != STAGE_ID \
-            or coordinate.get('gate') != 'S3_GATE0_PREPARATION_ONLY':
-        raise A13Stop('R0_Q01_COORDINATE_MISMATCH',
-                      f'{coordinate.get("stage_id")}/{coordinate.get("gate")}')
-    outline = control.get('development_outline')
-    if not isinstance(outline, list):
-        raise A13Stop('R0_Q01_OUTLINE_ABSENT')
-    rows = {row.get('stage_id'): row for row in outline
-            if isinstance(row, dict)}
-    r0 = rows.get('R0')
-    v0s1 = rows.get('V0-S1')
-    if not isinstance(r0, dict) or not isinstance(v0s1, dict):
-        raise A13Stop('R0_Q01_DEPENDENCY_STATUS_ABSENT')
-    if not (type(r0.get('completed_substeps')) is int
-            and type(r0.get('total_substeps')) is int
-            and r0['completed_substeps'] < r0['total_substeps']):
-        raise A13Stop('R0_Q01_NOT_OPEN')
-    if not (v0s1.get('completed_substeps') == v0s1.get('total_substeps')
-            and v0s1.get('human_signoff') == 'APPROVED'):
-        raise A13Stop('R0_Q01_DEPENDENCY_NOT_ACCEPTED')
-    return {'lane': lane_name, 'stage_id': stage_id,
-            'coordinate': coordinate,
-            'r0_remaining': r0['total_substeps'] - r0['completed_substeps'],
-            's3_gate0_opened': False}
-
-
 # --- the campaign ------------------------------------------------------------
 def campaign_preflight(*, manifest_path, child_path, candidate_sha256,
                         endpoint, authority=None, root=None, now=None,
@@ -2246,59 +1689,15 @@ def campaign_preflight(*, manifest_path, child_path, candidate_sha256,
     authority = authority if authority is not None else load_authority(base)
     now = time.time() if now is None else now
     endpoint = require_loopback_endpoint(endpoint)
-    manifest_header = read_json(manifest_path)
-    if not isinstance(manifest_header, dict):
-        raise A13Stop('MANIFEST_INVALID', str(manifest_path))
-    lane_name = manifest_header.get('lane')
-    gate = require_lane_gate(lane_name, root=base, authority=authority)
+    coordinate = require_gate_open(base)
     plan = verify_manifest(manifest_path, root=base, lanes=lanes,
                            ceilings=ceilings)
     contract = require_campaign_contract(authority=authority, root=base)
     child = verify_child_receipt(child_path, lane_name=plan['lane'],
                                   candidate_sha256=candidate_sha256,
                                   authority=authority, now=now, root=base)
-    return {'coordinate': gate['coordinate'], 'lane_gate': gate,
-            'plan': plan, 'budget_contract': contract,
+    return {'coordinate': coordinate, 'plan': plan, 'budget_contract': contract,
             'child': child, 'endpoint': endpoint}
-
-
-def continue_after_row(row: dict) -> bool:
-    """Continue after a deterministic size refusal or a sealed terminal fail.
-
-    A terminal failed row is a fixed-denominator failure, never a success. It
-    is safe to advance only when the submitted preview identity is known, the
-    service confirms terminal execution and cleanup is released. BUSY,
-    timeout, unknown state, mismatched identity or uncertain cleanup remains
-    fail-stop because the execution outcome or resource state is unresolved.
-    """
-    verdict = row.get('verdict') if isinstance(row, dict) else None
-    if not isinstance(verdict, dict):
-        return False
-    if (verdict.get('code') == VERDICT_NOT_REPLAYED
-            and row.get('campaign_disposition') ==
-                'FIXED_DENOMINATOR_ROW_NOT_REPLAYED'
-            and not row.get('media_id') and not row.get('preview_id')):
-        # The row was never submitted, so its state is known: it stays a
-        # fixed-denominator row that is not a pass and the campaign may
-        # continue with the independent later rows.
-        return True
-    if (verdict.get('code') == VERDICT_MEDIA_LIMIT
-            and row.get('campaign_disposition') ==
-                'EXPECTED_FIXED_DENOMINATOR_REFUSAL'
-            and not row.get('media_id') and not row.get('preview_id')):
-        return True
-    return bool(
-        verdict.get('code') == VERDICT_FAILED
-        and verdict.get('terminal') is True
-        and verdict.get('phase') == 'failed'
-        and verdict.get('execution_state') == 'terminal'
-        and verdict.get('submission_state') == 'identified'
-        and verdict.get('cleanup_state') == 'released'
-        and row.get('submission_state') == 'identified'
-        and row.get('cleanup_state') == 'released'
-        and isinstance(row.get('preview_id'), str) and row['preview_id']
-        and isinstance(row.get('media_id'), str) and row['media_id']
-    )
 
 
 def run_campaign(*, manifest_path, child_path, candidate_sha256, endpoint,
@@ -2329,13 +1728,9 @@ def run_campaign(*, manifest_path, child_path, candidate_sha256, endpoint,
         row = coordinate_row(client, item, timeout=timeout, interval=interval,
                               clock=clock, sleep=sleep)
         rows.append(row)
-        if (row['verdict']['code'] != VERDICT_SUCCEEDED
-                and not continue_after_row(row)):
-            # Only a manifest-derived pre-request size refusal or an
-            # identity-bound, terminal failed row with released cleanup can
-            # be recorded as a fixed-denominator failure while continuing.
-            # BUSY, timeout, unknown state, identity mismatch or uncertain
-            # cleanup stops the campaign. No row is ever submitted twice.
+        if row['verdict']['code'] != VERDICT_SUCCEEDED:
+            # A BUSY, a refusal or an unknown state stops the campaign.  The
+            # row is never submitted again.
             break
     receipt = {'schema': RECEIPT_SCHEMA, 'lane': plan['lane'],
                'candidate_sha256': candidate_sha256,
@@ -2343,15 +1738,6 @@ def run_campaign(*, manifest_path, child_path, candidate_sha256, endpoint,
                'budget_contract': contract,
                'endpoint': client.endpoint,
                'rows': rows, 'row_count': len(rows),
-               'no_replay_rows': plan.get('no_replay_rows', []),
-               'oversize_rows': plan.get('oversize_rows', []),
-               'not_replayed': [
-                   {'sample_id': row['sample_id'],
-                    'reason_code': row.get('no_replay_reason'),
-                    'evidence_path': row.get('no_replay_evidence'),
-                    'evidence_sha256': row.get('no_replay_evidence_sha256')}
-                   for row in rows
-                   if row['verdict']['code'] == VERDICT_NOT_REPLAYED],
                'completed': sum(1 for row in rows
                                 if row['verdict']['code'] == VERDICT_SUCCEEDED)}
     written = write_json_once(receipt_path, receipt)
