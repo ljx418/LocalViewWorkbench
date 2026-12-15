@@ -153,7 +153,8 @@ def _state(data_root: Path) -> dict:
         connection.close()
 
 
-def _live_run(service, *, media_sha: str, spec: dict, attempt: str = "att_1",
+def _live_run(service, *, media_sha: str, spec: dict, media_ref_id: str | None = None,
+              attempt: str = "att_1",
               result_ref: str = "run_1", run_id: str = "run_1"):
     run = ModelRun(
         id=run_id, job_id="job_1", attempt_id=attempt, model_tag="gemma4:26b", model_digest=None,
@@ -166,6 +167,13 @@ def _live_run(service, *, media_sha: str, spec: dict, attempt: str = "att_1",
         result_ref=result_ref, error_code=None)
     service.runs[run_id] = run
     service.jobs["job_1"] = job
+    if media_ref_id is not None:
+        # The analysis service registers the run AND the media reference it
+        # consumed in the same step, so the workbench can bind an adoption to
+        # the business asset of that run. A fixture that registers only the
+        # run does not describe what the service really knows, and the
+        # workbench then refuses an adoption that production accepts.
+        service._run_media_ref_ids[run_id] = media_ref_id
     return run, job
 
 
@@ -193,7 +201,7 @@ def _adopted_document(client, app, root: Path, *, tags=("钴蓝",), edit=True):
                            files={"file": ("shot.jpg", payload, "image/jpeg")})
     media = uploaded.json()["data"]
     base = _spec("模型看到的蓝色方块", tags=tags)
-    _live_run(app.state.analysis, media_sha=media["sha256"], spec=base)
+    _live_run(app.state.analysis, media_sha=media["sha256"], media_ref_id=media["id"], spec=base)
     editor = _machine_editor(base)
     adopted = _save(client, _body("采纳文稿", media_ref_id=media["id"], spec=base, editor=editor,
                                   source={"kind": "model_adopted", "model_run_id": "run_1",
@@ -437,7 +445,7 @@ def test_rw20_a_machine_tag_with_a_comma_stays_one_tag(tmp_path):
                            files={"file": ("shot.jpg", payload, "image/jpeg")})
     media = uploaded.json()["data"]
     base = _spec("带逗号的标签", tags=("minimalism, graphic", "flat color"))
-    _live_run(app.state.analysis, media_sha=media["sha256"], spec=base)
+    _live_run(app.state.analysis, media_sha=media["sha256"], media_ref_id=media["id"], spec=base)
     editor = _machine_editor(base)
     adopted = _save(client, _body("标签文稿", media_ref_id=media["id"], spec=base, editor=editor,
                                   source={"kind": "model_adopted", "model_run_id": "run_1",

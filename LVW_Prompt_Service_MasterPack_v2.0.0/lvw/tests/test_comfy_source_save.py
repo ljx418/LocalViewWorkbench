@@ -195,17 +195,27 @@ def test_source_changed_after_admission_is_not_submitted_and_request_files_are_c
         media = upload(client, png_bytes).json()["data"]
         _, path = client.app.state.media.get(media["id"])
         replacement = changed_png_with_same_length(path)
-        original_info, calls = comfy.object_info, 0
+        original_info, calls, replaced = comfy.object_info, 0, False
         async def change_after_admission():
-            nonlocal calls
+            nonlocal calls, replaced
             calls += 1
-            if calls == 2:
+            if calls == 1 and not replaced:
+                # The admission of a preview no longer contacts Comfy: the
+                # request is accepted first and the worker's preflight is the
+                # first object_info call. The owned source is therefore
+                # replaced on that FIRST call, which is after the admission and
+                # before the verified copy. The second call this test waited
+                # for was removed with the admission-time preflight, and since
+                # then the hook never fired and the test verified nothing.
                 path.write_bytes(replacement)
+                replaced = True
             return await original_info()
         comfy.object_info = change_after_admission
         created = submit_preview(client, media["id"])
         assert created.status_code == 202
         result = wait_terminal(client, created.json()["data"]["id"])
+        # The oracle is never vacuous: the replacement really happened.
+        assert replaced, "the replacement hook never fired; this test would verify nothing"
         assert result["phase"] == "failed"
         assert result["error"]["code"] == "MEDIA_INVALID"
         assert result["cleanup_state"] == "released"

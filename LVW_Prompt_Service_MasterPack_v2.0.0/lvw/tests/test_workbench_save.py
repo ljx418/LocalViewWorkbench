@@ -274,7 +274,8 @@ def _validate_document(payload: dict) -> None:
     Draft202012Validator(document).validate(payload)
 
 
-def _live_run(service, *, media_sha: str, spec: dict, attempt: str = "att_1",
+def _live_run(service, *, media_sha: str, spec: dict, media_ref_id: str | None = None,
+              attempt: str = "att_1",
               result_ref: str = "run_1", run_id: str = "run_1"):
     """A succeeded and released run and its job, in the real analysis service."""
     run = ModelRun(
@@ -288,6 +289,13 @@ def _live_run(service, *, media_sha: str, spec: dict, attempt: str = "att_1",
         result_ref=result_ref, error_code=None)
     service.runs[run_id] = run
     service.jobs["job_1"] = job
+    if media_ref_id is not None:
+        # The analysis service registers the run AND the media reference it
+        # consumed in the same step, so the workbench can bind an adoption to
+        # the business asset of that run. A fixture that registers only the
+        # run does not describe what the service really knows, and the
+        # workbench then refuses an adoption that production accepts.
+        service._run_media_ref_ids[run_id] = media_ref_id
     return run, job
 
 
@@ -523,7 +531,7 @@ def test_uw05_the_model_source_is_verified_and_kept(tmp_path):
 
     base = _spec("模型看到的蓝色方块")
     service = app.state.analysis
-    run, job = _live_run(service, media_sha=media["sha256"], spec=base)
+    run, job = _live_run(service, media_sha=media["sha256"], media_ref_id=media["id"], spec=base)
     editor = {"naturalZh": base["text_zh"], "naturalEn": base["text_en"],
               "imagePrompt": base["text_en"],
               "videoPrompt": "\n".join([part for part in (base["text_en"],

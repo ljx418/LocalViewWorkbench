@@ -277,9 +277,21 @@ class Database:
             # from here on and never before this point.  A database that is
             # already in the WAL mode is left alone: the switch needs the
             # write lock and it must never contend with another owner.
-            mode = connection.execute("PRAGMA journal_mode").fetchone()
-            if mode is None or str(mode[0]).lower() != "wal":
-                connection.execute("PRAGMA journal_mode = WAL")
+            # A database whose workbench feature is present but malformed is
+            # refused by the admission, and that refusal must change nothing:
+            # the journal switch is a persistent write, so the read only
+            # admission runs first and the switch is skipped when it refuses.
+            # The file then stays exactly as it was, and the request path
+            # raises the stable refusal.
+            workbench_refused = False
+            try:
+                self.admit_workbench_in(connection)
+            except AppError:
+                workbench_refused = True
+            if not workbench_refused:
+                mode = connection.execute("PRAGMA journal_mode").fetchone()
+                if mode is None or str(mode[0]).lower() != "wal":
+                    connection.execute("PRAGMA journal_mode = WAL")
             try:
                 connection.execute("BEGIN IMMEDIATE")
             except sqlite3.Error as error:

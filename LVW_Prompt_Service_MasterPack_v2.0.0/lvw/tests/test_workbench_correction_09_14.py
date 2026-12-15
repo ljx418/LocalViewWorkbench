@@ -163,7 +163,8 @@ def _state(data_root: Path) -> dict:
         connection.close()
 
 
-def _live_run(service, *, media_sha: str, spec: dict, attempt: str = "att_1",
+def _live_run(service, *, media_sha: str, spec: dict, media_ref_id: str | None = None,
+              attempt: str = "att_1",
               result_ref: str = "run_1", run_id: str = "run_1"):
     """A succeeded and released run and its job, in the real analysis service."""
     run = ModelRun(
@@ -177,6 +178,13 @@ def _live_run(service, *, media_sha: str, spec: dict, attempt: str = "att_1",
         result_ref=result_ref, error_code=None)
     service.runs[run_id] = run
     service.jobs["job_1"] = job
+    if media_ref_id is not None:
+        # The analysis service registers the run AND the media reference it
+        # consumed in the same step, so the workbench can bind an adoption to
+        # the business asset of that run. A fixture that registers only the
+        # run does not describe what the service really knows, and the
+        # workbench then refuses an adoption that production accepts.
+        service._run_media_ref_ids[run_id] = media_ref_id
     return run, job
 
 
@@ -219,7 +227,7 @@ def test_ar11_an_explicit_selection_is_resolved_by_the_server(tmp_path):
 
     # An ADOPTED second version, with the media of the run.
     base = _spec("模型看到的蓝色方块")
-    _live_run(app.state.analysis, media_sha=media["sha256"], spec=base)
+    _live_run(app.state.analysis, media_sha=media["sha256"], media_ref_id=media["id"], spec=base)
     editor = _machine_editor(base)
     adopted_response = _save(client, _body("第二版", media_ref_id=media["id"], spec=base,
                                            editor=editor,
@@ -276,7 +284,7 @@ def test_ar11_a_selection_is_verified_against_its_snapshot(tmp_path):
                            files={"file": ("shot.jpg", _jpeg_bytes(), "image/jpeg")})
     media = uploaded.json()["data"]
     base = _spec("模型看到的蓝色方块")
-    _live_run(app.state.analysis, media_sha=media["sha256"], spec=base)
+    _live_run(app.state.analysis, media_sha=media["sha256"], media_ref_id=media["id"], spec=base)
     editor = _machine_editor(base)
 
     manual_response = _save(client, _body("第一版"), key="save-a")
@@ -365,7 +373,7 @@ def test_ar11_a_history_copy_rebases_the_adoption_into_the_new_document(tmp_path
                            files={"file": ("shot.jpg", _jpeg_bytes(), "image/jpeg")})
     media = uploaded.json()["data"]
     base = _spec("模型看到的蓝色方块")
-    _live_run(app.state.analysis, media_sha=media["sha256"], spec=base)
+    _live_run(app.state.analysis, media_sha=media["sha256"], media_ref_id=media["id"], spec=base)
     editor = _machine_editor(base)
 
     adopted_response = _save(client, _body("采纳文稿", media_ref_id=media["id"], spec=base,
@@ -408,7 +416,7 @@ def test_ar14_an_unchanged_save_keeps_the_head_and_its_author(tmp_path):
                            files={"file": ("shot.jpg", _jpeg_bytes(), "image/jpeg")})
     media = uploaded.json()["data"]
     base = _spec("模型看到的蓝色方块")
-    _live_run(app.state.analysis, media_sha=media["sha256"], spec=base)
+    _live_run(app.state.analysis, media_sha=media["sha256"], media_ref_id=media["id"], spec=base)
     editor = _machine_editor(base)
 
     adopted_response = _save(client, _body("采纳文稿", media_ref_id=media["id"], spec=base,
@@ -464,7 +472,7 @@ def test_ar14_a_machine_tag_with_a_comma_stays_intact(tmp_path):
                            files={"file": ("shot.jpg", _jpeg_bytes(), "image/jpeg")})
     media = uploaded.json()["data"]
     base = _spec("带逗号的标签", tags=("minimalism, graphic", "flat color"))
-    _live_run(app.state.analysis, media_sha=media["sha256"], spec=base)
+    _live_run(app.state.analysis, media_sha=media["sha256"], media_ref_id=media["id"], spec=base)
     editor = _machine_editor(base)
 
     adopted_response = _save(client, _body("标签文稿", media_ref_id=media["id"], spec=base,
