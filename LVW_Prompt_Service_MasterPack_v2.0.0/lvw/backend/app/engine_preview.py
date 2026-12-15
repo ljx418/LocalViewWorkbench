@@ -1,4 +1,4 @@
-"""Optional Comfy/Qwen3VL MiniMax H3 workflow preview bridge.
+"""Optional Comfy/Qwen workflow preview bridge.
 
 This module is the only place in LVW that knows the external engine. It owns
 
@@ -44,24 +44,31 @@ from .errors import AppError
 from .media import MediaStore
 from .models import StrictModel
 
-PROFILE_ID = "comfy-minimax-h3-32b-v1"
-LEGACY_PROFILE_ID = "comfy-qwen35-9b-v1"
-MODEL_LOGICAL_NAME = "qwen3vl_32b_heretic_minimax_h3_nvfp4"
-MODEL_FILE_NAME = "qwen3vl_32b_heretic_minimax_h3_nvfp4.safetensors"
+# The V0-LU primary profile is the user-approved Qwen3.5-9B local Comfy route.
+# Its two fixed graphs live in the ``legacy_qwen35`` directory because that is
+# where the verified local 9B graphs were first kept; the directory name is
+# historical, the profile it serves is now the primary one.
+PROFILE_ID = "comfy-qwen35-9b-v1"
+# The retired H3 profile stays bound and auditable, but it is never the default
+# and it is never used as an automatic fallback: the three local H3 weights
+# cannot generate text under the installed ComfyUI.
+LEGACY_PROFILE_ID = "comfy-minimax-h3-32b-v1"
+MODEL_LOGICAL_NAME = "Qwen3.5-9B-abliterated_int8_convrot"
+MODEL_FILE_NAME = "Qwen3.5-9B-abliterated_int8_convrot.safetensors"
 # The expected digest of the pinned model file. It is the expectation of the
 # fixed profile, never a claim about a file that this package did not read.
 # The actual digest of the installed file is bound by the real run.
-EXPECTED_MODEL_SHA256 = "a166c7bbbe66a22065159e478335fee4a633c4a3e3bb34c8e8ac4cc91bf4996f"
-LEGACY_MODEL_LOGICAL_NAME = "Qwen3.5-9B-abliterated_int8_convrot"
-LEGACY_MODEL_FILE_NAME = "Qwen3.5-9B-abliterated_int8_convrot.safetensors"
-LEGACY_EXPECTED_MODEL_SHA256 = "e7ba909fd9d9e2557eb566e00ffb34226706f3e7425dc3f187246382edc282f6"
+EXPECTED_MODEL_SHA256 = "e7ba909fd9d9e2557eb566e00ffb34226706f3e7425dc3f187246382edc282f6"
+LEGACY_MODEL_LOGICAL_NAME = "qwen3vl_32b_heretic_minimax_h3_nvfp4"
+LEGACY_MODEL_FILE_NAME = "qwen3vl_32b_heretic_minimax_h3_nvfp4.safetensors"
+LEGACY_EXPECTED_MODEL_SHA256 = "a166c7bbbe66a22065159e478335fee4a633c4a3e3bb34c8e8ac4cc91bf4996f"
 MODEL_PROFILES = {
     PROFILE_ID: {"model": MODEL_FILE_NAME, "logical_name": MODEL_LOGICAL_NAME,
-                 "expected_sha256": EXPECTED_MODEL_SHA256, "workflow_dir": None},
+                 "expected_sha256": EXPECTED_MODEL_SHA256, "workflow_dir": "legacy_qwen35"},
     LEGACY_PROFILE_ID: {"model": LEGACY_MODEL_FILE_NAME,
                         "logical_name": LEGACY_MODEL_LOGICAL_NAME,
                         "expected_sha256": LEGACY_EXPECTED_MODEL_SHA256,
-                        "workflow_dir": "legacy_qwen35"},
+                        "workflow_dir": None},
 }
 CLIP_TYPE = "minimax"
 CLIENT_ID = "lvw-engine-preview"
@@ -471,7 +478,7 @@ def model_options(info: dict) -> list[str]:
     return []
 
 
-# The input mode of the reader of the Rea node. The H3 graph asks for the
+# The input mode of the reader of the Rea node. The retired H3 graph asks for the
 # MiniMax-native video mode. A plugin that does not know it refuses the run
 # instead of falling back to a different input representation.
 READER_INPUT_MODE_INPUT = "reader_input_mode"
@@ -940,6 +947,66 @@ def collect_workflow_reports(history: dict, prompt_id: str | None) -> dict:
     }
 
 
+FALLBACK_TEXT_LIMIT = 2000
+
+
+def _fallback_shot_text(item: dict) -> str:
+    """The verbatim text of a shot that the workflow marked as a fallback.
+
+    Only text is taken and it is taken verbatim. A value that is not text, for
+    example a boolean marker, is not a text and is never turned into one.
+    """
+    for name in ("_raw", "raw", "description", "video_prompt"):
+        value = item.get(name)
+        if isinstance(value, str) and value.strip():
+            text = value.strip()
+            if len(text) > FALLBACK_TEXT_LIMIT:
+                # The text is cut at the limit and the cut is said out loud,
+                # so the page never presents a silent truncation as the
+                # complete original answer.
+                return text[:FALLBACK_TEXT_LIMIT] + "…（原文超过上限，此处为截断）"
+            return text
+    return ""
+
+
+def _recover_shot_fields(text: str) -> dict | None:
+    """The structured answer of the model, recovered from the model's own text.
+
+    The text is parsed as it is. Nothing is completed, guessed or rewritten,
+    and a text that does not parse stays unknown.
+    """
+    stripped = text.strip()
+    if not stripped.startswith("{"):
+        return None
+    try:
+        value = json.loads(stripped)
+    except json.JSONDecodeError:
+        return None
+    if not isinstance(value, dict):
+        return None
+    if not (isinstance(value.get("description"), str) or isinstance(value.get("video_prompt"), str)):
+        return None
+    return value
+
+
+def _recovered_fields_are_usable(recovered: dict) -> bool:
+    """Whether a recovered object can stand as a structured shot.
+
+    Both the description and the video prompt have to be usable text, because
+    the structured path requires both. An object that misses one of them is
+    treated as not structured rather than failing the whole preview.
+    """
+    for name in ("description", "video_prompt"):
+        value = recovered.get(name)
+        if not isinstance(value, str) or not value.strip():
+            return False
+        try:
+            _required_text(value, "恢复的字段")
+        except AppError:
+            return False
+    return True
+
+
 def parse_video_answer(raw: str, duration_seconds: float | None = None,
                        profile_id: str = PROFILE_ID) -> tuple[list[dict], list[str]]:
     """Whitelist read the fixed video workflow answer.
@@ -968,10 +1035,6 @@ def parse_video_answer(raw: str, duration_seconds: float | None = None,
     for index, item in enumerate(shots):
         if not isinstance(item, dict):
             raise AppError("PARSE_PARTIAL", f"第{index + 1}个镜头结构无效", status_code=503)
-        if "_error" in item or "_raw" in item:
-            raise AppError("PARSE_PARTIAL", f"第{index + 1}个镜头是回退占位内容", status_code=503)
-        video_prompt = _required_text(item.get("video_prompt"), f"第{index + 1}个镜头视频提示词")
-        description = _required_text(item.get("description"), f"第{index + 1}个镜头描述")
         start = _trusted_seconds(item.get("start"))
         end = _trusted_seconds(item.get("end"))
         if (start is None) != (end is None):
@@ -983,6 +1046,48 @@ def parse_video_answer(raw: str, duration_seconds: float | None = None,
         if limit is not None and end is not None and end > limit:
             warnings.append(f"第{index + 1}个镜头时间超出本次分析副本时长，已标为未知。")
             start, end = None, None
+        if "_error" in item or "_raw" in item:
+            # The workflow marked this shot as a fallback, so its answer is not
+            # a structured one. The text of the model is kept verbatim and the
+            # shot is shown as an unstructured one. No field is written, no
+            # value is completed, and a shot without any text is left out
+            # instead of being faked. A preview that has no structured shot at
+            # all is still a failure.
+            text = _fallback_shot_text(item)
+            recovered = _recover_shot_fields(text)
+            if recovered is not None and not _recovered_fields_are_usable(recovered):
+                # A recovered object that does not carry both required fields
+                # is not a structured answer. It falls back to the
+                # unstructured treatment instead of failing the whole preview.
+                recovered = None
+            if recovered is None:
+                if not text:
+                    warnings.append(f"第{index + 1}个镜头没有可用文字，已略过。")
+                    continue
+                warnings.append(f"第{index + 1}个镜头只返回了原始文字，已按未结构化显示，没有补写任何字段。")
+                cards.append({
+                    "index": index,
+                    "description": text,
+                    "video_prompt": "",
+                    "positive_prompt": "",
+                    "negative_prompt": "",
+                    "camera": "",
+                    "uncertainties": ["本次该镜头没有结构化回答，只保留了模型返回的原始文字。"],
+                    "start_seconds": start,
+                    "end_seconds": end,
+                    "source": f"comfy-workflow/{profile_id}/ReaVideoBreakdown",
+                    "structured": False,
+                })
+                continue
+            warnings.append(f"第{index + 1}个镜头的结构已从它自己的原始文字恢复。")
+            item = dict(recovered)
+            if item.get("start") is None and item.get("end") is None:
+                # The recovered text carries no time of its own, so the time
+                # the workflow reported for this shot is kept.
+                item["start"] = start
+                item["end"] = end
+        video_prompt = _required_text(item.get("video_prompt"), f"第{index + 1}个镜头视频提示词")
+        description = _required_text(item.get("description"), f"第{index + 1}个镜头描述")
         card = {
             "index": index,
             "description": description,
@@ -994,6 +1099,7 @@ def parse_video_answer(raw: str, duration_seconds: float | None = None,
             "start_seconds": start,
             "end_seconds": end,
             "source": f"comfy-workflow/{profile_id}/ReaVideoBreakdown",
+            "structured": True,
         }
         # The visual language of the original workflow is kept verbatim when it
         # is there, and it stays honestly unknown when it is not. No value is
@@ -1012,6 +1118,10 @@ def parse_video_answer(raw: str, duration_seconds: float | None = None,
             "verified": False,
         }
         cards.append(card)
+    if not cards:
+        raise AppError("PARSE_PARTIAL", "工作流没有返回可用的镜头", status_code=503)
+    if not any(card.get("structured") for card in cards):
+        raise AppError("PARSE_PARTIAL", "工作流没有返回可用的镜头", status_code=503)
     return cards, warnings
 
 
@@ -1778,7 +1888,7 @@ class EnginePreviewService:
                            status_code=503, details={"missing_nodes": missing})
         if kind == VIDEO:
             # Optional prompt fields are required only for a graph that
-            # explicitly overrides them. The H3 graph uses native defaults.
+            # explicitly overrides them. The retired H3 graph uses native defaults.
             graph_for_capabilities = (workflow_template if workflow_template is not None
                                       else self._asset(VIDEO, profile_id))
             if workflow_uses_prompt_inputs(graph_for_capabilities):

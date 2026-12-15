@@ -983,7 +983,76 @@ def test_garbage_answer_fails_and_keeps_the_raw_diagnostic(tmp_path, png_bytes):
         assert data["raw"] == "。。。。。。。。。。。。"
 
 
-def test_fallback_placeholder_shot_is_rejected(tmp_path):
+def test_a_fallback_placeholder_shot_does_not_destroy_the_other_shots(tmp_path):
+    """One unstructurable shot degrades; the structured shots stay usable."""
+    root = make_root(tmp_path)
+    answer = json.dumps({"shots": [
+        {"start": 0, "end": 1, "description": "巢中幼鸟", "video_prompt": "树巢里的幼鸟"},
+        {"start": 1, "end": 2, "description": '{"frame": 1, "visible": "截断',
+         "video_prompt": '{"frame": 1, "visible": "截断', "_raw": True}]})
+    comfy = FakeComfy()
+    comfy.history_value = video_history_for(comfy, root / "output", answer)
+    with client_for(tmp_path, comfy, comfy_root=root) as client:
+        media = upload_video(client, tmp_path)
+        created = submit_preview(client, media["id"]).json()["data"]
+        data = wait_terminal(client, created["id"])
+        assert data["phase"] == "succeeded", data
+        assert len(data["shots"]) == 2
+        assert data["shots"][0]["description"] == "巢中幼鸟"
+        assert data["shots"][0]["structured"] is True
+        # The fallback shot keeps the model's own text and no invented field.
+        assert data["shots"][1]["structured"] is False
+        assert data["shots"][1]["description"].startswith('{"frame": 1')
+        assert data["shots"][1]["video_prompt"] == ""
+        assert data["shots"][1]["uncertainties"]
+        assert data["raw"] == answer
+
+
+def test_a_fallback_text_with_only_one_required_field_does_not_fail_the_preview():
+    """A recovered object that misses one field degrades; it never kills the preview."""
+    payload = {"shots": [
+        {"start": 0, "end": 1, "description": "巢中幼鸟", "video_prompt": "树巢里的幼鸟"},
+        {"start": 1, "end": 2, "description": '{"description":"只有描述"}',
+         "video_prompt": '{"description":"只有描述"}', "_raw": True}]}
+    cards, warnings = parse_video_answer(json.dumps(payload, ensure_ascii=False), 10.0)
+    assert len(cards) == 2
+    assert cards[0]["structured"] is True
+    assert cards[0]["description"] == "巢中幼鸟"
+    # The second shot keeps the model's own text and writes no field for it.
+    assert cards[1]["structured"] is False
+    assert cards[1]["video_prompt"] == ""
+    assert "只有描述" in cards[1]["description"]
+    assert any("未结构化" in warning for warning in warnings)
+
+
+def test_a_fallback_text_that_is_truncated_says_so():
+    """A text cut at the limit is marked as cut, never presented as complete."""
+    long_text = "x" * 3000
+    payload = {"shots": [
+        {"start": 0, "end": 1, "description": "描述", "video_prompt": "提示词"},
+        {"start": 1, "end": 2, "description": long_text, "video_prompt": long_text, "_raw": True}]}
+    cards, _warnings = parse_video_answer(json.dumps(payload, ensure_ascii=False), 10.0)
+    assert len(cards) == 2
+    assert cards[1]["structured"] is False
+    assert "截断" in cards[1]["description"]
+    assert len(cards[1]["description"]) < len(long_text)
+
+
+def test_a_recovered_shot_keeps_the_time_the_workflow_reported():
+    """A recovered answer carries no time, so the workflow's own time is kept."""
+    inner = json.dumps({"description": "两只猛禽栖息在树杈间", "video_prompt": "树杈间的两只猛禽"},
+                       ensure_ascii=False)
+    payload = {"shots": [
+        {"start": 0, "end": 0.5, "description": inner, "video_prompt": inner, "_raw": True}]}
+    cards, _warnings = parse_video_answer(json.dumps(payload, ensure_ascii=False), 10.0)
+    assert len(cards) == 1
+    assert cards[0]["structured"] is True
+    assert cards[0]["start_seconds"] == 0
+    assert cards[0]["end_seconds"] == 0.5
+    assert cards[0]["description"] == "两只猛禽栖息在树杈间"
+
+
+def test_a_preview_with_only_a_placeholder_shot_is_still_a_failure(tmp_path):
     root = make_root(tmp_path)
     answer = json.dumps({"shots": [{"start": 0, "end": 1, "description": "x",
                                      "video_prompt": "y", "_raw": "original"}]})
@@ -996,6 +1065,21 @@ def test_fallback_placeholder_shot_is_rejected(tmp_path):
         assert data["error"]["code"] == "PARSE_PARTIAL"
         assert data["shots"] == []
         assert data["raw"] == answer
+
+
+def test_a_placeholder_shot_recovers_its_own_structured_answer():
+    """A complete answer inside the fallback text is used as it is."""
+    inner = json.dumps({"description": "两只猛禽栖息在树杈间", "video_prompt": "树杈间的两只猛禽",
+                         "shot_size": "medium"}, ensure_ascii=False)
+    cards, warnings = parse_video_answer(json.dumps({"shots": [
+        {"start": 0, "end": 1, "description": inner, "video_prompt": inner, "_raw": True}]},
+        ensure_ascii=False))
+    assert len(cards) == 1
+    assert cards[0]["structured"] is True
+    assert cards[0]["description"] == "两只猛禽栖息在树杈间"
+    assert cards[0]["video_prompt"] == "树杈间的两只猛禽"
+    assert cards[0]["shot_size"] == "medium"
+    assert any("恢复" in warning for warning in warnings)
 
 
 def test_parser_rejects_empty_and_incomplete_answers():
@@ -1623,27 +1707,39 @@ def test_registered_workflows_use_native_comfy_prompt_route():
     assert video_inputs["temperature"] == 0.4
 
 
-def test_legacy_qwen_profile_stays_separate_from_the_h3_native_video_graph(tmp_path):
+def test_the_primary_qwen35_profile_uses_the_timestamped_video_graph(tmp_path):
     root = make_root(tmp_path)
-    comfy = FakeComfy(info=object_info(model=LEGACY_MODEL_FILE_NAME))
+    comfy = FakeComfy(info=object_info(model=MODEL_FILE_NAME))
     comfy.history_value = video_history_for(comfy, root / "output")
     with client_for(tmp_path, comfy, comfy_root=root) as client:
         media = upload_video(client, tmp_path)
-        created = submit_preview(client, media["id"], key="legacy-qwen", profile_id=LEGACY_PROFILE_ID)
+        created = submit_preview(client, media["id"], key="primary-qwen35")
         assert created.status_code == 202, created.text
         result = wait_terminal(client, created.json()["data"]["id"])
     assert result["phase"] == "succeeded", result
-    assert result["profile_id"] == LEGACY_PROFILE_ID
+    assert result["profile_id"] == PROFILE_ID
     submitted = comfy.submissions[0]
-    assert submitted["3"]["inputs"]["clip_name"] == LEGACY_MODEL_FILE_NAME
-    legacy_inputs = submitted["4"]["inputs"]
-    assert legacy_inputs["reader_input_mode"] == "timestamped_images"
-    assert legacy_inputs["max_length"] == 2048
-    assert legacy_inputs["temperature"] == 0.2
-    assert legacy_inputs["language"] == "zh"
-    assert legacy_inputs["system_prompt"].startswith("你是视觉观察记录员")
-    assert legacy_inputs["user_prompt_template"].startswith("本镜头时长")
-    assert result["workflow_sha256"] == engine_preview.workflow_digest("video", LEGACY_PROFILE_ID)
+    assert submitted["3"]["inputs"]["clip_name"] == MODEL_FILE_NAME
+    primary_inputs = submitted["4"]["inputs"]
+    assert primary_inputs["reader_input_mode"] == "timestamped_images"
+    assert primary_inputs["max_length"] == 2048
+    assert primary_inputs["temperature"] == 0.2
+    assert primary_inputs["language"] == "zh"
+    assert primary_inputs["system_prompt"].startswith("你是视觉观察记录员")
+    assert primary_inputs["user_prompt_template"].startswith("本镜头时长")
+    assert result["workflow_sha256"] == engine_preview.workflow_digest("video", PROFILE_ID)
+
+
+def test_the_retired_h3_profile_stays_bound_to_its_own_graph():
+    # The retired profile is never the default and never an automatic
+    # fallback, but it still resolves to its own graph so that an old receipt
+    # stays explainable and the two profiles cannot be mixed.
+    assert engine_preview.PROFILE_ID == "comfy-qwen35-9b-v1"
+    assert engine_preview.LEGACY_PROFILE_ID == "comfy-minimax-h3-32b-v1"
+    assert engine_preview.workflow_digest("image", engine_preview.PROFILE_ID) != \
+        engine_preview.workflow_digest("image", engine_preview.LEGACY_PROFILE_ID)
+    assert engine_preview.workflow_digest("video", engine_preview.PROFILE_ID) != \
+        engine_preview.workflow_digest("video", engine_preview.LEGACY_PROFILE_ID)
 
 
 def test_the_observations_list_is_still_accepted():
@@ -1854,10 +1950,8 @@ def test_the_model_paths_name_the_known_location_of_the_fixed_file(tmp_path):
     root = make_root(tmp_path)
     with client_for(tmp_path, FakeComfy(), comfy_root=root) as client:
         data = client.get("/api/v1/engine-previews/status").json()["data"]
-        assert "models/text_encoders/qwen3vl_32b_heretic_minimax_h3_nvfp4.safetensors" \
-            in data["model_relative_paths"]
-        assert "models/clip/qwen3vl_32b_heretic_minimax_h3_nvfp4.safetensors" \
-            in data["model_relative_paths"]
+        assert f"models/text_encoders/{MODEL_FILE_NAME}" in data["model_relative_paths"]
+        assert f"models/clip/{MODEL_FILE_NAME}" in data["model_relative_paths"]
 
 
 # ---- UX1 independent findings: M1, M4 and the malformed port -------------

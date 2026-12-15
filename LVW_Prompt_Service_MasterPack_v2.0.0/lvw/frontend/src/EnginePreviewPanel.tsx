@@ -238,7 +238,7 @@ export function EnginePreview({ file, mediaKind, disabled, status, statusFailed,
       if (!mayCreateRequest(cancelRequestedRef.current)) {
         // The upload was cancelled. No request is created.
         setLocalPhaseBoth("idle");
-        setCancelNote("上传已取消，本次没有创建工作流预览。");
+        setCancelNote("上传已取消，本次没有创建工作流分析。");
         report();
         return;
       }
@@ -273,7 +273,7 @@ export function EnginePreview({ file, mediaKind, disabled, status, statusFailed,
         if (explicit) {
           setError(`${value.message}${value.code ? `（${value.code}）` : ""}`);
         } else {
-          setCancelNote("上传已取消，本次没有创建工作流预览。");
+          setCancelNote("上传已取消，本次没有创建工作流分析。");
         }
       } else {
         // The create receipt was lost. The service may still work, so the
@@ -300,7 +300,7 @@ export function EnginePreview({ file, mediaKind, disabled, status, statusFailed,
       abortRef.current?.abort();
       abortRef.current = null;
       setLocalPhaseBoth("idle");
-      setCancelNote("上传已取消，本次没有创建工作流预览。");
+      setCancelNote("上传已取消，本次没有创建工作流分析。");
       report();
       return;
     }
@@ -360,7 +360,7 @@ export function EnginePreview({ file, mediaKind, disabled, status, statusFailed,
 
   function adoptToDraft() {
     if (disabled || !cards.length || !displayed) return;
-    if (draftHasContent && !window.confirm("当前人工稿已有内容。确定用工作流预览结果替换吗？")) return;
+    if (draftHasContent && !window.confirm("当前人工稿已有内容。确定用工作流分析结果替换吗？")) return;
     onAdopt(shotsToDraft(cards, displayed.workflow), displayed.id);
   }
 
@@ -382,8 +382,8 @@ export function EnginePreview({ file, mediaKind, disabled, status, statusFailed,
 
   return <section className="engine-preview" aria-labelledby="engine-preview-title">
     <div className="section-head">
-      <div><h3 id="engine-preview-title">工作流预览（可选）</h3>
-        <p>使用本机 Comfy 的固定 Qwen3VL-32B MiniMax H3 工作流；与 Ollama 路径互斥，不会同时调用。</p></div>
+      <div><h3 id="engine-preview-title">工作流分析（Comfy 主路线）</h3>
+        <p>使用本机 Comfy 的固定 Qwen3.5-9B（type=minimax）工作流；与 Ollama 路径互斥，不会同时调用。</p></div>
       <span className="step">预览</span>
     </div>
 
@@ -394,7 +394,7 @@ export function EnginePreview({ file, mediaKind, disabled, status, statusFailed,
       <div><dt>队列</dt><dd>{status.queue_busy === null ? "未知" : status.queue_busy ? "忙" : "空闲"}</dd></div>
     </dl>}
     {!readiness.ready && status && <p className="engine-note" role="status" data-testid="engine-readiness-note">
-      当前不能创建工作流预览：{readiness.reason}。
+      当前不能创建工作流分析：{readiness.reason}。
       {status.message ? ` ${status.message}` : ""}
     </p>}
     {locked && <p className="engine-note" role="alert">
@@ -406,9 +406,9 @@ export function EnginePreview({ file, mediaKind, disabled, status, statusFailed,
       <button data-testid="engine-preview-run" className="primary" type="button" onClick={run}
         disabled={!file || busy || disabled || locked || !readiness.ready}
         title={readiness.reason}>
-        {localPhase === "uploading" ? "正在上传素材…" : localPhase === "submitting" ? "正在创建工作流预览…"
+        {localPhase === "uploading" ? "正在上传素材…" : localPhase === "submitting" ? "正在创建工作流分析…"
           : localPhase === "submitting_unknown" ? "等待服务确认本次请求…"
-          : busy ? "工作流执行中…" : "运行工作流预览"}</button>
+          : busy ? "工作流执行中…" : "运行工作流分析"}</button>
       {(tracked !== null || localBusy) && !cancelRequested &&
         <button className="cancel-action" type="button" onClick={cancel}>取消本次预览</button>}
       {tracked && <span className="engine-phase" role="status">{statusLine}</span>}
@@ -421,7 +421,7 @@ export function EnginePreview({ file, mediaKind, disabled, status, statusFailed,
       <button type="button" onClick={() => { setReadFailed(false); setResumeTick((value) => value + 1); }}>立即重试读取</button>
     </div>}
 
-    {error && <div className="error" role="alert"><strong>工作流预览未完成</strong><p>{error}</p></div>}
+    {error && <div className="error" role="alert"><strong>工作流分析未完成</strong><p>{error}</p></div>}
     {tracked?.error && <div className="error" role="alert">
       <strong>本次预览失败</strong><p>{previewErrorText(tracked)}</p>
       <span>{executionStateText(tracked)}；{cleanupStateText(tracked)}。</span></div>}
@@ -447,6 +447,7 @@ export function EnginePreview({ file, mediaKind, disabled, status, statusFailed,
     {cards.length && displayed ? <div className="shot-cards">
       {cards.map((card, position) => <article className="shot-card" key={card.index}>
         <div className="shot-head"><strong>镜头 {card.index + 1}</strong><span>{shotTimeLabel(card)}</span></div>
+        {card.structured === false && <p className="engine-note">本次该镜头只返回了原始文字，没有结构化字段；下面的描述是模型原文，未按分镜解析。</p>}
         <label>描述
           <textarea value={card.description} onChange={(event) => updateCard(card.index, "description", event.target.value)} />
         </label>

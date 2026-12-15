@@ -14,11 +14,17 @@ from app.engine_preview import (
 )
 
 from test_engine_preview import (
-    FakeComfy, client_for, image_history, make_root, object_info, submit_preview, upload,
-    upload_video, video_history_for, wait_terminal,
+    FakeComfy, LEGACY_MODEL_FILE_NAME, client_for, image_history, make_root, object_info,
+    submit_preview, upload, upload_video, video_history_for, wait_terminal,
 )
 
+# The retired H3 graph and the primary Qwen3.5-9B graph. The V0-LU route
+# runs the primary profile; the retired profile stays bound and auditable but
+# is never the default and never an automatic fallback.
+RETIRED_PROFILE = engine_preview.LEGACY_PROFILE_ID
+PRIMARY_PROFILE = engine_preview.PROFILE_ID
 VIDEO_GRAPH = Path(engine_preview.WORKFLOW_DIR) / "video.json"
+PRIMARY_VIDEO_GRAPH = Path(engine_preview.WORKFLOW_DIR) / "legacy_qwen35" / "video.json"
 IMAGE_GRAPH = Path(engine_preview.WORKFLOW_DIR) / "image.json"
 
 def video_node_inputs() -> dict:
@@ -35,7 +41,22 @@ def unpatched_object_info() -> dict:
 
 # ---- P01 · the graph follows the user's native Comfy video route ----------
 
-def test_the_production_video_graph_uses_minimax_native_video_frames():
+def test_the_primary_video_graph_uses_the_timestamped_images_reader():
+    inputs = json.loads(PRIMARY_VIDEO_GRAPH.read_text(encoding="utf-8"))["4"]["inputs"]
+    assert inputs["reader_input_mode"] == "timestamped_images"
+    assert "system_prompt" in inputs
+    assert "user_prompt_template" in inputs
+    assert inputs["frames_per_shot"] == 3
+    assert inputs["min_shot_seconds"] == 0.24
+    assert inputs["sensitivity"] == 0.5
+    assert inputs["max_length"] == 2048
+    assert inputs["temperature"] == 0.2
+    assert inputs["language"] == "zh"
+    # The graph file is the single authority and it is hash bound.
+    assert workflow_digest("video", PRIMARY_PROFILE) == engine_preview.file_sha256(PRIMARY_VIDEO_GRAPH)
+
+
+def test_the_retired_h3_video_graph_keeps_the_native_video_frames():
     inputs = video_node_inputs()
     assert "system_prompt" not in inputs
     assert "user_prompt_template" not in inputs
@@ -46,17 +67,39 @@ def test_the_production_video_graph_uses_minimax_native_video_frames():
     assert inputs["max_length"] == 1024
     assert inputs["temperature"] == 0.4
     # The graph file is the single authority and it is hash bound.
-    assert workflow_digest("video") == engine_preview.file_sha256(VIDEO_GRAPH)
+    assert workflow_digest("video", RETIRED_PROFILE) == engine_preview.file_sha256(VIDEO_GRAPH)
 
 
-def test_submitted_video_graph_uses_minimax_native_reader(tmp_path):
-    """The submitted graph selects the explicitly supported H3 reader mode."""
+def test_the_submitted_primary_video_graph_uses_the_timestamped_reader(tmp_path):
+    """The default request binds the timestamped reader of the primary graph."""
     root = make_root(tmp_path)
     comfy = FakeComfy()
     comfy.history_value = video_history_for(comfy, root / "output")
     with client_for(tmp_path, comfy, comfy_root=root) as client:
         media = upload_video(client, tmp_path)
         created = submit_preview(client, media["id"]).json()["data"]
+        data = wait_terminal(client, created["id"])
+        assert data["phase"] == "succeeded", data
+    submitted = comfy.submissions[0]["4"]["inputs"]
+    assert submitted["reader_input_mode"] == "timestamped_images"
+    assert submitted["system_prompt"].startswith("你是视觉观察记录员")
+    assert submitted["user_prompt_template"].startswith("本镜头时长")
+    assert submitted["frames_per_shot"] == 3
+    assert submitted["max_side"] == 512
+    assert submitted["max_length"] == 2048
+    assert submitted["temperature"] == 0.2
+    assert submitted["seed"] == 1001
+    assert submitted["language"] == "zh"
+
+
+def test_the_retired_h3_profile_submits_the_minimax_native_reader(tmp_path):
+    """The submitted graph of the retired profile selects the H3 reader mode."""
+    root = make_root(tmp_path)
+    comfy = FakeComfy(info=object_info(model=LEGACY_MODEL_FILE_NAME))
+    comfy.history_value = video_history_for(comfy, root / "output")
+    with client_for(tmp_path, comfy, comfy_root=root) as client:
+        media = upload_video(client, tmp_path)
+        created = submit_preview(client, media["id"], profile_id=RETIRED_PROFILE).json()["data"]
         data = wait_terminal(client, created["id"])
         assert data["phase"] == "succeeded", data
     submitted = comfy.submissions[0]["4"]["inputs"]
@@ -73,43 +116,62 @@ def test_submitted_video_graph_uses_minimax_native_reader(tmp_path):
 
 # ---- WFP-M1 · the capability gate is the same in every owner ---------------
 
-def test_native_default_video_route_does_not_require_optional_prompt_overrides(tmp_path):
+def test_the_retired_route_does_not_require_optional_prompt_overrides(tmp_path):
     root = make_root(tmp_path)
-    comfy = FakeComfy(info=unpatched_object_info())
+    info = unpatched_object_info()
+    info["CLIPLoader"]["input"]["required"]["clip_name"] = [[LEGACY_MODEL_FILE_NAME]]
+    comfy = FakeComfy(info=info)
     comfy.history_value = video_history_for(comfy, root / "output")
     with client_for(tmp_path, comfy, comfy_root=root) as client:
         media = upload_video(client, tmp_path)
-        created = submit_preview(client, media["id"])
+        created = submit_preview(client, media["id"], profile_id=RETIRED_PROFILE)
         assert created.status_code == 202, created.text
         data = wait_terminal(client, created.json()["data"]["id"])
         assert data["phase"] == "succeeded", data
     assert len(comfy.submissions) == 1
 
 
-def test_native_default_video_readiness_is_independent_of_optional_prompt_fields(tmp_path):
+def test_the_primary_route_refuses_a_plugin_without_the_prompt_overrides(tmp_path):
+    """The primary graph sends prompt overrides, so an unpatched plugin is refused."""
+    root = make_root(tmp_path)
+    comfy = FakeComfy(info=unpatched_object_info())
+    comfy.history_value = video_history_for(comfy, root / "output")
+    with client_for(tmp_path, comfy, comfy_root=root) as client:
+        media = upload_video(client, tmp_path)
+        created = submit_preview(client, media["id"]).json()["data"]
+        data = wait_terminal(client, created["id"])
+    assert data["phase"] == "failed", data
+    assert data["error"]["code"] == "PROMPT_INPUT_UNSUPPORTED"
+    # Nothing was submitted to the shared Comfy.
+    assert not comfy.submissions
+
+
+def test_the_primary_video_readiness_requires_the_optional_prompt_fields(tmp_path):
     root = make_root(tmp_path)
     comfy = FakeComfy(info=unpatched_object_info())
     with client_for(tmp_path, comfy, comfy_root=root) as client:
         data = client.get("/api/v1/engine-previews/status").json()["data"]
     assert data["prompt_input_state"] == "unsupported"
     assert data["prompt_input_missing"] == list(engine_preview.VIDEO_PROMPT_INPUTS)
-    assert data["prompt_inputs_required"] is False
-    assert data["available_by_kind"]["video"] is True
-    assert data["effective_readiness"]["video"] is True
-    assert data["available"] is True
+    assert data["prompt_inputs_required"] is True
+    # The primary video route is not usable without the prompt overrides.
+    assert data["available_by_kind"]["video"] is False
+    assert data["effective_readiness"]["video"] is False
+    assert data["available"] is False
     # The image path is untouched.
     assert data["available_by_kind"]["image"] is True
     assert data["effective_readiness"]["image"] is True
 
 
-def test_the_public_status_reports_native_default_route_without_prompt_overrides(tmp_path):
+def test_the_public_status_reports_the_primary_route_with_the_prompt_overrides(tmp_path):
     root = make_root(tmp_path)
     comfy = FakeComfy()
     with client_for(tmp_path, comfy, comfy_root=root) as client:
         data = client.get("/api/v1/engine-previews/status").json()["data"]
     assert data["prompt_input_state"] == "supported"
     assert data["prompt_input_missing"] == []
-    assert data["prompt_inputs_required"] is False
+    assert data["prompt_inputs_required"] is True
+    assert data["profile_id"] == PRIMARY_PROFILE
     assert data["available_by_kind"]["video"] is True
     assert data["effective_readiness"]["video"] is True
     assert data["effective_readiness"]["image"] is True
@@ -127,8 +189,8 @@ def test_the_image_path_is_not_affected_by_the_missing_prompt_inputs(tmp_path, p
     assert "submit" in comfy.calls
 
 
-def test_malformed_optional_prompt_metadata_does_not_block_native_default_route(tmp_path):
-    """Unused optional prompt metadata does not gate the native-default graph."""
+def test_malformed_optional_prompt_metadata_blocks_the_primary_route(tmp_path):
+    """A prompt override the plugin cannot read is never sent silently."""
     root = make_root(tmp_path)
     info = object_info()
     info["ReaVideoBreakdown"]["input"]["optional"]["system_prompt"] = "malformed"
@@ -137,17 +199,17 @@ def test_malformed_optional_prompt_metadata_does_not_block_native_default_route(
     with client_for(tmp_path, comfy, comfy_root=root) as client:
         data = client.get("/api/v1/engine-previews/status").json()["data"]
         assert data["prompt_input_state"] == "unsupported"
-        assert data["prompt_inputs_required"] is False
-        assert data["available_by_kind"]["video"] is True
-        assert data["effective_readiness"]["video"] is True
+        assert data["prompt_inputs_required"] is True
+        assert data["available_by_kind"]["video"] is False
+        assert data["effective_readiness"]["video"] is False
         # The image path is not affected by a broken video node.
         assert data["effective_readiness"]["image"] is True
         media = upload_video(client, tmp_path)
-        response = submit_preview(client, media["id"])
-        assert response.status_code == 202
-        result = wait_terminal(client, response.json()["data"]["id"])
-        assert result["phase"] == "succeeded", result
-    assert len(comfy.submissions) == 1
+        created = submit_preview(client, media["id"]).json()["data"]
+        result = wait_terminal(client, created["id"])
+        assert result["phase"] == "failed", result
+        assert result["error"]["code"] == "PROMPT_INPUT_UNSUPPORTED"
+    assert not comfy.submissions
 
 
 def test_an_unreachable_service_never_claims_a_stale_capability(tmp_path):
@@ -246,7 +308,7 @@ def test_the_public_status_disables_video_without_minimax_native_reader_mode(tmp
     assert data["effective_readiness"]["image"] is True
 
 
-def test_the_submitted_video_graph_explicitly_uses_minimax_native_reader(tmp_path):
+def test_the_submitted_video_graph_explicitly_binds_its_reader_mode(tmp_path):
     """The production request binds the configured reader mode explicitly."""
     root = make_root(tmp_path)
     comfy = FakeComfy()
@@ -257,9 +319,9 @@ def test_the_submitted_video_graph_explicitly_uses_minimax_native_reader(tmp_pat
         data = wait_terminal(client, created["id"])
     assert data["phase"] == "succeeded", data
     submitted = comfy.submissions[0]["4"]["inputs"]
-    assert submitted["reader_input_mode"] == "minimax_native_video"
+    assert submitted["reader_input_mode"] == "timestamped_images"
     assert submitted["frames_per_shot"] == 3
-    assert submitted["max_length"] == 1024
-    assert submitted["temperature"] == 0.4
+    assert submitted["max_length"] == 2048
+    assert submitted["temperature"] == 0.2
     assert submitted["max_side"] == 512
     assert submitted["seed"] == 1001

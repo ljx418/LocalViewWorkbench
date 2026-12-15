@@ -182,6 +182,10 @@ export interface EnginePreviewShot {
   style?: string | null;
   // The readonly motion estimate that the workflow itself reported.
   workflow_measurements?: EngineWorkflowMeasurements;
+  // False when the workflow marked this shot as a fallback and the answer
+  // could not be structured. The text of the model is kept and no field was
+  // written for it.
+  structured?: boolean;
 }
 
 export interface EngineWorkflowReports {

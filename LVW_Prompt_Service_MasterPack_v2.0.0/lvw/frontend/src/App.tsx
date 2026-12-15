@@ -375,7 +375,7 @@ export function App() {
     && runtime.actions.can_stop && runtime.ollama.admission_reason);
   const ollamaBlockedReason = !runtime ? "正在检查本机 Ollama 状态。"
     : busy ? "本次分析进行中，受控按钮暂时不可用。"
-    : previewBusy || previewLocked ? "工作流预览正在占用本机资源，旧引擎的受控按钮暂时不可用。"
+    : previewBusy || previewLocked ? "工作流分析正在占用本机资源，旧引擎的受控按钮暂时不可用。"
     : reconcileStop ? "本轮服务仍被本工作台持有但终态未核对，可用「核对并停止服务」让原所有者核对并结清。"
     : !runtime.actions.can_start && !runtime.ollama.managed ? "服务不是由 LVW 启动的，启停按钮不适用；外部进程不受本工作台控制。"
     : "";
@@ -1434,7 +1434,7 @@ export function App() {
             </select>
           </label>
           <label>视觉模型
-            <span className="env-readonly">{comfyStatus?.model ?? "qwen3vl_32b_heretic_minimax_h3_nvfp4.safetensors"}</span>
+            <span className="env-readonly">{comfyStatus?.model ?? "Qwen3.5-9B-abliterated_int8_convrot.safetensors"}</span>
           </label>
         </>}
       </div>
@@ -1569,7 +1569,7 @@ export function App() {
             <label>视觉表达方式<select disabled={busy} value={mode} onChange={(event) => setMode(event.target.value as Mode)}>{modes.map((item) => <option key={item.value} value={item.value}>{item.label}</option>)}</select></label>
             <label>内容处理<select disabled={busy} data-testid="content-profile" value={contentProfile} onChange={(event) => setContentProfile(event.target.value as ContentProfile)}>{contentProfiles.map((item) => <option key={item.value} value={item.value}>{item.label}</option>)}</select></label>
           </div>
-          <button data-testid="analyze" className="primary" type="button" onClick={analyze} disabled={!mayStartAnalysis || Boolean(runtimeAction) || previewLocked || !canAnalyze(Boolean(file), phase, analysisAllowed)}>{runtimeAction ? "等待服务切换完成" : previewLocked ? "工作流预览占用中" : engineUsesOllama && ollamaLocalDisabled ? "本页已断开 Ollama" : ollamaReadFailed ? "本机状态读取失败" : busy ? "处理中…" : inputKind === "video" ? "分析这段视频" : "分析这张图片"}</button>
+          <button data-testid="analyze" className="primary" type="button" onClick={analyze} disabled={!mayStartAnalysis || Boolean(runtimeAction) || previewLocked || !canAnalyze(Boolean(file), phase, analysisAllowed)}>{runtimeAction ? "等待服务切换完成" : previewLocked ? "工作流分析占用中" : engineUsesOllama && ollamaLocalDisabled ? "本页已断开 Ollama" : ollamaReadFailed ? "本机状态读取失败" : busy ? "处理中…" : inputKind === "video" ? "分析这段视频" : "分析这张图片"}</button>
         </div> : null}
         {engineUsesOllama ? <label className="custom-guidance" htmlFor="custom-guidance">
           <span>附加分析要求 <small>{customGuidance.length}/800</small></span>
@@ -1589,7 +1589,9 @@ export function App() {
         {engineUsesOllama && <p className="profile-hint">{contentProfiles.find((item) => item.value === contentProfile)?.hint}</p>}
         {readiness && !readiness.ready && engineUsesOllama && <div className="error" role="status"><strong>本地模型尚未就绪</strong><p>{readiness.model}：{readiness.reason}</p><span>页面会自动重试；人工编辑与导出仍可使用。</span></div>}
         {media && <dl className="media-facts"><div><dt>原始尺寸</dt><dd>{media.width} × {media.height}</dd></div><div><dt>文件</dt><dd>{media.display_name}</dd></div><div><dt>内容指纹</dt><dd>{media.sha256.slice(0, 12)}</dd></div></dl>}
-        {media?.kind === "video" && <p className="sampling-note">时长{media.duration_seconds?.toFixed(3)}秒；只观察默认四个采样时间点，不保证连续运动或未采样事件。</p>}
+        {media?.kind === "video" && <p className="sampling-note">时长{media.duration_seconds?.toFixed(3)}秒；{engineUsesOllama
+          ? "只观察默认四个采样时间点"
+          : "分析副本按8fps重采样、最长边640、最多480帧，再按镜头切分并对采样图片逐帧记录"}，不保证连续运动或未采样事件。</p>}
         {run?.frames?.length ? <div className="sampling-note"><strong>实际生产采样：{run.frames.length}帧</strong><ul>{run.frames.map(frame => <li key={frame.index}>目标{frame.target_seconds.toFixed(4)}秒 · 实际源PTS {frame.source_pts} × {frame.time_base_num}/{frame.time_base_den} · SHA {frame.sha256.slice(0,12)}</li>)}</ul></div> : null}
         {error && <div className="error" role="alert"><strong>没有完成分析</strong><p>{error}</p><span>你的人工稿没有改变，可以继续编辑或重新尝试。</span></div>}
       </section>
